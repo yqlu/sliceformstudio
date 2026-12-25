@@ -2,33 +2,43 @@ import { defined, err, ok, type Result, type TileDefId } from '../brand.ts';
 import type { Design } from '../model/design.ts';
 import { indexDesign } from '../model/designIndex.ts';
 import type { Motif, TileDef } from '../model/tile.ts';
-import type { Constraint, FreeVariable } from './constraint.ts';
+import type { Constraint, FreeVariable, SegmentRef } from './constraint.ts';
 import { evaluate } from './evaluate.ts';
+import { followStrands } from './follow.ts';
 import { sameVariable } from './handles.ts';
 import { repulsion } from './repulsion.ts';
 import type { Vector } from './search.ts';
-import { asDesigned, type ConstraintProblem, strandStops } from './trial.ts';
-import { readVariable, sizeOf, writeVariable } from './variables.ts';
+import { asDesigned, type ConstraintProblem, type Replacement } from './trial.ts';
+import { readVariable, sizeOf, withinRange, writeVariable } from './variables.ts';
 
 /**
- * The total for motifs that change the order of corners and crossings on any strand, or that leave a tile
- * without strands. A search never crosses such a wall.
+ * The total for motifs that rearrange a strand or leave a tile without strands, that are outside their
+ * slider's range, or for which a constraint can't be measured. Worse than any other total.
  */
-export const REFUSED = 1e10;
+export const REFUSED = Number.POSITIVE_INFINITY;
 
-/** In the form that the setMotifs command takes. */
-export type NewMotifs = readonly { readonly def: TileDefId; readonly motif: Motif }[];
+export interface Optimized {
+  /** The motifs that changed, in the form that the setMotifs command takes. */
+  readonly motifs: readonly { readonly def: TileDefId; readonly motif: Motif }[];
+  /** The same constraints for the new motifs, which can number their strands in another order. */
+  readonly constraints: readonly Constraint[];
+}
 
-/** What the search minimizes, as a function of all free variables in one vector. */
+/** How far a set of motifs is from what the user wants. Both are REFUSED if it may not be used. */
+export interface Score {
+  /** The weighted sum of all constraints. */
+  readonly misfit: number;
+  /** What the search minimizes: the misfit, plus the repulsion inside each varied definition. */
+  readonly total: number;
+}
+
+/** What to minimize, as a function of all free variables in one vector. */
 export interface Objective {
   readonly variables: readonly FreeVariable[];
   readonly start: Vector;
-  /**
-   * The weighted sum of all constraints, plus the repulsion inside each varied definition. NaN when an angle
-   * can't be measured.
-   */
-  totalAt(vector: Vector): number;
-  motifsAt(vector: Vector): NewMotifs;
+  scoreAt(vector: Vector): Score;
+  /** null where the score is REFUSED. */
+  resultAt(vector: Vector): Optimized | null;
 }
 
 export interface OptimizeError {
@@ -58,45 +68,77 @@ export function createObjective(
       varied.set(def.id, def);
     }
   }
-  const sequences = new Map([...varied.values()].map((def) => [def.id, stopSequence(def)]));
 
-  const defsAt = (vector: Vector): ReadonlyMap<TileDefId, TileDef> => {
+  const motifsAt = (vector: Vector): ReadonlyMap<TileDefId, TileDef> => {
     const defs = new Map(varied);
     let used = 0;
     for (const variable of variables) {
       const def = defined(defs.get(variable.def), 'varied definition');
-      const values = vector.slice(used, used + sizeOf(variable));
+      const from = used;
+      used += sizeOf(variable);
+      const values = vector.slice(from, used);
+      // Writing a control point back where it was can change its last digits.
+      if (values.every((x, i) => x === start[from + i])) continue;
       defs.set(def.id, writeVariable(def, variable, values));
-      used += values.length;
     }
     return defs;
+  };
+
+  /** null if one of the motifs may not be used. */
+  const replacementsAt = (vector: Vector): ReadonlyMap<TileDefId, Replacement> | null => {
+    const replaced = new Map<TileDefId, Replacement>();
+    for (const def of motifsAt(vector).values()) {
+      const original = defined(varied.get(def.id), 'varied definition');
+      const places = withinRange(original, def) ? followStrands(original, def) : null;
+      if (!places) return null;
+      replaced.set(def.id, { def, places });
+    }
+    return replaced;
   };
 
   return ok({
     variables,
     start,
-    totalAt: (vector) => {
-      const replaced = defsAt(vector);
-      const defs = [...replaced.values()];
-      if (!defs.every((def) => stopSequence(def) === sequences.get(def.id))) return REFUSED;
-      let total = 0;
+    scoreAt: (vector) => {
+      const refused = { misfit: REFUSED, total: REFUSED };
+      const replaced = replacementsAt(vector);
+      if (!replaced) return refused;
+      let misfit = 0;
       for (const constraint of constraints) {
         const value = evaluate({ index, replaced }, constraint);
-        // Only Bisect can fail here, when the segments no longer cross.
-        if (!value.ok) return REFUSED;
-        total += constraint.weight * value.value;
+        if (!value.ok) return refused;
+        misfit += constraint.weight * value.value;
       }
-      return defs.reduce((sum, def) => sum + repulsion(def), total);
+      return { misfit, total: [...replaced.values()].reduce((sum, { def }) => sum + repulsion(def), misfit) };
     },
-    motifsAt: (vector) => [...defsAt(vector).values()].map(({ id, motif }) => ({ def: id, motif })),
+    resultAt: (vector) => {
+      const replaced = replacementsAt(vector);
+      return (
+        replaced && {
+          motifs: [...replaced.values()]
+            .filter(({ def }) => def !== varied.get(def.id))
+            .map(({ def }) => ({ def: def.id, motif: def.motif })),
+          constraints: constraints.map((constraint) =>
+            withSegments(constraint, (segment) => {
+              const { tile, strand } = segment.strand;
+              const place = replaced.get(index.tile(tile).def.id)?.places[strand] ?? strand;
+              return { ...segment, strand: { tile, strand: place } };
+            }),
+          ),
+        }
+      );
+    },
   });
 }
 
-/**
- * Which stops of each strand are crossings. Segments are counted in stops, so they only keep their meaning
- * as long as this stays the same.
- */
-const stopSequence = (def: TileDef): string =>
-  strandStops(def)
-    .map(({ stops }) => stops.map((stop) => (stop.crossing ? 'x' : 'o')).join(''))
-    .join(' ');
+function withSegments(constraint: Constraint, change: (segment: SegmentRef) => SegmentRef): Constraint {
+  switch (constraint.kind) {
+    case 'keepGradient':
+    case 'keepLength':
+    case 'gradientOf':
+    case 'lengthOf':
+      return { ...constraint, segments: [change(constraint.segments[0])] };
+    default:
+      return { ...constraint, segments: [change(constraint.segments[0]), change(constraint.segments[1])] };
+  }
+}

@@ -2,30 +2,40 @@ import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { defined, strandIndex, tileDefId, tileId } from '../../src/core/brand.ts';
 import { apply, compose, rotation, translation } from '../../src/core/geometry/space.ts';
+import { add } from '../../src/core/geometry/vector.ts';
 import type { Design } from '../../src/core/model/design.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
 import type { Constraint, SegmentRef } from '../../src/core/optimize/constraint.ts';
 import { constraintValue, DEFAULT_WEIGHTS, originalOf } from '../../src/core/optimize/evaluate.ts';
 import { handlesOf, sameVariable } from '../../src/core/optimize/handles.ts';
-import { collinearity, gradient } from '../../src/core/optimize/measure.ts';
+import { angleBetweenLines, collinearity, gradient } from '../../src/core/optimize/measure.ts';
 import { createObjective, type Objective, REFUSED } from '../../src/core/optimize/objective.ts';
-import { optimize } from '../../src/core/optimize/optimize.ts';
-import { repulsion } from '../../src/core/optimize/repulsion.ts';
+import { optimize, optimizeSteps } from '../../src/core/optimize/optimize.ts';
+import { crowding } from '../../src/core/optimize/repulsion.ts';
 import type { Vector } from '../../src/core/optimize/search.ts';
 import { asDesigned, locate, strandStops } from '../../src/core/optimize/trial.ts';
 import { readVariable, writeVariable } from '../../src/core/optimize/variables.ts';
 import { expectPoint, expectSame, openCorpus } from '../support/compare.ts';
 import {
+  designAt,
+  LEGACY_REFUSED,
+  legacyEdgePenalty,
+  legacyTotal,
+  penaltyOfDrawnCorners,
+} from '../support/legacyOptimizer.ts';
+import {
   allTiles,
+  CONSTRAINT_KINDS,
   defOf,
   LegacyDesign,
+  makeConstraint,
+  pickSegment,
   type RecordedConstraint,
   type RecordedRun,
   type RecordedSegmentRef,
   type RecordedValue,
   type RecordedVariable,
   unwrap,
-  withMotifs,
 } from '../support/optimize.ts';
 import { corpusText, DESIGNS, recordedDesign, recordedScenario } from '../support/recordings.ts';
 
@@ -85,12 +95,22 @@ const recordings = recordedScenario<{
 
 /** 1 part in a million. The absolute part covers values that are 0 but for the noise in canvas coordinates. */
 const matches = (actual: number, wanted: RecordedValue): boolean =>
-  typeof wanted === 'string'
-    ? wanted === 'NaN' && Number.isNaN(actual)
-    : Math.abs(actual - wanted) <= Math.max(1e-9, 1e-6 * Math.abs(wanted));
+  typeof wanted === 'number' && Math.abs(actual - wanted) <= Math.max(1e-9, 1e-6 * Math.abs(wanted));
 function expectValue(actual: number, wanted: RecordedValue, where: string): void {
   if (!matches(actual, wanted)) expect.fail(`${where}: got ${actual}, recorded ${wanted}`);
 }
+
+/** Steps that the legacy app allows. */
+const NOW_REFUSED = [
+  // A Hankin angle of -7.5 degrees, which the slider doesn't offer.
+  ['two Hankin angles: some angles leave the motif without strands', '-30,0'],
+] as const;
+/** Steps after which the picked strands have other numbers. The legacy app goes on with the old ones. */
+const RENUMBERED = [
+  ['two Hankin angles: some angles leave the motif without strands', '-5,3'],
+  ['two Hankin angles: some angles leave the motif without strands', '-22,0'],
+  ['two Hankin angles: some angles leave the motif without strands', '-22.5,-22.5'],
+] as const;
 
 describe('totals around the start', () => {
   test.each(probes.totals)('$design: $name', (set) => {
@@ -107,28 +127,49 @@ describe('totals around the start', () => {
       expectValue(x, defined(set.start.vector[i], 'start'), `start ${i}`);
     });
 
+    const listed = (list: readonly (readonly [name: string, offset: string])[], { offset }: RecordedProbe) =>
+      list.some(([name, at]) => name === set.name && at === offset.join());
+    const varied = new Set(objective.variables.map(({ def }) => def));
     /** What is different from the recording at one place, or null. */
     const mismatch = (probe: RecordedProbe, vector: Vector): string | null => {
-      const total = objective.totalAt(vector);
-      // The legacy app throws when a Hankin motif can't be drawn. Here it is refused like any other change.
-      const refused = probe.total === REFUSED || String(probe.total).startsWith('TypeError');
-      if (refused) return total === REFUSED ? null : `should be refused, got ${total}`;
-      if (!matches(total, probe.total)) return `total: got ${total}, recorded ${probe.total}`;
-      const changed = withMotifs(legacy.design, objective.motifsAt(vector));
+      const changed = designAt(legacy.design, objective.variables, vector);
+      const total = legacyTotal(legacy.design, changed, varied, searched);
+      // The legacy app throws when a Hankin motif can't be drawn.
+      const wanted = String(probe.total).startsWith('TypeError') ? LEGACY_REFUSED : probe.total;
+      if (!matches(total, wanted)) return `total: got ${total}, recorded ${wanted}`;
+      if (wanted === LEGACY_REFUSED) return null;
       for (const [i, constraint] of searched.entries()) {
         const value = unwrap(constraintValue(changed, constraint));
         const wanted = defined(probe.values?.[i], 'value');
         if (!matches(value, wanted)) return `constraint ${i}: got ${value}, recorded ${wanted}`;
       }
+      let difference = 0;
       for (const { polygonID, force } of defined(probe.repulsion, 'repulsion')) {
-        const mine = repulsion(defOf(changed, legacy.def(polygonID).id));
+        const def = defOf(changed, legacy.def(polygonID).id);
+        const mine = crowding(def) + legacyEdgePenalty(def);
         if (!matches(mine, force)) return `repulsion of ${polygonID}: got ${mine}, recorded ${force}`;
+        difference += penaltyOfDrawnCorners(def) - legacyEdgePenalty(def);
       }
-      return null;
+      const result = objective.resultAt(vector);
+      if (!result) return null;
+      const renumbered = JSON.stringify(result.constraints) !== JSON.stringify(searched);
+      if (renumbered !== listed(RENUMBERED, probe))
+        return `the strands were ${renumbered ? '' : 'not '}renumbered`;
+      // Otherwise only the penalty for leaving the tile is different.
+      const now = objective.scoreAt(vector).total;
+      const expected = legacyTotal(legacy.design, changed, varied, result.constraints) + difference;
+      const same = Math.abs(now - expected) <= Math.max(1e-3, 1e-5 * expected);
+      return same ? null : `total: got ${now}, expected ${expected}`;
     };
     for (const probe of [set.start, ...set.probes]) {
       const vector = objective.start.map((x, i) => x + (probe.offset[i] ?? 0));
-      const problems = roundings(objective, vector).map((rounding) => mismatch(probe, rounding));
+      const refused = typeof probe.total === 'string' || probe.total === LEGACY_REFUSED;
+      const nowRefused = listed(NOW_REFUSED, probe);
+      if (refused && nowRefused) expect.fail(`${probe.offset} was refused before`);
+      expect(objective.scoreAt(vector).total === REFUSED, probe.offset.join()).toBe(refused || nowRefused);
+      const problems = roundings(legacy.design, objective, vector).map((rounding) =>
+        mismatch(probe, rounding),
+      );
       if (!problems.includes(null)) expect.fail(`${JSON.stringify(probe.offset)}: ${problems[0]}`);
     }
   });
@@ -139,16 +180,17 @@ describe('totals around the start', () => {
  * between two such numbers, so noise in the 16th digit decides. There the recording has to match one of the
  * two roundings, which these places a hair's breadth apart give.
  */
-function roundings(objective: Objective, vector: Vector): readonly Vector[] {
-  const onATie = objective
-    .motifsAt(vector)
-    .some(
-      ({ motif }) =>
-        motif.kind === 'custom' &&
-        motif.templates.some(({ controlPoints }) =>
-          controlPoints.some(({ x, y }) => [x, y].some((c) => Math.abs(((c * 1e6) % 1) ** 2 - 0.25) < 1e-6)),
-        ),
+function roundings(design: Design, { variables }: Objective, vector: Vector): readonly Vector[] {
+  const changed = designAt(design, variables, vector);
+  const onATie = variables.some(({ def }) => {
+    const { motif } = defOf(changed, def);
+    return (
+      motif.kind === 'custom' &&
+      motif.templates.some(({ controlPoints }) =>
+        controlPoints.some(({ x, y }) => [x, y].some((c) => Math.abs(((c * 1e6) % 1) ** 2 - 0.25) < 1e-6)),
+      )
     );
+  });
   if (!onATie) return [vector];
   return vector.reduce<readonly Vector[]>(
     (all, x) => all.flatMap((before) => [-1e-8, 1e-8].map((nudge) => [...before, x + nudge])),
@@ -167,11 +209,12 @@ describe('every kind of constraint on two segments that', () => {
     const check = (type: string, constraint: Constraint, forParallel?: number) => {
       const value = constraintValue(design, constraint);
       const wanted = defined(values[type], type);
-      if (String(wanted).startsWith('TypeError')) {
+      // The legacy app scores 10^10 if the segments don't cross, and throws if they share an end.
+      if (wanted === 1e10 || String(wanted).startsWith('TypeError')) {
         expect(value).toEqual({ ok: false, error: { kind: 'cannotBisect' } });
-      } else if (wanted === 'NaN' && !Number.isNaN(unwrap(value))) {
-        // On exactly parallel segments the last digit of the cosine decides between this and NaN.
-        expectValue(unwrap(value), defined(forParallel, 'value for parallel segments'), type);
+      } else if (wanted === 'NaN') {
+        // In the legacy app the last digit of the cosine decides between NaN and the right value.
+        expect(unwrap(value)).toBeCloseTo(defined(forParallel, 'value for parallel segments'), 5);
       } else {
         expectValue(unwrap(value), wanted, type);
       }
@@ -406,56 +449,39 @@ describe('constraints that cannot be measured', () => {
     expect(constraintValue(design, constraint)).toEqual({ ok: false, error: problem });
     expect(optimize(design, [constraint])).toEqual({ ok: false, error: { constraint: 0, problem } });
   });
+
+  test('bisect on segments that do not cross, before the first try', () => {
+    const apart = example.picked({ group: 0, tile: 1, strand: 0, vertexRange: [1, 3] });
+    const vary = unwrap(handlesOf(design, good)).map(({ variable }) => variable);
+    const bisect: Constraint = { kind: 'bisect', segments: [good, apart], weight: 1, vary };
+    const error = { constraint: 1, problem: { kind: 'cannotBisect' } };
+    expect(optimizeSteps(design, [parallelTo(apart), bisect]).next()).toEqual({
+      done: true,
+      value: { ok: false, error },
+    });
+  });
+
+  test('a target or a weight that is not a number', () => {
+    const problem = { kind: 'notANumber' };
+    const length = { kind: 'lengthOf', segments: [good], weight: 1, target: 20, vary: [] } as const;
+    expect(constraintValue(design, length).ok).toBe(true);
+    for (const wrong of [
+      { ...length, target: Number.NaN },
+      { ...length, target: Number.POSITIVE_INFINITY },
+      { ...length, weight: Number.NaN },
+      { ...length, weight: Number.POSITIVE_INFINITY },
+    ]) {
+      expect(constraintValue(design, wrong)).toEqual({ ok: false, error: problem });
+      expect(optimize(design, [length, wrong])).toEqual({ ok: false, error: { constraint: 1, problem } });
+    }
+  });
 });
 
 describe('where the group sits', () => {
-  const KINDS = [
-    'parallel',
-    'perpendicular',
-    'collinear',
-    'equalLength',
-    'bisect',
-    'angleOf',
-    'lengthRatio',
-    'lengthDifference',
-    'keepAngle',
-    'keepLength',
-    'lengthOf',
-    'keepGradient',
-    'gradientOf',
-  ] as const;
   const designs = ['starter/hexagons', 'gallery/dendrite', 'gallery/altair', 'extra/optimize_example'].map(
     (name) => openCorpus(name).design,
   );
 
-  const pickSegment = (design: Design, at: readonly number[]): SegmentRef => {
-    const pick = <T>(items: readonly T[], i: number) =>
-      defined(items[Math.floor((at[i] ?? 0) * items.length)], 'choice');
-    const tile = pick(allTiles(design), 0);
-    const strands = strandStops(defOf(design, tile.def));
-    const strand = pick([...strands.keys()], 1);
-    const from = pick([...defined(strands[strand], 'strand').stops.keys()].slice(1), 2) - 1;
-    return { strand: { tile: tile.id, strand: strandIndex(strand) }, from, to: from + 1 };
-  };
-  const make = (kind: (typeof KINDS)[number], a: SegmentRef, b: SegmentRef): Constraint => {
-    const base = { weight: 1, vary: [] };
-    switch (kind) {
-      case 'keepGradient':
-      case 'keepLength':
-        return { ...base, kind, segments: [a], original: 20 };
-      case 'gradientOf':
-      case 'lengthOf':
-        return { ...base, kind, segments: [a], target: 20 };
-      case 'keepAngle':
-        return { ...base, kind, segments: [a, b], original: 20 };
-      case 'angleOf':
-      case 'lengthRatio':
-      case 'lengthDifference':
-        return { ...base, kind, segments: [a, b], target: 20 };
-      default:
-        return { ...base, kind, segments: [a, b] };
-    }
-  };
   const moved = (design: Design, x: number, y: number, turn: number): Design => {
     const motion = compose(translation<'canvas'>(x, y), rotation<'canvas'>(turn));
     return {
@@ -470,7 +496,7 @@ describe('where the group sits', () => {
     await fc.assert(
       fc.property(
         fc.constantFrom(...designs),
-        fc.constantFrom(...KINDS),
+        fc.constantFrom(...CONSTRAINT_KINDS),
         at,
         at,
         px,
@@ -478,13 +504,12 @@ describe('where the group sits', () => {
         fc.double({ min: 0, max: 2 * Math.PI, noNaN: true }),
         (design, kind, a, b, x, y, angle) => {
           const turn = kind === 'keepGradient' || kind === 'gradientOf' ? 0 : angle;
-          const constraint = make(kind, pickSegment(design, a), pickSegment(design, b));
+          const segments = [pickSegment(design, a), pickSegment(design, b)] as const;
+          const constraint = makeConstraint(kind, segments, 20);
           const before = constraintValue(design, constraint);
           const after = constraintValue(moved(design, x, y, turn), constraint);
           expect(after.ok).toBe(before.ok);
           if (!before.ok || !after.ok) return;
-          // Exactly parallel segments give NaN or not, depending on the last digit.
-          if (Number.isNaN(before.value) || Number.isNaN(after.value)) return;
           // Near 0 the arc cosine turns noise in the 16th digit into 1e-6 degrees.
           expect(Math.abs(after.value - before.value)).toBeLessThan(1e-5);
         },
@@ -497,6 +522,23 @@ describe('where the group sits', () => {
     const origin = { x: 0, y: 0 };
     expect(gradient([origin, { x: Math.sqrt(3), y: 1 }])).toBeCloseTo(30, 10);
     expect(gradient([origin, { x: Math.sqrt(3), y: -1 }])).toBeCloseTo(30, 10);
+  });
+
+  test('parallel segments are 0 degrees apart in every direction', async () => {
+    await fc.assert(
+      fc.property(px, px, px, px, fc.double({ min: 0.01, max: 100, noNaN: true }), (x, y, dx, dy, k) => {
+        fc.pre(Math.hypot(dx, dy) > 1);
+        const [from, along] = [
+          { x, y },
+          { x: dx, y: dy },
+        ];
+        const longer = { x: dx * k, y: dy * k };
+        const angle = angleBetweenLines([from, add(from, along)], [along, add(along, longer)]);
+        // Subtracting the ends of a segment leaves some noise in its direction.
+        expect(angle).toBeLessThan(1e-4);
+      }),
+      { numRuns: 500, seed: 1 },
+    );
   });
 
   test('a quarter turn swaps steep and flat gradients', () => {

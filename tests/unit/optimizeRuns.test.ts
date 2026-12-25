@@ -1,22 +1,26 @@
 import { describe, expect, test } from 'vitest';
-import { defined } from '../../src/core/brand.ts';
+import { defined, degrees } from '../../src/core/brand.ts';
 import { apply } from '../../src/core/geometry/space.ts';
 import type { Design } from '../../src/core/model/design.ts';
 import type { Constraint } from '../../src/core/optimize/constraint.ts';
 import { constraintValue } from '../../src/core/optimize/evaluate.ts';
-import { createObjective, REFUSED } from '../../src/core/optimize/objective.ts';
+import { createObjective } from '../../src/core/optimize/objective.ts';
 import { optimize, optimizeSteps } from '../../src/core/optimize/optimize.ts';
 import { powell, type Vector } from '../../src/core/optimize/search.ts';
 import { strandStops } from '../../src/core/optimize/trial.ts';
 import { templateFrame } from '../../src/core/pattern/customTemplate.ts';
 import { generateStrands } from '../../src/core/pattern/generate.ts';
 import { expectNear, expectPoint, expectSame } from '../support/compare.ts';
+import { designAt, LEGACY_REFUSED, legacyTotal } from '../support/legacyOptimizer.ts';
 import {
   defOf,
+  farthestOutside,
   LegacyDesign,
+  optimized,
   type RecordedRun,
   type RecordedValue,
   unwrap,
+  valuesOf,
   withMotifs,
 } from '../support/optimize.ts';
 import { corpusText, recordedScenario } from '../support/recordings.ts';
@@ -39,7 +43,11 @@ const find = (start: string) =>
 const withoutStrands = find('a Hankin angle that leaves the motif without strands');
 /** The legacy app reads the scale of the motif from a form that belongs to another tile. */
 const wrongScale = find('a template that starts on a 50 px side');
-const comparable = [...runs, ...constructed].filter((run) => run !== withoutStrands && run !== wrongScale);
+/** The legacy app gets NaN as the angle between these segments, and then the search ends at once. */
+const exactlyParallel = find('perpendicular on exactly parallel segments');
+const comparable = [...runs, ...constructed].filter(
+  (run) => run !== withoutStrands && run !== wrongScale && run !== exactlyParallel,
+);
 
 const open = (run: RecordedRun) => new LegacyDesign(run.slfm ?? corpusText(run.design));
 
@@ -61,23 +69,26 @@ const expectVector = (actual: Vector, wanted: Vector, where: string) => {
  * are worth up to 0.000002 degrees.
  */
 const expectValue = (actual: number, wanted: RecordedValue | undefined, where: string) => {
-  if (typeof wanted === 'number') {
-    expectNear(actual, wanted, Math.max(2e-6, PRECISE * Math.abs(wanted)), where);
-  } else {
-    expectSame(Number.isNaN(actual), wanted === 'NaN', `${where} is not a number`);
-  }
+  if (typeof wanted !== 'number') expect.fail(`${where}: recorded ${wanted}`);
+  expectNear(actual, wanted, Math.max(2e-6, PRECISE * Math.abs(wanted)), where);
 };
 
-/** Follows a recorded run step by step. Returns the design as it is afterwards. */
+type Run = Pick<RecordedRun, 'constraints' | 'outcome' | 'before' | 'after' | 'tileDefs'>;
+
+/** Follows a recorded run step by step. Returns the design as the legacy app left it. */
 function replay(
   design: Design,
-  constraints: readonly Constraint[],
-  { outcome, after, tileDefs }: Pick<RecordedRun, 'outcome' | 'after' | 'tileDefs'>,
+  { constraints: recorded, outcome, after, tileDefs }: Run,
   legacy: LegacyDesign,
-): Design {
-  const { variables, start, totalAt } = unwrap(createObjective(design, constraints));
+) {
+  const constraints = recorded.map((constraint) => legacy.constraint(constraint, 'searched'));
+  const { variables, start } = unwrap(createObjective(design, constraints));
   expect(variables).toEqual(outcome.variables.map((variable) => legacy.variable(variable)));
   expectVector(start, outcome.start, 'start');
+  const varied = new Set(variables.map(({ def }) => def));
+  const totalAt = (vector: Vector) =>
+    legacyTotal(design, designAt(design, variables, vector), varied, constraints);
+
   const tried: { readonly vector: Vector; readonly total: number }[] = [];
   const search = powell(start, 0.001);
   let step = search.next();
@@ -87,21 +98,22 @@ function replay(
     step = search.next(total);
   }
   expect(tried.length).toBe(outcome.evaluations);
-  expect(tried.filter(({ total }) => total === REFUSED).length).toBe(outcome.rejected);
+  expect(tried.filter(({ total }) => total === LEGACY_REFUSED).length).toBe(outcome.rejected);
   expectVector(step.value, defined(outcome.result, 'result'), 'result');
+  // The legacy app keeps the last try that it didn't refuse.
+  const kept = tried.findLast(({ total }) => total !== LEGACY_REFUSED)?.vector ?? start;
   if (outcome.firstTry) {
     expectVector(defined(tried[0], 'first try').vector, outcome.firstTry.vector, 'first try');
     expectValue(defined(tried[0], 'first try').total, outcome.firstTry.total, 'first total');
-    const accepted = tried.findLast(({ total }) => total !== REFUSED);
-    expectVector(defined(accepted, 'accepted try').vector, outcome.applied, 'applied');
+    expectVector(kept, outcome.applied, 'applied');
   }
 
-  const optimized = withMotifs(design, unwrap(optimize(design, constraints)));
-  constraints.forEach((constraint, i) => {
-    expectValue(unwrap(constraintValue(optimized, constraint)), after?.each[i], `constraint ${i} afterwards`);
+  const changed = designAt(design, variables, kept);
+  valuesOf(changed, constraints).forEach((value, i) => {
+    expectValue(value, after?.each[i], `constraint ${i} afterwards`);
   });
   for (const { polygonID, motif: recorded, strands } of tileDefs) {
-    const def = defOf(optimized, legacy.def(polygonID).id);
+    const def = defOf(changed, legacy.def(polygonID).id);
     if ('angle' in def.motif) expectNear(def.motif.angle, recorded.param1, ROUNDED, 'angle');
     if (def.motif.kind === 'custom') {
       def.motif.templates.forEach((template, t) => {
@@ -126,10 +138,10 @@ function replay(
       });
     });
   }
-  return optimized;
+  return changed;
 }
 
-describe('recorded runs', () => {
+describe('the search tries the same motifs as the legacy one', () => {
   test.each(comparable)('$name', (run) => {
     const legacy = open(run);
     run.constraints.forEach((constraint, i) => {
@@ -137,24 +149,73 @@ describe('recorded runs', () => {
       const value = unwrap(constraintValue(legacy.design, picked));
       expectValue(value, run.before.each[i], `constraint ${i} before`);
     });
-    const constraints = run.constraints.map((constraint) => legacy.constraint(constraint, 'searched'));
-    replay(legacy.design, constraints, run, legacy);
+    replay(legacy.design, run, legacy);
   });
 
-  test('the five runs of the video, one after another on the same design', () => {
+  test('in the five runs of the video, one after another on the same design', () => {
     const legacy = new LegacyDesign(corpusText(video.design));
     let { design } = legacy;
     for (const run of video.runs) {
-      const constraints = run.constraints.map((constraint) => legacy.constraint(constraint, 'searched'));
-      constraints.forEach((constraint, i) => {
-        expectValue(
-          unwrap(constraintValue(design, constraint)),
-          run.before.each[i],
-          `constraint ${i} before`,
-        );
+      run.constraints.forEach((recorded, i) => {
+        const value = unwrap(constraintValue(design, legacy.constraint(recorded, 'searched')));
+        expectValue(value, run.before.each[i], `constraint ${i} before`);
       });
-      design = replay(design, constraints, run, legacy);
+      design = replay(design, run, legacy);
     }
+  });
+});
+
+/** The search ends when a round gains less than this, so smaller differences are chance. */
+const ROUNDING = 0.001;
+
+/**
+ * Optimizes the picked segments. No constraint may end further off than in the recording, and no strand further
+ * outside its tile.
+ */
+function expectAsGood(design: Design, run: Run, legacy: LegacyDesign): Design {
+  const { constraints: recorded, after, outcome } = run;
+  const picked = recorded.map((constraint) => legacy.constraint(constraint, 'picked'));
+  const result = optimized(design, picked);
+  valuesOf(result.design, result.constraints).forEach((value, i) => {
+    const wanted = defined(after?.each[i], 'recorded value');
+    if (typeof wanted === 'string') throw new Error(`Recorded ${wanted}`);
+    if (!(value <= wanted + ROUNDING)) expect.fail(`constraint ${i} ends at ${value}, recorded ${wanted}`);
+  });
+  const variables = outcome.variables.map((variable) => legacy.variable(variable));
+  const recordedDesign = designAt(design, variables, outcome.applied);
+  for (const { def } of variables) {
+    const [outside, limit] = [result.design, recordedDesign].map((d) => farthestOutside(defOf(d, def)));
+    expect(outside).toBeLessThan(defined(limit, 'recorded distance') + ROUNDING);
+  }
+  return result.design;
+}
+
+describe('every constraint ends at least as well as in the legacy app', () => {
+  test.each(comparable)('$name', (run) => {
+    const legacy = open(run);
+    expectAsGood(legacy.design, run, legacy);
+  });
+
+  test('in the five runs of the video, one after another on the same design', () => {
+    const legacy = new LegacyDesign(corpusText(video.design));
+    let { design } = legacy;
+    for (const run of video.runs) design = expectAsGood(design, run, legacy);
+  });
+});
+
+describe('goes on where the legacy app gives up', () => {
+  test.each([
+    'collinear with a segment that has nothing varied',
+    'equal length, varying a rosette angle and a Hankin angle',
+    'two lengths',
+  ])('%s', (name) => {
+    const run = find(name);
+    const recorded = run.after?.each.map(Number) ?? [];
+    expect(Math.max(...recorded)).toBeGreaterThan(0.9);
+    const legacy = open(run);
+    const constraints = run.constraints.map((constraint) => legacy.constraint(constraint, 'picked'));
+    const result = optimized(legacy.design, constraints);
+    expect(Math.max(...valuesOf(result.design, result.constraints))).toBeLessThan(ROUNDING);
   });
 });
 
@@ -162,70 +223,183 @@ describe('runs that the legacy app gets wrong', () => {
   test('goes on when some Hankin angles give no strands', () => {
     expect(withoutStrands.outcome.error).toContain('TypeError');
     const legacy = open(withoutStrands);
-    const constraints = withoutStrands.constraints.map((c) => legacy.constraint(c, 'searched'));
-    const { start, totalAt } = unwrap(createObjective(legacy.design, constraints));
-    expectValue(totalAt(defined(withoutStrands.outcome.firstTry, 'try').vector), 59.9999471069, 'first try');
-
-    const motifs = unwrap(optimize(legacy.design, constraints));
-    const optimized = withMotifs(legacy.design, motifs);
-    const after = unwrap(createObjective(optimized, constraints));
-    expect(after.totalAt(after.start)).toBeLessThan(totalAt(start) / 2);
-    for (const { def } of motifs) {
-      expect(strandStops(defOf(optimized, def)).length).toBe(strandStops(defOf(legacy.design, def)).length);
+    const constraints = withoutStrands.constraints.map((c) => legacy.constraint(c, 'picked'));
+    const result = optimized(legacy.design, constraints);
+    const [before = 0] = valuesOf(legacy.design, constraints);
+    const [after = before] = valuesOf(result.design, result.constraints);
+    expect(after).toBeLessThan(before / 2);
+    for (const { def } of result.motifs) {
+      expect(strandStops(defOf(result.design, def)).length).toBe(
+        strandStops(defOf(legacy.design, def)).length,
+      );
     }
   });
 
   test('a template on a short side keeps its scale, so the length is reached', () => {
     const legacy = open(wrongScale);
-    const constraints = wrongScale.constraints.map((c) => legacy.constraint(c, 'searched'));
-    const value = (design: Design) => unwrap(constraintValue(design, defined(constraints[0], 'constraint')));
-    expectValue(value(legacy.design), wrongScale.before.each[0], 'before');
-    const optimized = withMotifs(legacy.design, unwrap(optimize(legacy.design, constraints)));
-    expect(value(optimized)).toBeLessThan(0.001);
+    const constraints = wrongScale.constraints.map((c) => legacy.constraint(c, 'picked'));
+    expectValue(
+      defined(valuesOf(legacy.design, constraints)[0], 'value'),
+      wrongScale.before.each[0],
+      'before',
+    );
+    const result = optimized(legacy.design, constraints);
+    expect(valuesOf(result.design, result.constraints)[0]).toBeLessThan(0.001);
+  });
+
+  test('exactly parallel segments are 90 degrees away from perpendicular', () => {
+    expect(exactlyParallel.before.each).toEqual(['NaN']);
+    const legacy = open(exactlyParallel);
+    const constraints = exactlyParallel.constraints.map((c) => legacy.constraint(c, 'picked'));
+    expect(valuesOf(legacy.design, constraints)[0]).toBeCloseTo(90, 5);
   });
 
   test('two constraints of one kind can have different targets', () => {
     const run = find('two lengths');
     const legacy = open(run);
-    const constraints = run.constraints.map((c) => legacy.constraint(c, 'searched'));
-    expect(constraints.map((c) => ('target' in c ? c.target : null))).toEqual([30, 30]); // 20 was typed first
-    const typed = constraints.map((c, i) => (i === 0 ? { ...c, target: 20 } : c) as Constraint);
-    const optimized = withMotifs(legacy.design, unwrap(optimize(legacy.design, typed)));
-    const { start, totalAt } = unwrap(createObjective(legacy.design, typed));
-    const after = unwrap(createObjective(optimized, typed));
-    expect(after.totalAt(after.start)).toBeLessThan(totalAt(start));
+    const constraints = run.constraints.map((c, i) => {
+      const constraint = legacy.constraint(c, 'picked');
+      if (constraint.kind !== 'lengthOf') throw new Error('Expected a length');
+      expect(constraint.target).toBe(30); // 20 was typed first
+      return i === 0 ? { ...constraint, target: 20 } : constraint;
+    });
+    const result = optimized(legacy.design, constraints);
+    const sum = (values: readonly number[]) => values.reduce((a, b) => a + b, 0);
+    expect(sum(valuesOf(result.design, result.constraints))).toBeLessThan(
+      sum(valuesOf(legacy.design, constraints)),
+    );
+  });
+});
+
+describe('a refused step', () => {
+  // Below 60 degrees the star would get another depth.
+  const run = find('parallel, varying a star angle');
+  const legacy = open(run);
+  const [parallel] = run.constraints.map((constraint) => legacy.constraint(constraint, 'picked'));
+  const weighing = (weight: number): Constraint => ({ ...defined(parallel, 'constraint'), weight });
+
+  test.each([1, 1e9, 1e12, 1e300])('is worse than any other if the weight is %d', (weight) => {
+    const { start, scoreAt } = unwrap(createObjective(legacy.design, [weighing(weight)]));
+    expect(scoreAt(start.map((angle) => angle - 30)).total).toBeGreaterThan(scoreAt(start).total);
+  });
+
+  test('never attracts the search, however far off the start is', () => {
+    const { design } = optimized(legacy.design, [weighing(1e12)]);
+    expect(valuesOf(legacy.design, [weighing(1)])[0]).toBeCloseTo(30, 3);
+    expect(valuesOf(design, [weighing(1)])[0]).toBeLessThan(0.1);
+  });
+});
+
+describe('an angle', () => {
+  // The slider of a Hankin motif goes from 0 to 90 degrees.
+  const run = find('length of 20 px on a strand that strip view has straightened');
+  const legacy = open(run);
+  const constraint = legacy.constraint(defined(run.constraints[0], 'constraint'), 'picked');
+  const def = defined(constraint.vary[0], 'variable').def;
+  const endsAt = (startAngle: number, target: number) => {
+    const { motif } = defOf(legacy.design, def);
+    if (motif.kind !== 'hankin' || constraint.kind !== 'lengthOf')
+      throw new Error('Another run was expected');
+    const design = withMotifs(legacy.design, [{ def, motif: { ...motif, angle: degrees(startAngle) } }]);
+    const length = [{ ...constraint, target }];
+    const result = optimized(design, length);
+    const after = defOf(result.design, def).motif;
+    const [was = 0] = valuesOf(design, length);
+    const [is = 0] = valuesOf(result.design, result.constraints);
+    return { angle: 'angle' in after ? after.angle : Number.NaN, better: is < was - ROUNDING };
+  };
+
+  test('stays within the range of its slider, which the legacy app leaves', () => {
+    expect(run.outcome.applied[0]).toBeGreaterThan(100);
+    const { angle, better } = endsAt(54.9, 20);
+    expect(angle).toBeGreaterThan(54.9);
+    expect(angle).toBeLessThanOrEqual(90);
+    expect(better).toBe(true);
+  });
+
+  test('that a file has outside of the range can move towards it, but not further away', () => {
+    // The segment gets longer towards 90 degrees.
+    const towards = endsAt(105, 16);
+    expect(towards.better).toBe(true);
+    expect(towards.angle).toBeLessThan(104);
+    const away = endsAt(105, 0);
+    expect(away.better).toBe(false);
+    expect(away.angle).toBeCloseTo(105, 3);
   });
 });
 
 describe('a run', () => {
   const run = find('bisect, varying a template');
   const legacy = open(run);
-  const constraints = run.constraints.map((constraint) => legacy.constraint(constraint, 'searched'));
+  const constraints = run.constraints.map((constraint) => legacy.constraint(constraint, 'picked'));
 
   test('pauses after every try and can be given up', () => {
     const progress = [...optimizeSteps(legacy.design, constraints)];
-    expect(progress.map(({ tried }) => tried)).toEqual(
-      Array.from({ length: run.outcome.evaluations }, (_, i) => i + 1),
-    );
+    expect(progress.length).toBeGreaterThan(run.outcome.evaluations);
+    expect(progress.map(({ tried }) => tried)).toEqual(progress.map((_, i) => i + 1));
     const best = progress.map((p) => p.best);
     expect(best).toEqual([...best].sort((a, b) => b - a));
 
     const steps = optimizeSteps(legacy.design, constraints);
     steps.next();
-    steps.return({ ok: true, value: [] });
+    steps.return({ ok: true, value: { motifs: [], constraints } });
     expect(steps.next().done).toBe(true);
   });
 
   test('leaves the design alone and returns only the motifs it varied', () => {
     const before = JSON.stringify(legacy.design);
-    const motifs = unwrap(optimize(legacy.design, constraints));
+    const { motifs } = unwrap(optimize(legacy.design, constraints));
     expect(JSON.stringify(legacy.design)).toBe(before);
     expect(motifs.map(({ def }) => def)).toEqual([
       ...new Set(constraints.flatMap(({ vary }) => vary.map(({ def }) => def))),
     ]);
   });
 
+  test('stops after 2000 tries with the best motifs so far', () => {
+    // A negative weight rewards the segments for being further and further from one line.
+    const collinear = find('collinear with both varied');
+    const foliage = open(collinear);
+    const vary = [0, 1].flatMap((template) =>
+      [0, 1].map((point) => ({ kind: 'controlPoint', def: foliage.def(3).id, template, point }) as const),
+    );
+    const endless = collinear.constraints.map((c) => ({
+      ...foliage.constraint(c, 'picked'),
+      weight: -1,
+      vary,
+    }));
+    const steps = optimizeSteps(foliage.design, endless);
+    let tried = 0;
+    let step = steps.next();
+    for (; !step.done; step = steps.next()) tried = step.value.tried;
+    expect(tried).toBe(2000);
+    const { motifs, constraints: after } = unwrap(step.value);
+    expect(valuesOf(withMotifs(foliage.design, motifs), after)[0]).toBeGreaterThan(30);
+  });
+
+  test('returns the best motifs that it tried', () => {
+    const { motifs, constraints: after } = unwrap(optimize(legacy.design, constraints));
+    const { start, scoreAt } = unwrap(createObjective(withMotifs(legacy.design, motifs), after));
+    const best = [...optimizeSteps(legacy.design, constraints)].at(-1)?.best;
+    expect(scoreAt(start).total).toBeCloseTo(defined(best, 'best total'), 9);
+  });
+
+  test('that improves nothing changes nothing, where the legacy app moves a point by 0.0001', () => {
+    // The two segments stay parallel however the point moves.
+    const [x, y] = exactlyParallel.outcome.start;
+    expect(exactlyParallel.outcome.applied).toEqual([x, defined(y, 'y') - 0.0001]);
+    const parallel = open(exactlyParallel);
+    const picked = exactlyParallel.constraints.map((c) => parallel.constraint(c, 'picked'));
+    expect(picked.flatMap(({ vary }) => vary).length).toBeGreaterThan(0);
+    expect(unwrap(optimize(parallel.design, picked))).toEqual({ motifs: [], constraints: picked });
+  });
+
+  test('on constraints that are already met changes nothing', () => {
+    const first = optimized(legacy.design, constraints);
+    expect(first.motifs.length).toBe(1);
+    expect(optimized(first.design, first.constraints).motifs).toEqual([]);
+  });
+
   test('without anything to vary changes nothing', () => {
-    expect(optimize(legacy.design, [])).toEqual({ ok: true, value: [] });
+    expect(optimize(legacy.design, [])).toEqual({ ok: true, value: { motifs: [], constraints: [] } });
   });
 });

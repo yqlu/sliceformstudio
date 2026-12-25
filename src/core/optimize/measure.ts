@@ -2,12 +2,12 @@ import { intersect } from '../geometry/segment.ts';
 import type { Point, Space } from '../geometry/space.ts';
 import { cross, direction, distance, dot, type Line, midpoint, norm, subtract } from '../geometry/vector.ts';
 
-/**
- * Degrees, 0 to 90. For exactly parallel vectors rounding can push the cosine past 1, and then the result is
- * NaN. As in the legacy app, a search that starts there ends at once.
- */
-const acuteAngle = <S extends Space>(a: Point<S>, b: Point<S>): number =>
-  (Math.acos(Math.abs(dot(a, b) / (norm(a) * norm(b)))) * 180) / Math.PI;
+/** Degrees, 0 to 90. */
+function acuteAngle<S extends Space>(a: Point<S>, b: Point<S>): number {
+  // For parallel vectors rounding can push the cosine past 1.
+  const cosine = Math.min(1, Math.abs(dot(a, b) / (norm(a) * norm(b))));
+  return (Math.acos(cosine) * 180) / Math.PI;
+}
 
 export const angleBetweenLines = <S extends Space>(a: Line<S>, b: Line<S>): number =>
   acuteAngle(direction(a), direction(b));
@@ -37,17 +37,12 @@ export function collinearity<S extends Space>(
   }, 0);
 }
 
-/** What Bisect scores when the segments don't reach each other. */
-export const NOT_CROSSING = 1e10;
-
 /**
- * How far the crossing is from the middle of each segment, added up, in px. null when the segments are
- * parallel, or meet within 1% of an end of one of them.
+ * How far the crossing is from the middle of each segment, added up, in px. null when the segments don't cross
+ * or meet within 1% of an end of one of them.
  */
 export function bisection<S extends Space>(first: Line<S>, second: Line<S>): number | null {
-  if (cross(direction(first), direction(second)) === 0) return null;
   const meeting = intersect(first, second);
-  if (!meeting) return NOT_CROSSING;
-  if (meeting.kind === 'touching') return null;
+  if (meeting?.kind !== 'crossing') return null;
   return Math.abs(meeting.t - 0.5) * lengthOf(first) + Math.abs(meeting.u - 0.5) * lengthOf(second);
 }

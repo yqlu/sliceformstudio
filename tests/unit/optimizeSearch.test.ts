@@ -132,6 +132,20 @@ describe('where the legacy search never returns', () => {
   });
 });
 
+test('the search gives up on a minimum that keeps moving away', () => {
+  let tried = 0;
+  const search = powell([0, 0], 0.001);
+  let step = search.next();
+  while (!step.done && tried < 100_000) {
+    tried += 1;
+    const minimum = 1 + Math.floor(tried / 20);
+    const [x = 0, y = 0] = step.value;
+    step = search.next((x - minimum) ** 2 + (y - minimum) ** 2);
+  }
+  expect(step.done).toBe(true);
+  expect(tried).toBeGreaterThan(1000);
+});
+
 test('a value that is not a number ends the search', () => {
   const { found, visited } = run(powell([1, 2], 0.001), () => Number.NaN);
   expect(found).toEqual([1, 2]);

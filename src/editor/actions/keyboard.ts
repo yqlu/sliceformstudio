@@ -40,7 +40,20 @@ export function listenToKeyboard(actions: readonly Action[], store: EditorStore)
     action.run();
   };
   window.addEventListener('keydown', onKeyDown);
-  return () => window.removeEventListener('keydown', onKeyDown);
+  window.addEventListener('beforeinput', keepUndoInField);
+  return () => {
+    window.removeEventListener('keydown', onKeyDown);
+    window.removeEventListener('beforeinput', keepUndoInField);
+  };
+}
+
+/**
+ * The undo of the browser is for the field that has the keyboard. If there is nothing to undo in it, Chromium goes to the
+ * last one that someone typed in, also behind a dialog.
+ */
+function keepUndoInField(event: InputEvent): void {
+  const isHistory = event.inputType === 'historyUndo' || event.inputType === 'historyRedo';
+  if (isHistory && event.target !== document.activeElement) event.preventDefault();
 }
 
 /** For a moment. That is when a field takes over what was typed. */

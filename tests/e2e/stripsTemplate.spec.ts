@@ -160,6 +160,43 @@ test('a number that was typed right before the download counts', async ({ editor
   expect(readTemplate((await download(dialog)).text).width).toBeCloseTo(846.7, 1);
 });
 
+test('undo in the dialog doesn’t change what someone typed behind it', async ({ editor, page }) => {
+  await openStrips(editor, 'festival_colored');
+  // Nothing behind a dialog has a role.
+  const extension = page.getByRole('textbox', { name: 'Extension', exact: true, includeHidden: true });
+  await extension.click();
+  await page.keyboard.press('Control+a');
+  await page.keyboard.type('60');
+  await page.keyboard.press('Enter');
+  const dialog = await openTemplate(editor, 'Yellow');
+  const longest = numberFor(dialog, 'Longest strip');
+  await expect(longest).toHaveText('388.6 mm');
+  const places = {
+    'the dialog': dialog,
+    'a button': dialog.getByRole('button', { name: 'Zoom to fit' }),
+    'a slider': dialog.getByRole('slider', { name: 'Scale' }),
+    'a field without changes': field(dialog, 'File name'),
+  };
+  for (const [name, place] of Object.entries(places)) {
+    await place.focus();
+    for (const keys of ['Control+z', 'Control+Shift+z', 'Control+y']) {
+      await page.keyboard.press(keys);
+      await expect(extension, `${keys} on ${name}`).toHaveValue('60');
+      await expect(longest).toHaveText('388.6 mm');
+    }
+  }
+  // What was typed in the dialog can still be undone where it was typed.
+  await field(dialog, 'File name').press('End');
+  await page.keyboard.type('_2');
+  await page.keyboard.press('Control+z');
+  await expect(field(dialog, 'File name')).toHaveValue('festival_colored_yellow');
+
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await page.keyboard.press('Control+z');
+  await expect(extension).toHaveValue('30');
+});
+
 test('a slider changes the sheet while someone drags it, in one step', async ({ editor, page }) => {
   await openStrips(editor, 'festival_colored');
   const dialog = await openTemplate(editor, 'Yellow');

@@ -19,19 +19,16 @@ I owe the concept of the pattern editor to [Craig Kaplan](http://www.cgl.uwaterl
 Sliceform Studio is a static site with no server-side code. You need [Node](https://nodejs.org) 24 or later.
 
 Install the dependencies:
-
 ```
 npm install
 ```
 
 To run the app at http://localhost:9000, rebuilding whenever a file in `public/` changes (refresh the page to see the change):
-
 ```
 npm run legacy:start
 ```
 
 To build the static website into `www/`, minified and ready to upload:
-
 ```
 npm run legacy:build
 ```

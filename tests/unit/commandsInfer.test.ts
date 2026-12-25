@@ -317,6 +317,29 @@ test('an inferred tile that no strand arrives at is empty, but not listed', () =
   expect(canvas.unpaired()).toEqual([4]);
 });
 
+test('an inferred tile that was joined later is not listed, because it can be inferred now', () => {
+  const newId = idSource('new');
+  let design = EMPTY_DESIGN;
+  for (const motif of [{ kind: 'star', angle: degrees(60), depth: 1 }, { kind: 'infer' }] as const) {
+    const def = regularTileDef(4, newId);
+    if (!def.ok) throw new Error('Refused');
+    design = mustRun(design, { kind: 'addTileDef', def: { ...def.value, motif } }, newId);
+  }
+  const [star, inferred] = design.palette.map((def) => def.id);
+  if (!star || !inferred) throw new Error('No definitions');
+  design = mustRun(design, { kind: 'placeTile', def: inferred, at: identity() }, newId);
+  design = mustRun(design, { kind: 'inferMotifs' }, newId);
+  for (const edge of [1, 3]) {
+    const moving = { def: star, edge: edgeIndex(1, 4) };
+    const fixed = edgeAt(design, [0, 0, edge]);
+    design = mustRun(design, { kind: 'joinEdges', fixed, moving, planar: true }, newId);
+  }
+  const strands = (from: Design) => tileAt(from, 0, 0).tile.ownStrands;
+  expect(strands(design)).toEqual([]);
+  expect(unpairedTiles(design)).toEqual([]);
+  expect(strands(mustRun(design, { kind: 'inferMotifs' }, newId))).toHaveLength(2);
+});
+
 test('strands that arrive at any place and angle go straight on, and are traced as one strip', async () => {
   const newId = idSource('new');
   const { input } = recorded.unevenEdges;

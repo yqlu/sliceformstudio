@@ -2,7 +2,16 @@
 // and check which strips have which color afterwards.
 import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
-import { colorGroupId, defined, degrees, edgeIndex, type GroupId, hexColor } from '../../src/core/brand.ts';
+import {
+  colorGroupId,
+  defined,
+  degrees,
+  edgeIndex,
+  type GroupId,
+  hexColor,
+  strandIndex,
+  tileId,
+} from '../../src/core/brand.ts';
 import { cropSpots, cropStrands } from '../../src/core/crop/crop.ts';
 import { convexHull } from '../../src/core/crop/hull.ts';
 import { identity, type Point } from '../../src/core/geometry/space.ts';
@@ -12,7 +21,13 @@ import type { StrandSpec } from '../../src/core/model/tile.ts';
 import { validateDesign } from '../../src/core/model/validate.ts';
 import { placeStrands } from '../../src/core/pattern/place.ts';
 import { findPaintedPieces } from '../../src/core/slfm/paintedPieces.ts';
-import { hiddenColors, namedStrips, recolorStrips, strandsOf } from '../../src/core/trace/recolor.ts';
+import {
+  hiddenColors,
+  mainColor,
+  namedStrips,
+  recolorStrips,
+  strandsOf,
+} from '../../src/core/trace/recolor.ts';
 import type { Strip, TracedGroup } from '../../src/core/trace/strip.ts';
 import { mustRun, run } from '../support/commands.ts';
 import { idSource, openCorpus } from '../support/compare.ts';
@@ -222,6 +237,18 @@ test('a piece of a strand is not painted because its neighbour now reaches a lit
     checked++;
   }
   expect(checked).toBeGreaterThan(0);
+});
+
+test('a difference in length that nobody could see is a tie, which the first color wins', () => {
+  const [a, b] = [0, 1].map((i) => ({ tile: tileId('a tile'), strand: strandIndex(i) }));
+  if (!a || !b) throw new Error('No strands');
+  const colors = [a, b].map((strand, i): ColorGroup => {
+    const color = defined(hexColor(HEXES[i] ?? ''), 'color');
+    return { id: colorGroupId(color), color, strips: [[strand]] };
+  });
+  const winner = (...lengths: readonly number[]) => mainColor({ strands: [a, b], lengths }, colors)?.color;
+  expect([winner(100, 90), winner(100, 100), winner(100, 100.04)]).toEqual([HEXES[0], HEXES[0], HEXES[0]]);
+  expect(winner(100, 100.06)).toBe(HEXES[1]);
 });
 
 describe('cropping a painted design', () => {

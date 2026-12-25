@@ -19,7 +19,7 @@ export interface Guess<T> {
  */
 export const MAX_DOUBT = 0.01;
 /** A guess that is better than this is the only one. */
-const NO_DOUBT = 1e-4;
+export const NO_DOUBT = 1e-4;
 
 /** Half turns and edge units. Files have coordinates with 6 decimals, in px. */
 const ROUNDING = 1e-7;

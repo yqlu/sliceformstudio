@@ -151,6 +151,8 @@ export interface EditorActions {
   /** Says why if something has to stay on, because the design uses it. */
   readonly setSwitch: (name: keyof Switches, isOn: boolean) => void;
   readonly say: (text: string, tone?: Notice['tone'], action?: NoticeAction) => void;
+  /** Says why something isn't done, until the next thing that is. */
+  readonly refuse: (text: string) => void;
   readonly setOpening: (name: string | null) => void;
 }
 

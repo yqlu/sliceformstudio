@@ -210,9 +210,9 @@ export class MotifDraft {
 
   /** Makes the draft part of the design, as one step for undo. False if a strand leaves the tile. */
   apply(): boolean {
-    const { design, run, say } = this.#store.getState();
+    const { design, run, refuse } = this.#store.getState();
     if (this.#leavesTile) {
-      say(draftMessage('cannotApply', tileNameIn(design, this.#def)), 'error');
+      refuse(draftMessage('cannotApply', tileNameIn(design, this.#def)));
       return false;
     }
     this.#steps = NO_STEPS;

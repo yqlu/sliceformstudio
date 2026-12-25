@@ -148,6 +148,8 @@ describe('a message', () => {
       () => now().undo(),
       () => now().redo(),
       () => now().select({ kind: 'tileDef', def: SQUARE.id }),
+      () => now().showPanel(null),
+      () => now().setMode('strips'),
     ];
     for (const work of works) {
       refused(now);

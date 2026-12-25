@@ -143,6 +143,9 @@ describe('a draft', () => {
     expect(now().notice).toMatchObject({ tone: 'error', text: expect.stringContaining('leave the decagon') });
     expect(saved()).toEqual(star(50));
     expect(draft.state.getState().motif.kind).toBe('custom');
+    draft.change(star(60), null);
+    expect(draft.apply()).toBe(true);
+    expect(now().notice).toBeNull();
   });
 
   test('of a tile without a motif starts with one that suits it, and that alone is no work to lose', () => {

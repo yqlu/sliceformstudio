@@ -41,11 +41,6 @@ export function createEditorStore(newId: () => string): EditorStore {
       return result.ok && result.value !== design ? result.value : null;
     };
 
-    const refuse = (text: string) =>
-      set(({ notice }) => ({
-        notice: { id: (notice?.id ?? 0) + 1, tone: 'error', text, isRefusal: true },
-      }));
-
     /** What has to follow whenever another design takes the place of this one. */
     const withDesign = (design: Design, selection: Selection = selectionOf(get())) => ({
       design,
@@ -94,7 +89,7 @@ export function createEditorStore(newId: () => string): EditorStore {
         const { design, past, lastStep } = get();
         const result = change(design, commands);
         if (!result.ok) {
-          refuse(commandMessage(result.error));
+          get().refuse(commandMessage(result.error));
           return result;
         }
         const changed = result.value;
@@ -185,18 +180,23 @@ export function createEditorStore(newId: () => string): EditorStore {
         })),
       showDialog: (dialog) => set({ dialog }),
       showPanel: (panel) =>
-        set(({ design, mode }) => ({
+        set(({ design, mode, notice }) => ({
           panel: keepPanel(panel, design),
           mode: panel?.kind === 'motif' && mode.kind !== 'tiles' ? startOf('tiles') : mode,
+          notice: withoutRefusal(notice),
         })),
       setSwitch: (name, isOn) => {
-        const { switches, design } = get();
+        const { switches, design, refuse } = get();
         const next = withNeeded({ ...switches, [name]: isOn }, design);
         if (next[name] === isOn) set({ switches: next });
         else refuse(INFERRED_IN_USE);
       },
       say: (text, tone = 'info', action) =>
         set(({ notice }) => ({ notice: { id: (notice?.id ?? 0) + 1, tone, text, action } })),
+      refuse: (text) =>
+        set(({ notice }) => ({
+          notice: { id: (notice?.id ?? 0) + 1, tone: 'error', text, isRefusal: true },
+        })),
       setOpening: (opening) => set({ opening }),
     };
   });

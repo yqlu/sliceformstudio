@@ -4,6 +4,7 @@ import { type Highlight, useHighlight } from '../canvas/highlights.ts';
 import { matrix } from '../drawing/paths.ts';
 import { shownDesign } from '../store/editorState.ts';
 import { editorStore, useEditor } from '../store/editorStore.ts';
+import { PickedStrip, stripPathId } from './PickedStrip.tsx';
 import { paint } from './painting.ts';
 import { setShownStrips } from './shownStrips.ts';
 import { type StripKey, stripAt, stripViewOf } from './stripView.ts';
@@ -24,11 +25,11 @@ export function StripsDrawing() {
   }, []);
   return (
     <g className="[stroke-linejoin:miter] [stroke-width:0.5px]">
-      {design.groups.map(({ id, toCanvas }) => (
-        <g key={id} transform={matrix(toCanvas)}>
-          {strips
-            .filter(({ ref }) => ref.group === id)
-            .map(({ key, drawn, color }) => (
+      {design.groups.map(({ id, toCanvas }) => {
+        const own = strips.filter(({ ref }) => ref.group === id);
+        return (
+          <g key={id} transform={matrix(toCanvas)}>
+            {own.map(({ key, drawn, color }) => (
               <StripPath
                 key={key}
                 strip={key}
@@ -37,8 +38,10 @@ export function StripsDrawing() {
                 hasOutline={design.settings.outline}
               />
             ))}
-        </g>
-      ))}
+            <PickedStrip strips={own} />
+          </g>
+        );
+      })}
     </g>
   );
 }
@@ -57,6 +60,7 @@ const StripPath = memo(function StripPath({ strip, path, color, hasOutline }: St
   );
   return (
     <path
+      id={stripPathId(strip)}
       d={path}
       data-strip={strip}
       style={{ fill }}

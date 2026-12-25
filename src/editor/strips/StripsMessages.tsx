@@ -11,7 +11,11 @@ export function StripsMessages() {
     <>
       <div className="sr-only">
         <p id="canvas-summary">{summaryOf(view)}</p>
-        <p id="canvas-help">The arrow keys move the view.</p>
+        <p id="canvas-help">
+          {!isEmpty &&
+            'G goes to the next strip, and Shift and G to the previous one. Enter paints it in the color that is marked in the list, Backspace takes its color off, and Escape lets go of it. '}
+          The arrow keys move the view.
+        </p>
       </div>
       {isEmpty && (
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center text-ink-muted">

@@ -20,6 +20,7 @@ const YELLOW = 'rgb(255, 235, 59)';
 
 const cursor = (editor: EditorPage, is: 'pointer' | 'pan') =>
   expect(editor.canvas).toHaveAttribute('data-cursor', is);
+const said = (editor: EditorPage) => editor.page.locator('p.sr-only[aria-live]');
 const stripOf = async (editor: EditorPage, color: string): Promise<StripOnScreen> =>
   at(
     (await stripsOf(editor)).filter((strip) => strip.color === color),
@@ -106,6 +107,23 @@ test.describe('with the mouse', () => {
     });
     await undoIsPossible(editor, false);
   });
+
+  test('a click lets go of the strip that the keyboard went to', async ({ editor, page }) => {
+    await openStrips(editor, 'festival');
+    await editor.canvas.focus();
+    await page.keyboard.press('g');
+    const picked = await pickedOn(editor);
+    const { key, on } = at(
+      (await stripsOf(editor)).filter((strip) => strip.key !== picked),
+      5,
+    );
+    await page.mouse.click(on.x, on.y);
+    expect(await pickedOn(editor)).toBeNull();
+    await expect.poll(() => colorOf(editor, key)).toBe(RED);
+    await page.keyboard.press('Backspace');
+    await page.mouse.move(1, 1);
+    expect(await colorOf(editor, key)).toBe(RED);
+  });
 });
 
 test.describe('with fingers', () => {
@@ -150,6 +168,150 @@ test.describe('with fingers', () => {
     expect(await colorOf(editor, key)).toBe(UNPAINTED);
     await undoIsPossible(editor, false);
   });
+});
+
+test.describe('with the keyboard', () => {
+  test('goes from strip to strip, paints them and takes the color off', async ({ editor, page }) => {
+    await openStrips(editor, 'festival');
+    await editor.canvas.focus();
+    const press = async (key: string, says: string) => {
+      await page.keyboard.press(key);
+      await expect(said(editor), key).toHaveText(says);
+    };
+    await press('g', 'Strip 1 of 50, Not painted');
+    const first = (await pickedOn(editor)) ?? '';
+    await expect.poll(() => colorOf(editor, first)).toBe(RED);
+    await press('g', 'Strip 2 of 50, Not painted');
+    const second = (await pickedOn(editor)) ?? '';
+    expect(second).not.toBe(first);
+    await expect.poll(() => colorOf(editor, first)).toBe(UNPAINTED);
+    await press('Shift+G', 'Strip 1 of 50, Not painted');
+    await press('Shift+G', 'Strip 50 of 50, Not painted');
+    await press('g', 'Strip 1 of 50, Not painted');
+    expect(await pickedOn(editor)).toBe(first);
+
+    await undoIsPossible(editor, false);
+    await press('Enter', 'Strip 1 is red');
+    await undoIsPossible(editor, true);
+    expect(await colorOf(editor, first)).toBe(RED);
+    // What a key has done can be seen, although Enter would paint it again.
+    await press('Backspace', 'Strip 1 is not painted any more');
+    await expect.poll(() => colorOf(editor, first)).toBe(UNPAINTED);
+    await press('Delete', 'Strip 1 is not painted');
+    await press('Control+z', 'Undone');
+    await expect.poll(() => colorOf(editor, first)).toBe(RED);
+    await press('Control+z', 'Undone');
+    await expect.poll(() => colorOf(editor, first)).toBe(UNPAINTED);
+    await undoIsPossible(editor, false);
+
+    await press('Enter', 'Strip 1 is red');
+    await press('g', 'Strip 2 of 50, Not painted');
+    await press('Shift+G', 'Strip 1 of 50, Red');
+    await page.keyboard.press('Escape');
+    expect(await pickedOn(editor)).toBeNull();
+    // The keys do nothing without a strip.
+    await page.keyboard.press('Backspace');
+    expect(await colorOf(editor, first)).toBe(RED);
+  });
+
+  test('the strip has a thick line around it as long as the canvas has the keyboard', async ({
+    editor,
+    page,
+  }) => {
+    await openStrips(editor, 'festival_colored');
+    await editor.canvas.focus();
+    await page.keyboard.press('g');
+    const picked = (await pickedOn(editor)) ?? '';
+    await expect(editor.canvas.locator('path.stroke-accent')).toHaveCSS('stroke', ACCENT);
+    await expect.poll(() => colorOf(editor, picked)).toBe(RED);
+    await chooseBrush(editor, 'Yellow');
+    expect(await pickedOn(editor)).toBeNull();
+    // Enter wouldn't paint it now.
+    await expect.poll(() => colorOf(editor, picked)).toBe(PURPLE);
+    await editor.canvas.focus();
+    expect(await pickedOn(editor)).toBe(picked);
+    await expect.poll(() => colorOf(editor, picked)).toBe(YELLOW);
+    await undoIsPossible(editor, false);
+  });
+
+  test('works before anything has the keyboard, and after a click on the canvas', async ({
+    editor,
+    page,
+  }) => {
+    await openStrips(editor, 'festival');
+    await page.keyboard.press('g');
+    await expect(editor.canvas).toBeFocused();
+    const first = await pickedOn(editor);
+    expect(first).not.toBeNull();
+    const { x, y } = await editor.canvasBox();
+    await page.mouse.click(x + 8, y + 8);
+    expect(await pickedOn(editor)).toBeNull();
+    await page.keyboard.press('g');
+    expect(await pickedOn(editor)).toBe(first);
+  });
+
+  test('the view moves to a strip that is outside of it', async ({ editor, page }) => {
+    await openStrips(editor, 'festival');
+    await editor.canvas.focus();
+    for (let i = 0; i < 5; i++) await page.keyboard.press('+');
+    const canvas = await editor.canvasBox();
+    for (let i = 0; i < 6; i++) {
+      await page.keyboard.press('g');
+      const picked = await pickedOn(editor);
+      // At this zoom most strips are larger than the view, and then a part of them has to be in it.
+      const isSeen = await editor.canvas
+        .locator(`path[data-strip="${picked}"]`)
+        .evaluate((path, { left, right, top, bottom }) => {
+          if (!(path instanceof SVGPathElement)) return false;
+          const toWindow = path.getScreenCTM() ?? new DOMMatrix();
+          const corners = [...(path.getAttribute('d') ?? '').matchAll(/[ML](\S+?) ([^MLZ]+)/g)];
+          return corners
+            .map(([, x, y]) => new DOMPoint(Number(x), Number(y)).matrixTransform(toWindow))
+            .some(({ x, y }) => x > left && x < right && y > top && y < bottom);
+        }, sidesOf(canvas));
+      expect(isSeen, `strip ${i + 1}`).toBe(true);
+    }
+  });
+
+  test('lets go of a strip if undo changes the tiles', async ({ editor, page }) => {
+    await editor.open('girih_ii');
+    const { middle } = await editor.tile(0);
+    await page.mouse.click(middle.x, middle.y);
+    await page.keyboard.press('d');
+    await switchTo(page, 'Strips');
+    await expect(editor.canvas.locator('path[data-strip]')).toHaveCount(132);
+    await editor.canvas.focus();
+    await page.keyboard.press('g');
+    expect(await pickedOn(editor)).not.toBeNull();
+    await page.keyboard.press('Control+z');
+    await expect(editor.canvas.locator('path[data-strip]')).toHaveCount(66);
+    expect(await pickedOn(editor)).toBeNull();
+  });
+
+  test('the arrows, the zoom and Tab work as for tiles', async ({ editor, page }) => {
+    await openStrips(editor, 'festival');
+    await editor.canvas.focus();
+    await page.keyboard.press('g');
+    const { on, key } = at(await stripsOf(editor), 20);
+    await page.keyboard.press('ArrowDown');
+    await expect
+      .poll(async () => far(at(await stripsOf(editor), 20).on, shifted(on, { y: -80 })))
+      .toBeLessThan(1);
+    expect(at(await stripsOf(editor), 20).key).toBe(key);
+    const zoom = await editor.zoom();
+    await page.keyboard.press('+');
+    await expect.poll(() => editor.zoom()).toBeGreaterThan(zoom);
+    await page.keyboard.press('Tab');
+    await expect(editor.canvas).not.toBeFocused();
+    expect(await pickedOn(editor)).toBeNull();
+  });
+});
+
+const sidesOf = ({ x, y, width, height }: { x: number; y: number; width: number; height: number }) => ({
+  left: x,
+  right: x + width,
+  top: y,
+  bottom: y + height,
 });
 
 test('if the strips can’t be worked out, it says so and all else goes on', async ({ editor, page }) => {

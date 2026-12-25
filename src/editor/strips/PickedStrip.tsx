@@ -1,0 +1,36 @@
+import { useLayoutEffect } from 'react';
+import { endHighlight, highlight } from '../canvas/highlights.ts';
+import { useKeyboardOnCanvas } from '../canvas/keyboardFocus.ts';
+import { pickedStripOf } from '../store/editorState.ts';
+import { useEditor } from '../store/editorStore.ts';
+import { type ShownStrip, stripKey } from './stripView.ts';
+
+/** The mark of the strip that the keyboard went to, if it is one of these. It is only there while the keys work on it. */
+export function PickedStrip({ strips }: { readonly strips: readonly ShownStrip[] }) {
+  const picked = useEditor(pickedStripOf);
+  const isOnCanvas = useKeyboardOnCanvas();
+  const strip = picked && isOnCanvas && strips.find(({ key }) => key === stripKey(picked));
+  return strip && <PickedMark strip={strip} />;
+}
+
+function PickedMark({ strip: { key, drawn } }: { readonly strip: ShownStrip }) {
+  const brush = useEditor((state) => state.brush);
+  // As if the mouse was there. Not again when the strip gets another color, because that is what has to be seen then.
+  useLayoutEffect(() => {
+    highlight({ kind: 'paint', strip: key, color: brush });
+    return () => endHighlight('paint');
+  }, [key, brush]);
+  return (
+    <>
+      <g className="fill-none">
+        {/* The white line sets the blue one off from other blue strips. */}
+        <path d={drawn.path} className="stroke-canvas [stroke-width:calc(var(--screen-px)*10)]" />
+        <path d={drawn.path} className="stroke-accent [stroke-width:calc(var(--screen-px)*6)]" />
+      </g>
+      {/* On top of the line, which would cover a thin strip. */}
+      <use href={`#${stripPathId(key)}`} />
+    </>
+  );
+}
+
+export const stripPathId = (key: string): string => `strip-${key}`;

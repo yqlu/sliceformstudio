@@ -40,6 +40,13 @@ export async function openStrips(editor: EditorPage, name: string): Promise<void
 export const colorOf = ({ canvas }: EditorPage, key: string): Promise<string> =>
   canvas.locator(`path[data-strip="${key}"]`).evaluate((path) => getComputedStyle(path).fill);
 
+/** The strip with the thick line around it, which is the one that the keyboard went to. null if there is none. */
+export async function pickedOn({ canvas }: EditorPage): Promise<string | null> {
+  const drawings = canvas.locator('use[href^="#strip-"]');
+  if ((await drawings.count()) === 0) return null;
+  return (await drawings.getAttribute('href'))?.replace('#strip-', '') ?? null;
+}
+
 /** From the one at the bottom to the one on top. */
 export const stripsOf = ({ canvas }: EditorPage): Promise<readonly StripOnScreen[]> =>
   canvas.locator('path[data-strip]').evaluateAll((all) => {

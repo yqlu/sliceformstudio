@@ -70,14 +70,22 @@ describe('in each mode', () => {
     'Look further up',
     'Look further down',
   ];
+  const ON_STRIPS = [
+    'Go to the next strip',
+    'Go to the previous strip',
+    'Paint the strip',
+    'Take the color off the strip',
+    'Let go of the strip',
+  ];
   const labelsIn = (mode: ModeKind) =>
     ACTIONS.filter((action) => existsIn(mode, action)).map(({ label }) => label);
 
-  test('all actions exist while tiles are placed', () => {
-    expect(labelsIn('tiles')).toEqual(ACTIONS.map(({ label }) => label));
+  test('all actions but those for strips exist while tiles are placed', () => {
+    const others = ACTIONS.map(({ label }) => label).filter((label) => !ON_STRIPS.includes(label));
+    expect(labelsIn('tiles')).toEqual(others);
   });
 
   test('nothing that changes tiles exists while strips are shown', () => {
-    expect(labelsIn('strips').sort()).toEqual([...EVERYWHERE].sort());
+    expect(labelsIn('strips').sort()).toEqual([...EVERYWHERE, ...ON_STRIPS].sort());
   });
 });

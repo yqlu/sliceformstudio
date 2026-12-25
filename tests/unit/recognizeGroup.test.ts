@@ -364,6 +364,21 @@ describe('a group stays measured, and nothing about it changes,', () => {
     }
   });
 
+  test('if strips would go on in other strands', () => {
+    // At 72 degrees, a strand of each kite has its last corner 0.001 px in front of an edge. With φ for 1.618 it is on the
+    // edge, and the strand ends there in the direction that it had before the corner.
+    const twoKites = (angle: number): Design => {
+      const kites = join(typedPalette(['[1,1.618,1.618,1]', '[72,72,72,144]']), { to: [0, 1], add: [0, 2] });
+      const motif = { kind: 'hankin' as const, angle: degrees(angle), offset: 0 };
+      return { ...kites, palette: kites.palette.map((def) => ({ ...def, motif })) };
+    };
+    const design = twoKites(72);
+    const [kite] = design.palette;
+    expect(reasonOf(design)).toEqual({ kind: 'unknownShape', tiles: [{ def: kite?.id, problem: 'motif' }] });
+    expect(recognizeDesign(design).design).toEqual(design);
+    expect(reasonOf(twoKites(71))).toBeUndefined();
+  });
+
   test('if it would take too many numbers', () => {
     const sides = (n: number) =>
       ['', JSON.stringify(Array.from({ length: n }, () => 180 - 360 / n))] as const;

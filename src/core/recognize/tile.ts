@@ -16,12 +16,14 @@ export interface TileReading extends Reading {
   readonly def: TileDef;
   /** For each strand of the motif before, the one in its place now. null if the shape was exact already. */
   readonly successors: readonly Successor[] | null;
+  /** Every strand has as many corners as before. */
+  readonly keepsCorners: boolean;
 }
 
 /** The most likely first. */
 export type TileReadings = readonly [TileReading, ...TileReading[]];
 
-/** 'motif': the motif would draw other strands with the exact shape. */
+/** 'motif': with the exact shape, the motif would draw other strands or lead strips through others. */
 export type TileProblem = ShapeProblem | 'motif';
 
 export function readTiles(
@@ -68,6 +70,7 @@ const unchanged = (def: TileDef, shape: KnownShape): TileReading => ({
   toMeasured: identity(),
   moved: 0,
   successors: null,
+  keepsCorners: true,
 });
 
 function withMotif(
@@ -78,8 +81,13 @@ function withMotif(
   const [first, ...others] = read.value.readings.flatMap((reading): readonly TileReading[] => {
     const { shape, toMeasured } = reading;
     const exact: TileDef = { ...def, shape, ...turned(def, toMeasured) };
-    const successors = findSuccessors(generateStrands(def), generateStrands(exact), toMeasured);
-    return successors ? [{ ...reading, def: exact, successors }] : [];
+    const [before, after] = [generateStrands(def), generateStrands(exact)];
+    const successors = findSuccessors(before, after, toMeasured);
+    if (!successors) return [];
+    const keepsCorners = successors.every(
+      ({ strand }, old) => after[strand]?.vertices.length === before[old]?.vertices.length,
+    );
+    return [{ ...reading, def: exact, successors, keepsCorners }];
   });
   return first ? ok([first, ...others]) : err('motif');
 }

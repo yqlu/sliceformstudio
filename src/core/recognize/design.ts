@@ -1,7 +1,8 @@
-import type { GroupId, TileDefId } from '../brand.ts';
+import { err, type GroupId, type TileDefId } from '../brand.ts';
 import type { Design, ExactGroup } from '../model/design.ts';
 import { withExactTiles } from './apply.ts';
 import { type MeasuredReason, rebuildGroup } from './group.ts';
+import { tilesWithOtherStrips } from './strips.ts';
 import { readTiles, type TileReading } from './tile.ts';
 
 export interface RecognizedDesign {
@@ -15,7 +16,21 @@ export interface RecognizedDesign {
  * stays where it is on the canvas, joined to the same tiles and with the same colors.
  */
 export function recognizeDesign(design: Design): RecognizedDesign {
-  const options = readTiles(design.palette);
+  let options = readTiles(design.palette);
+  for (;;) {
+    const { readings, ...recognized } = recognizeWith(design, options);
+    const changed = tilesWithOtherStrips(design, recognized.design, readings);
+    if (changed.size === 0) return recognized;
+    options = new Map([...options].map(([def, read]) => [def, changed.has(def) ? err('motif') : read]));
+  }
+}
+
+interface AcceptedDesign extends RecognizedDesign {
+  /** Of the tiles that have an exact shape now. */
+  readonly readings: ReadonlyMap<TileDefId, TileReading>;
+}
+
+function recognizeWith(design: Design, options: ReturnType<typeof readTiles>): AcceptedDesign {
   const certain = new Map<TileDefId, TileReading>();
   const doubtful = new Set<TileDefId>();
   const exact = new Map<GroupId, ExactGroup>();
@@ -42,7 +57,7 @@ export function recognizeDesign(design: Design): RecognizedDesign {
     const reading = certain.get(def) ?? (read.ok && !doubtful.has(def) ? read.value[0] : null);
     if (reading?.successors) accepted.set(def, reading);
   }
-  return { design: withExactTiles(design, accepted, exact), measured };
+  return { design: withExactTiles(design, accepted, exact), measured, readings: accepted };
 }
 
 /** px. Vertices that move less than this only lose rounding errors. */

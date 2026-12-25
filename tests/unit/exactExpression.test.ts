@@ -297,7 +297,11 @@ describe('the text for an exact number', () => {
   test.each<[ExactLength, string]>([
     [exactLength(1), '1'],
     [exactLength(0), '0'],
-    [exactLength(81, [], 50), '81/50'],
+    [exactLength(81, [], 50), '1.62'],
+    [exactLength(2, [], 3), '2/3'],
+    [exactLength(1, [], 10_000), '0.0001'],
+    [exactLength(-1, [cosine(36, 2)]), 'sqrt(5)'],
+    [exactLength(2, [cosine(36, -4)], 3), '-2*sqrt(5)/3'],
     [exactLength(0, [cosine(36)]), 'phi'],
     [exactLength(0, [cosine(72)]), '1/phi'],
     [exactLength(0, [cosine(72, 3)], 2), '3/(2*phi)'],

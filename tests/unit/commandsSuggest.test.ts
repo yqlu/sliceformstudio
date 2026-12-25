@@ -40,6 +40,7 @@ describe('a rounded number', () => {
     ['2.83', '2*sqrt(2)'],
     ['0.33', '1/3'],
     ['1.667', '5/3'],
+    ['2.236', 'sqrt(5)'],
   ])('%s is probably %s', (typed, text) => {
     expect(suggested(`[1, ${typed}, 1, ${typed}]`)).toEqual([`length 1, 3: ${text}`]);
   });

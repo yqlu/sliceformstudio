@@ -1,6 +1,6 @@
 import type { Place } from './support/editorPage.ts';
 import { expect, test } from './support/test.ts';
-import { at } from './support/tileParts.ts';
+import { ACCENT, at } from './support/tileParts.ts';
 
 test('a click selects a group and a click beside it selects nothing', async ({ editor, page }) => {
   await editor.open('girih_ii');
@@ -88,26 +88,34 @@ test('Escape puts a group back that is being dragged', async ({ editor, page }) 
   await expect(editor.button('Undo')).toBeDisabled();
 });
 
-test('a group stays marked while it is dragged, and then shows whose motif can be edited', async ({
+test('a group looks the same from the press to the end of a drag, and only a click picks a tile', async ({
   editor,
   page,
 }) => {
   await editor.open('girih_ii');
   const { middle } = await editor.tile(0, 50);
-  const outline = editor.canvas.locator('[data-group] > use').first();
-  await editor.drag(
-    middle,
-    { x: middle.x + 40, y: middle.y },
-    {
-      meanwhile: () => expect(outline).toHaveCSS('stroke', 'rgb(82, 96, 116)'),
-    },
-  );
-  // One tile is a second time in blue: the one that was held.
+  const outline = editor.canvas.locator('[data-group] > use').last();
+  const area = editor.canvas.locator('[data-group] > use').first();
+  // A single tile that is a second time in blue.
   const own = editor.canvas.locator('[data-group] > path');
+  const expectHeld = async () => {
+    await expect(outline).toHaveCSS('stroke', ACCENT);
+    await expect(area).toHaveCSS('fill', /oklab|rgba/);
+    await expect(own).toHaveCount(0);
+  };
+  await page.mouse.move(middle.x, middle.y);
+  await expect(outline).toHaveCSS('stroke', 'rgb(82, 96, 116)');
+  await page.mouse.down();
+  await expectHeld();
+  await page.mouse.move(middle.x + 40, middle.y, { steps: 5 });
+  await expectHeld();
+  await page.mouse.up();
+  await expectHeld();
+  await expect(page.getByRole('group', { name: 'Selection' })).toContainText('Group of 101 tiles');
+
+  // A click says which tile "Edit motif" is about.
+  await page.mouse.click(middle.x + 40, middle.y);
   await expect(own).toHaveCount(1);
-  const box = await own.boundingBox();
-  const held = await editor.tile(0, 50);
-  expect(box && Math.abs(box.x + box.width / 2 - held.middle.x)).toBeLessThan(box?.width ?? 0);
   await page
     .getByRole('group', { name: 'Selection' })
     .getByRole('button', { name: /^Edit motif/ })

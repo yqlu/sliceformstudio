@@ -1,7 +1,9 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
+import { indexDesign } from '../../core/model/designIndex.ts';
 import { shownDesign } from '../store/editorState.ts';
 import { editorStore, useEditor } from '../store/editorStore.ts';
 import { GroupDrawing, StrandDefinitions } from './GroupDrawing.tsx';
+import { play, useMotion } from './motion.ts';
 import { offerJoins } from './offerJoins.ts';
 import { PointerInput } from './PointerInput.ts';
 import { boundsOf, sceneOf } from './scene.ts';
@@ -84,7 +86,11 @@ export function Canvas() {
 const Definitions = () => <StrandDefinitions palette={useEditor((state) => shownDesign(state).palette)} />;
 
 function Groups() {
-  const { index } = useEditor((state) => sceneOf(shownDesign(state)));
+  const scene = useEditor((state) => sceneOf(shownDesign(state)));
+  const motion = useMotion();
+  const index = motion ? indexDesign(motion.drawn) : scene.index;
+  // Before the first paint, so that nothing is seen at its goal already.
+  useLayoutEffect(() => (motion ? play(motion) : undefined), [motion]);
   return index.design.groups.map((group) => <GroupDrawing key={group.id} group={group} index={index} />);
 }
 

@@ -15,6 +15,7 @@ import { NOTHING, type Selection } from '../store/mode.ts';
 import { layerOfJoin, layerOfTile, layerPathIds, outlineInGroup } from './groupLayers.ts';
 import { type Highlight, useHighlight } from './highlights.ts';
 import { joinableEdges, type PickedEdge } from './joinable.ts';
+import { useMotion } from './motion.ts';
 import { sceneOf } from './scene.ts';
 
 const SELECTED_AREA = 'fill-accent/16';
@@ -64,7 +65,9 @@ export const LayerMarks = memo(function LayerMarks({ group, layer }: PlaceProps)
     const { index } = sceneOf(shownDesign(editorStore.getState()));
     return now && canBeIn(group, groupOf(now, index)) ? now : null;
   });
-  if (!index.hasGroup(group)) return null;
+  // On its way, a group is drawn as it was. What is marked is about the design, which has it at its goal.
+  const isMoving = useMotion() !== null;
+  if (isMoving || !index.hasGroup(group)) return null;
   const place: MarkProps = { group, layer, index };
   const isSelected = selection.kind === 'group';
   return (

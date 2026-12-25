@@ -1,5 +1,6 @@
 import type { Point } from '../../core/geometry/space.ts';
 import { isKeyboardOnCanvas } from './keyboardFocus.ts';
+import { endMotion } from './motion.ts';
 import { isSamePlace, precisionOf } from './precision.ts';
 import type { Scene } from './scene.ts';
 import { reachAt, targetAt } from './targets.ts';
@@ -81,6 +82,8 @@ export class PointerInput {
   }
 
   #down(event: PointerEvent): void {
+    // Whatever is pressed is where the design has it.
+    endMotion();
     if (event.pointerType === 'touch') {
       this.#touches.add(event.pointerId);
       if (this.#touches.size > 1) {

@@ -64,9 +64,9 @@ export function joinByEdge(store: EditorStore, edge: EdgeRef, from: CanvasPointe
       }
       moving.cancel();
       const join = { kind: 'joinEdges', fixed, moving: edge, planar: switches.planar } as const;
-      // If joining doesn't move the group, it stays where it was let go.
       const move = { kind: 'transformGroup', group: group.id, toCanvas: placeAt(pointer) } as const;
-      if (joinEdges(store, join, switches.planar ? {} : { after: move })) setJustJoined(fixed);
+      // From there it goes to the edge, or stays if joining doesn't move anything.
+      if (joinEdges(store, join, switches.planar ? { start: move } : { after: move })) setJustJoined(fixed);
     },
     cancel: moving.cancel,
   };
@@ -79,8 +79,22 @@ const movedWith =
     return compose(translation<'canvas'>(x, y), toCanvas);
   };
 
+/**
+ * Selects the group that someone has in hand, so that it looks the same until it is let go and after that. An edge that waits
+ * for another one goes on waiting while tiles are put in the right place.
+ */
+export function hold(store: EditorStore, tile: TileId): void {
+  const { mode, select } = store.getState();
+  const { selection } = mode;
+  const { id: group, tiles } = indexOf(store).tile(tile).group;
+  if (waitingEdge(selection) || (selection.kind === 'group' && selection.group === group)) return;
+  // In a larger group, a click says which tile "Edit motif" is about.
+  select({ kind: 'group', group, tile: tiles.length === 1 ? tile : undefined });
+}
+
 /** The group follows the pointer on the screen only. Letting go changes the design, in one step. */
 function follow(store: EditorStore, tile: TileId, { id: group, toCanvas }: Group, placeAt: PlaceAt): Drag {
+  hold(store, tile);
   // The same as before the drag: this is about the whole group.
   highlight({ kind: 'tile', tile });
   const lifted = liftGroup(group);
@@ -92,14 +106,8 @@ function follow(store: EditorStore, tile: TileId, { id: group, toCanvas }: Group
     move: (pointer) => lifted.moveTo(placeAt(pointer)),
     drop: (pointer) => {
       stop();
-      const { run, select, mode } = store.getState();
-      // An edge that waits for another one goes on waiting while tiles are put in the right place.
-      const selection = waitingEdge(mode.selection)
-        ? mode.selection
-        : ({ kind: 'group', group, tile } as const);
       const place = placeAt(pointer);
-      if (place === toCanvas) select(selection);
-      else run({ kind: 'transformGroup', group, toCanvas: place }, () => selection);
+      if (place !== toCanvas) store.getState().run({ kind: 'transformGroup', group, toCanvas: place });
     },
     cancel: stop,
   };

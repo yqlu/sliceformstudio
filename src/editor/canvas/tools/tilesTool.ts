@@ -12,7 +12,7 @@ import type { Precision } from '../precision.ts';
 import { sceneOf } from '../scene.ts';
 import { type CanvasTarget, isCovered } from '../targets.ts';
 import type { CanvasPointer, CanvasTool, Cursor, Press } from '../tool.ts';
-import { joinByEdge, moveByTile, turnByVertex } from './dragGroup.ts';
+import { hold, joinByEdge, moveByTile, turnByVertex } from './dragGroup.ts';
 
 /** What is under the pointer. */
 interface Look {
@@ -62,15 +62,15 @@ export function tilesTool(store: EditorStore): CanvasTool {
   function pressOn(target: CanvasTarget, from: CanvasPointer): Press {
     switch (target.kind) {
       case 'tile':
+      case 'vertex': {
+        const { kind, tile } = target;
+        // Whatever comes next is about this group. A second finger can still make it a zoom.
+        if (from.precision === 'fine') hold(store, tile);
         return {
-          click: (isDouble) => clickTile(target.tile, isDouble),
-          drag: () => moveByTile(store, target.tile, from),
+          click: (isDouble) => clickTile(tile, isDouble),
+          drag: () => (kind === 'tile' ? moveByTile : turnByVertex)(store, tile, from),
         };
-      case 'vertex':
-        return {
-          click: (isDouble) => clickTile(target.tile, isDouble),
-          drag: () => turnByVertex(store, target.tile, from),
-        };
+      }
       case 'edge': {
         const { edge } = target;
         const isFree = !index().partner(edge);

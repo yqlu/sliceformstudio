@@ -1,13 +1,24 @@
+import type { TileId } from '../../core/brand.ts';
 import type { Command } from '../../core/commands/command.ts';
+import { executeAll } from '../../core/commands/execute.ts';
 import { sortedBy } from '../../core/geometry/numeric.ts';
+import { placeLine } from '../../core/geometry/segment.ts';
+import { type Affine, compose, invert, type Point } from '../../core/geometry/space.ts';
+import { midpoint } from '../../core/geometry/vector.ts';
 import type { Design, EdgeRef } from '../../core/model/design.ts';
-import { indexDesign } from '../../core/model/designIndex.ts';
+import { type DesignIndex, edgeOf, indexDesign } from '../../core/model/designIndex.ts';
 import type { EditorStore } from '../store/createEditorStore.ts';
+import { shownDesign } from '../store/editorState.ts';
 import { NOTHING, type Selection } from '../store/mode.ts';
+import { type GroupPath, pathTo, startMotion } from './motion.ts';
+
+type Join = Extract<Command, { kind: 'joinEdges' }>;
 
 interface JoinOptions {
   /** Part of the same undo step. */
   readonly after?: Command;
+  /** Puts what is joined where it is on the screen, if the design has it elsewhere or not at all. It comes from there. */
+  readonly start?: Command;
   /** Nothing, if left out. */
   readonly select?: (joined: Design) => Selection;
 }
@@ -15,23 +26,73 @@ interface JoinOptions {
 /** The new group is in front. False if the edges can't be joined, after saying why. */
 export function joinEdges(
   store: EditorStore,
-  join: Extract<Command, { kind: 'joinEdges' }>,
-  { after, select = () => NOTHING }: JoinOptions = {},
+  join: Join,
+  { after, start, select = () => NOTHING }: JoinOptions = {},
 ): boolean {
   const { run, raise } = store.getState();
+  const before = shownDesign(store.getState());
   const joined = run(after ? [after, join] : join, select);
-  if (joined.ok) raise(indexDesign(joined.value).tile(join.fixed.tile).group.id);
-  return joined.ok;
+  if (!joined.ok) return false;
+  raise(indexDesign(joined.value).tile(join.fixed.tile).group.id);
+  // Without planar mode, nothing moves.
+  if (join.planar) bringTogether(store, before, join, start);
+  return true;
 }
 
 /** The smaller part is in front, because that is most often the one that someone wants to have. */
 export function breakEdge(store: EditorStore, edge: EdgeRef): void {
   const { design, run, raise } = store.getState();
-  const { group } = indexDesign(design).tile(edge.tile);
+  const before = indexDesign(shownDesign(store.getState()));
+  const { group } = before.tile(edge.tile);
   const others = new Set(design.groups.map(({ id }) => id).filter((id) => id !== group.id));
   const broken = run({ kind: 'breakEdge', edge }, () => NOTHING);
   if (!broken.ok) return;
   const parts = broken.value.groups.filter(({ id }) => !others.has(id));
   const [smallest] = sortedBy(parts, ({ tiles }) => tiles.length);
   if (smallest) raise(smallest.id);
+
+  const drawn = shownDesign(store.getState());
+  const now = indexDesign(drawn);
+  const paths = parts.flatMap(({ id, toCanvas, tiles: [first] }) => {
+    if (!first) return [];
+    const detour = detourOf(now, first.id, before, first.id);
+    return [[id, pathTo(toCanvas, detour, middleOf(now, first.id))] as const];
+  });
+  startMotion(store, { drawn, paths: new Map(paths) });
 }
+
+/** Shows the two groups as they were, until the one that moves has arrived. */
+function bringTogether(store: EditorStore, before: Design, join: Join, start: Command | undefined): void {
+  let made = 0;
+  const started = executeAll(before, start ? [start] : [], () => `coming${made++}`);
+  if (!started.ok) return;
+  const { fixed, moving } = join;
+  // A copy from the palette was put on top just now, unless it comes from nowhere.
+  const tile = 'tile' in moving ? moving.tile : start && started.value.groups.at(-1)?.tiles[0]?.id;
+  const goal = indexDesign(shownDesign(store.getState()));
+  const arrived = goal.partner(fixed)?.edge.tile;
+  if (!tile || !arrived) return;
+  const from = indexDesign(started.value);
+  const { group } = from.tile(tile);
+  if (from.hasTile(fixed.tile) && from.tile(fixed.tile).group === group) return;
+  const drawn = executeAll(started.value, [{ kind: 'bringToFront', group: group.id }], () => '');
+  if (!drawn.ok) return;
+  const detour = detourOf(goal, arrived, from, tile);
+  const anchor = midpoint(placeLine(goal.toCanvas(goal.tile(fixed.tile)), edgeOf(goal, fixed)));
+  const path: GroupPath = pathTo(compose(invert(detour), group.toCanvas), detour, anchor);
+  startMotion(store, { drawn: drawn.value, paths: new Map([[group.id, path]]) });
+}
+
+/** Leads from the place of a tile to the one that it, or its copy, had before. */
+const detourOf = (
+  goal: DesignIndex,
+  tile: TileId,
+  before: DesignIndex,
+  same: TileId,
+): Affine<'canvas', 'canvas'> =>
+  compose(before.toCanvas(before.tile(same)), invert(goal.toCanvas(goal.tile(tile))));
+
+const middleOf = (index: DesignIndex, tile: TileId): Point<'canvas'> => {
+  const { e, f } = index.toCanvas(index.tile(tile));
+  return { x: e, y: f };
+};

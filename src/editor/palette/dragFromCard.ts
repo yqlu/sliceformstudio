@@ -48,16 +48,19 @@ export function dragFromCard(def: TileDef, edge: EdgeIndex | null, viewport: Vie
       if (editorStore.getState().opened !== opened || !viewport.isInside(event)) return;
       // The next key is for the new tile.
       viewport.focus();
+      const { x, y } = viewport.toCanvas(event);
+      const place = {
+        kind: 'placeTile',
+        def: def.id,
+        at: translation<'group', 'canvas'>(x - hold.x, y - hold.y),
+      } as const;
       const fixed = edgeNear(event);
       if (picked && fixed) {
-        if (joinEdges(editorStore, { kind: 'joinEdges', fixed, moving: picked, planar: true })) {
-          setJustJoined(fixed);
-        }
+        const join = { kind: 'joinEdges', fixed, moving: picked, planar: true } as const;
+        if (joinEdges(editorStore, join, { start: place })) setJustJoined(fixed);
         return;
       }
-      const { x, y } = viewport.toCanvas(event);
-      const at = translation<'group', 'canvas'>(x - hold.x, y - hold.y);
-      run({ kind: 'placeTile', def: def.id, at }, ({ groups }) => {
+      run(place, ({ groups }) => {
         const placed = defined(groups.at(-1), 'new group');
         return { kind: 'group', group: placed.id, tile: placed.tiles[0]?.id };
       });

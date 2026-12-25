@@ -1,11 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
+import { withIdsByPlace } from '../../src/core/file/ids.ts';
 import { validateDesign } from '../../src/core/model/validate.ts';
+import { openSaved } from '../support/savedFile.ts';
 
 // What is wrong with the positions in an exact group is in exactGroup.test.ts.
 
 /** A square, a rectangle, a parallelogram, a hexagon and others. The second group is measured. */
-const SOUND = readFileSync(new URL('../files/version-1.slfm', import.meta.url), 'utf8');
+const SOUND = withIdsByPlace(
+  openSaved(readFileSync(new URL('../files/version-1.slfm', import.meta.url), 'utf8')),
+);
 
 // biome-ignore lint/suspicious/noExplicitAny: it is about designs that the types don't allow
 type Broken = any;
@@ -95,7 +99,7 @@ test.each<[string, (design: Broken) => void, readonly string[]]>([
     ],
   ],
 ])('validateDesign finds %s', (_, breakIt, problems) => {
-  const { version: _version, ...design } = JSON.parse(SOUND);
+  const design = structuredClone(SOUND);
   breakIt(design);
   expect(validateDesign(design)).toEqual(problems);
 });

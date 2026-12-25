@@ -49,6 +49,10 @@ export function openMessage(error: OpenError, name: string): string {
         : `“${name}” isn’t a Sliceform Studio design. Choose a file that ends in .slfm.`;
     case 'newerVersion':
       return `“${name}” was saved by a newer version of the app. Reload this page and open it again.`;
+    case 'earlierBeta':
+      return error.flaw
+        ? `“${name}” was saved while this app was still being tested. Its format has changed since, or the file is damaged.`
+        : `“${name}” was saved while this app was still being tested. Its format has changed since, so it can’t be opened any more.`;
     case 'missingTileDef':
       return `“${name}” is damaged: the shape of one of its tiles is missing. Open an earlier copy if you have one.`;
     case 'malformed':

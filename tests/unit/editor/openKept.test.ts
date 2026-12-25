@@ -63,7 +63,7 @@ describe('a kept design', () => {
   });
 
   test('that can’t be opened is claimed by nobody', async () => {
-    keep('broken', 1, '{"version": 1}');
+    keep('broken', 1, '{"version": 0.3}');
     await open('broken');
     expect(now().notice?.text).toContain('“broken” is damaged');
     await open('gone');

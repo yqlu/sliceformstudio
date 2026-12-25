@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { z } from 'zod';
-import { defined, degrees, edgeIndex, tileDefId, tileId } from '../../src/core/brand.ts';
+import { defined, degrees, edgeIndex } from '../../src/core/brand.ts';
 import type { Command } from '../../src/core/commands/command.ts';
 import { cropRegion } from '../../src/core/crop/crop.ts';
 import { FILE_VERSION } from '../../src/core/file/compactText.ts';
@@ -21,10 +21,10 @@ import { recolorStrips } from '../../src/core/trace/recolor.ts';
 import { groupAt, mustRun, tileAt } from '../support/commands.ts';
 import { idSource, openExact } from '../support/compare.ts';
 import { corpusText } from '../support/recordings.ts';
-import { expectSameAfterSaving, openSaved, savedText, withoutIds } from '../support/savedFile.ts';
+import { expectSameAfterSaving, openSaved, savedText } from '../support/savedFile.ts';
 import { generatedStrands, traceAll } from '../support/trace.ts';
 
-/** Has every field and every variant that a version 1 file can have. Never change it: people have such files. */
+/** Has every field and every variant that a file can have. Once version 1.0 is out, it must never change. */
 const VERSION_1 = readFileSync(new URL('../files/version-1.slfm', import.meta.url), 'utf8');
 const VIEW = compose(translation<'screen'>(-40, 12.5), scaling<'canvas', 'screen'>(1.25));
 
@@ -52,7 +52,7 @@ function vocabularyOfSchema(): readonly string[] {
   return [...words].sort();
 }
 
-describe('a file of version 1', () => {
+describe('a file of the current version', () => {
   test('opens, and is still written the same way', () => {
     const design = openSaved(VERSION_1);
     expect(design.groups.map(({ kind, tiles }) => [kind, tiles.length])).toEqual([
@@ -81,7 +81,7 @@ describe('a file of version 1', () => {
   });
 
   test('has all fields and variants. New ones need a new version, see docs/file-format.md', () => {
-    expect(FILE_VERSION).toBe(1);
+    expect(FILE_VERSION).toBe('1.0-beta');
     // These two are for files only.
     const besides = ['version', 'view'];
     const words = vocabularyOf(VERSION_1).filter((word) => !besides.includes(word));
@@ -131,13 +131,20 @@ describe('saving', () => {
     expect(difference({ kind: 'placeTile', def, at: toCanvas })[0]).toBeLessThan(2);
   });
 
+  test('leaves the lines of all other tiles alone if one is gone', () => {
+    const design = openExact('gallery/strata');
+    const [group] = design.groups;
+    if (group?.kind !== 'exact') throw new Error('Strata has exact positions');
+    const without = { ...design, groups: [{ ...group, tiles: group.tiles.toSpliced(3, 1) }] };
+    const [before, after] = [design, without].map((it) => savedText(it).split('\n'));
+    expect(before).toHaveLength((after?.length ?? 0) + 1);
+    expect(before).toEqual(expect.arrayContaining(after ?? []));
+  });
+
   test('works even if something is wrong with the design', () => {
     const design = openExact('starter/hexagons');
     const text = savedText({ ...design, settings: { ...design.settings, extension: Number.NaN } });
-    expect(openDesign(text, idSource())).toEqual({
-      ok: false,
-      error: { kind: 'malformed', path: 'settings.extension' },
-    });
+    expect(openDesign(text, idSource())).toEqual({ ok: false, error: at('settings.extension') });
     expect(JSON.parse(text).groups[0].tiles).toHaveLength(7);
   });
 
@@ -169,13 +176,18 @@ describe('opening', () => {
     }
   });
 
-  test.each([2, 1.1, 17])('a file of version %d says that it needs a newer app', (version) => {
+  test.each([2, 1.1, 17, '1.0', '1.1-beta', '12.0'])('a file of version %s needs a newer app', (version) => {
     const text = JSON.stringify({ ...JSON.parse(VERSION_1), version });
     expect(open(text)).toEqual({ ok: false, error: { kind: 'newerVersion', version } });
     expect(open(JSON.stringify({ version }))).toEqual({
       ok: false,
       error: { kind: 'newerVersion', version },
     });
+  });
+
+  test('the very first files of this app are refused, because their ids can mean other tiles now', () => {
+    const text = JSON.stringify({ ...JSON.parse(VERSION_1), version: 1 });
+    expect(open(text)).toEqual({ ok: false, error: { kind: 'earlierBeta', flaw: null } });
   });
 
   // biome-ignore lint/suspicious/noExplicitAny: it is about files that have anything in them
@@ -187,7 +199,7 @@ describe('opening', () => {
   };
 
   test.each<[string, (file: Json) => void, OpenError]>([
-    ['no palette', (f) => delete f.palette, { kind: 'malformed', path: 'palette' }],
+    ['no palette', (f) => delete f.palette, at('palette')],
     [
       'a kind of motif that does not exist',
       (f) => (f.palette[0].motif.kind = 'moon'),
@@ -212,14 +224,23 @@ describe('opening', () => {
     ['a color without a number', (f) => (f.colors[0].color = 'orange'), at('colors.0.color')],
     ['a place out of reach', (f) => (f.groups[1].toCanvas.e = 1e17), at('groups.1.toCanvas.e')],
     ['a flattened tile', (f) => (f.groups[1].tiles[0].toGroup.a = 0), at('groups.1.tiles.0.toGroup')],
+    ['paint with half a part', (f) => f.colors[0].strips[0][1].pop(), at('colors.0.strips.0.1.2')],
+    [
+      'paint in the first format',
+      (f) => (f.colors[0].strips[0][0] = { tile: '0.0', strand: 1 }),
+      at('colors.0.strips.0.0'),
+    ],
     ['a flattened group', (f) => (f.groups[1].toCanvas.d = 0), at('groups.1.toCanvas')],
   ])('a file with %s names the place', (_, damage, error) => {
     expect(open(changed(damage))).toEqual({ ok: false, error });
   });
 
   test.each<[string, (file: Json) => void, string]>([
-    ['a tile without a definition', (f) => f.palette.shift(), 'Tile 0.0 uses missing definition 0'],
-    ['two tiles with the same id', (f) => (f.groups[1].tiles[0].id = '0.0'), 'Tile id 0.0 is used twice'],
+    [
+      'a tile without a definition',
+      (f) => (f.groups[0].tiles[0].def = '9'),
+      'Tile 0.0 uses missing definition 9',
+    ],
     [
       'two groups of one color',
       (f) => (f.colors[1].color = '#ff9800'),
@@ -230,7 +251,10 @@ describe('opening', () => {
     const opened = open(changed(damage));
     expect(opened).toEqual({
       ok: false,
-      error: { kind: 'inconsistent', problems: expect.arrayContaining([problem]) },
+      error: {
+        kind: 'earlierBeta',
+        flaw: { kind: 'inconsistent', problems: expect.arrayContaining([problem]) },
+      },
     });
   });
 
@@ -245,27 +269,27 @@ describe('opening', () => {
     const file = JSON.parse(corpusText('starter/hexagons'));
     file.polylist[0].tiles[2].transform[0][2] = 1e300;
     expect(importSlfm(JSON.stringify(file), idSource()).ok).toBe(true);
-    expect(open(JSON.stringify(file))).toEqual({ ok: false, error: at('groups.0.tiles.2.toGroup.e') });
+    const path = 'groups.0.tiles.2.toGroup.e';
+    expect(open(JSON.stringify(file))).toEqual({ ok: false, error: { kind: 'malformed', path } });
   });
 
   describe('a file with very long lists', () => {
     const MANY = 200_000;
 
     test('and a mistake in every item is refused', () => {
-      const tile = { id: 'x', def: '0', rotation: 0, vertex0: [0, 0, 0, 0, 0, 0, 0, 0] };
+      const tile = { def: '0', rotation: 0, vertex0: [0, 0, 0, 0, 0, 0, 0, 0] };
       const tiles = changed((f) => (f.groups[0].tiles = Array(MANY).fill({ ...tile, def: 5 })));
       expect(open(tiles)).toEqual({ ok: false, error: at('') });
       // Each of these has four sides that run along others.
       const stacked = open(changed((f) => (f.groups[0].tiles = Array(MANY / 4).fill(tile))));
-      expect(!stacked.ok && stacked.error.kind).toBe('inconsistent');
+      expect(!stacked.ok && stacked.error).toMatchObject({ flaw: { kind: 'inconsistent' } });
       const old = JSON.parse(corpusText('starter/hexagons'));
       old.polylist[0].tiles = Array(MANY).fill(0);
-      expect(open(JSON.stringify(old))).toEqual({ ok: false, error: at('') });
+      expect(open(JSON.stringify(old))).toEqual({ ok: false, error: { kind: 'malformed', path: '' } });
     });
 
     test('opens in a moment if it is sound', { timeout: 10_000 }, () => {
       const colors = Array.from({ length: MANY }, (_, i) => ({
-        id: String(i),
         color: `#${i.toString(16).padStart(6, '0')}`,
         name: '',
         strips: [],
@@ -298,16 +322,9 @@ describe('opening', () => {
   });
 
   test('gives everything an id that is not used again', () => {
-    // Tiles with the names that come up again in this session.
-    const text = VERSION_1.replace(
-      /"(\d)\.(\d)"/g,
-      (_, group, tile) => `"id${3 * Number(group) + Number(tile)}"`,
-    );
-    expect(text).toContain('"id5"');
     const newId = idSource();
-    const opened = openDesign(text, newId);
+    const opened = openDesign(VERSION_1, newId);
     if (!opened.ok) throw new Error(JSON.stringify(opened.error));
-    expect(withoutIds(opened.value)).toEqual(withoutIds(openSaved(VERSION_1)));
     let design = opened.value;
     const def = defined(design.palette[0], 'definition').id;
     // Each of them runs validateDesign.
@@ -323,22 +340,17 @@ describe('opening', () => {
     expectSameAfterSaving(design);
   });
 
-  test('takes any ids that are different from each other', () => {
+  test('ignores ids, because everything is named by its place', () => {
     const text = changed((file) => {
       file.palette[4].id = 'the big one';
-      file.palette[5].id = '';
+      file.groups[1].tiles[0].id = '0.0';
     });
-    const [big, empty] = openSaved(text).palette.slice(4, 6);
-    expect([big?.id, empty?.id]).not.toContain(tileDefId('the big one'));
-    expect(openSaved(text).groups.flatMap(({ tiles }) => tiles.map(({ id }) => id))).not.toContain(
-      tileId('0.0'),
-    );
-    expect(saveDesign(openSaved(text), VIEW)).toBe(VERSION_1);
+    expect(openSaved(text)).toEqual(openSaved(VERSION_1));
   });
 });
 
 function at(path: string): OpenError {
-  return { kind: 'malformed', path };
+  return { kind: 'earlierBeta', flaw: { kind: 'malformed', path } };
 }
 
 test('any JSON is the same after laying it out', async () => {
@@ -381,7 +393,10 @@ test('a damaged file is refused or gives a design that everything else can work 
   const damage = fc.record({
     steps: fc.array(fc.nat(1000), { minLength: 1, maxLength: 9 }),
     action: fc.oneof(
-      { arbitrary: fc.constantFrom(...values, 'true', '[]', '{}', '[[0,1]]'), weight: 3 },
+      {
+        arbitrary: fc.constantFrom(...values, 'true', '[]', '{}', '[[0,1]]', '["0.0",1]', '["0.0",0,0.5]'),
+        weight: 3,
+      },
       { arbitrary: fc.constantFrom('remove', 'repeat', 'move'), weight: 1 },
       { arbitrary: fc.constant('change'), weight: 4 },
     ),
@@ -423,7 +438,7 @@ test('a damaged file is refused or gives a design that everything else can work 
   const check = (text: string) => {
     const opened = openDesign(text, idSource());
     if (!opened.ok) {
-      const { kind } = opened.error;
+      const { kind } = (opened.error.kind === 'earlierBeta' && opened.error.flaw) || opened.error;
       seen[kind === 'notJson' || kind === 'malformed' || kind === 'inconsistent' ? kind : 'other']++;
       return;
     }

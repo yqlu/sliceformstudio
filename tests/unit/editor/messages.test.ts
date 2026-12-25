@@ -62,7 +62,9 @@ describe('a file that can’t be opened', () => {
     ['{"version": "0.3"}', /isn’t a Sliceform Studio design/],
     ['{"version": 0.1}', /version 0\.1 .* too old/],
     ['{"version": 7}', /newer version/],
-    ['{"version": 1}', /damaged/],
+    ['{"version": "1.1"}', /newer version/],
+    ['{"version": 1}', /still being tested.* can’t be opened any more/],
+    ['{"version": "1.0-beta"}', /still being tested.* or the file is damaged/],
     ['{"version": 0.3}', /damaged/],
   ])('%s', (text, words) => {
     expectPlain(messageFor(text));
@@ -70,7 +72,7 @@ describe('a file that can’t be opened', () => {
     expect(messageFor(text)).toContain('“star”');
   });
   test('one with the right ending is damaged, whatever is left of it', () => {
-    for (const text of ['', '{"version": 1, "palette": [']) {
+    for (const text of ['', '{"version": "1.0-beta", "palette": [']) {
       const opened = openDesign(text, idSource());
       if (opened.ok) throw new Error('This file opens');
       expectPlain(openMessage(opened.error, 'star.slfm'));

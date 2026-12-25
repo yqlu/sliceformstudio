@@ -1,19 +1,22 @@
 # The file format
 
-A `.slfm` file is JSON. The new app writes version 1: the `Design` type in `src/core/model/design.ts`, with a `version` in front and the `view` at the end. `tests/files/version-1.slfm` has every field and every variant that such a file can have.
+A `.slfm` file is JSON. The new app writes version `"1.0-beta"`: the `Design` type in `src/core/model/design.ts`, with a `version` in front and the `view` at the end. `tests/files/version-1.slfm` has every field and every variant that such a file can have.
 
 | Version | Written by | Read by |
 |---|---|---|
 | 0.2, 0.3 | The legacy app | `src/core/slfm`, see "What files can contain" in `legacy-findings.md` |
-| 1 | `saveDesign` in `src/core/file` | `openDesign`, which also passes older files on to `src/core/slfm` |
+| 1 | The first test versions of the new app, until 25 December 2026 | Nobody any more |
+| "1.0-beta" | `saveDesign` in `src/core/file` | `openDesign`, which also passes files of the legacy app on to `src/core/slfm` |
 
-The legacy app can't open version 1.
+The legacy app can't open files of the new one. Its versions are numbers, and those of the new one are strings.
 
-The editor also keeps designs in the storage of the browser. Those are files of version 1 too, but `compactText` writes them: without layout, without the view and with the ids of the session, because it runs every few seconds while someone works.
+**Beta** means that the format can still change at any time, without a new version and without code that reads what was there before. So a file can stop opening. `openDesign` then says `earlierBeta`, because that is more likely than damage. This ends at the launch, see "Changing the format".
+
+The editor also keeps designs in the storage of the browser. Those are files too, but `compactText` writes them: without layout and without the view, because it runs every few seconds while someone works.
 
 ## What is in a file
 
-- **Everything the user made, and nothing that follows from it.** Strands, crossings, strips, outlines and lengths are computed when they are needed. So are the joins of an exact group. That is why files are much smaller than the legacy ones: about an eighth of the size for most, and far less for version 0.2.
+- **Everything the user made, and nothing that follows from it.** Strands, crossings, strips, outlines and lengths are computed when they are needed. So are the joins of an exact group. That is why files are much smaller than the legacy ones: about a tenth of the size for most, and far less for version 0.2.
 - **The view, which is the zoom and what part of the canvas is on the screen.** It isn't part of the design. `saveDesign` gets it separately, and `openDesign` ignores it, so a file without one opens too. The editor always opens a design with all of it in view, because the view in a file was made for a window of another size. It has a line of its own at the end, so it is easy to skip when comparing files.
 - **Not in a file:** the selection, undo steps, switches for beta features, dialogs.
 
@@ -31,24 +34,28 @@ The types in `design.ts`, `tile.ts` and `exact/ring.ts` say what each field is. 
 
 ## Ids
 
-In a file, everything is named by its place in its list, from 0. The tile `"2.15"` is `groups[2].tiles[15]`. So a design always gives the same text, whatever ids it has in the app, and ids stay short.
+Nothing has an id in a file. Everything is named by its place in its list, from 0: the tile `"2.15"` is `groups[2].tiles[15]`, and the definition `"4"` is `palette[4]`. So a design always gives the same text, whatever ids it has in the app.
 
-`openDesign` accepts any ids that are different from each other and replaces all of them with new ones. If it kept them, a tile added later could get an id that the file already uses.
+`openDesign` gives everything a new id. With the names in the file, a tile that is added later could get one that is already used.
 
-The price is that lines change if something before them in the same list goes away: deleting the first tile of a group renames all the others in it, and the painted strands on them. Breaking a large group in two changes most of the file. Ids that last would avoid that, but every part of the app that makes ids would then have to be sure never to repeat one from any earlier session, and a mistake would make a file that can't be opened.
+If a tile goes away, the lines of the tiles after it stay as they are. Only what refers to them changes: joins of measured groups, crop points and paint.
+
+## Paint
+
+A painted strip is a list of the strands that it ran through. Each is a pair, `["0.2",5]`: strand 5 of tile 0.2. If a crop line cut the strand, two more numbers say which part of it is painted, from 0 to 1: `["0.2",5,0,0.4]`. All other parts of a file have the names of their fields, but a painted design has hundreds of strands, and with names they were most of the file.
 
 ## Layout
 
-`layOut` puts what fits into 100 characters on one line. Longer lists of objects have a line for each object. So a tile is a line, a painted strand is a line, and in git a small change to a design is a small change to the file. Fields are always in the order of the schema. None of this matters for opening a file.
+`layOut` puts what fits into 100 characters on one line. Longer lists of objects have a line for each object. So a tile is a line, a painted strip is a line, and in git a small change to a design is a small change to the file. Fields are always in the order of the schema. None of this matters for opening a file.
 
 ## Opening a file
 
-1. `version` decides who reads the file. A version above `FILE_VERSION` gives the error `newerVersion`: the app has to be reloaded or updated.
+1. `version` decides who reads the file. One that this app doesn't know gives the error `newerVersion`: the app has to be reloaded or updated.
 2. `designSchema` checks each value by itself. If one is missing, of the wrong kind or impossibly large, the error is `malformed`, with the path of the first one. The path is empty if there are too many mistakes to list.
 3. `validateDesign` checks that the parts fit together, for example that a painted strip runs through tiles that exist and that exact shapes close. Otherwise the error is `inconsistent`, with a list of problems.
-4. Settings are moved into the range of their sliders, and ids are replaced.
+4. Settings are moved into the range of their sliders, and everything gets an id.
 
-A design from an old file goes through steps 2 and 3 as well, so whatever opens can be opened again after saving. A path then says where the mistake is in the design, not in the old file.
+During the beta, `malformed` and `inconsistent` are the `flaw` of the error `earlierBeta`. A design from an old file goes through steps 2 and 3 as well, so whatever opens can be opened again after saving. A path then says where the mistake is in the design, not in the old file.
 
 A file is opened completely or not at all. `designSchema` only compiles if it has exactly the fields of the `Design` type, so neither can change without the other.
 
@@ -56,14 +63,18 @@ A file is opened completely or not at all. `designSchema` only compiles if it ha
 
 ## Changing the format
 
+**During the beta,** change the `Design` type, `designSchema` and `tests/files/version-1.slfm`, and tell whoever has files.
+
+**At the launch,** set `FILE_VERSION` to `"1.0"` and let `openDesign` return a flaw as it is. Count files of the beta as `earlierBeta` for good, like those of version 1. From that day on, `tests/files/version-1.slfm` never changes, and this applies:
+
 Raise the version for every change to what a file can contain or what it means, even for a new optional field. Without that, an older copy of the app would open the file, ignore the new field and drop it on the next save. Nothing changes for the format if only the code that reads it changes, or the limits of a slider.
 
 **What a motif draws is part of the format,** although it isn't in the file: a painted strip names its strands by their numbers. If a motif lists its strands in another order, or draws one more, the colors in every saved file move to other strands. So that needs a new version too, and the function that reads the old one has to give the strands their new numbers. The same goes for how vertices and edges are numbered.
 
-To go from version 1 to version 2:
+To go from version 1.0 to 1.1:
 
 1. Change the `Design` type. `designSchema` stops compiling until it matches.
-2. Set `FILE_VERSION` to 2.
-3. In `openDesign`, turn a version 1 file into a version 2 file before `designSchema` reads it: a function `fromVersion1` in its own module, from JSON to JSON. It runs on files that nobody has checked yet, so it has to look at whatever it touches and leave the rest alone. The schema only ever knows the newest version. Version 3 then adds `fromVersion2`, and a version 1 file goes through both.
-4. Add `tests/files/version-2.slfm` with every field and variant. Keep `version-1.slfm` as it is: from now on, its test only checks that it opens and gives the right design.
+2. Set `FILE_VERSION` to `"1.1"`.
+3. In `openDesign`, turn a file of version 1.0 into one of version 1.1 before `designSchema` reads it: a function `fromVersion1_0` in its own module, from JSON to JSON. It runs on files that nobody has checked yet, so it has to look at whatever it touches and leave the rest alone. The schema only ever knows the newest version. The version after that adds a second function, and a file of version 1.0 goes through both.
+4. Add `tests/files/version-1.1.slfm` with every field and variant. Keep `version-1.slfm` as it is: from now on, its test only checks that it opens and gives the right design.
 5. `importSlfm` makes a `Design`, not a file, so it has to fill in what is new. The compiler says where.

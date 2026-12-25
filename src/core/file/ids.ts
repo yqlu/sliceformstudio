@@ -10,12 +10,18 @@ interface Naming {
   readonly color: (place: number) => string;
 }
 
+export const BY_PLACE: Naming = {
+  def: String,
+  group: String,
+  color: String,
+  tile: (group, place) => `${group}.${place}`,
+};
+
 /**
  * Names everything by its place, from 0. The tile "2.15" is groups[2].tiles[15]. So a design always gives the same file,
  * whatever its ids are, and adding tiles to one group doesn't rename those of the others.
  */
-export const withIdsByPlace = (design: Design): Design =>
-  renamed(design, { def: String, group: String, color: String, tile: (group, place) => `${group}.${place}` });
+export const withIdsByPlace = (design: Design): Design => renamed(design, BY_PLACE);
 
 /** Later, `newId` could come up with an id that is in the file. It doesn't return the same one twice. */
 export const withNewIds = (design: Design, newId: () => string): Design =>

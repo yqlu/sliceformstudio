@@ -2,7 +2,8 @@ const WIDTH = 100;
 
 /**
  * JSON that a person can read and that git can compare. What fits on a line is on one line, and so is everything that
- * has no list of objects in it, such as a tile with its position. Lists of objects that are too long have a line for each.
+ * has no list of objects in it, such as a tile with its position. Lists of objects that are too long have a line for each,
+ * and so do lists of lists of pairs, such as painted strips.
  */
 export function layOut(value: unknown, indent = ''): string {
   const oneLine = JSON.stringify(value);
@@ -17,6 +18,10 @@ export function layOut(value: unknown, indent = ''): string {
 
 const isObject = (value: unknown): value is object => typeof value === 'object' && value !== null;
 
+/** A list of plain values, such as a pair, takes no more room than a word. */
+const isLarge = (value: unknown): boolean =>
+  isObject(value) && (!Array.isArray(value) || value.some(isObject));
+
 const hasListOfObjects = (value: unknown): value is object =>
   isObject(value) &&
-  ((Array.isArray(value) && value.some(isObject)) || Object.values(value).some(hasListOfObjects));
+  ((Array.isArray(value) && value.some(isLarge)) || Object.values(value).some(hasListOfObjects));

@@ -1,7 +1,7 @@
 import type { Affine } from '../geometry/space.ts';
 import type { Design } from '../model/design.ts';
 import { FILE_VERSION } from './compactText.ts';
-import { withIdsByPlace } from './ids.ts';
+import { designInFile } from './designInFile.ts';
 import { layOut } from './layout.ts';
 import { designSchema } from './schema.ts';
 
@@ -10,9 +10,10 @@ import { designSchema } from './schema.ts';
  * this version has it, but it isn't part of the design, and openDesign ignores it.
  */
 export function saveDesign(design: Design, view: Affine<'canvas', 'screen'>): string {
-  const named = withIdsByPlace(design);
+  const inFile = designInFile(design);
   // This puts the fields in the order of the schema, so that equal designs give equal files. If there is something wrong
   // with the design, it is still better to have a file than none.
-  const ordered = designSchema.safeParse(named);
-  return `${layOut({ version: FILE_VERSION, ...(ordered.success ? ordered.data : named), view })}\n`;
+  const ordered = designSchema.safeParse(inFile);
+  const content = ordered.success ? designInFile(ordered.data) : inFile;
+  return `${layOut({ version: FILE_VERSION, ...content, view })}\n`;
 }

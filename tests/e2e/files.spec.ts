@@ -122,7 +122,7 @@ test.describe('saving', () => {
       const { name, text } = await downloadBy(page, save);
       // Firefox counts them itself.
       expect(name).toMatch(/^girih_ii_colored(\(\d\))?\.slfm$/);
-      expect(text).toContain('"version": 1');
+      expect(text).toContain('"version": "1.0-beta"');
       expect(contentOf(text)).toEqual(wanted);
       await expect(editor.notice).toContainText('Saved as “girih_ii_colored.slfm”.');
     }
@@ -163,7 +163,7 @@ test.describe('saving', () => {
       const parse = JSON.parse;
       JSON.parse = (text: string) => {
         const value = parse(text);
-        if (value?.version === 1) value.groups[0]?.tiles.pop();
+        if (value?.version === '1.0-beta') value.groups[0]?.tiles.pop();
         return value;
       };
     });

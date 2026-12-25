@@ -1,9 +1,8 @@
 {
-  "version": 1,
+  "version": "1.0-beta",
   "palette": [
-    {"id":"0","shape":{"kind":"regular","sides":4},"motif":{"kind":"star","angle":67.5,"depth":1}},
+    {"shape":{"kind":"regular","sides":4},"motif":{"kind":"star","angle":67.5,"depth":1}},
     {
-      "id": "1",
       "shape": {
         "kind": "exact",
         "angles": [{"num":1,"den":2},{"num":1,"den":2},{"num":1,"den":2},{"num":1,"den":2}],
@@ -18,7 +17,6 @@
       "turn": 0.7853981633974483
     },
     {
-      "id": "2",
       "shape": {
         "kind": "measured",
         "vertices": [
@@ -31,7 +29,6 @@
       "motif": {"kind":"infer"}
     },
     {
-      "id": "3",
       "shape": {"kind":"regular","sides":6},
       "motif": {
         "kind": "custom",
@@ -57,21 +54,19 @@
         ]
       }
     },
-    {"id":"4","shape":{"kind":"regular","sides":10},"motif":{"kind":"rosette","angle":36,"depth":3}},
-    {"id":"5","shape":{"kind":"regular","sides":12},"motif":{"kind":"extendedRosette","angle":60,"depth":4}},
-    {"id":"6","shape":{"kind":"regular","sides":3},"motif":{"kind":"none"}}
+    {"shape":{"kind":"regular","sides":10},"motif":{"kind":"rosette","angle":36,"depth":3}},
+    {"shape":{"kind":"regular","sides":12},"motif":{"kind":"extendedRosette","angle":60,"depth":4}},
+    {"shape":{"kind":"regular","sides":3},"motif":{"kind":"none"}}
   ],
   "groups": [
     {
       "kind": "exact",
-      "id": "0",
       "toCanvas": {"a":0.9689124217106447,"b":0.24740395925452294,"c":-0.24740395925452294,"d":0.9689124217106447,"e":200,"f":150},
       "ring": {"order":10,"denominator":1},
       "tiles": [
-        {"id":"0.0","def":"0","rotation":0,"vertex0":[0,0,0,0,0,0,0,0]},
-        {"id":"0.1","def":"1","rotation":15,"vertex0":[1,0,0,0,0,1,0,0]},
+        {"def":"0","rotation":0,"vertex0":[0,0,0,0,0,0,0,0]},
+        {"def":"1","rotation":15,"vertex0":[1,0,0,0,0,1,0,0]},
         {
-          "id": "0.2",
           "def": "1",
           "rotation": 15,
           "vertex0": [1,0,0,0,0,0,0,0],
@@ -89,13 +84,11 @@
     },
     {
       "kind": "measured",
-      "id": "1",
       "toCanvas": {"a":1,"b":0,"c":0,"d":1,"e":500,"f":300},
       "tiles": [
-        {"id":"1.0","def":"2","toGroup":{"a":1,"b":0,"c":0,"d":1,"e":0,"f":0}},
-        {"id":"1.1","def":"3","toGroup":{"a":0.8775825618903728,"b":0.479425538604203,"c":-0.479425538604203,"d":0.8775825618903728,"e":120.5,"f":3.25}},
+        {"def":"2","toGroup":{"a":1,"b":0,"c":0,"d":1,"e":0,"f":0}},
+        {"def":"3","toGroup":{"a":0.8775825618903728,"b":0.479425538604203,"c":-0.479425538604203,"d":0.8775825618903728,"e":120.5,"f":3.25}},
         {
-          "id": "1.2",
           "def": "2",
           "toGroup": {"a":-1,"b":0,"c":0,"d":-1,"e":10.719016000000003,"f":-60.790558},
           "ownStrands": [
@@ -120,16 +113,8 @@
     ]
   },
   "colors": [
-    {
-      "id": "0",
-      "color": "#FF9800",
-      "name": "Orange",
-      "strips": [
-        [{"tile":"0.0","strand":1},{"tile":"0.1","strand":0,"part":[0.25,1]}],
-        [{"tile":"1.2","strand":0}]
-      ]
-    },
-    {"id":"1","color":"#9C27B0","name":"Purple","strips":[[{"tile":"0.2","strand":0}]]}
+    {"color":"#FF9800","name":"Orange","strips":[[["0.0",1],["0.1",0,0.25,1]],[["1.2",0]]]},
+    {"color":"#9C27B0","name":"Purple","strips":[[["0.2",0]]]}
   ],
   "settings": {"thickness":4,"extension":0.25,"outline":false,"stripHeight":20,"widthFactor":1.5,"interSpacing":10,"printWidth":2000,"printHeight":1000},
   "view": {"a":1.25,"b":0,"c":0,"d":1.25,"e":-40,"f":12.5}

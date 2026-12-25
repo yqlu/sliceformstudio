@@ -13,10 +13,12 @@ import {
 import { ringOf } from '../exact/cyclotomicRing.ts';
 import { ringSize, rotationStep } from '../exact/ring.ts';
 import { isInvertible } from '../geometry/space.ts';
-import type { Design } from '../model/design.ts';
+import type { Design, PaintedStrand } from '../model/design.ts';
+import { BY_PLACE } from './ids.ts';
 
 // The Design type as a schema, for files. It only looks at each value by itself. Whether they fit together is up to
-// validateDesign. Fields are saved in the order in which they are listed here.
+// validateDesign. Fields are saved in the order in which they are listed here. What has an id in the design has none in a
+// file, and gets one by its place.
 
 /** Reports a value that has the right type but isn't possible. */
 const impossible = (input: unknown, message: string, path: PropertyKey[] = []) =>
@@ -77,7 +79,6 @@ const motif = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('custom'), templates: z.array(template) }),
 ]);
 const tileDef = z.object({
-  id: definition,
   shape,
   motif,
   turn: number.transform(radians).exactOptional(),
@@ -93,7 +94,7 @@ const strand = z.object({
   ]),
   template: z.int().exactOptional(),
 });
-const placedTile = z.object({ id: tile, def: definition });
+const placedTile = z.object({ def: definition });
 const ownStrands = z.array(strand).exactOptional();
 
 const edgeRef = z.object({ tile, edge });
@@ -101,7 +102,6 @@ const join = z.object({ a: edgeRef, b: edgeRef });
 
 const measuredGroup = z.object({
   kind: z.literal('measured'),
-  id: z.string().transform(groupId),
   toCanvas: affine,
   tiles: z.array(placedTile.extend({ toGroup: affine, ownStrands })),
   planarJoins: z.array(join),
@@ -111,26 +111,25 @@ const measuredGroup = z.object({
 const exactGroup = z
   .object({
     kind: z.literal('exact'),
-    id: z.string().transform(groupId),
     toCanvas: affine,
     ring: z.object({ order: z.int(), denominator: z.int() }),
     tiles: z.array(placedTile.extend({ rotation: z.int(), vertex0: z.array(z.int()), ownStrands })),
     nonPlanarJoins: z.array(join),
   })
-  .transform(({ kind, id, toCanvas, ring, tiles, nonPlanarJoins }, { issues }) => {
+  .transform(({ kind, toCanvas, ring, tiles, nonPlanarJoins }, { issues }) => {
     const size = ringSize(ring.order, ring.denominator);
     if (!size) {
       issues.push(impossible(ring, 'No such ring', ['ring']));
       return z.NEVER;
     }
-    const placed = tiles.flatMap(({ id, def, rotation, vertex0, ...own }, i) => {
+    const placed = tiles.flatMap(({ def, rotation, vertex0, ...own }, i) => {
       const turn = rotationStep(rotation, size.order);
       if (turn !== rotation) issues.push(impossible(rotation, 'No such rotation', ['tiles', i, 'rotation']));
-      if (ringOf(size.order).isVector(vertex0)) return [{ id, def, rotation: turn, vertex0, ...own }];
+      if (ringOf(size.order).isVector(vertex0)) return [{ def, rotation: turn, vertex0, ...own }];
       issues.push(impossible(vertex0, 'Not a place in the ring', ['tiles', i, 'vertex0']));
       return [];
     });
-    return { kind, id, toCanvas, ring: size, tiles: placed, nonPlanarJoins };
+    return { kind, toCanvas, ring: size, tiles: placed, nonPlanarJoins };
   });
 
 const cropPoint = z.discriminatedUnion('kind', [
@@ -139,23 +138,26 @@ const cropPoint = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('center'), tile }),
 ]);
 
+/** See designInFile. */
+const paintedStrand = z
+  .tuple([tile, place.transform(strandIndex)])
+  .rest(number)
+  .transform(([tile, strand, ...part], { issues }): Plain<PaintedStrand> => {
+    const [from, to, ...others] = part;
+    if (from === undefined) return { tile, strand };
+    if (to !== undefined && others.length === 0) return { tile, strand, part: [from, to] };
+    issues.push(impossible(part, 'Not a part of a strand', [2]));
+    return z.NEVER;
+  });
+
 const colorGroup = z.object({
-  id: z.string().transform(colorGroupId),
   color: z.string().transform((text, { issues }) => {
     const color = hexColor(text);
     if (!color) issues.push(impossible(text, 'Not a color'));
     return color ?? z.NEVER;
   }),
   name: z.string(),
-  strips: z.array(
-    z.array(
-      z.object({
-        tile,
-        strand: place.transform(strandIndex),
-        part: z.tuple([number, number]).exactOptional(),
-      }),
-    ),
-  ),
+  strips: z.array(z.array(paintedStrand)),
 });
 
 const settings = z.object({
@@ -169,11 +171,27 @@ const settings = z.object({
   printHeight: number,
 });
 
+const palette = z
+  .array(tileDef)
+  .transform((all) => all.map((def, i) => ({ ...def, id: tileDefId(BY_PLACE.def(i)) })));
+const groups = z.array(z.discriminatedUnion('kind', [measuredGroup, exactGroup])).transform((all) =>
+  all.map((group, g) => {
+    const id = groupId(BY_PLACE.group(g));
+    const named = <T extends object>(tile: T, i: number) => ({ ...tile, id: tileId(BY_PLACE.tile(g, i)) });
+    return group.kind === 'exact'
+      ? { ...group, id, tiles: group.tiles.map(named) }
+      : { ...group, id, tiles: group.tiles.map(named) };
+  }),
+);
+const colors = z
+  .array(colorGroup)
+  .transform((all) => all.map((color, i) => ({ ...color, id: colorGroupId(BY_PLACE.color(i)) })));
+
 const design = z.object({
-  palette: z.array(tileDef),
-  groups: z.array(z.discriminatedUnion('kind', [measuredGroup, exactGroup])),
+  palette,
+  groups,
   crop: z.object({ enabled: z.boolean(), points: z.array(cropPoint) }),
-  colors: z.array(colorGroup),
+  colors,
   settings,
 });
 

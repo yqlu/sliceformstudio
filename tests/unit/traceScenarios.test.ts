@@ -15,7 +15,7 @@ import { outlineStrips } from '../../src/core/trace/outline.ts';
 import { OutlineCache } from '../../src/core/trace/outlineCache.ts';
 import type { StrandTable } from '../../src/core/trace/traceGroup.ts';
 import { expectLengths, LENGTH_TOLERANCE } from '../support/compare.ts';
-import { type EditorStep, importMotif } from '../support/pattern.ts';
+import { cornersNowKept, type EditorStep, importMotif } from '../support/pattern.ts';
 import {
   corpusText,
   type RecordedCrop,
@@ -32,6 +32,7 @@ import {
   expectCutTemplate,
   expectRecordedStrips,
   openStored,
+  outlineDistance,
   specsFrom,
   traceAll,
   withCrop,
@@ -60,7 +61,10 @@ describe('small designs that show one thing each', () => {
     ...recordedScenario<{ readonly designs: readonly TracedDesign[] }>('over-under').designs,
   ];
 
-  test.each(designs.filter((design) => design.traced !== null))('$name', ({ input, traced, outlines }) => {
+  const asRecorded = designs.filter(
+    ({ name, traced }) => traced !== null && name !== 'nearly straight strands',
+  );
+  test.each(asRecorded)('$name', ({ input, traced, outlines }) => {
     const { design, storedStrands } = openStored(input);
     const recorded = defined(traced, 'trace');
     expectRecordedStrips(design, storedStrands, recorded.groups);
@@ -73,6 +77,30 @@ describe('small designs that show one thing each', () => {
     );
     const { distance, at } = worstOutline(outlinesOf(design, storedStrands), defined(outlines, 'outlines'));
     expect(distance, at).toBeLessThan(0.1);
+  });
+
+  test('nearly straight strands, of which one no longer keeps its crease', () => {
+    const { input, traced, outlines } = defined(
+      designs.find(({ name }) => name === 'nearly straight strands'),
+      'design',
+    );
+    const { design, storedStrands } = openStored(input);
+    // Strip 2 runs in the direction of -x, where the legacy app doesn't see that a crease is slight. Strip 1
+    // crosses it.
+    const lengths = new Map([
+      [1, [[7.684, 11.316, 12, 12, 7]]],
+      [2, [[19, 31]]],
+    ]);
+    const [strips = []] = defined(traced, 'trace').groups;
+    expect(() => expectRecordedStrips(design, storedStrands, [strips])).toThrow();
+    expectRecordedStrips(design, storedStrands, [
+      strips.map((strip, s) => ({ ...strip, lengths: lengths.get(s) ?? strip.lengths })),
+    ]);
+    const [drawn = []] = outlinesOf(design, storedStrands);
+    const distances = drawn.map((outline, s) => outlineDistance(outline, outlines?.[0]?.[s] ?? []));
+    // The crease was 0.655 px off the straight line.
+    expect(distances.map((distance) => (distance < 0.1 ? 0 : 1))).toEqual([0, 1, 1, 0, 0]);
+    expect(Math.max(...distances)).toBeLessThan(0.7);
   });
 
   const open = (name: string) => {
@@ -294,12 +322,14 @@ interface MergeCase {
   readonly about: string;
   readonly slfm: string;
   readonly steps: readonly EditorStep[];
+  readonly before: readonly RecordedStrand[];
+  readonly after: readonly RecordedStrand[];
   readonly strips: readonly RecordedStrip[];
 }
 
 describe('slight creases on one square', () => {
   const { drawn } = recordedScenario<{ readonly drawn: readonly MergeCase[] }>('motifs-merge');
-  test.each(drawn)('$about', ({ slfm, steps, strips }) => {
+  test.each(drawn)('$about', ({ about, slfm, steps, before, after, strips }) => {
     const def = importMotif(slfm, 0, defined(steps.at(-1)?.palette?.motif, 'motif'));
     const tile: MeasuredTile = { id: tileId('tile'), def: def.id, toGroup: identity() };
     const group: MeasuredGroup = {
@@ -311,7 +341,14 @@ describe('slight creases on one square', () => {
       nonPlanarJoins: [],
     };
     const design: Design = { ...EMPTY_DESIGN, palette: [def], groups: [group] };
-    expectRecordedStrips(design, new Map([[def.id, generateStrands(def)]]), [strips]);
+    // Nothing crosses the strands that now merge otherwise, so their strips have no slits.
+    const line = cornersNowKept(about, before, after);
+    const lengths = line
+      ?.slice(1)
+      .map(([x, y], i) => [Math.hypot(x - defined(line[i], 'point')[0], y - defined(line[i], 'point')[1])]);
+    expectRecordedStrips(design, new Map([[def.id, generateStrands(def)]]), [
+      strips.map((strip) => ({ ...strip, lengths: lengths ?? strip.lengths })),
+    ]);
   });
 });
 

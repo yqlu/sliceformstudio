@@ -20,6 +20,32 @@ export function expectStrands(
   });
 }
 
+/** Recorded corners that stay when nearly parallel segments are merged, where the legacy app does otherwise. */
+const CORNERS_NOW_KEPT: Readonly<Record<string, { readonly corners: readonly number[] }>> = {
+  // It compared the headings, 178 and -178 degrees, without wrapping around, and kept the crease.
+  'a turn of 3.9 degrees stays if the strand runs in the direction of -x': { corners: [] },
+  // It compared each segment with the one before, so an arc could become straight.
+  'three turns of 3 degrees the same way all go, although the strand turns by 9 degrees': { corners: [1] },
+  // It removed every corner near a slight one, here one of 31 degrees.
+  'a corner within 1 px of one that goes, goes too, whatever its turn': { corners: [1, 2] },
+};
+
+/**
+ * The strand of a case of the scenario motifs-merge after merging, if it isn't the recorded one. Fails if it is
+ * the same after all.
+ */
+export function cornersNowKept(
+  about: string,
+  before: readonly RecordedStrand[],
+  after: readonly RecordedStrand[],
+): readonly XY[] | null {
+  const now = CORNERS_NOW_KEPT[about];
+  if (!now) return null;
+  const [was, recorded] = [defined(before[0], 'strand'), defined(after[0], 'strand')];
+  expect(now.corners.length, about).not.toBe(recorded.corners.length);
+  return [was.start.point, ...now.corners.map((i) => defined(was.corners[i], 'corner')), was.end.point];
+}
+
 // The shape of what tests/recorder/scenarios/pattern-editor.ts and motifs-*.ts save.
 
 export interface EditorStrand {

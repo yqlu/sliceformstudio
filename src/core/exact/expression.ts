@@ -27,8 +27,6 @@ export interface TypedNumber extends Value {
 }
 
 export type ExpressionMistake =
-  /** The list doesn't begin with a square bracket. */
-  | 'notAList'
   /** This can't be here. At the end of the text, something is missing. */
   | 'unexpected'
   | 'unknownName'
@@ -47,10 +45,13 @@ export interface ExpressionError {
 
 type Parsed<T> = Result<T, ExpressionError>;
 
-/** Numbers and + - * / with the usual order, brackets, phi, sqrt, and cos, sin and tan in degrees. */
+/**
+ * Numbers and + - * / with the usual order, brackets, phi, sqrt, and cos, sin and tan in degrees. Also as people write or
+ * paste them: φ, √2, 2√2, 2phi, 3 × 4, 90°.
+ */
 export const parseNumber = (text: string): Parsed<TypedNumber> => new Parser(text).number();
 
-/** Such numbers with commas between them, in square brackets. */
+/** Such numbers with commas between them. Square brackets around them and a comma after the last one change nothing. */
 export const parseList = (text: string): Parsed<readonly TypedNumber[]> => new Parser(text).list();
 
 /** Keeps the functions below from running out of stack. */
@@ -73,15 +74,18 @@ class Parser {
   }
 
   list(): Parsed<readonly TypedNumber[]> {
-    if (!this.#take(/\[/y)) return this.#mistake('notAList');
+    const isOpen = this.#take(/\[/y) !== null;
+    const isAtEnd = () => (isOpen ? this.#take(/\]/y) !== null : this.#skipSpaces() === this.#text.length);
     const numbers: TypedNumber[] = [];
-    if (this.#take(/\]/y)) return this.#nothingAfter(numbers);
-    do {
+    while (!isAtEnd()) {
       const number = this.#entry();
       if (!number.ok) return number;
       numbers.push(number.value);
-    } while (this.#take(/,/y));
-    return this.#take(/\]/y) ? this.#nothingAfter(numbers) : this.#mistake('unexpected');
+      if (this.#take(/,/y)) continue;
+      if (isAtEnd()) break;
+      return this.#mistake('unexpected');
+    }
+    return this.#nothingAfter(numbers);
   }
 
   #nothingAfter<T>(value: T): Parsed<T> {
@@ -99,11 +103,11 @@ class Parser {
     const from = this.#skipSpaces();
     let total = this.#product();
     while (total.ok) {
-      const sign = this.#take(/[+-]/y);
+      const sign = this.#take(/[+\-−–]/y);
       if (!sign) break;
       const next = this.#product();
       if (!next.ok) return next;
-      total = this.#checked(plus(total.value, sign === '-' ? minus(next.value) : next.value), from);
+      total = this.#checked(plus(total.value, sign === '+' ? next.value : minus(next.value)), from);
     }
     return total;
   }
@@ -111,14 +115,19 @@ class Parser {
   #product(): Parsed<Value> {
     const from = this.#skipSpaces();
     let total = this.#factor();
+    let isDivided = false;
     while (total.ok) {
-      const sign = this.#take(/[*/]/y);
+      // 2phi and 2√2 are products too. But 1/2phi could mean two things, and in 1 phi a comma may be missing.
+      const isDirect: boolean = !isDivided && /[\p{L}√(]/u.test(this.#text.charAt(this.#end));
+      const sign: string | null = isDirect ? '*' : this.#take(/[*×·⋅/÷]/y);
       if (!sign) break;
+      const divides = sign === '/' || sign === '÷';
+      isDivided ||= divides;
       const at = this.#skipSpaces();
       const next = this.#factor();
       if (!next.ok) return next;
-      if (sign === '/' && next.value.value === 0) return this.#mistake('divisionByZero', at);
-      total = this.#checked((sign === '/' ? over : times)(total.value, next.value), from);
+      if (divides && next.value.value === 0) return this.#mistake('divisionByZero', at);
+      total = this.#checked((divides ? over : times)(total.value, next.value), from);
     }
     return total;
   }
@@ -133,18 +142,22 @@ class Parser {
 
   #signedFactor(): Parsed<Value> {
     const at = this.#skipSpaces();
-    if (this.#take(/-/y)) {
+    if (this.#take(/[-−–]/y)) {
       const next = this.#factor();
       return next.ok ? ok(minus(next.value)) : next;
     }
     const digits = this.#take(/(\d+\.?\d*|\.\d+)(e[+-]?\d+)?/iy);
-    if (digits) return this.#checked(decimal(digits), at);
-    const name = this.#take(/[a-z]+/iy)?.toLowerCase();
+    if (digits) {
+      // Angles are in degrees anyway. The second one is on Spanish and Italian keyboards.
+      this.#take(/[°º]/y);
+      return this.#checked(decimal(digits), at);
+    }
+    const name = this.#take(/√|\p{L}+/uy)?.toLowerCase();
     if (name === undefined) return this.#inBrackets();
-    if (name === 'phi') return ok(PHI);
-    const compute = FUNCTIONS.get(name);
+    if (PHI_NAMES.has(name)) return ok(PHI);
+    const compute = FUNCTIONS.get(name === '√' ? 'sqrt' : name);
     if (!compute) return this.#mistake('unknownName', at);
-    const inside = this.#inBrackets();
+    const inside = name === '√' ? this.#factor() : this.#inBrackets();
     if (!inside.ok) return inside;
     const result = compute(inside.value);
     return result.ok ? this.#checked(result.value, at) : this.#mistake(result.error, at);
@@ -186,11 +199,17 @@ const number = (value: number, exact: ExactNumber | null): Value => ({
   exact,
 });
 
-const both = (
+/** Far more than any length needs. Adding up thousands of fractions would take seconds without a limit. */
+const MAX_DENOMINATOR = 10n ** 100n;
+
+function both(
   a: Value,
   b: Value,
   compute: (a: ExactNumber, b: ExactNumber) => ExactNumber | null,
-): ExactNumber | null => a.exact && b.exact && compute(a.exact, b.exact);
+): ExactNumber | null {
+  const exact = a.exact && b.exact && compute(a.exact, b.exact);
+  return exact && exact.denominator <= MAX_DENOMINATOR ? exact : null;
+}
 
 const plus = (a: Value, b: Value): Value => number(a.value + b.value, both(a, b, add));
 const minus = (a: Value): Value => number(-a.value, a.exact && negate(a.exact));
@@ -206,6 +225,8 @@ const over = (a: Value, b: Value): Value =>
 
 const whole = (n: number): Value => number(n, fraction(BigInt(n), 1n));
 
+/** In lower case. Fonts and keyboards differ in which of the two Greek ones they have. */
+const PHI_NAMES: ReadonlySet<string> = new Set(['phi', 'φ', 'ϕ']);
 const PHI: Value = { value: 2 * Math.cos(Math.PI / 5), exact: twiceCosine(piFraction(1, 5)) };
 
 /** More decimals than this are only a number close to 0. */

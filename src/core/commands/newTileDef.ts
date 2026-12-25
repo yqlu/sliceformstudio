@@ -21,7 +21,7 @@ export function regularTileDef(sides: number, newId: () => string): Result<TileD
 
 /**
  * What someone typed into the tile editor, for example "[1, phi, 1, phi]". Entries can be anything that parseNumber
- * reads. An empty string means all are equal.
+ * reads. With nothing in it, all are equal.
  */
 export interface TypedTile {
   /** In edge units. lengths[i] is edge i. */
@@ -29,6 +29,8 @@ export interface TypedTile {
   /** Interior angles in degrees. angles[i] is the corner where edge i ends, which is vertex i + 1. */
   readonly angles: string;
 }
+
+export const isBlank = (text: string): boolean => text.trim() === '';
 
 /** `index` is the place of the bad value in its list, from 0. `at` is the character where a mistake is. */
 export type TypedTileError =
@@ -82,10 +84,10 @@ interface Sides {
 
 /** As many lengths as angles, all of them possible. */
 function readSides(typed: TypedTile): Result<Sides, TypedTileError> {
-  if (typed.lengths === '' && typed.angles === '') return err({ kind: 'blank' });
-  const angles = typed.angles === '' ? null : readList(typed, 'angles', checkAngle);
+  if (isBlank(typed.lengths) && isBlank(typed.angles)) return err({ kind: 'blank' });
+  const angles = isBlank(typed.angles) ? null : readList(typed, 'angles', checkAngle);
   if (angles && !angles.ok) return angles;
-  const lengths = typed.lengths === '' ? null : readList(typed, 'lengths', checkLength);
+  const lengths = isBlank(typed.lengths) ? null : readList(typed, 'lengths', checkLength);
   if (lengths && !lengths.ok) return lengths;
   if (angles && lengths && angles.value.length !== lengths.value.length) {
     return err({ kind: 'differentCounts', lengths: lengths.value.length, angles: angles.value.length });

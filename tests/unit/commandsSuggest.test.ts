@@ -54,6 +54,16 @@ describe('a rounded number', () => {
     expect(suggested('', `[${typed}, 90, 90]`)).toEqual([`angle 0: ${text}`]);
   });
 
+  test('is found however the list is written, and the rest of the text stays', () => {
+    const typed = { lengths: '1, 1.62 , 1, 1.62,', angles: '51.43°,128.57 °, 51.43°, 128.57°' };
+    const { suggestions, closes } = suggestValues(typed);
+    expect(closes).toBe(true);
+    expect(applySuggestions(typed, suggestions)).toEqual({
+      lengths: '1, phi , 1, phi,',
+      angles: '360/7,900/7, 360/7, 900/7',
+    });
+  });
+
   test('comes with its exact value', () => {
     const { suggestions } = suggestValues({ lengths: '[1, 1.62, 1, 1.62]', angles: '[51.43, 1]' });
     expect(suggestions).toEqual([

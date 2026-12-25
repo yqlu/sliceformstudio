@@ -13,7 +13,7 @@ export interface Decimal {
 
 /** null for whole numbers and for anything that isn't just a decimal. Nobody who types 360/7 needs help. */
 export function asDecimal(text: string, { from, to, value }: TypedNumber): Decimal | null {
-  const decimals = /^\d*\.(\d+)$/.exec(text.slice(from, to))?.[1];
+  const decimals = /^\d*\.(\d+)\s*[°º]?$/.exec(text.slice(from, to))?.[1];
   return decimals === undefined ? null : { value, step: 10 ** -decimals.length };
 }
 

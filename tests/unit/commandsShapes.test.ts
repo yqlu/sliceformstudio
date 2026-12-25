@@ -76,10 +76,8 @@ const MISTAKES: Readonly<Record<string, TypedTileError>> = {
   'angles add up to 0.6 degrees too much': { kind: 'wrongAngleSum', sum: 360.6, expected: 360 },
   'misses closing by 3 px': { kind: 'doesNotClose' },
   'both fields blank': { kind: 'blank' },
-  'lengths are not JSON': { kind: 'notAList', field: 'lengths', at: 0 },
-  'angles are only a space': { kind: 'notAList', field: 'angles', at: 1 },
-  'lengths are not an array': { kind: 'notAList', field: 'lengths', at: 0 },
-  'angles are not an array': { kind: 'notAList', field: 'angles', at: 0 },
+  'lengths are not an array': { kind: 'tooFewSides', field: 'lengths' },
+  'angles are not an array': { kind: 'unexpected', field: 'angles', at: 0 },
   'two lengths': { kind: 'tooFewSides', field: 'lengths' },
   'two angles': { kind: 'tooFewSides', field: 'angles' },
   'a length in quotes': { kind: 'unexpected', field: 'lengths', at: 3 },
@@ -95,10 +93,13 @@ const MISTAKES: Readonly<Record<string, TypedTileError>> = {
   'both arrays wrong: angles are checked first': { kind: 'tooFewSides', field: 'angles' },
 };
 
+/** Refused by the legacy app. The first one is typed without square brackets. Both mean a square. */
+const SQUARES = ['lengths are not JSON', 'angles are only a space'];
+
 describe('typed tiles', () => {
-  test('every recorded mistake is in the list', () => {
+  test('every recorded mistake is in one of the lists', () => {
     const refused = recorded.typed.filter((typed) => typed.alert !== undefined).map((typed) => typed.about);
-    expect(Object.keys(MISTAKES).sort()).toEqual(refused.sort());
+    expect([...Object.keys(MISTAKES), ...SQUARES].sort()).toEqual(refused.sort());
   });
 
   test.each(recorded.typed)('$about', (typed) => {
@@ -106,6 +107,8 @@ describe('typed tiles', () => {
     if (typed.shape) {
       if (!def.ok) throw new Error(`Refused: ${def.error.kind}`);
       expectShape(def.value, typed.shape);
+    } else if (SQUARES.includes(typed.about)) {
+      expect(def).toEqual(typedTileDef({ lengths: '[1,1,1,1]', angles: '' }, idSource()));
     } else {
       expect(def).toEqual({ ok: false, error: MISTAKES[typed.about] });
     }

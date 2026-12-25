@@ -62,6 +62,16 @@ describe('a typed number', () => {
     ['--2', exactLength(2)],
     ['phi*phi - phi', exactLength(1)],
     ['sqrt(0)+1', exactLength(1)],
+    ['2phi', exactLength(0, [cosine(36, 2)])],
+    ['2(1 + phi)', exactLength(2, [cosine(36, 2)])],
+    ['φ', exactLength(0, [cosine(36)])],
+    ['ϕ − Φ + 1', exactLength(1)],
+    ['3 × 4 ÷ 2 · 5 ⋅ 1 – 1', exactLength(29)],
+    ['√2/2', exactLength(0, [cosine(45)], 2)],
+    ['1 + 2√(1 + 2)', exactLength(1, [cosine(30, 2)])],
+    ['√2√2', exactLength(2)],
+    ['90°', exactLength(90)],
+    ['2cos(60 º)', exactLength(1)],
   ])('%s is exact', (text, wanted) => {
     expect(lengthOf(text)).toEqual(wanted);
     expect(read(text).value).toBeCloseTo(lengthValue(wanted), 12);
@@ -83,6 +93,8 @@ describe('a typed number', () => {
     expect(read('1 + sqrt(phi)*2').exact).toBeNull();
     expect(read('1e-400')).toMatchObject({ value: 0 });
     expect(read('1e-99999')).toMatchObject({ value: 0, exact: null });
+    const fractions = Array.from({ length: 1000 }, (_, i) => `1/${i + 1}`);
+    expect(read(fractions.join('+'))).toMatchObject({ value: expect.closeTo(7.4854709), exact: null });
   });
 
   test('is 0 where it should be, not almost 0', () => {
@@ -100,7 +112,10 @@ describe('a typed number', () => {
     ['1 + * 2', 'unexpected', 4],
     ['+1', 'unexpected', 0],
     ['2 3', 'unexpected', 2],
-    ['2phi', 'unexpected', 1],
+    ['2 phi', 'unexpected', 2],
+    ['1/2phi', 'unexpected', 3],
+    ['1/2√2', 'unexpected', 3],
+    ['(1 + 2) (3)', 'unexpected', 8],
     ['1.2.3', 'unexpected', 3],
     ['1,62', 'unexpected', 1],
     ['(1 + 2', 'unexpected', 6],
@@ -110,6 +125,10 @@ describe('a typed number', () => {
     ['cos', 'unexpected', 3],
     ['"1"', 'unexpected', 0],
     ['1 + fi', 'unknownName', 4],
+    ['2π', 'unknownName', 1],
+    ['1e', 'unknownName', 1],
+    ['2 + √', 'unexpected', 5],
+    ['1 + √-2', 'noRoot', 4],
     ['constructor(1)', 'unknownName', 0],
     ['Infinity', 'unknownName', 0],
     ['1 / 0', 'divisionByZero', 4],
@@ -193,6 +212,9 @@ test('no text makes the parser fail in any other way than by naming the place of
     '*',
     '/',
     ' ',
+    '√',
+    'φ',
+    '°',
   ];
   const text = fc.oneof(
     fc.string({ maxLength: 20 }),
@@ -222,19 +244,32 @@ describe('a typed list', () => {
     expect(list.value.map(({ value }) => value)).toEqual([1, 1.62, 2 * (read('phi').value + 1)]);
   });
 
-  test('can be empty', () => {
-    expect(parseList(' [ ] ')).toEqual({ ok: true, value: [] });
+  test.each(['', ' ', '[]', ' [ ] '])('can be empty: "%s"', (text) => {
+    expect(parseList(text)).toEqual({ ok: true, value: [] });
+  });
+
+  test.each(['[1,2,3]', '1,2,3', ' 1, 2, 3 ', '[1,2,3,]', '1,2,3, '])('can be written as %s', (text) => {
+    const list = parseList(text);
+    if (!list.ok) throw new Error(list.error.kind);
+    expect(list.value.map(({ value, from, to }) => [value, text.slice(from, to)])).toEqual([
+      [1, '1'],
+      [2, '2'],
+      [3, '3'],
+    ]);
   });
 
   test.each<[string, ExpressionError['kind'], number]>([
-    ['', 'notAList', 0],
-    [' 1, 2', 'notAList', 1],
-    ['{"0": 1}', 'notAList', 0],
+    ['{"0": 1}', 'unexpected', 0],
     ['[', 'unexpected', 1],
     ['[1', 'unexpected', 2],
     ['[1,', 'unexpected', 3],
-    ['[1,]', 'unexpected', 3],
+    ['1, 2]', 'unexpected', 4],
+    [',', 'unexpected', 0],
+    ['[,]', 'unexpected', 1],
     ['[1,,2]', 'unexpected', 3],
+    ['1,,', 'unexpected', 2],
+    ['1 2', 'unexpected', 2],
+    ['1 phi', 'unexpected', 2],
     ['[1;2]', 'unexpected', 2],
     ['[1] 2', 'unexpected', 4],
     ['[1, [2]]', 'unexpected', 4],

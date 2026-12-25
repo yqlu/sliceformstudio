@@ -16,7 +16,7 @@ import { sameData } from '../model/sameData.ts';
 import type { TileDef } from '../model/tile.ts';
 import type { Guess } from '../recognize/guess.ts';
 import { findSides } from '../recognize/sides.ts';
-import { type TypedTile, typedTileDef } from './newTileDef.ts';
+import { isBlank, type TypedTile, typedTileDef } from './newTileDef.ts';
 import { angleFor, asDecimal, differs, inDegrees, lengthFor, lengthsFor } from './roundedNumbers.ts';
 
 /** An exact value that a typed decimal seems to stand for. */
@@ -124,7 +124,7 @@ interface Angles {
 }
 
 function suggestAngles(typed: TypedTile): Angles {
-  if (typed.angles === '') {
+  if (isBlank(typed.angles)) {
     const count = entriesOf(typed, 'lengths').length;
     const equal = Array.from({ length: count }, () => piFraction(count - 2, count));
     return { suggestions: [], exact: count < 3 ? null : equal };

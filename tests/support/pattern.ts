@@ -141,6 +141,9 @@ export interface EditorState {
 export interface EditorAction {
   readonly do: string;
   readonly tile?: number;
+  readonly template?: number;
+  readonly point?: number;
+  readonly by?: XY;
   readonly name?: RecordedMotif['name'];
   readonly which?: 1 | 2;
   readonly value?: number | string;

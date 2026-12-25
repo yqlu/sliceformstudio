@@ -160,8 +160,10 @@ export function sameContent(a: Design, b: Design): boolean {
   );
 }
 
-/** Nobody has opened or made anything yet. */
-export const isAtStart = (state: EditorState): boolean => {
+/** Nobody has opened or made anything yet. The first design may be on its way. */
+export const hasNothing = (state: EditorState): boolean => {
   const { palette, groups } = shownDesign(state);
-  return state.opened === 0 && state.opening === null && palette.length === 0 && groups.length === 0;
+  return state.opened === 0 && palette.length === 0 && groups.length === 0;
 };
+
+export const isAtStart = (state: EditorState): boolean => hasNothing(state) && state.opening === null;

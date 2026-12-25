@@ -13,15 +13,15 @@ export function commandMessage(error: CommandError): string {
     case 'tileDefInUse':
       return 'This tile is still on the canvas. Delete its copies there first.';
     case 'edgeLengthMismatch':
-      return 'These edges have different lengths. The ones that fit are marked in blue.';
+      return 'These edges have different lengths. Pick one that is as long.';
     case 'edgeAlreadyJoined':
-      return 'This edge is already joined. The ones that are free and fit are marked in blue.';
+      return 'This edge is already joined. Pick a free one.';
     case 'alreadyConnected':
       return 'These tiles are already in the same group. Pick an edge of another group.';
     case 'notJoined':
       return 'This edge isn’t joined to anything, so there is nothing to break.';
     case 'nothingToInfer':
-      return 'No tile on the canvas has an inferred motif. Edit a tile and choose Infer as its motif first.';
+      return 'No tile on the canvas has an inferred motif. Edit a tile and choose Inferred as its motif first.';
     default:
       return assertNever(error.kind);
   }
@@ -140,7 +140,7 @@ export function loadMessage(error: LoadError, name: string): string {
     case 'notInGallery':
       return `There is no design called “${name}” in the gallery. Check the address, or pick a design from the gallery.`;
     case 'notLoaded':
-      return `“${name}” couldn’t be loaded. Check your connection and reload this page.`;
+      return `“${name}” couldn’t be loaded. Check your connection and try again.`;
     default:
       return assertNever(error);
   }

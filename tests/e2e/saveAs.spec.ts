@@ -117,8 +117,7 @@ test.describe('Save as with the window of the system', () => {
     await nameField(page).press('Enter');
     await editor.button('New').click();
     await editor.button('Hexagons').click();
-    // The name is there while the design is still on its way.
-    await expect.poll(async () => (await editor.groups()).flat().length).toBe(7);
+    await expect(nameField(page)).toHaveValue('Hexagons');
     expect((await downloadBy(page, () => editor.button('Save').click())).name).toBe('Hexagons.slfm');
     expect(await page.evaluate(() => window.disk['one.slfm'])).toBe(before);
   });

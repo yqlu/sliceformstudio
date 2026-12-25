@@ -1,4 +1,7 @@
 import { STARTER_CATEGORIES } from '../../src/editor/files/starters.ts';
+import { openSaved } from '../support/savedFile.ts';
+import { nameField } from './support/bar.ts';
+import { downloadBy } from './support/files.ts';
 import { expect, test } from './support/test.ts';
 
 const NAMES = STARTER_CATEGORIES.flatMap(({ starters }) => starters.map(({ name }) => name));
@@ -13,6 +16,32 @@ test('the editor starts with a choice of tilings, and one click opens one', asyn
   await expect.poll(async () => (await editor.groups()).map((tiles) => tiles.length)).toEqual([13]);
   await expect(editor.palette.getByRole('listitem')).toHaveCount(2);
   await expect(page.getByRole('textbox', { name: 'Name of the design' })).toHaveValue('Octagons and squares');
+});
+
+test('until the next design is there, the bar and Save are about the one on the canvas', async ({
+  editor,
+  page,
+}) => {
+  let arrive = () => {};
+  const isThere = new Promise<void>((resolve) => {
+    arrive = resolve;
+  });
+  await page.route('**/starter/hexagons.slfm', async (route) => {
+    await isThere;
+    await route.continue();
+  });
+  await editor.open('girih_ii');
+  await editor.button('New').click();
+  await editor.button('Hexagons').click();
+  await expect(page.getByRole('status')).toHaveText('Opening “Hexagons”');
+  await expect(nameField(page)).toHaveValue('girih_ii');
+  const { name, text } = await downloadBy(page, () => page.keyboard.press('Control+s'));
+  expect(name).toBe('girih_ii.slfm');
+  expect(openSaved(text).groups[0]?.tiles).toHaveLength(101);
+  arrive();
+  await expect(nameField(page)).toHaveValue('Hexagons');
+  await expect(page.getByRole('status')).toBeHidden();
+  expect((await editor.groups()).flat()).toHaveLength(7);
 });
 
 test('the pictures are drawings of the designs, and only come when someone sees them', async ({

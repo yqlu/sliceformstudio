@@ -12,6 +12,7 @@ import { Dialogs } from './frame/Dialogs.tsx';
 import { EmptyCanvas } from './frame/EmptyCanvas.tsx';
 import { loadAhead } from './frame/loadAhead.ts';
 import { loadToasts, Notices } from './frame/Notices.tsx';
+import { Opening } from './frame/Opening.tsx';
 import { SidePanel } from './frame/SidePanel.tsx';
 import { TopBar } from './frame/TopBar.tsx';
 import { Palette } from './palette/Palette.tsx';
@@ -36,6 +37,7 @@ export default function Editor() {
           <div className="relative min-h-0 min-w-0 flex-1">
             <Canvas />
             <EmptyCanvas />
+            <Opening />
             <CanvasBars />
           </div>
           <SidePanel />

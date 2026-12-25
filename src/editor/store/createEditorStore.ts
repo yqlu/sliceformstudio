@@ -4,7 +4,7 @@ import type { Command, CommandError } from '../../core/commands/command.ts';
 import { execute } from '../../core/commands/execute.ts';
 import { type Design, EMPTY_DESIGN } from '../../core/model/design.ts';
 import { commandMessage } from '../text/messages.ts';
-import { type EditorState, type Panel, type Switches, selectionOf } from './editorState.ts';
+import { type Draft, type EditorState, type Panel, type Switches, selectionOf } from './editorState.ts';
 import { NOTHING, type Selection, withSelection } from './mode.ts';
 
 /** Steps share what didn't change, but each join in a large design makes new lists of all its tiles. */
@@ -17,8 +17,11 @@ export type EditorStore = StoreApi<EditorState>;
 /** `newId` must return a different string each time. */
 export function createEditorStore(newId: () => string): EditorStore {
   return createStore<EditorState>()((set, get) => {
-    const executeAll = (commands: Command | readonly Command[]): Result<Design, CommandError> => {
-      let result: Result<Design, CommandError> = ok(get().design);
+    const executeAll = (
+      design: Design,
+      commands: Command | readonly Command[],
+    ): Result<Design, CommandError> => {
+      let result: Result<Design, CommandError> = ok(design);
       for (const command of 'kind' in commands ? [commands] : commands) {
         if (!result.ok) break;
         result = execute(result.value, command, newId);
@@ -26,10 +29,16 @@ export function createEditorStore(newId: () => string): EditorStore {
       return result;
     };
 
+    /** null if there is nothing to see besides the design. */
+    const withDraft = (design: Design, draft: Draft | null = get().draft): Design | null => {
+      const result = executeAll(design, draft?.commands ?? []);
+      return result.ok && result.value !== design ? result.value : null;
+    };
+
     /** What has to follow whenever another design takes the place of this one. */
     const withDesign = (design: Design, selection: Selection = selectionOf(get())) => ({
       design,
-      preview: null,
+      preview: withDraft(design),
       mode: withSelection(get().mode, selection, design),
       panel: keepPanel(get().panel, design),
     });
@@ -42,6 +51,7 @@ export function createEditorStore(newId: () => string): EditorStore {
       fileName: UNTITLED,
       opened: 0,
       mode: { kind: 'tiles', selection: NOTHING },
+      draft: null,
       preview: null,
       dialog: null,
       panel: null,
@@ -51,9 +61,9 @@ export function createEditorStore(newId: () => string): EditorStore {
 
       run: (commands, select) => {
         const { design, past, say } = get();
-        const result = executeAll(commands);
+        const result = executeAll(design, commands);
         if (!result.ok) {
-          set({ preview: null });
+          set({ preview: withDraft(design) });
           say(commandMessage(result.error), 'error');
           return result;
         }
@@ -64,18 +74,23 @@ export function createEditorStore(newId: () => string): EditorStore {
       },
 
       tryOut: (commands) => {
-        const result = executeAll(commands ?? []);
-        set({ preview: commands && result.ok ? result.value : null });
+        const { design } = get();
+        const drafted = withDraft(design);
+        const result = executeAll(drafted ?? design, commands ?? []);
+        set({ preview: commands && result.ok ? result.value : drafted });
         return result;
       },
 
+      setDraft: (draft) => set(({ design }) => ({ draft, preview: withDraft(design, draft) })),
+
       setView: (view) => {
-        const result = executeAll({ kind: 'setView', view });
+        const result = executeAll(get().design, { kind: 'setView', view });
         if (result.ok) set({ design: result.value });
       },
 
       undo: () => {
-        const { past, design, future } = get();
+        const { past, design, future, draft } = get();
+        if (draft?.undo) return draft.undo();
         const previous = past.at(-1);
         if (!previous) return;
         set({
@@ -85,7 +100,8 @@ export function createEditorStore(newId: () => string): EditorStore {
         });
       },
       redo: () => {
-        const { past, design, future } = get();
+        const { past, design, future, draft } = get();
+        if (draft?.redo) return draft.redo();
         const [next, ...later] = future;
         if (!next) return;
         set({ past: [...past, design], future: later, ...withDesign({ ...next, view: design.view }) });
@@ -94,6 +110,8 @@ export function createEditorStore(newId: () => string): EditorStore {
       open: (design, fileName) =>
         set(({ opened }) => ({
           ...withDesign(design, NOTHING),
+          draft: null,
+          preview: null,
           past: [],
           future: [],
           saved: design,

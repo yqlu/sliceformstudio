@@ -74,7 +74,7 @@ test.each([2, 19, 4.5, Number.NaN])('a regular polygon cannot have %d sides', (s
 /** What each recorded mistake is called now. The legacy app has the same message for some of them. */
 const MISTAKES: Readonly<Record<string, TypedTileError>> = {
   'angles add up to 0.6 degrees too much': { kind: 'wrongAngleSum', sum: 360.6, expected: 360 },
-  'misses closing by 3 px': { kind: 'doesNotClose' },
+  'misses closing by 3 px': { kind: 'doesNotClose', gap: expect.closeTo(0.06, 9) },
   'both fields blank': { kind: 'blank' },
   'lengths are not an array': { kind: 'tooFewSides', field: 'lengths' },
   'angles are not an array': { kind: 'unexpected', field: 'angles', at: 0 },
@@ -83,13 +83,13 @@ const MISTAKES: Readonly<Record<string, TypedTileError>> = {
   'a length in quotes': { kind: 'unexpected', field: 'lengths', at: 3 },
   'an infinite length': { kind: 'tooLarge', field: 'lengths', at: 3 },
   'an angle in quotes': { kind: 'unexpected', field: 'angles', at: 4 },
-  'a length of 0': { kind: 'lengthNotPositive', index: 1 },
-  'a negative length': { kind: 'lengthNotPositive', index: 1 },
-  'an angle of 0': { kind: 'angleOutOfRange', index: 0 },
-  'an angle of 360': { kind: 'angleOutOfRange', index: 0 },
+  'a length of 0': { kind: 'lengthNotPositive', field: 'lengths', at: 3, index: 1 },
+  'a negative length': { kind: 'lengthNotPositive', field: 'lengths', at: 3, index: 1 },
+  'an angle of 0': { kind: 'angleOutOfRange', field: 'angles', at: 1, index: 0 },
+  'an angle of 360': { kind: 'angleOutOfRange', field: 'angles', at: 1, index: 0 },
   'more lengths than angles': { kind: 'differentCounts', lengths: 4, angles: 3 },
   'angles do not add up': { kind: 'wrongAngleSum', sum: 350, expected: 360 },
-  'lengths do not close': { kind: 'doesNotClose' },
+  'lengths do not close': { kind: 'doesNotClose', gap: expect.closeTo(Math.hypot(2, 2), 9) },
   'both arrays wrong: angles are checked first': { kind: 'tooFewSides', field: 'angles' },
 };
 

@@ -30,7 +30,10 @@ export interface StrandEnd {
   /** Between the strand and the edge or crop line. */
   readonly angle: Radians;
   readonly point: Point<'tile'>;
-  /** Another strand of this tile ends at the same place. On a tile edge, this is judged before cropping. */
+  /**
+   * Another strand end of this tile is at the same place, which can be the other end of this strand. On a tile
+   * edge, this is judged before cropping.
+   */
   readonly crosses: boolean;
 }
 
@@ -110,7 +113,16 @@ export function finishStrands(
 
   const crossesStart = paths.map(() => false);
   const crossesEnd = paths.map(() => false);
-  const onLine = endsByLine(paths, angles, lines.length);
+  const onLine = endsByLine(
+    paths.map(({ start, end }, i) => {
+      const angle = defined(angles[i], 'angles');
+      return [
+        { line: start.line, proportion: start.proportion, angle: angle.start },
+        { line: end.line, proportion: end.proportion, angle: angle.end },
+      ];
+    }),
+    lines.length,
+  );
   onLine.forEach((ends, line) => {
     const uncropped = before?.[line];
     ends.forEach((end, i) => {
@@ -144,41 +156,37 @@ export function finishStrands(
 }
 
 /** For each tile edge, the strand ends on it, by proportion and then angle. Tracing depends on this order. */
-export function edgeEnds(strands: readonly Strand[], edgeCount: number): readonly (readonly EdgeEnd[])[] {
-  const ends: EdgeEnd[][] = Array.from({ length: edgeCount }, () => []);
-  strands.forEach((strand, i) => {
-    // A strand that returns to the edge it started from is only listed once, by its start.
-    const { start, end } = strand;
-    if (start.edge !== null) {
-      ends[start.edge]?.push({ strand: i, atStart: true, proportion: start.proportion, angle: start.angle });
-    }
-    if (end.edge !== null && end.edge !== start.edge) {
-      ends[end.edge]?.push({ strand: i, atStart: false, proportion: end.proportion, angle: end.angle });
-    }
-  });
-  return ends.map(byPosition);
-}
-
-const byPosition = (ends: readonly EdgeEnd[]): EdgeEnd[] =>
-  sortedBy(
-    sortedBy(ends, (end) => end.angle),
-    (end) => end.proportion,
+export const edgeEnds = (strands: readonly Strand[], edgeCount: number): readonly (readonly EdgeEnd[])[] =>
+  endsByLine(
+    strands.map(({ start, end }) => [
+      { line: start.edge, proportion: start.proportion, angle: start.angle },
+      { line: end.edge, proportion: end.proportion, angle: end.angle },
+    ]),
+    edgeCount,
   );
 
+interface EndOnLine extends Pick<EdgeEnd, 'proportion' | 'angle'> {
+  /** null: not on one of the lines asked for. */
+  readonly line: number | null;
+}
+
+/** `strands` has the start and the end of each strand. Both can be on the same line. */
 function endsByLine(
-  paths: readonly StrandPath[],
-  angles: readonly { readonly start: Radians; readonly end: Radians }[],
+  strands: readonly (readonly [EndOnLine, EndOnLine])[],
   lineCount: number,
 ): readonly (readonly EdgeEnd[])[] {
-  const ends: EdgeEnd[][] = Array.from({ length: lineCount }, () => []);
-  paths.forEach(({ start, end }, i) => {
-    const angle = defined(angles[i], 'angles');
-    ends[start.line]?.push({ strand: i, atStart: true, proportion: start.proportion, angle: angle.start });
-    if (end.line !== start.line) {
-      ends[end.line]?.push({ strand: i, atStart: false, proportion: end.proportion, angle: angle.end });
-    }
+  const byLine: EdgeEnd[][] = Array.from({ length: lineCount }, () => []);
+  strands.forEach((ends, strand) => {
+    ends.forEach(({ line, proportion, angle }, i) => {
+      if (line !== null) byLine[line]?.push({ strand, atStart: i === 0, proportion, angle });
+    });
   });
-  return ends.map(byPosition);
+  return byLine.map((ends) =>
+    sortedBy(
+      sortedBy(ends, (end) => end.angle),
+      (end) => end.proportion,
+    ),
+  );
 }
 
 /** An end crosses when the next or previous end on the same line is at the same position. */

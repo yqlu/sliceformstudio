@@ -191,10 +191,11 @@ describe('small designs that show one thing each', () => {
     ]);
   });
 
-  test('a strand that another one bounced into is not used twice', () => {
-    expect(open('twoStrandsMeetOneOtherOrder')).toEqual([
-      { strands: [0, 1], closed: false, startsOver: false, segments: [1, 1] },
-      { strands: [0], closed: false, startsOver: false, segments: [1] },
+  test('a strand without a partner across the edge leaves alone one that has one', () => {
+    const strips = open('twoStrandsMeetOneOtherOrder');
+    expect(strips).toEqual([
+      { strands: [0], closed: false, startsOver: false, segments: [2] },
+      { strands: [1, 0], closed: false, startsOver: true, segments: [2] },
     ]);
   });
 });

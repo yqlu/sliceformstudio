@@ -23,7 +23,7 @@ export function traceGroup(design: Design, group: GroupId, strands: StrandTable)
   const tiles = strandsToTrace(index, group, strands);
   return {
     group,
-    strips: traceStrips(index, tiles, design.settings.extension),
+    strips: traceStrips(index, group, tiles, design.settings.extension),
     strands: new Map(tiles.map(({ placed, strands }) => [placed.id, strands])),
     conflicts: [],
   };

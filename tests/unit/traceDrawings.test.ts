@@ -98,12 +98,13 @@ describe('what covers the end of a strip', () => {
     ['nothing else', []],
     ['one on the right', [vBeside(1)]],
     ['one on the left', [vBeside(-1)]],
-  ])('not a strand that the same crop line cuts twice: %s', (_, tip) => {
+  ])('the strand at the same place, not another one that ends just beside it: %s', (_, tip) => {
     const { strips, outlines } = trace(croppedInTheMiddle([LEFT, RIGHT, ...tip], []));
-    expect(strips).toHaveLength(2 + tip.length);
-    expect(strips.slice(0, 2).map(({ extended }) => extended)).toEqual([
+    // The crop line cuts the third strand twice. Only its end near the other two crosses anything.
+    expect(strips.map(({ extended }) => extended)).toEqual([
       { start: false, end: true },
       { start: false, end: true },
+      ...tip.map(() => ({ start: false, end: true })),
     ]);
     expect(outlineDistance(defined(outlines[0], 'outline'), under)).toBeLessThan(0.002);
     expect(outlineDistance(defined(outlines[1], 'outline'), over)).toBeLessThan(0.002);
@@ -448,10 +449,11 @@ describe('strips that the legacy app cuts wrongly', () => {
     ]);
   });
 
-  test('a strip that has to wait leaves nothing behind', () => {
-    // 0:1 finds no partner across the edge and bounces into 0:2. That strip would cross nothing that was
-    // decided before, so it waits, and 0:2 goes on in 1:1 instead. In the legacy app 0:2 still counts as
-    // bounced and has a crease at the edge, [[86.023], [50, 50]], though 0:1 has a slit there.
+  test("a strand that ends at an edge doesn't bounce into one that goes on", () => {
+    // 0:1 finds no partner across the edge, because 0:2 goes on in 1:1. The legacy app tries to join 0:1 and 0:2
+    // first. That strip would cross nothing that was decided before, so it waits, and then 0:2 does go on in 1:1.
+    // But it still counts as bounced and has a crease at the edge, [[86.023], [50, 50]], though 0:1 has a slit
+    // there.
     const { strips } = trace(
       drawDesign([
         square(0, 0, [
@@ -488,9 +490,49 @@ describe('strips that the legacy app cuts wrongly', () => {
   });
 });
 
-describe('strands that start and end at the same place on an edge', () => {
-  // Like the petals in one of the author's old files. Only the start of such a strand is known at the edge, so
-  // nothing goes on where it ends, and it doesn't cross what it meets.
+describe('strands that return to the edge they started from', () => {
+  const paths = ({ strips }: ReturnType<typeof trace>) =>
+    strips.map(({ path, closed }) => ({ path, closed }));
+
+  test('go on at both ends, and cross what ends there', () => {
+    // The legacy app only knows about the first end of 0:0. There, 1:1 would be a strip of its own, and 0:1 and 0:0
+    // would not cross.
+    const traced = trace(
+      drawDesign([
+        square(0, 0, [
+          [
+            [100, 30],
+            [60, 50],
+            [100, 70],
+          ],
+          [
+            [80, 100],
+            [100, 70],
+          ],
+        ]),
+        square(100, 0, [
+          [
+            [100, 30],
+            [200, 20],
+          ],
+          [
+            [100, 70],
+            [200, 80],
+          ],
+        ]),
+      ]),
+    );
+    expect(paths(traced)).toEqual([
+      { path: '1:0r 0:0 1:1', closed: false },
+      { path: '0:1', closed: false },
+    ]);
+    expect(traced.strips.map(({ lengths }) => lengths)).toEqual([
+      [[100.499], [44.721], [44.721, 100.499]],
+      [[36.056, 15]],
+    ]);
+  });
+
+  /** Like the petals in one of the author's old files. It starts and ends at the same place. */
   const PETAL: readonly XY[] = [
     [100, 50],
     [70, 30],
@@ -498,9 +540,9 @@ describe('strands that start and end at the same place on an edge', () => {
     [100, 50],
   ];
 
-  test('next to two strands that cross', () => {
+  test('a petal next to two strands crosses itself', () => {
     // The legacy app uses 1:1 twice here, and doesn't open strip view if a petal has petals next to it too.
-    const { strips } = trace(
+    const traced = trace(
       drawDesign([
         square(0, 0, [PETAL]),
         square(100, 0, [
@@ -515,15 +557,13 @@ describe('strands that start and end at the same place on an edge', () => {
         ]),
       ]),
     );
-    expect(strips.map(({ path, closed }) => ({ path, closed }))).toEqual([
-      { path: '0:0 1:1', closed: false },
-      { path: '1:0', closed: false },
-    ]);
+    expect(paths(traced)).toEqual([{ path: '1:1r 0:0 1:0', closed: false }]);
+    expect(traced.strips[0]?.lengths).toEqual([[70.711, 36.056], [40], [36.056, 70.711]]);
   });
 
-  test('two of them back to back are a loop', () => {
+  test('two petals back to back are a loop in the shape of an 8', () => {
     // The legacy app fails.
-    const { strips, outlines } = trace(
+    const traced = trace(
       drawDesign([
         square(0, 0, [PETAL]),
         square(100, 0, [
@@ -536,7 +576,26 @@ describe('strands that start and end at the same place on an edge', () => {
         ]),
       ]),
     );
-    expect(strips.map(({ path, closed }) => ({ path, closed }))).toEqual([{ path: '0:0 1:0', closed: true }]);
-    expect(outlines).toHaveLength(1);
+    expect(paths(traced)).toEqual([{ path: '0:0 1:0', closed: true }]);
+    expect(traced.strips[0]?.lengths).toEqual([
+      ...[[36.056], [40], [36.056, 36.056], [40]],
+      [36.056, 36.056],
+    ]);
+    expect(traced.outlines[0]).not.toEqual([]);
+  });
+
+  test('a petal alone at the outside sticks out where it crosses itself', () => {
+    const traced = trace(drawDesign([square(0, 0, [PETAL])]));
+    expect(traced.strips.map(({ closed, lengths }) => ({ closed, lengths }))).toEqual([
+      { closed: false, lengths: [[15, 36.056], [40], [36.056, 15]] },
+    ]);
+  });
+
+  test('a petal next to nothing is a loop of its own', () => {
+    // Its two ends bounce into each other, like those of two strands would.
+    const traced = trace(drawDesign([square(0, 0, [PETAL]), square(100, 0, [])]));
+    expect(traced.strips.map(({ closed, lengths }) => ({ closed, lengths }))).toEqual([
+      { closed: true, lengths: [[36.056], [40], [36.056], [36.056]] },
+    ]);
   });
 });

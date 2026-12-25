@@ -1,9 +1,11 @@
+import type { GroupId } from '../brand.ts';
 import { cutStrandIndex, defined, stripIndex } from '../brand.ts';
 import { EDGE_UNIT } from '../geometry/numeric.ts';
 import type { DesignIndex } from '../model/designIndex.ts';
-import { StrandFollower } from './followStrand.ts';
+import { followStrands } from './followStrand.ts';
 import { nonPlanarTest } from './nonPlanar.ts';
 import { decideLevels, Levels, stopsByParity } from './overUnder.ts';
+import { pairStrandEnds } from './pairEnds.ts';
 import { crossesBetween, entryOf, exitOf, type Path, strandOf } from './path.ts';
 import { sectionsOfPath } from './sections.ts';
 import type { Strip, StripLengths } from './strip.ts';
@@ -12,36 +14,38 @@ import type { TileStrands } from './tileStrands.ts';
 
 /**
  * Traces every strip of a group. They are numbered in the order in which over and under are decided. That is
- * the order of the first strand that has no strip yet, except that a strip waits if it crosses nothing that
- * was decided before. If all of them wait, the first one starts over.
+ * the order of the first strand of each, except that a strip waits if it crosses nothing that was decided
+ * before. If all of them wait, the first one starts over.
  */
 export function traceStrips(
   index: DesignIndex,
+  group: GroupId,
   tiles: readonly TileStrands[],
   extension: number,
 ): readonly Strip[] {
-  const follower = new StrandFollower(index, tiles);
   const isNonPlanar = nonPlanarTest(index);
   const levels = new Levels();
   const strips: Strip[] = [];
 
-  let left = tiles.flatMap((tile) => tile.strands.map((_, strand) => ({ tile, strand })));
-  const tryStrand = ({ tile, strand }: (typeof left)[number], strict: boolean): boolean => {
-    const path = follower.pathThrough(tile, strand);
+  const waiting = followStrands(tiles, pairStrandEnds(index.joins(group), tiles)).map((path) => {
     const { even, odd } = stopsByParity(sectionsOfPath(path), path.closed, isNonPlanar);
     const decidesForFirst = isDecidedForFirstCrossing(path);
     const stops = path.closed && !decidesForFirst ? { even: odd, odd: even } : { even, odd };
+    return { path, stops, decidesForFirst };
+  });
+  /** Whether the strip at this position could be decided. */
+  const tryStrip = (position: number, strict: boolean): boolean => {
+    const { path, stops, decidesForFirst } = defined(waiting[position], 'waiting strip');
     const decision = decideLevels(stops, levels, strict);
     if (decision.kind === 'undecided') return false;
     // Strips that contradict themselves are drawn as if they went under, and later ones don't look at them.
     const firstOver = decision.kind === 'decided' && decision.firstOver;
     strips.push(toStrip(path, strips.length, firstOver === decidesForFirst, extension));
-    follower.claim(path);
+    waiting.splice(position, 1);
     return true;
   };
-  while (left.length > 0) {
-    if (!left.some((strand) => tryStrand(strand, true))) tryStrand(defined(left[0], 'strand'), false);
-    left = left.filter(({ tile, strand }) => !follower.isClaimed(tile, strand));
+  while (waiting.length > 0) {
+    if (!waiting.some((_, position) => tryStrip(position, true))) tryStrip(0, false);
   }
   return strips;
 }

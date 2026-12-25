@@ -118,13 +118,12 @@ The new design removes many of them by itself: strips are always computed from t
 - The outline switch is ignored after a trace (`traceModel.js:1133`).
 - The sizes in the cutting dialog are out of date after moving the extension slider, and cover all strips instead of the color being downloaded.
 - Mistakes in typed JSON strips give no message, and negative lengths are accepted.
-
-**Opening files**
-- After opening a file with an empty palette, every new tile gets the same id (`serializeModel.js:156`). From reading only.
-
 - If a strip crosses another one exactly in its own corner, its lengths contain a 0. The shortest segment in the cutting dialog must not say 0 then.
 - Where cropping removes every other strand at a tile edge, a strip can end with a slit that nothing goes into. Harmless. About half of all random crops have one, no saved design does.
 - Outlines of 1,160 tiles take 0.4 s. A smaller unit for Clipper would help with small designs, not with large ones.
+
+**Opening files**
+- After opening a file with an empty palette, every new tile gets the same id (`serializeModel.js:156`). From reading only.
 
 **Inferred motifs**
 - Inferred strands can leave their tile. Mark those tiles, `strandsInside` tells which.

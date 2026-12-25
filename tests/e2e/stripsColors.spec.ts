@@ -129,6 +129,51 @@ test.describe('pointing', () => {
     await expect.poll(() => list.pointedOut()).toEqual([]);
   });
 
+  test('begins with the next key if a picker or a dialog has brought the keyboard back', async ({
+    editor,
+    page,
+  }) => {
+    const list = new ColorList(editor);
+    await openStrips(editor, PAINTED);
+    await list.pencil('Red').click();
+    await list.swatch('Teal').click();
+    await list.moveAway();
+    await page.keyboard.press('Escape');
+    await expect(list.pencil('Teal')).toBeFocused();
+    await expect.poll(() => list.pointedOut()).toEqual([]);
+    expect((await stripsOf(editor)).map(({ color }) => color)).not.toContain(UNPAINTED);
+    await page.keyboard.press('Tab');
+    await expect(list.scissors('Teal')).toBeFocused();
+    await expect.poll(async () => (await list.pointedOut()).length).toBe(8);
+
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(list.scissors('Teal')).toBeFocused();
+    await expect.poll(() => list.pointedOut()).toEqual([]);
+    await page.keyboard.press('Shift+Tab');
+    await expect.poll(async () => (await list.pointedOut()).length).toBe(8);
+  });
+
+  test('stays at the strip that the keyboard moves or takes a color off', async ({ editor, page }) => {
+    const list = new ColorList(editor);
+    await openStrips(editor, PAINTED);
+    await list.caret('Red').focus();
+    await page.keyboard.press('Enter');
+    for (let i = 0; i < 3; i++) await page.keyboard.press('Tab');
+    await expect(list.row(30)).toBeFocused();
+    await page.keyboard.press('Space');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Space');
+    await expect.poll(async () => (await list.listed())[0]?.slice(0, 3)).toEqual(['Red', 29, 30]);
+    await expect(list.row(30)).toBeFocused();
+    await expect.poll(() => list.pointedOut()).toEqual([30]);
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    await expect(list.cross(31)).toBeFocused();
+    await expect.poll(() => list.pointedOut()).toEqual([31]);
+  });
+
   test('at a strip on the canvas marks the card of its color', async ({ editor, page }) => {
     const list = new ColorList(editor);
     await openStrips(editor, PAINTED);

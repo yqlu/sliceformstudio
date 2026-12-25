@@ -2,6 +2,7 @@ import { err, type GroupId, type TileDefId } from '../brand.ts';
 import type { Design, ExactGroup } from '../model/design.ts';
 import { withExactTiles } from './apply.ts';
 import { type MeasuredReason, rebuildGroup } from './group.ts';
+import { isCorrected } from './shape.ts';
 import { cropsTheSame, tilesWithOtherStrips } from './strips.ts';
 import { readTiles, type TileReading } from './tile.ts';
 
@@ -61,7 +62,7 @@ function recognizeWith(
       } else {
         measured.set(group.id, result.error);
         if (!speaksAgainstShapes(result.error)) continue;
-        for (const [def, { moved }] of readings) if (moved > SAME_SHAPE) doubtful.add(def);
+        for (const [def, reading] of readings) if (isCorrected(reading)) doubtful.add(def);
       }
     }
   }
@@ -72,9 +73,6 @@ function recognizeWith(
   }
   return { design: withExactTiles(design, accepted, exact), measured, readings: accepted, isStretched };
 }
-
-/** px. Vertices that move less than this only lose rounding errors. */
-const SAME_SHAPE = 1e-5;
 
 /** Tiles that don't fit together may not have the shapes that they seem to have. */
 const speaksAgainstShapes = ({ kind }: MeasuredReason): boolean => kind === 'gaps' || kind === 'moved';

@@ -5,16 +5,17 @@ import { indexDesign } from '../model/designIndex.ts';
 import { generateStrands } from '../pattern/generate.ts';
 import { namedStrips, strandKey } from '../trace/recolor.ts';
 import { traceGroup } from '../trace/traceGroup.ts';
+import { isCorrected } from './shape.ts';
 import type { TileReading } from './tile.ts';
 
 type Readings = ReadonlyMap<TileDefId, TileReading>;
 
 /**
- * Definitions that lead strips through other strands than before, now that they have exact shapes.
+ * Definitions that lead strips through other strands than before, now that their shapes are corrected.
  *
  * In a tile that was typed with rounded numbers, a strand can have its last corner 0.001 px in front of its end. Exactly
  * there, the last piece is gone, and the strand ends in the direction of the piece before. But which strand a strip goes
- * on in depends on the direction. Nothing else about a strand changes enough for that.
+ * on in depends on the direction.
  */
 export function tilesWithOtherStrips(
   before: Design,
@@ -26,10 +27,13 @@ export function tilesWithOtherStrips(
   const [then, now] = [uncropped(before), uncropped(after)];
   return new Set(
     before.groups.flatMap(({ id, tiles }) => {
-      const straighter = tiles
+      const corrected = tiles
         .map(({ def }) => def)
-        .filter((def) => readings.get(def)?.keepsCorners === false);
-      return straighter.length === 0 || hasSameStrips(then, now, id, readings) ? [] : straighter;
+        .filter((def) => {
+          const reading = readings.get(def);
+          return reading && isCorrected(reading);
+        });
+      return corrected.length === 0 || hasSameStrips(then, now, id, readings) ? [] : corrected;
     }),
   );
 }

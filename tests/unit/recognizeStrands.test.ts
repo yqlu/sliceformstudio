@@ -102,7 +102,6 @@ test('colors follow them, and parts of a strand are turned with it', () => {
       { strand: strandIndex(0), reversed: false },
       { strand: strandIndex(1), reversed: true },
     ],
-    keepsCorners: true,
   };
   const on = (tile: TileId, strand: number, part?: PaintedStrand['part']): PaintedStrand => ({
     tile,

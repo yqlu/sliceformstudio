@@ -122,6 +122,13 @@ var num = {
 	edgeCenter: function(ends) {
 		return this.edgeInterpolate(ends, 0.5);
 	},
+	extendLine: function(p1, p2, length) {
+		var norm = this.norm2(p2.x - p1.x, p2.y - p1.y);
+		return {
+			x: p1.x + (p2.x - p1.x) / norm * length,
+			y: p1.y + (p2.y - p1.y) / norm * length
+		};
+	},
 	angleBetweenVectors: function(v1, v2) {
 		var ratio = this.dot(v1, v2) / this.norm2(v1) / this.norm2(v2);
 		var angle = Math.acos(parseFloat((ratio).toFixed(3)));
@@ -209,6 +216,10 @@ var approxEqPoints = function(x, y, tolerance) {
 	return approxEq(x[0], y[0], tolerance) && approxEq(x[1],y[1], tolerance);
 };
 
+// fuzzy equals for {x, y} points
+var approxEqCoordPoints = function(p1, p2, tolerance) {
+	return approxEq(p1.x, p2.x, tolerance) && approxEq(p1.y, p2.y, tolerance);
+};
 
 // fuzzy equals for a tuple of tuples
 // used to decide when edges should automatically be joined
@@ -298,7 +309,7 @@ var computeStripBbox = function(strips) {
 
 	strips.each(function(d) {
 		var strip = this;
-		_.each(_.flatten(d.points), function(p) {
+		_.each(_.flatten(d.sections), function(p) {
 			var transformedCoords = num.matrixToCoords(
 				num.dot(strip.parentNode.__data__.transform, num.coordsToMatrix([[p.x, p.y]])));
 			canvasBbox.x = Math.min(canvasBbox.x, transformedCoords[0][0]);

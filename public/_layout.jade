@@ -8,7 +8,7 @@ html
         != partial("_partials/header")
 
         main
-            != yield
+            != content
 
         if (current.source !== "docs")
             footer

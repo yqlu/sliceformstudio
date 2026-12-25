@@ -11,7 +11,7 @@ var config = {
 	breakEdgeDist: 0.2,
 	slidingFactor: 0.2,
 	clickThreshold: 300,
-	pixelTolerance : 2,
+	pixelTolerance : 1,
 	anglesTolerance: 0.01,
 	polygonTolerance: 0.05,
 	matrixDetTolerance: 0.01,

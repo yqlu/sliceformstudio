@@ -40,16 +40,20 @@ var dragMove = d3.behavior.drag()
 	var isClick = (new Date()).getTime() - d.startTime < config.clickThreshold;
 
 	// enter canvas if hover group originates from palette
-	if (!isClick && this.parentNode === assemblePaletteContainer.node()) {
-		var absoluteCoords = num.getTranslation(num.dot(this.parentNode.parentNode.__data__.transform,
-			num.dot(this.parentNode.__data__.transform, this.__data__.transform)));
+	if (this.parentNode === assemblePaletteContainer.node()) {
 		var paletteWidth = parseFloat(assemblePaletteBg.attr("width"));
-		if (absoluteCoords[0] > paletteWidth) {
+		if (d3.mouse(assembleSvg.node())[0] > paletteWidth) {
 			enterCanvas(this);
 		} else {
+			// tile was clicked, or dropped back on the palette
+			// the palette is redrawn, so select the tile's new node
+			var tilePolygonID = d.tiles[0].polygonID;
 			deletePaletteTile(this);
+			var redrawnTile = _.find(d3.select(assembleSVGDrawer.container[0][0]).selectAll("g.tile")[0], function(t) {
+				return t.__data__.polygonID === tilePolygonID;
+			});
+			selection.set(redrawnTile.parentNode, {type: "group"});
 		}
-		selection.clear();
 	}
 
 	if (hover) {
@@ -753,7 +757,7 @@ var originalZoomHandler = function(d, i) {
 var zoomToFitHandler = function(d, i) {
 	var canvasBbox = tileView.classed("active") ?
 		computeVertexBbox(d3.select(".canvas").selectAll(".vertex"), false) :
-		computeStripBbox(traceSvg.selectAll(".strip-below"));
+		computeStripBbox(traceSvg.selectAll(".strip"));
 
 	if (_.all(_.values(canvasBbox), isFinite)) {
 		var svgWidth = (tileView.classed("active")) ? assembleSvg.node().parentNode.clientWidth : traceSvg.node().parentNode.clientWidth;
@@ -777,14 +781,16 @@ var zoomToFitHandler = function(d, i) {
 };
 
 var thicknessSliderChange = function() {
-	d3.selectAll("path.strip").style("stroke-width", thicknessSlider.getValue());
-	d3.selectAll("path.strip-outline").style("stroke-width", thicknessSlider.getValue() + 1);
+	offsetHash = {};
+	traceCanvas.selectAll("g.group").selectAll(".strip")
+	.attr("d", recomputeContoursFromOffsetData);
 };
 
 var extensionSliderChange = function() {
-	d3.selectAll(".strip.strip-below").each(function(d) {
+	d3.selectAll(".strip").each(function(d) {
 		d.updateExtension(extensionSlider.getValue());
-	});
+	})
+	.attr("d", recomputeExtendedContours);
 };
 
 // toggle visibility of edges and vertices

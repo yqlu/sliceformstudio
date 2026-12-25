@@ -113,9 +113,58 @@ var buildIntersections = function(polygon) {
 		});
 	});
 
-	var collated = _.map(intersectionMap, function(arr, i) {
-		var accumulated = _.reduce(arr, function(accumulated, intersectionObject) {
+	// for each pattern, the crossings on each of its segments, in order
+	var crossingsBySegment = _.map(intersectionMap, function(arr, i) {
+		var accumulated = _.reduce(arr, function(accumulated, intersectionObject, otherPatternIdx) {
 			return _.map(accumulated, function(cell, j) {
+				_.each(intersectionObject.points[j], function(p) {
+					p.segmentIdx = j;
+					p.otherPatternIdx = otherPatternIdx;
+				});
+				return accumulated[j].concat(intersectionObject.points[j]);
+			});
+		}, _.map(_.range(patterns[i].internalVertices.length + 1), function() { return []; }));
+		return _.map(accumulated, function(a) {
+			return _.sortBy(a, "relative");
+		});
+	});
+
+	var crossings = _.map(crossingsBySegment, _.flatten);
+
+	// link each crossing to the matching crossing on the other pattern
+	_.each(crossingsBySegment, function(segments, i) {
+		_.each(segments, function(segment) {
+			_.each(segment, function(p) {
+				p.otherSegmentIdx = _.findIndex(crossings[p.otherPatternIdx], function(p2) {
+					return p2.otherPatternIdx === i && approxEqPoints(p.coords, p2.coords);
+				});
+			});
+		});
+	});
+
+	// cut each pattern up into sections that run from one crossing to the next
+	_.each(crossingsBySegment, function(segments, i) {
+		var pattern = patterns[i];
+		var points = [pattern.start].concat(crossings[i]).concat([pattern.end]);
+		pattern.sections = _.map(_.range(points.length - 1), function(j) {
+			var startPt = points[j];
+			var endPt = points[j+1];
+			var cornersBetween = _.map(pattern.internalVertices.slice(
+				j === 0 ? 0 : startPt.segmentIdx,
+				j === points.length - 2 ? pattern.internalVertices.length : endPt.segmentIdx
+			), function(coords) {
+				return {coords: coords, intersect: false};
+			});
+			return [startPt].concat(cornersBetween).concat([endPt]);
+		});
+	});
+
+	var collated = _.map(intersectionMap, function(arr, i) {
+		var accumulated = _.reduce(arr, function(accumulated, intersectionObject, otherIdx) {
+			return _.map(accumulated, function(cell, j) {
+				_.each(intersectionObject.points[j], function(p) {
+					p.otherIdx = otherIdx;
+				});
 				return accumulated[j].concat(intersectionObject.points[j]);
 			});
 		}, _.map(_.range(patterns[i].internalVertices.length + 1), function() { return []; }));
@@ -249,12 +298,15 @@ var makePatterns = function(patterns) {
 
 						var k = ans[0][0];
 
-						console.assert(Number.isFinite(k), "Unable to automatically deduce symmetric configuration for polygon.\n", p, edges);
+						if (Number.isFinite(k)) {
+							var centerPoint = [startInterpolate[0][0] + k * (startInterpolate[1][0] - startInterpolate[0][0]),
+								startInterpolate[0][1] + k * (startInterpolate[1][1] - startInterpolate[0][1])];
 
-						var centerPoint = [startInterpolate[0][0] + k * (startInterpolate[1][0] - startInterpolate[0][0]),
-							startInterpolate[0][1] + k * (startInterpolate[1][1] - startInterpolate[0][1])];
-
-						p.internalVertices = _.initial(fromStart).concat([centerPoint].concat(_.rest(fromEnd.reverse())));
+							p.internalVertices = _.initial(fromStart).concat([centerPoint].concat(_.rest(fromEnd.reverse())));
+						} else {
+							console.error("Unable to automatically deduce symmetric configuration for polygon.\n", p, edges);
+							p.internalVertices = _.initial(fromStart).concat(_.rest(fromEnd.reverse()));
+						}
 					}
 				} else {
 					p.internalVertices = fromStart.concat(fromEnd.reverse());
@@ -428,16 +480,19 @@ var mergeParallelSegmentsOnCanvas = function() {
 					if (Math.abs(Math.atan2(v1[1],v1[0]) - Math.atan2(v2[1],v2[0])) <
 						Math.PI/45) {
 						// if difference in angles is less than 4 degrees
-						toRemove.push(i);
+						toRemove.push(p.allVertices[i+1]);
 					}
 				});
 
 				if (toRemove.length > 0) {
 					toModify.push({pidx: pidx, toRemove: toRemove});
 					p.internalVertices = _.filter(p.internalVertices, function(v, i) {
-						return !_.contains(toRemove, i);
+						return !_.any(toRemove, function(r) {
+							return approxEqPoints(v, r);
+						});
 					});
 					computePatternDataFromInternalVertices(p);
+					console.log(toRemove);
 				}
 			});
 
@@ -450,7 +505,9 @@ var mergeParallelSegmentsOnCanvas = function() {
 					_.each(toModify, function(m) {
 						var p = d.patterns[m.pidx];
 						p.internalVertices = _.filter(p.internalVertices, function(v, i) {
-							return !_.contains(m.toRemove, i);
+							return !_.any(m.toRemove, function(r) {
+								return approxEqPoints(v, r);
+							});
 						});
 						computePatternDataFromInternalVertices(p);
 					});

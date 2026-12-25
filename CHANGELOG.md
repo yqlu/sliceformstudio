@@ -1,3 +1,9 @@
+# July 2017
+- Big rework of rendering engine to display interlaced strips properly
+
+## Bug fixes
+- Issue where tile did not transfer properly when dragged from palette to canvas
+
 # September 2016
 - Added Royalty II, Fireworks, Fireworks II, Lucky 7 and Strata to the gallery
 - Improved robustness of Hankin inference algorithm

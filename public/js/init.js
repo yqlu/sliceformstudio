@@ -229,7 +229,7 @@ var resetAllStrips = traceFo.append("span")
 resetAllStrips.select("a")
 	.on("click", function() {
 		colorMap = [];
-		d3.selectAll(".strip-below, .strip-above").style("stroke", "gainsboro");
+		d3.selectAll(".strip").style("fill", "gainsboro");
 		updateStripTable();
 		resetAllStrips.style("display", "none");
 		noneSoFar.style("display", "block");
@@ -679,7 +679,7 @@ $("#printWidth").siblings(".slider").hide();
 
 var thicknessSlider = new ExactSlider("#thickness", {
 	min: 0,
-	max: 10,
+	max: 15,
 	step: 0.1,
 	value: 5,
 	unit: ' px',
@@ -776,8 +776,8 @@ $("#jsonStripGenSwitch").bootstrapSwitch({state: false})
 
 $("#outlineToggle").bootstrapSwitch()
 .on('switchChange.bootstrapSwitch', function() {
-	d3.selectAll("path.strip-outline")
-	.attr("visibility", $("#outlineToggle").bootstrapSwitch("state") ? "visible" : "hidden");
+	d3.selectAll("path.strip")
+	.style("stroke-width", $("#outlineToggle").bootstrapSwitch("state") ? 0.5 : 0);
 });
 
 $(".collapse").collapse({toggle: true});
@@ -823,7 +823,7 @@ $(document).ready(function() {
 		palette: spectrumPalette,
 		change: function(color) {
 			stylesheet.deleteRule(0);
-			stylesheet.insertRule("path.strip.hover { stroke: " + color.toHexString() + " !important }", 0);
+			stylesheet.insertRule("path.strip.hover { fill: " + color.toHexString() + " !important }", 0);
 		},
 		move: function(color) {
 			d3.select(this.parentNode).select(".sp-preview-inner")
@@ -838,7 +838,7 @@ $(document).ready(function() {
 
 	$("#spectrum").on("dragstop.spectrum", function(e, color) {
 		stylesheet.deleteRule(0);
-		stylesheet.insertRule("path.strip.hover { stroke: " + color.toHexString() + " !important }", 0);
+		stylesheet.insertRule("path.strip.hover { fill: " + color.toHexString() + " !important }", 0);
 		fixSpectrumTooltips();
 	});
 
@@ -869,7 +869,7 @@ $(document).ready(function() {
 
 	$("#cropMode").bootstrapSwitch().on('switchChange.bootstrapSwitch', cropModeToggle);
 
-	stylesheet.insertRule("path.strip.hover { stroke: " + $("#spectrum").spectrum('get').toHexString() + " !important }", 0);
+	stylesheet.insertRule("path.strip.hover { fill: " + $("#spectrum").spectrum('get').toHexString() + " !important }", 0);
 
 	var loadOrNewFile = function() {
 		var params = getUrlVars();

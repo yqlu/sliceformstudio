@@ -281,6 +281,7 @@ var polygonFromAnglesAndLengths = function(angles, lengths, theta) {
 	if (approxEqPoints(_.first(vertexData).coords, _.last(vertexData).coords, config.polygonTolerance)) {
 		vertexData.pop();
 	} else {
+		console.log(_.map(vertexData, "coords"));
 		throw new Error("The provided angles and lengths do not specify a valid polygon!");
 	}
 

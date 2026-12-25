@@ -100,6 +100,14 @@ var circularize = function(tile) {
 	_.each(tile.patterns, function(p, index) {
 		p.end.edge = tile.edges[p.end.edge]; // dereference index
 		p.start.edge = tile.edges[p.start.edge];
+		if (p.sections && p.sections.length) {
+			// the first and last points of the sections are the pattern's own endpoints
+			p.sections = _.map(p.sections, function(s) { return s.slice(); });
+			var firstSection = p.sections[0];
+			var lastSection = p.sections[p.sections.length - 1];
+			firstSection[0] = p.start;
+			lastSection[lastSection.length - 1] = p.end;
+		}
 	});
 
 	_.each(tile.edges, function(e) {
@@ -144,6 +152,7 @@ var loadFromJson = function(loaded, callback) {
 
 		var palette = loaded.palette;
 		_.each(palette, circularize);
+		_.each(palette, polygonAddPatternMetadata);
 		polygonID = _.max(_.pluck(palette, "polygonID")) + 1;
 
 		if (loaded.version === 0.2) {

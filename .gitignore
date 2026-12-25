@@ -1,12 +1,10 @@
 # IDE
 .idea
 
-# Bower + Node
-bower_components
+# Node
 node_modules
 
 www
-public/bower
 public/images
 public/css/*-sprite.less
 public/slfm_files/gallery

@@ -16,29 +16,37 @@ I owe the concept of the pattern editor to [Craig Kaplan](http://www.cgl.uwaterl
 
 ### Running the app locally
 
-Make sure you have [Node](nodejs.org) and [Bower](bower.io) installed.
+Sliceform Studio is a static site with no server-side code. You need [Node](https://nodejs.org) 20.19 or later.
 
-In the directory of the app, fetch all node dependencies via:
+Install the dependencies:
 ```
-sudo npm install
-```
-
-Then fetch all bower dependencies:
-```
-bower install
+npm install
 ```
 
-To run the app locally:
+To run the app at http://localhost:9000, rebuilding whenever a file in `public/` changes (refresh the page to see the change):
 ```
-gulp serve
-```
-
-To build the app as a static website:
-```
-gulp build
+npm start
 ```
 
-Note that it may not display correctly as the git repo excludes images and other binary assets.
+To build the static website into `www/`, minified and ready to upload:
+```
+npm run build
+```
+
+To check that build locally, use `npm run serve`. The site uses absolute URLs, so it has to be served from the root of a domain and does not work when opened as a file.
+
+#### Images
+
+The git repo excludes images, so on a fresh checkout the pictures are missing and the build prints a warning. The app itself still works. To get the pictures back, put these where they used to be and build again:
+
+- `public/images/`. The JPEGs in `gallery-thumbs`, `starter`, `index-steps`, `docs` and `tutorial` are combined into sprite sheets.
+- `public/slfm_files/gallery/`, which holds the designs behind the "View in app" links in the gallery.
+
+#### How the build works
+
+`build/build.js` renders the templates (`public/*.jade`, using [Pug](https://pugjs.org), the new name for Jade), compiles the Less stylesheets, and bundles the scripts listed in `public/_partials/footer.jade`. Third-party libraries come from npm: `vendor/<package>/<file>` in a template refers to that file in `node_modules`. The one exception is `js-lru`, which is checked in under `public/vendor` because later versions dropped the API used here.
+
+The libraries are pinned to the versions the app was written for, so `npm audit` reports old issues in them.
 
 ### Contributions
 

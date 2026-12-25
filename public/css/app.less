@@ -218,18 +218,13 @@ path.strip-outline {
   stroke: black;
 }
 path.strip {
-  transition: stroke 0.3s ease;
-  -moz-transition: stroke 0.3s ease;
-  -o-transition: stroke 0.3s ease;
-  -webkit-transition: stroke 0.3s ease;
-  stroke-width: 6;
-  fill: none;
-}
-path.strip.strip-above {
-  stroke: gainsboro;
-}
-path.strip.strip-below {
-  stroke: gainsboro;
+  transition: fill 0.1s ease;
+  -moz-transition: fill 0.1s ease;
+  -o-transition: fill 0.1s ease;
+  -webkit-transition: fill 0.1s ease;
+  stroke-width: 0.5;
+  stroke: black;
+  fill: gainsboro;
 }
 line.edge {
   transition: stroke 0.5s ease;
@@ -511,8 +506,8 @@ li.done a {
   color: black;
 }
 .toolbar .sp-preview-inner::before {
-  font-size: 1.5em;
-  line-height: 1.2em;
+  font-size: 20px;
+  line-height: 26px;
 }
 .sp-color, .sp-hue, .sp-clear {
   border: 1px solid #cccccc;

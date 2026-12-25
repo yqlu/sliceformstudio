@@ -1,6 +1,7 @@
 import type { GroupId, StripIndex } from '../brand.ts';
 import { defined } from '../brand.ts';
-import type { ColorGroup, StrandRef } from '../model/design.ts';
+import type { ColorGroup, PaintedStrand, StrandRef } from '../model/design.ts';
+import type { StrandPart } from '../pattern/strand.ts';
 import type { Strip, TracedGroup } from './strip.ts';
 
 export interface StripRef {
@@ -17,60 +18,103 @@ export interface ColoredStrips {
 /**
  * Finds the strips that saved colors belong to, after the design changed and was traced again.
  *
- * Goes through the colors in order, and through their strands. The strip that a strand is in now takes the
- * color if it has none yet. So a strip that was split keeps its color on every piece, and where strips were
- * joined the earlier color wins. Strips are listed in the order they were found. Colors without strips go
- * away.
- *
- * Colors refer to strands by position, so take out those of a tile whose motif changed before calling this.
+ * A strip takes the color that most of it had before, counted in strands, or the earlier one if two are equal.
+ * So a strip that was split keeps its color on every piece, and an unpainted strip stays unpainted even if a
+ * crop line cut it from a painted strand. In each color, strips are listed in the order in which their strands
+ * were painted. Colors without strips go away.
  */
 export function recolorStrips(
   colors: readonly ColorGroup[],
   traced: readonly TracedGroup[],
 ): readonly ColoredStrips[] {
-  const stripOf = stripsByStrand(traced);
-  const taken = new Set<Strip>();
+  const strips = traced.flatMap(namedStrips);
+  const colorAt = byStrand(
+    colors.flatMap((color) => color.strips.flat().map((strand) => ({ strand, of: color }))),
+  );
+  const colorOf = new Map(strips.map((strip) => [strip, mainColor(strip, colors, colorAt)]));
+
+  const stripAt = byStrand(strips.flatMap((strip) => strip.strands.map((strand) => ({ strand, of: strip }))));
   return colors.flatMap((color): readonly ColoredStrips[] => {
-    const strips = color.strips.flat().flatMap((strand): readonly FoundStrip[] => {
-      const found = stripOf.get(strandKey(strand));
-      if (!found || taken.has(found.strip)) return [];
-      taken.add(found.strip);
-      return [found];
-    });
-    if (strips.length === 0) return [];
+    const found = color.strips.flat().flatMap((painted) =>
+      stripAt(painted)
+        .filter(({ strand, of }) => colorOf.get(of) === color && overlap(strand, painted) > 0)
+        .map(({ of }) => of),
+    );
+    const own = [...new Set(found)];
+    if (own.length === 0) return [];
     return [
       {
-        color: { ...color, strips: strips.map(({ strip, group }) => strandsOf(strip, group)) },
-        strips: strips.map(({ strip, group }) => ({ group: group.group, strip: strip.index })),
+        color: { ...color, strips: own.map(({ strands }) => strands) },
+        strips: own.map(({ group, strip }) => ({ group: group.group, strip: strip.index })),
       },
     ];
   });
 }
 
-interface FoundStrip {
+export interface NamedStrip {
   readonly group: TracedGroup;
   readonly strip: Strip;
+  readonly strands: readonly PaintedStrand[];
 }
 
-const strandKey = ({ tile, strand }: StrandRef) => `${tile}/${strand}`;
-
-/**
- * Legacy quirk: if a crop line cuts a strand into pieces that are in different strips, the strand only counts
- * for the last of them. Then a color can move to another strip, or get lost. To fix it, keep all of them.
- */
-function stripsByStrand(traced: readonly TracedGroup[]): ReadonlyMap<string, FoundStrip> {
-  return new Map(
-    traced.flatMap((group) =>
-      group.strips.flatMap((strip) =>
-        strandsOf(strip, group).map((strand) => [strandKey(strand), { group, strip }] as const),
-      ),
-    ),
-  );
-}
+export const namedStrips = (group: TracedGroup): readonly NamedStrip[] =>
+  group.strips.map((strip) => ({ group, strip, strands: strandsOf(strip, group) }));
 
 /** The uncropped strands that a strip runs through, which is how colors name a strip. */
-export const strandsOf = (strip: Strip, { strands }: TracedGroup): readonly StrandRef[] =>
-  strip.path.map(({ strand: { tile, strand } }) => ({
-    tile,
-    strand: defined(strands.get(tile)?.[strand], 'strand').source,
-  }));
+export const strandsOf = (strip: Strip, { strands }: TracedGroup): readonly PaintedStrand[] =>
+  strip.path.map(({ strand: { tile, strand } }) => {
+    const { source, part } = defined(strands.get(tile)?.[strand], 'strand');
+    return { tile, strand: source, ...(part ? { part } : {}) };
+  });
+
+export const strandKey = ({ tile, strand }: StrandRef): string => `${tile}/${strand}`;
+
+interface OnStrand<T> {
+  readonly strand: PaintedStrand;
+  readonly of: T;
+}
+
+/** Looks up everything that is on a strand, whichever part of it. */
+export function byStrand<T>(all: readonly OnStrand<T>[]): (strand: StrandRef) => readonly OnStrand<T>[] {
+  const found = new Map<string, OnStrand<T>[]>();
+  for (const one of all) {
+    const key = strandKey(one.strand);
+    const others = found.get(key);
+    if (others) others.push(one);
+    else found.set(key, [one]);
+  }
+  return (strand) => found.get(strandKey(strand)) ?? [];
+}
+
+/** Pieces on both sides of a crop line touch up to rounding, and equal shares can differ by as little. */
+const SLIVER = 0.001;
+
+function mainColor(
+  { strands }: NamedStrip,
+  colors: readonly ColorGroup[],
+  colorAt: ReturnType<typeof byStrand<ColorGroup>>,
+): ColorGroup | null {
+  const shares = new Map<ColorGroup, number>();
+  for (const strand of strands) {
+    for (const painted of colorAt(strand)) {
+      shares.set(painted.of, (shares.get(painted.of) ?? 0) + overlap(strand, painted.strand));
+    }
+  }
+  let main: ColorGroup | null = null;
+  let largest = 0;
+  for (const color of colors) {
+    const share = shares.get(color) ?? 0;
+    if (share <= largest + SLIVER) continue;
+    main = color;
+    largest = share;
+  }
+  return main;
+}
+
+const WHOLE: StrandPart = [0, 1];
+
+/** How much of a strand two references to it have in common. */
+function overlap({ part: a = WHOLE }: PaintedStrand, { part: b = WHOLE }: PaintedStrand): number {
+  const shared = Math.min(a[1], b[1]) - Math.max(a[0], b[0]);
+  return shared > SLIVER ? shared : 0;
+}

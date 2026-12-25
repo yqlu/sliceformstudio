@@ -6,19 +6,14 @@ import type { Design } from '../../src/core/model/design.ts';
 import { isRegular, shapeEdges } from '../../src/core/model/shape.ts';
 import type { CustomTemplate, Motif, TileShape } from '../../src/core/model/tile.ts';
 import { validateDesign } from '../../src/core/model/validate.ts';
-import { generateStrands } from '../../src/core/pattern/generate.ts';
 import { MOTIF_PARAMETERS } from '../../src/core/pattern/parameters.ts';
 import { cutTemplate } from '../../src/core/trace/cutTemplate.ts';
 import { outlineStrips } from '../../src/core/trace/outline.ts';
 import { PointSet } from '../../src/core/trace/overUnder.ts';
 import type { TracedGroup } from '../../src/core/trace/strip.ts';
-import type { StrandTable } from '../../src/core/trace/traceGroup.ts';
 import { mustRun } from '../support/commands.ts';
 import { idSource, openCorpus } from '../support/compare.ts';
-import { traceAll } from '../support/trace.ts';
-
-const generatedStrands = (design: Design): StrandTable =>
-  new Map(design.palette.map((def) => [def.id, generateStrands(def)]));
+import { generatedStrands, traceAll } from '../support/trace.ts';
 
 function draw(design: Design, motifs: readonly { readonly def: TileDefId; readonly motif: Motif }[]) {
   const newId = idSource('new');

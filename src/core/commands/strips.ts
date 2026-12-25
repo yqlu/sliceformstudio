@@ -1,5 +1,5 @@
 import { colorGroupId, err, ok, type Result } from '../brand.ts';
-import { mergeSameColors } from '../model/colors.ts';
+import { isPart, mergeSameColors } from '../model/colors.ts';
 import type { ColorGroup, Crop, Design, StripSettings } from '../model/design.ts';
 import { indexDesign } from '../model/designIndex.ts';
 import { snapSettings } from '../model/settings.ts';
@@ -29,7 +29,10 @@ export function setColors(
   const index = indexDesign(design);
   const exist = colors
     .flatMap((color) => color.strips.flat())
-    .every(({ tile, strand }) => index.hasTile(tile) && Number.isInteger(strand) && strand >= 0);
+    .every(
+      ({ tile, strand, part = [0, 1] }) =>
+        index.hasTile(tile) && Number.isInteger(strand) && strand >= 0 && isPart(part),
+    );
   if (!exist) return err({ kind: 'notFound' });
   const seen = new Set<string>();
   const distinct = mergeSameColors(colors).map((color) => {

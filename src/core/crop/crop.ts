@@ -1,3 +1,4 @@
+import { defined } from '../brand.ts';
 import { contains, polygonEdges } from '../geometry/polygon.ts';
 import { type Affine, apply, type Point } from '../geometry/space.ts';
 import type { DesignIndex } from '../model/designIndex.ts';
@@ -7,6 +8,7 @@ import { edgeEnds, finishStrands, type Strand, type StrandPath } from '../patter
 import { cropPointPosition } from './cropPoints.ts';
 import { cutStrand } from './cutStrand.ts';
 import { convexHull } from './hull.ts';
+import { partOf } from './strandPart.ts';
 import { canvasToTile } from './toTile.ts';
 
 export { type CropSpot, cropPointPosition, cropSpots } from './cropPoints.ts';
@@ -51,5 +53,10 @@ export function cropStrands(
       }),
     ),
   );
-  return finishStrands(paths, [...edges, ...lines], edges.length, edgeEnds(strands, edges.length));
+  const cut = finishStrands(paths, [...edges, ...lines], edges.length, edgeEnds(strands, edges.length));
+  const wholes = new Map(strands.map(({ source, vertices }) => [source, vertices]));
+  return cut.map((strand) => {
+    const part = partOf(strand.vertices, defined(wholes.get(strand.source), 'uncropped strand'));
+    return part ? { ...strand, part } : strand;
+  });
 }

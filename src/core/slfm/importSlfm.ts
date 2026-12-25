@@ -16,6 +16,7 @@ import {
   tileDefId,
   tileId,
 } from '../brand.ts';
+import { cropRegion } from '../crop/crop.ts';
 import { TOLERANCE } from '../geometry/numeric.ts';
 import { type Affine, apply, compose, type Point, rotation, type Space } from '../geometry/space.ts';
 import { alongEdge, direction, distance, midpoint, samePlace, scale, subtract } from '../geometry/vector.ts';
@@ -31,13 +32,15 @@ import {
   type StrandRef,
   type StripSettings,
 } from '../model/design.ts';
+import { indexDesign } from '../model/designIndex.ts';
 import { snapSettings } from '../model/settings.ts';
 import { edgeLengthOf, shapeEdges, shapeVertices } from '../model/shape.ts';
 import type { CustomTemplate, EdgePair, Motif, TemplateSymmetry, TileDef, TileShape } from '../model/tile.ts';
 import { edgePairs } from '../pattern/customTemplate.ts';
 import { generateStrands } from '../pattern/generate.ts';
 import { finishStrands, matchStrands, type Strand, type StrandSpec } from '../pattern/strand.ts';
-import type { StrandTable } from '../trace/traceGroup.ts';
+import { type StrandTable, traceGroup } from '../trace/traceGroup.ts';
+import { findPaintedPieces } from './paintedPieces.ts';
 import {
   documentV02,
   documentV03,
@@ -164,20 +167,26 @@ function convert(file: LegacyDocument, newId: () => string): Result<ImportedDesi
   }
 
   const byId = new Map([...defs.values()].map((def) => [def.id, def]));
-  return ok({
-    storedStrands: stored,
-    design: {
-      palette,
-      groups,
-      crop: {
-        enabled: file.cropData?.cropMode ?? true,
-        points: importCropPoints(file.cropData?.vertices ?? [], groups, byId),
-      },
-      colors: importColors(file, renumbered, newId),
-      settings: importSettings(file.stripViewParams ?? {}),
-      view: affine(file.canvasTransform),
+  const design: Design = {
+    palette,
+    groups,
+    crop: {
+      enabled: file.cropData?.cropMode ?? true,
+      points: importCropPoints(file.cropData?.vertices ?? [], groups, byId),
     },
-  });
+    colors: importColors(file, renumbered, newId),
+    settings: importSettings(file.stripViewParams ?? {}),
+    view: affine(file.canvasTransform),
+  };
+  return ok({ storedStrands: stored, design: { ...design, colors: colorsWithParts(design) } });
+}
+
+/** Only a crop line can put pieces of one strand into different strips. */
+function colorsWithParts(design: Design): readonly ColorGroup[] {
+  if (design.colors.length === 0 || !cropRegion(indexDesign(design))) return design.colors;
+  const strands = new Map(design.palette.map((def) => [def.id, generateStrands(def)]));
+  const traced = design.groups.map(({ id }) => traceGroup(design, id, strands));
+  return findPaintedPieces(design.colors, traced);
 }
 
 const affine = <A extends Space, B extends Space>([x, y]: LegacyMatrix): Affine<A, B> => ({

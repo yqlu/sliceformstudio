@@ -12,8 +12,6 @@ const MAX_ZOOM = 20;
 const FIT_MARGIN = 0.05;
 /** Zoom to fit doesn't blow up a design of a few tiles more than this. */
 const MAX_FIT_ZOOM = 1.5;
-/** px that the mouse may move during a click. */
-const CLICK_DISTANCE = 4;
 /** While zooming a layer further than this, it is drawn again, so that it never gets too coarse. */
 const MAX_STRETCH = 2;
 
@@ -58,7 +56,6 @@ export class Viewport {
     this.#size = this.#measure();
     this.#zoom = zoom<HTMLElement, unknown>()
       .scaleExtent([MIN_ZOOM, MAX_ZOOM])
-      .clickDistance(CLICK_DISTANCE)
       .filter(options.mayMove)
       .on('start', () => {
         if (options.isLarge()) parts.layer.style.willChange = 'transform';

@@ -1,3 +1,4 @@
+import type { GroupId } from '../../core/brand.ts';
 import type { Point } from '../../core/geometry/space.ts';
 import { isKeyboardOnCanvas } from './keyboardFocus.ts';
 import type { Scene } from './scene.ts';
@@ -157,7 +158,7 @@ export class PointerInput {
   #pointer(event: PointerEvent): CanvasPointer {
     const viewport = this.#options.viewport();
     const at: Point<'canvas'> = viewport.toCanvas(event);
-    const target = (besides?: Parameters<typeof targetAt>[3]): CanvasTarget | null =>
+    const target = (besides?: GroupId): CanvasTarget | null =>
       targetAt(this.#options.scene(), at, reachAt(viewport.zoom, precisionOf(event)), besides);
     return { at, target, event };
   }

@@ -89,15 +89,21 @@ export class DesignIndex {
   }
 }
 
-const indexes = new WeakMap<Design, DesignIndex>();
+/**
+ * How many indexes are kept. One takes 1.5 MB for a design with 1,160 tiles, and 3 ms to build. If each lived as long as
+ * its design, those of all undo steps would fill the memory.
+ */
+const KEPT = 8;
+/** The one that was used last is at the end. */
+const recent = new Map<Design, DesignIndex>();
 
-/** The index of a design, built once. */
+/** The index of a design, built once as long as only a few other designs are looked at in between. */
 export function indexDesign(design: Design): DesignIndex {
-  let index = indexes.get(design);
-  if (!index) {
-    index = new DesignIndex(design);
-    indexes.set(design, index);
-  }
+  const index = recent.get(design) ?? new DesignIndex(design);
+  recent.delete(design);
+  recent.set(design, index);
+  const [oldest] = recent.keys();
+  if (oldest && recent.size > KEPT) recent.delete(oldest);
   return index;
 }
 

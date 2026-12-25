@@ -2,11 +2,13 @@ import { defined, type GroupId, type TileId } from '../brand.ts';
 import { liftRotation, liftVector, ringOf } from '../exact/cyclotomicRing.ts';
 import { commonSize, type RingSize, rotationStep, sameSize } from '../exact/ring.ts';
 import { type Affine, compose, invert } from '../geometry/space.ts';
-import type { EdgeRef, ExactGroup, ExactTile, Join } from '../model/design.ts';
+import type { EdgeRef, ExactGroup, ExactTile, Group, Join } from '../model/design.ts';
 import { type DesignIndex, edgeKey } from '../model/designIndex.ts';
 import { exactEdges, matchGroup, placeAgainst, toGroupOf } from '../model/exactGroup.ts';
 import { isKnown, knownShapeOf, sizeOfShape } from '../model/exactShape.ts';
 import type { TileDef } from '../model/tile.ts';
+import { rebuildGroup } from '../recognize/group.ts';
+import { readTiles } from '../recognize/tile.ts';
 
 /**
  * A new group with one tile. null if the shape is measured or too complicated, or if it touches itself: two of its own
@@ -58,6 +60,19 @@ export function mergeExactly(index: DesignIndex, { a, b }: Join, others: readonl
   const found = joins.filter((join) => wanted.get(edgeKey(join.a)) === edgeKey(join.b)).length;
   const areTheSame = found === wanted.size && joins.length === before + found && stacked.length === 0;
   return areTheSame ? merged : null;
+}
+
+/**
+ * Gives a measured group exact positions if all of its tiles have exact shapes and still fit together. What was in the way
+ * may be gone after a break: a tile that nearly fitted, or two groups linked where they were.
+ */
+export function exactIfPossible(group: Group, palette: readonly TileDef[]): Group {
+  if (group.kind === 'exact') return group;
+  const used = new Set(group.tiles.map(({ def }) => def));
+  const defs = palette.filter(({ id }) => used.has(id));
+  if (!defs.every(({ shape }) => isKnown(shape))) return group;
+  const { result } = rebuildGroup(group, readTiles(defs), new Map());
+  return result.ok ? result.value : group;
 }
 
 /** The tiles of a group, with places in a larger ring. */

@@ -17,9 +17,15 @@ interface Term {
   readonly inverse?: boolean;
 }
 
-/** In edge units: phi, 1 + sqrt(2) or 2*cos(360/7). */
-export function lengthText({ integer, cosines, denominator }: ExactLength): string {
-  const all: readonly Term[] = [{ factor: integer, name: '' }, ...cosines.map(cosineTerm)];
+/** Lengths with more than four decimals are never exact. */
+const FOUR_DECIMALS = 10_000;
+
+/** In edge units: phi, 1.62, 1 + sqrt(2) or 2*cos(360/7). */
+export function lengthText(length: ExactLength): string {
+  const { integer, cosines, denominator } = length;
+  const all: readonly Term[] = isRootOf5(length)
+    ? [{ factor: -integer, name: 'sqrt(5)' }]
+    : [{ factor: integer, name: '' }, ...cosines.map(cosineTerm)];
   const terms = all.filter(({ factor }) => factor !== 0);
   const divisor = gcd(denominator, ...terms.map(({ factor }) => factor));
   const inOrder = terms
@@ -34,9 +40,16 @@ export function lengthText({ integer, cosines, denominator }: ExactLength): stri
   const parts = denominator / divisor;
   if (parts === 1) return sum || '0';
   const [first, ...others] = inOrder;
+  // Someone typed this as a decimal.
+  if (cosines.length === 0 && FOUR_DECIMALS % parts === 0) return String(integer / denominator);
   if (others.length > 0) return `(${sum})/${parts}`;
   return first?.inverse ? `${first.factor}/(${parts}*${first.name})` : `${sum}/${parts}`;
 }
+
+/** 2φ - 1 is √5. */
+const isRootOf5 = ({ integer, cosines }: ExactLength): boolean =>
+  cosines.length === 1 &&
+  cosines.every(({ coeff, angle }) => angle.den === 5 && angle.num === 1 && coeff === -2 * integer);
 
 function cosineTerm({ coeff, angle }: ExactLength['cosines'][number]): Term {
   switch (`${angle.num}/${angle.den}`) {

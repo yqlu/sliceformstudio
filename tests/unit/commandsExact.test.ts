@@ -5,6 +5,7 @@ import { defined, degrees, edgeIndex, radians, tileDefId, tileId } from '../../s
 import { ringOf } from '../../src/core/exact/cyclotomicRing.ts';
 import { exactLength, UNIT } from '../../src/core/exact/length.ts';
 import { type ExactLength, piFraction, rotationStep } from '../../src/core/exact/ring.ts';
+import { bestFit } from '../../src/core/geometry/fit.ts';
 import { apply, compose, rotation, translation } from '../../src/core/geometry/space.ts';
 import { distance, midpoint } from '../../src/core/geometry/vector.ts';
 import { type Design, EMPTY_DESIGN, type ExactGroup } from '../../src/core/model/design.ts';
@@ -278,18 +279,16 @@ test('a merged group is not exact with some joins too many and as many missing',
 });
 
 /** Two squares next to each other, joined as not planar at these edges. */
-const halfPixelApart = ([a, b]: readonly [number, number]): Design =>
+const halfPixelApart = (...links: readonly (readonly [number, number])[]): Design =>
   squaresAt(
     [
       [0, 0],
       [1.01, 0],
     ],
-    [
-      [
-        [0, a],
-        [1, b],
-      ],
-    ],
+    links.map(([a, b]) => [
+      [0, a],
+      [1, b],
+    ]),
   );
 
 describe('joining two edges of one exact group', () => {
@@ -339,6 +338,9 @@ describe('a copy', () => {
     expect(kinds(design)).toEqual(['exact', 'measured']);
     expect(joinsAt(design, 0)).toEqual([`[[0,${RIGHT}],[1,${LEFT}],false]`]);
     expect(joinsAt(design, 1)).toEqual([`[[0,${RIGHT}],[1,${LEFT}],true]`]);
+    // The others stay as they are.
+    const both = copyOf(halfPixelApart([RIGHT, LEFT], [LEFT, RIGHT]));
+    expect(joinsAt(both, 1)).toEqual([`[[0,${RIGHT}],[1,${LEFT}],true]`, `[[0,${LEFT}],[1,${RIGHT}],false]`]);
   });
 });
 
@@ -351,6 +353,31 @@ describe('breaking an edge', () => {
     const design = breakAt(before, [0, 0, 3]);
     expect(kinds(design)).toEqual(['exact', 'exact']);
     expect(design.groups.map((_, g) => joinsAt(design, g))).toEqual([[], AROUND_CORNER]);
+  });
+
+  test('gives a group exact positions again once the tile that prevented them is gone', () => {
+    const before = add(corner(measured(regular(4))), [0, 3], 1, 0);
+    expect(kinds(before)[0]).toBe('measured');
+    const design = breakAt(before, [0, 0, 3]);
+    expect(kinds(design).slice(-1)).toEqual(['exact']);
+    expect(joinsAt(design, design.groups.length - 1)).toEqual(AROUND_CORNER);
+  });
+
+  test('gives both groups exact positions again if they were linked where they are', () => {
+    const before = add(tiles(regular(4), regular(6)), [0, 1], 1, 2);
+    const linked = join(before, [0, 0, 3], [1, 0, 4], false);
+    expect(kinds(linked)).toEqual(['measured']);
+    const design = breakAt(linked, [0, 0, 3]);
+    // The square and the hexagon next to it come last now.
+    expect(design.groups.map((_, g) => exactGroup(design, g).ring)).toEqual([sizeOf(3), sizeOf(6)]);
+    expect(joinsAt(design, 1)).toEqual(joinsAt(before, 0));
+    // They went the same way.
+    const vertices = (at: Design, group: number) =>
+      [0, 1].flatMap((t) => {
+        const tile = tileAt(at, group, t);
+        return shapeVertices(tile.def.shape).map((v) => apply(indexDesign(at).toCanvas(tile), v));
+      });
+    expect(bestFit(vertices(before, 0), vertices(design, 1)).farthest).toBeLessThan(1e-5);
   });
 
   test('of a tile that is joined to itself takes away that join, whichever kind it is', () => {

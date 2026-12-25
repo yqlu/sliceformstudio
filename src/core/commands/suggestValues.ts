@@ -16,8 +16,8 @@ import { sameData } from '../model/sameData.ts';
 import type { TileDef } from '../model/tile.ts';
 import type { Guess } from '../recognize/guess.ts';
 import { findSides } from '../recognize/sides.ts';
-import { type TypedTile, typedTileDef } from './newTileDef.ts';
-import { angleFor, asDecimal, differs, inDegrees, lengthFor, lengthsFor } from './roundedNumbers.ts';
+import { isBlank, readOutline, type TypedTile } from './newTileDef.ts';
+import { angleFor, asDecimal, differs, inDegrees, lengthFor, lengthsFor, NOISE } from './roundedNumbers.ts';
 
 /** An exact value that a typed decimal seems to stand for. */
 export interface Suggestion {
@@ -46,15 +46,17 @@ export function suggestValues(typed: TypedTile, palette: readonly TileDef[] = []
   const angles = suggestAngles(typed);
   const before = qualityOf(typed);
   const simple = [...angles.suggestions, ...suggestLengths(typed, angles.exact, others)];
-  const quality = qualityOf(applySuggestions(typed, simple));
-  if (quality === 'exact') return { suggestions: simple, closes: before !== 'exact' };
+  const after = qualityOf(applySuggestions(typed, simple));
+  if (after.kind === 'exact') return { suggestions: simple, closes: before.kind !== 'exact' };
 
   const lengths = suggestClosing(typed, angles.exact, others);
   const closing = lengths && [...angles.suggestions, ...lengths];
-  if (closing && qualityOf(applySuggestions(typed, closing)) === 'exact') {
-    return { suggestions: closing, closes: before !== 'exact' };
+  if (closing && qualityOf(applySuggestions(typed, closing)).kind === 'exact') {
+    return { suggestions: closing, closes: before.kind !== 'exact' };
   }
-  return { suggestions: before === 'refused' || before === quality ? simple : [], closes: false };
+  // Values that take a finished outline further from closing are not the ones that it was made with.
+  const isWorse = before.kind === 'exact' || (before.kind === 'measured' && after.gap > before.gap + NOISE);
+  return { suggestions: isWorse ? [] : simple, closes: false };
 }
 
 /** Each length once. */
@@ -80,10 +82,17 @@ export function applySuggestions(typed: TypedTile, suggestions: readonly Suggest
   return { lengths: replaced('lengths'), angles: replaced('angles') };
 }
 
-function qualityOf(typed: TypedTile): 'refused' | 'measured' | 'exact' {
-  const def = typedTileDef(typed, () => '');
-  if (!def.ok) return 'refused';
-  return def.value.shape.kind === 'measured' ? 'measured' : 'exact';
+interface Quality {
+  readonly kind: 'refused' | 'measured' | 'exact';
+  /** How far the outline is from closing, in edge units. */
+  readonly gap: number;
+}
+
+function qualityOf(typed: TypedTile): Quality {
+  const outline = readOutline(typed);
+  if (!outline.ok) return { kind: 'refused', gap: Number.POSITIVE_INFINITY };
+  const { shape, gap } = outline.value;
+  return shape.kind === 'measured' ? { kind: 'measured', gap } : { kind: 'exact', gap: 0 };
 }
 
 /** None if there is a mistake in the list. */
@@ -124,7 +133,7 @@ interface Angles {
 }
 
 function suggestAngles(typed: TypedTile): Angles {
-  if (typed.angles === '') {
+  if (isBlank(typed.angles)) {
     const count = entriesOf(typed, 'lengths').length;
     const equal = Array.from({ length: count }, () => piFraction(count - 2, count));
     return { suggestions: [], exact: count < 3 ? null : equal };
@@ -194,11 +203,13 @@ function suggestClosing(
   if (new Set(entries.map(({ value }) => value)).size > MAX_DIFFERENT) return null;
   const context = { order: size.order, others };
 
-  const guesses = (length: number): readonly Guess<ExactLength>[] => {
-    const entry = defined(
+  const entryWith = (length: number): TypedNumber =>
+    defined(
       entries.find(({ value }) => value === length),
       'typed length',
     );
+  const guesses = (length: number): readonly Guess<ExactLength>[] => {
+    const entry = entryWith(length);
     const asTyped = entry.exact && asLength(entry.exact);
     const decimal = asDecimal(typed.lengths, entry);
     const doubtAsTyped = lengthFor(entry, decimal, context) ? DOUBT_IN_ROUNDED : 0;
@@ -213,7 +224,9 @@ function suggestClosing(
   // Angles are typed for the end of each side.
   const corners = angles.map((_, vertex) => defined(angles.at(vertex - 1), 'angle'));
   const lengths = entries.map(({ value }) => value);
-  const sides = findSides({ lengths, headings: headingsOf(corners, size), size }, guesses)?.choices[0];
+  const isRounded = (length: number) => asDecimal(typed.lengths, entryWith(length)) !== null;
+  const outline = { lengths, headings: headingsOf(corners, size), size };
+  const sides = findSides(outline, guesses, isRounded)?.choices[0];
   if (!sides) return null;
   const changed = sides.map((side, i) => (differs(lengthValue(side), lengths[i] ?? 0) ? side : null));
   if (entries.some((entry, i) => changed[i] && !asDecimal(typed.lengths, entry))) return null;

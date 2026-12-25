@@ -40,6 +40,7 @@ describe('a rounded number', () => {
     ['2.83', '2*sqrt(2)'],
     ['0.33', '1/3'],
     ['1.667', '5/3'],
+    ['2.236', 'sqrt(5)'],
   ])('%s is probably %s', (typed, text) => {
     expect(suggested(`[1, ${typed}, 1, ${typed}]`)).toEqual([`length 1, 3: ${text}`]);
   });
@@ -52,6 +53,16 @@ describe('a rounded number', () => {
     ['32.73', '360/11'],
   ])('%s degrees is probably %s', (typed, text) => {
     expect(suggested('', `[${typed}, 90, 90]`)).toEqual([`angle 0: ${text}`]);
+  });
+
+  test('is found however the list is written, and the rest of the text stays', () => {
+    const typed = { lengths: '1, 1.62 , 1, 1.62,', angles: '51.43°,128.57 °, 51.43°, 128.57°' };
+    const { suggestions, closes } = suggestValues(typed);
+    expect(closes).toBe(true);
+    expect(applySuggestions(typed, suggestions)).toEqual({
+      lengths: '1, phi , 1, phi,',
+      angles: '360/7,900/7, 360/7, 900/7',
+    });
   });
 
   test('comes with its exact value', () => {
@@ -86,16 +97,29 @@ describe('nothing is suggested', () => {
     '1.9',
     '0.99',
     '2.51',
+    // 2 - sqrt(2) is 0.5858 and 1/sqrt(3) is 0.5774.
+    '0.58',
+    // 19/6 and 23/6.
+    '3.17',
+    '3.83',
+    // 3*sqrt(2) - 3.
+    '1.243',
   ])('for a length of %s', (typed) => {
     expect(suggested(`[1, ${typed}, 1, ${typed}]`)).toEqual([]);
   });
 
-  test.each(['60', '67.5', '11.25', '36.87', '53.13', '29.99', '51', '100.1'])(
+  // 540/13 is 41.538, and 1800/13 is 138.46.
+  test.each(['60', '67.5', '11.25', '36.87', '53.13', '29.99', '51', '100.1', '41.5', '138.4'])(
     'for an angle of %s degrees',
     (typed) => {
       expect(suggested('', `[${typed}, 90, 90]`)).toEqual([]);
     },
   );
+
+  test('for a side that goes with other angles than the tile has', () => {
+    expect(suggested('[1, 1.24, 1, 1.24]')).toEqual(['length 1, 3: 2/phi']);
+    expect(suggested('[1, 1.24, 1, 1.24]', '[45, 135, 45, 135]')).toEqual([]);
+  });
 
   test('for numbers that are already exact, or part of an expression', () => {
     expect(suggested('[1, phi, 1, phi]')).toEqual([]);
@@ -110,7 +134,7 @@ describe('nothing is suggested', () => {
   });
 
   test('for a number that is round enough to be meant, although there is a cosine close to it', () => {
-    expect(suggested('[1, 1.24, 1, 1.24]', '[360/7, 900/7, 360/7, 900/7]')).toEqual([
+    expect(suggested('[1, 1.247, 1, 1.247]', '[360/7, 900/7, 360/7, 900/7]')).toEqual([
       'length 1, 3: 2*cos(360/7)',
     ]);
     expect(suggested('[1, 1.25, 1, 1.25]', '[360/7, 900/7, 360/7, 900/7]')).toEqual([]);
@@ -129,6 +153,15 @@ describe('nothing is suggested', () => {
     const typed = { lengths: '[2, 1, 0.728, 1, sqrt(phi), 2]', angles: '[90, 90, 270, 90, 90, 90]' };
     expect(kindOf(typed)).toBe('measured');
     expect(suggestValues(typed)).toEqual({ suggestions: [], closes: false });
+  });
+
+  test('that would take an outline further from closing', () => {
+    // The last side is 0.6102 long, and 1/phi is 0.618.
+    const triangle = { lengths: '[1, 0.8, 0.61]', angles: '[37.6, 89.4, 53]' };
+    expect(suggestValues(triangle)).toEqual({ suggestions: [], closes: false });
+    // As typed, the angles add up to 360 degrees, but 900/7 and 51.53 don't.
+    const rhomb = { lengths: '', angles: '[51.43, 128.57, 51.47, 128.53]' };
+    expect(suggestValues(rhomb)).toEqual({ suggestions: [], closes: false });
   });
 
   test('that would open an outline which closes', () => {
@@ -153,6 +186,11 @@ describe('an outline that closes only with the exact values', () => {
     expect(closing('[1.62, 1, 1, 1.62]', '[72, 144, 72, 72]')).toEqual(['length 0, 3: phi']);
     expect(closing('', '[51.43, 128.57, 51.43, 128.57]')).toEqual(['angle 0, 2: 360/7', 'angle 1, 3: 900/7']);
     expect(closing('[1, 1.41, 1]', '[45, 45, 90]')).toEqual(['length 1: sqrt(2)']);
+  });
+
+  test('works out only sides that may be rounded, not the 1', () => {
+    expect(closing('[1, 0.577, 0.577]', '[30, 120, 30]')).toEqual(['length 1, 2: sqrt(3)/3']);
+    expect(closing('[0.577, 1, 0.577]', '[30, 30, 120]')).toEqual(['length 0, 2: sqrt(3)/3']);
   });
 
   test('makes values likely that would not be suggested otherwise', () => {

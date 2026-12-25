@@ -1,8 +1,18 @@
 import type { Locator } from '@playwright/test';
+import sharp from 'sharp';
 import { largeStrata } from '../support/largeDesign.ts';
 import { savedText } from '../support/savedFile.ts';
+import { nameField } from './support/bar.ts';
 import type { EditorPage } from './support/editorPage.ts';
-import { colorsOf, openStrips } from './support/strips.ts';
+import {
+  difference,
+  drawnPart,
+  hasColorNear,
+  pictureBy,
+  readPicture,
+  shareWith,
+} from './support/pictures.ts';
+import { colorsOf, openStrips, stripsOf, switchTo } from './support/strips.ts';
 import { expect, test } from './support/test.ts';
 
 const slider = (editor: EditorPage, name: string) => colorsOf(editor).getByRole('slider', { name });
@@ -143,4 +153,254 @@ test.describe('settings of strips', () => {
     expect(drawings).toBeLessThan(15);
     await expect(field(editor, 'Strip width')).toHaveValue(after);
   });
+});
+
+/** Something small in the design is then as large as the canvas, and not in its middle. */
+async function zoomIn(editor: EditorPage): Promise<void> {
+  const before = await editor.zoom();
+  const { x, y, width, height } = await editor.canvasBox();
+  await editor.page.mouse.move(x + width / 3, y + height / 4);
+  await editor.page.mouse.wheel(0, -400);
+  await expect.poll(() => editor.zoom()).toBeGreaterThan(before);
+  // The drawing is in its final place as soon as the view stays the same.
+  await expect(async () => {
+    const zoom = await editor.zoom();
+    await editor.page.waitForTimeout(200);
+    expect(await editor.zoom()).toBe(zoom);
+  }).toPass();
+}
+
+const dialogOf = ({ page }: EditorPage) => page.getByRole('dialog', { name: 'Save picture' });
+async function openDialog(editor: EditorPage): Promise<Locator> {
+  await editor.button('Save picture').click();
+  return dialogOf(editor);
+}
+const saveIn = (dialog: Locator) => dialog.getByRole('button', { name: 'Save', exact: true });
+
+async function save(editor: EditorPage, format: string, part = 'The whole design') {
+  const dialog = await openDialog(editor);
+  await dialog.getByRole('radio', { name: part }).click();
+  await dialog.getByRole('radio', { name: new RegExp(`^${format}`) }).click();
+  return pictureBy(editor.page, () => saveIn(dialog).click());
+}
+
+test.describe('pictures of strips', () => {
+  test('a PNG has the whole design in its colors, whatever part is in view', async ({ editor }) => {
+    await openStrips(editor, 'festival_colored');
+    const strips = await stripsOf(editor);
+    const onScreen = await aroundStrips(editor);
+    await zoomIn(editor);
+    const { name, bytes } = await save(editor, 'Medium PNG, 1600 × 1600 px');
+    expect(name).toBe('festival_colored.png');
+    await expect(dialogOf(editor)).toBeHidden();
+    await expect(editor.notice).toContainText('Saved as “festival_colored.png”.');
+
+    const picture = await readPicture(bytes);
+    expect([picture.width, picture.height]).toEqual([1600, 1600]);
+    const drawn = drawnPart(picture);
+    // Some white all around, but not more than it takes.
+    for (const free of [drawn.left, drawn.top, 1600 - drawn.right, 1600 - drawn.bottom]) {
+      expect(free).toBeGreaterThan(30);
+      expect(free).toBeLessThan(80);
+    }
+    const inPicture = (place: { readonly x: number; readonly y: number }) => ({
+      x: drawn.left + ((place.x - onScreen.x) / onScreen.width) * drawn.width,
+      y: drawn.top + ((place.y - onScreen.y) / onScreen.height) * drawn.height,
+    });
+    expect(strips).toHaveLength(50);
+    for (const { key, on, color } of strips) {
+      // The place can be at the edge of the strip, which is 12 px wide here.
+      expect(hasColorNear(picture, inPicture(on), color, 4), `strip ${key} is ${color}`).toBe(true);
+    }
+  });
+
+  test('an SVG shows the same as a PNG', async ({ editor }) => {
+    // With a longer side of 1600 px, its height is 1465.5 px. Nothing may shine through at the edge because of that.
+    await openStrips(editor, 'foliage_colored');
+    const png = await readPicture((await save(editor, 'Medium PNG')).bytes);
+    const svg = await save(editor, 'SVG');
+    expect(svg.name).toBe('foliage_colored.svg');
+    const { width: natural = 0 } = await sharp(svg.bytes).metadata();
+    const { width, height } = png;
+    expect(width).toBe(1600);
+    // It has 72 px to an inch if nobody says anything else.
+    const drawn = await sharp(svg.bytes, { density: (72 * width) / natural })
+      .resize(width, height, { fit: 'fill' })
+      .flatten({ background: '#ffffff' })
+      .png()
+      .toBuffer();
+    expect(difference(png, await readPicture(drawn))).toBeLessThan(0.005);
+  });
+
+  test('what is in view is saved as the canvas shows it', async ({ editor, page }) => {
+    // Then the canvas is as wide as the smallest picture, so that both have the same px.
+    await page.setViewportSize({ width: 1000, height: 700 });
+    await openStrips(editor, 'festival_colored');
+    await zoomIn(editor);
+    const { width, height } = await editor.canvasBox();
+    expect(width).toBe(800);
+    await page.mouse.move(1, 1);
+    // Without what lies on the canvas.
+    const screen = await editor.canvas.screenshot({
+      style: '[data-canvas] ~ * { visibility: hidden !important; }',
+    });
+    const { bytes } = await save(editor, 'Small PNG', 'What is in view');
+    const picture = await readPicture(bytes);
+    expect([picture.width, picture.height]).toEqual([800, height]);
+    expect(difference(picture, await readPicture(screen))).toBeLessThan(0.005);
+  });
+
+  test('looks like the canvas without outlines and colors too', async ({ editor }) => {
+    await openStrips(editor, 'festival');
+    await colorsOf(editor).getByText('Outlines').click();
+    const picture = await readPicture((await save(editor, 'Medium PNG')).bytes);
+    expect(shareWith(picture, [0, 0, 0])).toBe(0);
+    expect(shareWith(picture, [220, 220, 220])).toBeGreaterThan(0.1);
+  });
+
+  test('the preview follows every choice, and the choices are there the next time', async ({
+    editor,
+    page,
+  }) => {
+    await openStrips(editor, 'festival_colored');
+    await zoomIn(editor);
+    const dialog = await openDialog(editor);
+    const preview = dialog.getByRole('img', { name: 'Preview' });
+    const proportions = async () => {
+      const { width, height } = await boxOf(preview);
+      return width / height;
+    };
+    await expect.poll(proportions).toBeCloseTo(1, 1);
+    await expect(dialog.getByRole('radio', { name: /^Medium PNG/ })).toBeChecked();
+    await dialog.getByRole('radio', { name: 'What is in view' }).click();
+    await expect.poll(proportions).toBeGreaterThan(1.3);
+    await dialog.getByRole('radio', { name: /^SVG/ }).click();
+    await expect(dialog).toContainText('.svg');
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(editor.button('Save picture')).toBeFocused();
+
+    await openDialog(editor);
+    await expect(dialog.getByRole('radio', { name: 'What is in view' })).toBeChecked();
+    await expect(dialog.getByRole('radio', { name: /^SVG/ })).toBeChecked();
+  });
+
+  test('Enter saves under the typed name, as far as a file can have it', async ({ editor, page }) => {
+    await openStrips(editor, 'festival');
+    await nameField(page).fill('<Tom> & Ünal 星');
+    await nameField(page).press('Enter');
+    const dialog = await openDialog(editor);
+    const name = dialog.getByRole('textbox', { name: 'Name' });
+    await expect(name).toBeFocused();
+    await expect(name).toHaveValue('-Tom- & Ünal 星');
+    await name.fill(' ');
+    await name.press('Enter');
+    await expect(dialog).toContainText('Type a name for the picture.');
+    await expect(name).toBeFocused();
+    await dialog.getByRole('radio', { name: /^SVG/ }).click();
+    // The ending is there already, but someone may type it anyway.
+    await name.fill('a/b: "ü" & 星.svg');
+    const { name: file, bytes } = await pictureBy(page, () => name.press('Enter'));
+    expect(file).toBe('a-b- -ü- & 星.svg');
+    await expect(editor.notice).toContainText('Saved as “a-b- -ü- & 星.svg”.');
+    expect(bytes.toString('utf8')).toContain('<title>-Tom- &amp; Ünal 星</title>');
+    expect((await readPicture(bytes)).width).toBeGreaterThan(300);
+  });
+
+  test('without strips there is nothing to save', async ({ editor, page }) => {
+    await openStrips(editor, 'festival');
+    await expect(editor.button('Save picture')).toBeEnabled();
+    await switchTo(page, 'Tiles');
+    await editor.canvas.focus();
+    await page.keyboard.press('n');
+    await switchTo(page, 'Strips');
+    await expect(editor.button('Save picture')).toBeDisabled();
+  });
+});
+
+test.describe('a picture that is too large for the browser', () => {
+  const MESSAGE = 'This picture is too large for your browser. Pick a smaller size.';
+
+  for (const [name, fails] of [
+    ['gives nothing', () => (HTMLCanvasElement.prototype.toBlob = (use) => use(null))],
+    [
+      'throws an error',
+      () => {
+        HTMLCanvasElement.prototype.toBlob = () => {
+          throw new DOMException('Too large', 'InvalidStateError');
+        };
+      },
+    ],
+  ] as const) {
+    test(`it says so if the browser ${name}, and an SVG still works`, async ({ editor, page }) => {
+      await page.addInitScript(fails);
+      await openStrips(editor, 'festival');
+      const dialog = await openDialog(editor);
+      await dialog.getByRole('radio', { name: /^Very large PNG/ }).click();
+      await saveIn(dialog).click();
+      await expect(dialog).toContainText(MESSAGE);
+      await dialog.getByRole('radio', { name: /^SVG/ }).click();
+      await expect(dialog).not.toContainText(MESSAGE);
+      expect((await pictureBy(page, () => saveIn(dialog).click())).name).toBe('festival.svg');
+    });
+  }
+});
+
+test.describe('while a picture is being drawn', () => {
+  // Until the test lets go of it.
+  test.beforeEach(({ page }) =>
+    page.addInitScript(() => {
+      const { toBlob } = HTMLCanvasElement.prototype;
+      HTMLCanvasElement.prototype.toBlob = function (...options) {
+        window.addEventListener('go on', () => toBlob.apply(this, options), { once: true });
+      };
+    }),
+  );
+  const goOn = ({ page }: EditorPage) => page.evaluate(() => window.dispatchEvent(new Event('go on')));
+
+  test('it says so, and saves only once', async ({ editor, page }) => {
+    await openStrips(editor, 'festival');
+    const dialog = await openDialog(editor);
+    let downloads = 0;
+    page.on('download', () => downloads++);
+    const name = dialog.getByRole('textbox', { name: 'Name' });
+    await name.press('Enter');
+    await name.press('Enter');
+    await expect(dialog.getByText('Drawing the picture…')).toBeVisible();
+    await expect(saveIn(dialog)).toBeDisabled();
+    await goOn(editor);
+    await expect(dialog).toBeHidden();
+    await expect(editor.notice).toContainText('Saved as “festival.png”.');
+    expect(downloads).toBe(1);
+  });
+
+  test('someone can change their mind', async ({ editor, page }) => {
+    await openStrips(editor, 'festival');
+    const dialog = await openDialog(editor);
+    let downloads = 0;
+    page.on('download', () => downloads++);
+    await saveIn(dialog).click();
+    await expect(dialog.getByText('Drawing the picture…')).toBeVisible();
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(dialog).toBeHidden();
+    await goOn(editor);
+    // The next one is saved, and nothing before it.
+    await openDialog(editor);
+    await dialog.getByRole('radio', { name: /^SVG/ }).click();
+    expect((await pictureBy(page, () => saveIn(dialog).click())).name).toBe('festival.svg');
+    expect(downloads).toBe(1);
+  });
+});
+
+test('on a phone, everything can be reached', async ({ editor, page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openStrips(editor, 'festival');
+  await slider(editor, 'Extension').scrollIntoViewIfNeeded();
+  const dialog = await openDialog(editor);
+  await dialog.getByRole('radio', { name: /^SVG/ }).click();
+  const { x, width, y, height } = await boxOf(dialog);
+  expect(x).toBeGreaterThanOrEqual(0);
+  expect(x + width).toBeLessThanOrEqual(390);
+  expect(y + height).toBeLessThanOrEqual(844);
+  expect((await pictureBy(page, () => saveIn(dialog).click())).name).toBe('festival.svg');
 });

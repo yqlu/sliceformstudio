@@ -1,7 +1,7 @@
 import { DECAGON, designText, place, RECTANGLE, SQUARE, TRIANGLE } from './support/designs.ts';
 import type { EditorPage } from './support/editorPage.ts';
 import { expect, test } from './support/test.ts';
-import { ACCENT, at, beyond, card, far, marks, moved, RED, shifted } from './support/tileParts.ts';
+import { ACCENT, at, beyond, card, far, marks, middlesOf, moved, RED, shifted } from './support/tileParts.ts';
 
 /** A square on the left and a turned decagon on the right, with room between them. */
 const APART = designText([SQUARE, DECAGON], place(SQUARE, 0, 0, 20), place(DECAGON, 260, 40, 7));
@@ -64,6 +64,47 @@ for (const [name, wheel] of [
       expect(moved(await editor.tileWith(4), square)).toBeLessThan(0.01);
       await expect(editor.button('Undo')).toBeDisabled();
     });
+  });
+}
+
+for (const [name, isPlanar, isSelected] of [
+  ['', true, false],
+  [' of a selected group', true, true],
+  [' while joining moves no tiles', false, false],
+] as const) {
+  test(`dragging by an edge${name} marks no other edge of the same group`, async ({ editor, page }) => {
+    await editor.openText(APART);
+    if (!isPlanar) {
+      await editor.button('More options').click();
+      await page.getByRole('menuitemcheckbox', { name: 'Join edges without moving tiles' }).click();
+      await page.keyboard.press('Escape');
+    }
+    const square = await editor.tile(0);
+    if (isSelected) await page.mouse.click(square.middle.x, square.middle.y);
+    // It comes to the front when it is pressed.
+    const own = editor.canvas.locator('[data-group]').last();
+    const outlines = () =>
+      own
+        .locator(':scope > use')
+        .evaluateAll((all) => all.map((mark) => getComputedStyle(mark).stroke).filter((it) => it !== 'none'));
+    const held = at(square.edges, 1);
+    await editor.drag(held, shifted(held, { x: 40, y: 60 }), {
+      meanwhile: async () => {
+        const inOwn = await middlesOf(own.locator(':scope > path'));
+        expect(inOwn).toHaveLength(1);
+        expect(far(at(inOwn, 0), shifted(held, { x: 40, y: 60 }))).toBeLessThan(1);
+        // Those of the decagon are, because they are as long.
+        expect((await marks(editor)).flatMap(({ edges }) => edges)).toHaveLength(11);
+        expect(await outlines()).toEqual([]);
+      },
+    });
+    // That was about the edge, so what is selected is the same as before.
+    if (isSelected) {
+      await expect(bar(editor)).toContainText('1 tile');
+      await expect.poll(outlines).toContain(ACCENT);
+    } else {
+      await expect(bar(editor)).toBeEmpty();
+    }
   });
 }
 

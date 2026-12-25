@@ -23,11 +23,13 @@ const indexOf = (store: EditorStore) => sceneOf(shownDesign(store.getState())).i
 type PlaceAt = (pointer: CanvasPointer) => Affine<'group', 'canvas'>;
 
 export function moveByTile(store: EditorStore, tile: TileId, from: CanvasPointer): Drag {
+  hold(store, tile);
   const { group } = indexOf(store).tile(tile);
   return follow(store, tile, group, movedWith(from, group));
 }
 
 export function turnByVertex(store: EditorStore, tile: TileId, from: CanvasPointer): Drag {
+  hold(store, tile);
   const index = indexOf(store);
   const { group } = index.tile(tile);
   const { pivot, by } = turnGroup(index, group.id);
@@ -39,7 +41,10 @@ export function turnByVertex(store: EditorStore, tile: TileId, from: CanvasPoint
   });
 }
 
-/** Moves the group of a free edge, and joins this edge if it is let go near one that it can be joined to. */
+/**
+ * Moves the group of a free edge, and joins this edge if it is let go near one that it can be joined to. That is about the
+ * edge, so it doesn't select the group.
+ */
 export function joinByEdge(store: EditorStore, edge: EdgeRef, from: CanvasPointer): Drag {
   const index = indexOf(store);
   const { group } = index.tile(edge.tile);
@@ -94,7 +99,6 @@ export function hold(store: EditorStore, tile: TileId): void {
 
 /** The group follows the pointer on the screen only. Letting go changes the design, in one step. */
 function follow(store: EditorStore, tile: TileId, { id: group, toCanvas }: Group, placeAt: PlaceAt): Drag {
-  hold(store, tile);
   // The same as before the drag: this is about the whole group.
   highlight({ kind: 'tile', tile });
   const lifted = liftGroup(group);

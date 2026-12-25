@@ -240,8 +240,9 @@ test('a new design is kept although the clock was set back', async () => {
   for (const name of ['first', 'second']) {
     now().open(WITH_SQUARE, name);
     now().run(place);
-    vi.advanceTimersByTime(2000);
-    await vi.waitFor(() => expect(Object.keys(storage)).toHaveLength(12));
+    // Also until the locks of the design before are gone.
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(Object.keys(storage)).toHaveLength(12);
   }
   expect(keptDesigns().map(({ name }) => name)).toEqual([
     'second',

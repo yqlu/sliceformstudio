@@ -72,7 +72,7 @@ export const LayerMarks = memo(function LayerMarks({ group, layer }: PlaceProps)
   const isSelected = selection.kind === 'group';
   return (
     <>
-      <SelectionMark selection={selection} {...place} />
+      <SelectionMark selection={selection} isJoining={highlight?.kind === 'joinable'} {...place} />
       {highlight && !isSelected && isAboutGroup(highlight) && <OutlineMark {...place} />}
       {highlight && <HighlightMark highlight={highlight} {...place} />}
     </>
@@ -116,12 +116,18 @@ interface MarkProps extends PlaceProps {
 const isHere = (tile: TileId, { group, layer, index }: MarkProps): boolean =>
   index.hasTile(tile) && index.tile(tile).group.id === group && layerOfTile(index, tile) === layer;
 
-function SelectionMark({ selection, ...place }: MarkProps & { readonly selection: Selection }) {
+interface SelectionMarkProps extends MarkProps {
+  readonly selection: Selection;
+  /** Someone drags by an edge. Until it is let go, blue edges are only those that can be joined. */
+  readonly isJoining: boolean;
+}
+
+function SelectionMark({ selection, isJoining, ...place }: SelectionMarkProps) {
   switch (selection.kind) {
     case 'none':
       return null;
     case 'group':
-      return <GroupMark tile={selection.tile} {...place} />;
+      return <GroupMark tile={selection.tile} hasOutline={!isJoining} {...place} />;
     case 'tileDef':
       return <CopyMarks def={selection.def} {...place} />;
     case 'edge':
@@ -155,9 +161,13 @@ function HighlightMark({ highlight, ...place }: MarkProps & { readonly highlight
       return <EdgeMark edge={highlight.edge} look="picked" {...place} />;
     case 'joinable': {
       const { picked, to } = highlight;
+      const { index, group } = place;
+      const isHeld =
+        'tile' in picked && index.hasTile(picked.tile) && index.tile(picked.tile).group.id === group;
       return (
         <>
-          <JoinableMarks picked={picked} {...place} />
+          {/* A group moves as a whole, so an edge never gets nearer to the others in its own one. */}
+          {!isHeld && <JoinableMarks picked={picked} {...place} />}
           {/* The one that is held is marked all the time, which tells this drag from one that only moves a group. */}
           {'tile' in picked && <EdgeMark edge={picked} look="picked" {...place} />}
           {to && <EdgeMark edge={to} look="picked" {...place} />}
@@ -183,7 +193,12 @@ function OutlineMark({ group, layer }: MarkProps) {
   );
 }
 
-function GroupMark({ tile, ...place }: MarkProps & { readonly tile: TileId | undefined }) {
+interface GroupMarkProps extends MarkProps {
+  readonly tile: TileId | undefined;
+  readonly hasOutline: boolean;
+}
+
+function GroupMark({ tile, hasOutline, ...place }: GroupMarkProps) {
   const { group, layer, index } = place;
   const ids = layerPathIds(group, layer);
   const edited = useEditor(({ panel }) => panel?.def);
@@ -198,8 +213,12 @@ function GroupMark({ tile, ...place }: MarkProps & { readonly tile: TileId | und
       {isAboutTile && index.tiles(group).length > 1 && (
         <path d={outlineInGroup(index.tile(tile))} className={SELECTED_AREA} />
       )}
-      <use href={`#${ids.freeEdges}`} className={line({ look: 'selected' })} />
-      <Handles dots={<use href={`#${ids.handles}`} />} />
+      {hasOutline && (
+        <>
+          <use href={`#${ids.freeEdges}`} className={line({ look: 'selected' })} />
+          <Handles dots={<use href={`#${ids.handles}`} />} />
+        </>
+      )}
     </>
   );
 }

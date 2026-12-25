@@ -13,6 +13,8 @@ import { type EditorState, selectionOf } from '../store/editorState.ts';
 import { editorStore } from '../store/editorStore.ts';
 import { NOTHING, type Selection } from '../store/mode.ts';
 import { commandMessage } from '../text/messages.ts';
+import { tileName } from '../text/names.ts';
+import { announce } from '../ui/announcements.tsx';
 import type { Action } from './action.ts';
 
 /** px on the screen. */
@@ -46,6 +48,7 @@ export const copySelection: Action = {
         return { kind: 'group', group: copy.id, tile: copy.tiles[position ?? 0]?.id };
       });
     }
+    announce('Copied');
   },
 };
 
@@ -56,7 +59,10 @@ export const deleteSelection: Action = {
   run: () => {
     const { run, ...state } = editorStore.getState();
     const selection = selectionOf(state);
-    if (selection.kind === 'group') run({ kind: 'deleteGroup', group: selection.group });
+    if (selection.kind === 'group') {
+      run({ kind: 'deleteGroup', group: selection.group });
+      announce('Deleted');
+    }
     if (selection.kind === 'tileDef') deleteTileDef(selection.def);
   },
 };
@@ -66,6 +72,7 @@ function deleteTileDef(def: TileDefId): void {
   const { run, say, design } = editorStore.getState();
   if (copiesOf(design, def).length === 0) {
     run({ kind: 'deleteTileDef', def });
+    announce('Deleted');
     return;
   }
   const show = () => {
@@ -82,7 +89,9 @@ export const breakSelection: Action = {
   isEnabled: isSelected('join'),
   run: () => {
     const selection = selectionOf(editorStore.getState());
-    if (selection.kind === 'join') breakEdge(editorStore, selection.edge);
+    if (selection.kind !== 'join') return;
+    breakEdge(editorStore, selection.edge);
+    announce('Join broken');
   },
 };
 
@@ -97,7 +106,10 @@ export const clearCanvas: Action = {
   label: 'Clear the canvas',
   keys: ['n'],
   isEnabled: ({ design }) => design.groups.length > 0,
-  run: () => void editorStore.getState().run({ kind: 'clearCanvas' }),
+  run: () => {
+    editorStore.getState().run({ kind: 'clearCanvas' });
+    announce('Canvas cleared');
+  },
 };
 
 const move = (direction: string, x: number, y: number): Action => ({
@@ -105,20 +117,27 @@ const move = (direction: string, x: number, y: number): Action => ({
   keys: [`arrow${direction}`],
   onlyOnCanvas: true,
   isEnabled: isSelected('group'),
-  run: () =>
+  run: () => {
     changeGroup('move', ({ design }, group) => {
       const step = MOVE_STEP / (currentViewport()?.zoom ?? 1);
       return compose(translation<'canvas'>(x * step, y * step), indexDesign(design).group(group).toCanvas);
-    }),
+    });
+    announce(`Moved ${direction}`);
+  },
 });
 
-const turn = (label: string, keys: string, angle: number): Action => ({
-  label,
+const turn = (direction: string, keys: string, angle: number): Action => ({
+  label: `Turn ${direction}`,
   keys: [keys],
   onlyOnCanvas: true,
   isEnabled: isSelected('group'),
-  run: () => changeGroup('turn', ({ design }, group) => turnGroup(indexDesign(design), group).by(angle)),
+  run: () => {
+    changeGroup('turn', ({ design }, group) => turnGroup(indexDesign(design), group).by(angle));
+    announce(`Turned ${direction}`);
+  },
 });
+
+export const turnRight = turn('right', 'r', TURN_STEP);
 
 /** For the selected group. */
 export const MOVING: readonly Action[] = [
@@ -126,8 +145,8 @@ export const MOVING: readonly Action[] = [
   move('right', 1, 0),
   move('up', 0, -1),
   move('down', 0, 1),
-  turn('Turn right', 'r', TURN_STEP),
-  turn('Turn left', 'shift+r', -TURN_STEP),
+  turnRight,
+  turn('left', 'shift+r', -TURN_STEP),
 ];
 
 /** However often a key repeats, it is one undo step. */
@@ -158,6 +177,7 @@ export function addToCanvas(def: TileDefId): void {
   // The tile stays selected in the palette, where the next copy comes from. That marks the new one too.
   run({ kind: 'placeTile', def, at: translation(x, y) }, () => ({ kind: 'tileDef', def }));
   viewport.reveal({ left: x - radius, right: x + radius, top: y - radius, bottom: y + radius });
+  announce(`${tileName(shape)} added`);
 }
 
 const copiesOf = (design: Design, def: TileDefId) =>

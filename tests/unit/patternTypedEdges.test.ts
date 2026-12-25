@@ -4,7 +4,7 @@ import { shapeEdges } from '../../src/core/model/shape.ts';
 import type { CustomTemplate, TileShape } from '../../src/core/model/tile.ts';
 import { edgePairs, moveTemplateStart, templateFrame } from '../../src/core/pattern/customTemplate.ts';
 import { generateStrands } from '../../src/core/pattern/generate.ts';
-import { typedPairs, typedRule } from '../../src/core/pattern/typedEdges.ts';
+import { typedPairs } from '../../src/core/pattern/typedEdges.ts';
 import { openText } from '../support/compare.ts';
 import type { EditorSession } from '../support/pattern.ts';
 import { corpusText, recordedScenario } from '../support/recordings.ts';
@@ -48,51 +48,54 @@ const sidesOf = (shape: TileShape) => shapeEdges(shape).length;
 const wrapped = (edge: number | boolean | undefined, sides: number) =>
   ((Number(edge) % sides) + sides) % sides;
 
-test('every rule and list that was typed connects the recorded edges, or is refused', () => {
+const expectPairs = (edges: CustomTemplate['edges'], { where, shape, pairs }: TypedStep) => {
+  const sides = sidesOf(shape);
+  expect(edgePairs(edges, sides), where).toEqual(
+    pairs.map(([start, end, flipped]) => ({
+      start: wrapped(start, sides),
+      end: wrapped(end, sides),
+      flipped: Boolean(flipped),
+    })),
+  );
+};
+
+test('every rule that the legacy app takes connects the recorded edges', () => {
+  const typed = steps.filter(({ text, error }) => text === undefined && error === null);
+  for (const step of typed) {
+    // It only reads the whole number at the start of each field.
+    const read = (field: keyof TypedStep['rule']) => Number.parseInt(step.rule[field], 10);
+    const rule = {
+      kind: 'every',
+      interval: read('interval'),
+      start: read('start'),
+      span: read('span'),
+    } as const;
+    expectPairs(rule, step);
+  }
+  expect(typed).toHaveLength(25);
+});
+
+test('every list that was typed connects the recorded edges, or is refused', () => {
   let [accepted, refused] = [0, 0];
-  for (const { where, shape, rule, text, error, pairs } of steps) {
-    const sides = sidesOf(shape);
-    const typed = text === undefined ? typedRule(rule) : typedPairs(text, sides);
+  for (const step of steps) {
+    const { where, shape, text, error } = step;
+    if (text === undefined) continue;
+    const typed = typedPairs(text, sidesOf(shape));
     // Negative edge numbers in a list make the legacy app throw while it draws. Here they wrap around, as they
     // do in a rule.
     const throws = error?.startsWith('uncaught') ?? false;
     expect(typed.ok, where).toBe(error === null || throws);
-    if (!typed.ok) {
+    if (typed.ok) {
+      accepted++;
+      expectPairs(typed.value, step);
+    } else {
       refused++;
-      continue;
     }
-    accepted++;
-    expect(edgePairs(typed.value, sides), where).toEqual(
-      pairs.map(([start, end, flipped]) => ({
-        start: wrapped(start, sides),
-        end: wrapped(end, sides),
-        flipped: Boolean(flipped),
-      })),
-    );
   }
-  expect([accepted, refused]).toEqual([39, 12]);
+  expect([accepted, refused]).toEqual([14, 7]);
 });
 
 describe('what is wrong with a typed', () => {
-  test.each([
-    [
-      { interval: 'x', start: '2', span: '2' },
-      { kind: 'notANumber', field: 'interval' },
-    ],
-    [
-      { interval: '1', start: '', span: '2' },
-      { kind: 'notANumber', field: 'start' },
-    ],
-    [
-      { interval: '0', start: '2', span: 'Infinity' },
-      { kind: 'notANumber', field: 'span' },
-    ],
-    [{ interval: '-2', start: '2', span: '2' }, { kind: 'intervalNotPositive' }],
-    [{ interval: '1', start: '2', span: '0.9' }, { kind: 'spanIsZero' }],
-  ])('rule: %o', (typed, error) => {
-    expect(typedRule(typed)).toEqual({ ok: false, error });
-  });
-
   test.each([
     ['[[0,1]', { kind: 'notJson' }],
     ['{"0":1}', { kind: 'notAList' }],

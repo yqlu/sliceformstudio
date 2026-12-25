@@ -28,7 +28,7 @@ const line = cva('[stroke-linecap:round]', {
       selected: 'stroke-accent stroke-[calc(var(--edge-width)+var(--screen-px)*2)]',
       /** The edge that waits for another one, and the one that it would be joined to right now. */
       picked: 'stroke-accent stroke-[calc(var(--edge-width)+var(--screen-px)*6)]',
-      joinable: 'stroke-accent/40 stroke-[calc(var(--edge-width)+var(--screen-px)*4)]',
+      joinable: 'stroke-accent/75 stroke-[calc(var(--edge-width)+var(--screen-px)*4)]',
       break: 'stroke-edge-break stroke-[calc(var(--edge-width)+var(--screen-px)*5)]',
       /** From one of two joined edges to the other. */
       link: 'stroke-edge-break stroke-(length:--edge-width) [stroke-dasharray:calc(var(--screen-px)*4)]',

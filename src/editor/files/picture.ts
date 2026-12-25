@@ -10,7 +10,7 @@ import { layersOf } from '../drawing/layers.ts';
 import { matrix, motifPath, polygonPath, strandsPath } from '../drawing/paths.ts';
 
 /** The same as in theme.css. A picture is a document of its own, which can't use the colors of the page. */
-export const PICTURE_COLORS = { tile: '#f8fafc', 'edge-free': '#98a4b3', strand: '#14233b' } as const;
+export const PICTURE_COLORS = { tile: '#f8fafc', 'edge-free': '#7d899b', strand: '#14233b' } as const;
 
 /** About how large pictures are shown, in px. */
 const SHOWN_SIZE = 140;

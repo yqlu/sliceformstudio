@@ -9,13 +9,13 @@ import {
   copyMessage,
   DROP_MESSAGES,
   fileMessage,
+  INFERRED_IN_USE,
   keptMessage,
   missingJoinsMessage,
   notKeptMessage,
   openMessage,
   PART_MISSING,
   savedMessage,
-  switchMessage,
 } from '../../../src/editor/text/messages.ts';
 import { typedTileMessage } from '../../../src/editor/text/typedTileMessage.ts';
 import { idSource } from '../../support/compare.ts';
@@ -41,9 +41,7 @@ test.each<[CommandError['kind'], RegExp]>([
 });
 
 test('a switch that has to stay on says what needs it', () => {
-  expectPlain(switchMessage('planar'));
-  expect(switchMessage('planar')).toMatch(/dashed/);
-  expectPlain(switchMessage('inferredMotifs'));
+  expectPlain(INFERRED_IN_USE);
 });
 
 test('an offer counts the pairs', () => {

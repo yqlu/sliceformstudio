@@ -21,11 +21,11 @@ export interface Scene {
   readonly tiles: readonly SceneTile[];
 }
 
-/** The last two that were asked for: while something is tried out, that is shown beside the design as it is. */
+/** The last two that were asked for: while there is a draft, some look at that and others at the design as it is. */
 let recent: readonly Scene[] = [];
 
 /**
- * It takes a few milliseconds to make for the largest designs, so it is kept until the tiles change. Moving the view
+ * It takes a few milliseconds to make for the largest designs, so it is kept until the tiles change. A new color or crop
  * makes a new design, but the scene stays the same.
  */
 export function sceneOf(design: Design): Scene {

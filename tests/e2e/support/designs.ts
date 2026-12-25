@@ -1,10 +1,10 @@
 import { degrees, tileDefId } from '../../../src/core/brand.ts';
 import type { Command } from '../../../src/core/commands/command.ts';
 import { execute } from '../../../src/core/commands/execute.ts';
-import { saveDesign } from '../../../src/core/file/saveDesign.ts';
 import { compose, rotation, translation } from '../../../src/core/geometry/space.ts';
 import { type Design, EMPTY_DESIGN } from '../../../src/core/model/design.ts';
 import type { TileDef } from '../../../src/core/model/tile.ts';
+import { savedText } from '../../support/savedFile.ts';
 
 const regular = (sides: number): TileDef => ({
   id: tileDefId(`${sides} sides`),
@@ -51,4 +51,4 @@ export function design(palette: readonly TileDef[], ...commands: readonly Comman
 }
 
 /** The text of a file with such a design. */
-export const designText = (...made: Parameters<typeof design>): string => saveDesign(design(...made));
+export const designText = (...made: Parameters<typeof design>): string => savedText(design(...made));

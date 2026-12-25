@@ -89,7 +89,6 @@ export const COMMAND_KINDS = [
   'setCrop',
   'setColors',
   'setSettings',
-  'setView',
 ] as const satisfies readonly Command['kind'][];
 /** Fails to compile when a kind of command is missing above. */
 export const allKinds: Exclude<Command['kind'], (typeof COMMAND_KINDS)[number]> extends never ? true : false =
@@ -189,7 +188,5 @@ export function commandFrom(design: Design, { kind, n, flag, by }: Choice): Comm
     }
     case 'setSettings':
       return { kind, settings: { thickness: p % 20 } };
-    case 'setView':
-      return { kind, view: translation(p, q) };
   }
 }

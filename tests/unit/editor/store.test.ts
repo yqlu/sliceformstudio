@@ -1,9 +1,9 @@
 import * as fc from 'fast-check';
-import { describe, expect, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { defined, degrees, edgeIndex, groupId, tileDefId, tileId } from '../../../src/core/brand.ts';
 import type { Command } from '../../../src/core/commands/command.ts';
 import { openDesign } from '../../../src/core/file/openDesign.ts';
-import { compose, identity, translation } from '../../../src/core/geometry/space.ts';
+import { translation } from '../../../src/core/geometry/space.ts';
 import { type Design, EMPTY_DESIGN } from '../../../src/core/model/design.ts';
 import { DesignIndex, indexDesign } from '../../../src/core/model/designIndex.ts';
 import type { Motif, TileDef } from '../../../src/core/model/tile.ts';
@@ -189,21 +189,12 @@ describe('a draft', () => {
     expect(now().preview).toBeNull();
   });
 
-  test('is below what someone tries out, and stays when that ends', () => {
-    const { now } = editor();
-    now().setDraft(draftOf(star));
-    now().tryOut(place(SQUARE));
-    expect(shownDesign(now()).groups).toHaveLength(1);
-    expect(shown(now())).toEqual(star);
-    now().tryOut(null);
-    expect(shownDesign(now()).groups).toHaveLength(0);
-    expect(shown(now())).toEqual(star);
-  });
-
-  test('that does nothing isn’t shown', () => {
+  test('that does nothing or can’t be done isn’t shown', () => {
     const { now } = editor();
     now().setDraft(draftOf(SQUARE.motif));
     expect(now().preview).toBeNull();
+    now().setDraft({ ...draftOf(star), commands: [{ kind: 'deleteGroup', group: groupId('gone') }] });
+    expect(now()).toMatchObject({ preview: null, notice: null });
   });
 
   test('has undo and redo for itself if it wants them', () => {
@@ -263,36 +254,16 @@ describe('bringing a group to the front', () => {
   });
 });
 
-describe('the view', () => {
-  const view = compose(translation<'canvas', 'screen'>(30, 40), identity<'canvas', 'canvas'>());
-
-  test('is no undo step and leaves redo alone', () => {
-    const { now } = editor();
-    now().run(place(SQUARE));
-    now().undo();
-    now().setView(view);
-    expect(now().design.view).toEqual(view);
-    expect(now().past).toEqual([]);
-    expect(now().future).toHaveLength(1);
-  });
-
-  test('stays when a change is undone and done again', () => {
-    const { now } = editor();
-    now().run(place(SQUARE));
-    now().setView(view);
-    now().undo();
-    expect(now().design.view).toEqual(view);
-    now().redo();
-    expect(now().design.view).toEqual(view);
-  });
-
-  test('moving it neither ends a preview nor counts as a change', () => {
-    const { now } = editor();
-    now().tryOut(place(SQUARE));
-    now().setView(view);
-    expect(now().preview).not.toBeNull();
-    expect(hasUnsavedChanges(now())).toBe(false);
-  });
+test('the view is no part of the design, and undo leaves it alone', () => {
+  const { now } = editor();
+  now().run(place(SQUARE));
+  const { design } = now();
+  const view = translation<'canvas', 'screen'>(30, 40);
+  now().setView(view);
+  expect(now().design).toBe(design);
+  now().undo();
+  now().redo();
+  expect(now()).toMatchObject({ design, view });
 });
 
 describe('the selection', () => {
@@ -400,50 +371,6 @@ describe('the selection', () => {
   });
 });
 
-describe('a preview', () => {
-  test('is shown instead of the design and changes nothing', () => {
-    const { now } = editor();
-    now().tryOut(place(SQUARE));
-    expect(shownDesign(now()).groups).toHaveLength(1);
-    expect(now().design).toBe(WITH_TILES);
-    expect(now().past).toEqual([]);
-    now().tryOut(null);
-    expect(shownDesign(now())).toBe(WITH_TILES);
-  });
-
-  test('starts from the design each time, not from the last preview', () => {
-    const { now } = editor();
-    now().tryOut(place(SQUARE));
-    now().tryOut(place(TRIANGLE));
-    expect(shownDesign(now()).groups).toHaveLength(1);
-  });
-
-  test('a refused one shows the design, without a message', () => {
-    const { now } = editor();
-    now().tryOut(place(SQUARE));
-    expect(now().tryOut({ kind: 'deleteGroup', group: groupId('gone') }).ok).toBe(false);
-    expect(now().preview).toBeNull();
-    expect(now().notice).toBeNull();
-  });
-
-  test('ends with every change', () => {
-    const { now } = editor();
-    const changes = [
-      () => now().run(place(SQUARE)),
-      () => now().undo(),
-      () => now().redo(),
-      () => now().run({ kind: 'deleteGroup', group: groupId('gone') }),
-      () => now().open(EMPTY_DESIGN, 'empty'),
-    ];
-    for (const change of changes) {
-      now().tryOut({ kind: 'clearCanvas' });
-      expect(now().preview).not.toBeNull();
-      change();
-      expect(now().preview).toBeNull();
-    }
-  });
-});
-
 describe('opening and saving', () => {
   test('another design starts without history, selection, dialog or panel', () => {
     const { now } = editor();
@@ -510,19 +437,13 @@ describe('opening and saving', () => {
     expect(isAtStart(now())).toBe(false);
   });
 
-  test('every part of a design except the view counts as a change', () => {
-    for (const part of Object.keys(EMPTY_DESIGN)) {
-      const changed = { ...EMPTY_DESIGN, [part]: {} };
-      expect(hasUnsavedChanges({ design: changed, saved: EMPTY_DESIGN }), part).toBe(part !== 'view');
-    }
-  });
-
-  test('a design that uses a switch turns it on', () => {
+  test('switches start over, and a design with an inferred motif turns that one on', () => {
     const { now } = editor();
-    expect(now().switches).toEqual({ planar: true, inferredMotifs: false });
+    now().setSwitch('planar', false);
     const rampart = openDesign(galleryText('rampart'), idSource());
+    // It has joined edges that don't lie on each other, but new ones snap until someone wants more of those.
     now().open(defined(rampart.ok ? rampart.value : null, 'Rampart'), 'rampart');
-    expect(now().switches).toEqual({ planar: false, inferredMotifs: false });
+    expect(now().switches).toEqual({ planar: true, inferredMotifs: false });
     now().open({ ...EMPTY_DESIGN, palette: [{ ...SQUARE, motif: { kind: 'infer' } }] }, 'inferred');
     expect(now().switches).toEqual({ planar: true, inferredMotifs: true });
   });
@@ -530,6 +451,8 @@ describe('opening and saving', () => {
 
 describe('a step with a name', () => {
   const { now } = editor();
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
   const move = (x: number, step?: string) =>
     now().run(
       { kind: 'transformGroup', group: group(now().design, 0).id, toCanvas: translation(x, 0) },
@@ -537,7 +460,7 @@ describe('a step with a name', () => {
       step,
     );
 
-  test('goes on for as long as nothing else happens', () => {
+  test('goes on while nothing else happens', () => {
     now().run(place(SQUARE));
     const { design } = now();
     for (const x of [1, 2, 3]) move(x, 'move');
@@ -578,35 +501,60 @@ describe('a step with a name', () => {
     expect(now().past).toHaveLength(steps + 1);
     now().setDraft(null);
   });
+
+  test('begins again after a pause, but not while a key repeats', () => {
+    vi.advanceTimersByTime(1000);
+    const steps = now().past.length;
+    move(20, 'move');
+    for (let x = 21; x < 60; x++) {
+      vi.advanceTimersByTime(500);
+      move(x, 'move');
+    }
+    expect(now().past).toHaveLength(steps + 1);
+    vi.advanceTimersByTime(1000);
+    move(60, 'move');
+    expect(now().past).toHaveLength(steps + 2);
+  });
+
+  test('ends when the design is saved, so that undo leads back to what the file has', () => {
+    move(61, 'move');
+    now().markSaved();
+    move(62, 'move');
+    expect(hasUnsavedChanges(now())).toBe(true);
+    now().undo();
+    expect(hasUnsavedChanges(now())).toBe(false);
+  });
 });
 
 describe('a switch', () => {
-  test('can be turned off if the design doesn’t need it', () => {
+  test('is up to the user, whatever joins the design has', () => {
     const { now } = editor();
     now().setSwitch('planar', false);
     now().setSwitch('inferredMotifs', true);
-    expect(now().switches).toEqual({ planar: false, inferredMotifs: true });
     now().run(place(SQUARE));
+    const { design } = now();
+    now().run({ kind: 'joinEdges', fixed: edge(design, 0, 0), moving: edge(design, 0, 2), planar: false });
+    expect(now().switches).toEqual({ planar: false, inferredMotifs: true });
     now().setSwitch('planar', true);
     now().setSwitch('inferredMotifs', false);
+    now().undo();
+    now().redo();
     expect(now().switches).toEqual({ planar: true, inferredMotifs: false });
     expect(now().notice).toBeNull();
   });
 
-  test('stays on for as long as the design needs it, and undo can bring that back', () => {
+  test('for inferred motifs stays on while a tile has one, and undo can bring that back', () => {
     const { now } = editor();
-    now().setSwitch('planar', false);
-    now().run(place(SQUARE));
-    const { design } = now();
-    now().run({ kind: 'joinEdges', fixed: edge(design, 0, 0), moving: edge(design, 0, 2), planar: false });
-    now().setSwitch('planar', true);
-    expect(now().switches.planar).toBe(false);
-    expect(now().notice).toMatchObject({ tone: 'error', text: expect.stringContaining('Break those joins') });
-    now().run({ kind: 'breakEdge', edge: edge(now().design, 0, 0) });
-    now().setSwitch('planar', true);
-    expect(now().switches.planar).toBe(true);
+    const give = (motif: Motif) => now().run({ kind: 'setMotifs', motifs: [{ def: SQUARE.id, motif }] });
+    give({ kind: 'infer' });
+    now().setSwitch('inferredMotifs', false);
+    expect(now().switches.inferredMotifs).toBe(true);
+    expect(now().notice).toMatchObject({ tone: 'error', text: expect.stringContaining('another motif') });
+    give({ kind: 'none' });
+    now().setSwitch('inferredMotifs', false);
+    expect(now().switches.inferredMotifs).toBe(false);
     now().undo();
-    expect(now().switches.planar).toBe(false);
+    expect(now().switches.inferredMotifs).toBe(true);
   });
 });
 
@@ -641,15 +589,14 @@ test('any commands can be undone and done again, and the selection always points
         else if (now().design !== before) designs.push(now().design);
         check();
       }
-      const withoutView = (design: Design) => ({ ...design, view: null });
       for (const design of designs.slice(0, -1).reverse()) {
         now().undo();
-        expect(withoutView(now().design)).toEqual(withoutView(design));
+        expect(now().design).toBe(design);
         check();
       }
       for (const design of designs.slice(1)) {
         now().redo();
-        expect(withoutView(now().design)).toEqual(withoutView(design));
+        expect(now().design).toBe(design);
         check();
       }
       expect(now().future).toEqual([]);

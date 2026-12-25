@@ -1,4 +1,5 @@
 import type { EditorPage, Place } from './support/editorPage.ts';
+import { downloadBy } from './support/files.ts';
 import { expect, test } from './support/test.ts';
 
 /** Between the design and the corner of the canvas. */
@@ -81,6 +82,66 @@ test('the buttons zoom around the middle', async ({ editor, page }) => {
   expect(await editor.zoom()).toBe(fitted);
 });
 
+test('1:1 keeps what is in the middle, and brings a design back that is out of sight', async ({
+  editor,
+  page,
+}) => {
+  await editor.open('girih_ii');
+  await editor.canvas.focus();
+  const { middle, x, width } = await editor.canvasBox();
+  const pan = async (times: number) => {
+    for (let i = 0; i < times; i++) await page.keyboard.press('ArrowLeft');
+  };
+  await pan(3);
+  const before = await editor.bounds();
+  await page.keyboard.press('1');
+  const after = await editor.bounds();
+  const factor = (after.right - after.left) / (before.right - before.left);
+  expect(factor).toBeGreaterThan(1.05);
+  expect(after.middle.x - middle.x).toBeCloseTo((before.middle.x - middle.x) * factor, 0);
+
+  for (const press of [() => page.keyboard.press('1'), () => editor.zoomButton.click()]) {
+    await editor.canvas.focus();
+    await pan(20);
+    expect((await editor.bounds()).left).toBeGreaterThan(x + width);
+    await press();
+    const back = (await editor.bounds()).middle;
+    expect(back.x).toBeCloseTo(middle.x, 0);
+    expect(back.y).toBeCloseTo(middle.y, 0);
+  }
+});
+
+test('the keys for the zoom work in the panel too, but not while someone types', async ({ editor, page }) => {
+  await editor.open('girih_ii');
+  await editor.button('Edit motif').first().click();
+  await expect(page.getByRole('region', { name: 'Decagon' })).toBeFocused();
+  const fitted = await editor.zoom();
+  await page.keyboard.press('1');
+  await expect.poll(() => editor.zoom()).toBe(100);
+  await page.getByRole('slider', { name: 'Angle' }).focus();
+  await page.keyboard.press('0');
+  await expect.poll(() => editor.zoom()).toBe(fitted);
+  await page.getByRole('textbox', { name: 'Angle' }).fill('4');
+  await page.keyboard.press('1');
+  await expect(page.getByRole('textbox', { name: 'Angle' })).toHaveValue('41');
+  expect(await editor.zoom()).toBe(fitted);
+});
+
+test('the zoom goes from 2% to 2000%', async ({ editor, page }) => {
+  await editor.open('girih_ii');
+  for (let i = 0; i < 14; i++) await page.keyboard.press('-');
+  expect(await editor.zoom()).toBe(2);
+  for (let i = 0; i < 24; i++) await page.keyboard.press('+');
+  expect(await editor.zoom()).toBe(2000);
+});
+
+test('a saved file has the view', async ({ editor, page }) => {
+  await editor.open('girih_ii');
+  await page.keyboard.press('1');
+  const { text } = await downloadBy(page, () => page.keyboard.press('Control+s'));
+  expect(JSON.parse(text).view).toMatchObject({ a: 1, d: 1 });
+});
+
 test('arrow keys move the view while the keyboard is on the canvas', async ({ editor, page }) => {
   await editor.open('girih_ii');
   const before = await editor.bounds();
@@ -142,5 +203,26 @@ test.describe('with fingers', () => {
     expect(pinched.right - pinched.left).toBeCloseTo((moved.right - moved.left) * 2, -1);
     expect(pinched.middle.x).toBeCloseTo(x, 0);
     await expect(editor.button('Undo')).toBeDisabled();
+  });
+
+  test('one that rests beside the canvas doesn’t count', async ({ editor }) => {
+    await editor.open('girih_ii');
+    const [before, from] = [await editor.bounds(), await emptyPlace(editor)];
+    const thumb = { x: 100, y: 500 };
+    await editor.touch([
+      { from: thumb, to: thumb },
+      { from, to: { x: from.x + 50, y: from.y + 30 } },
+    ]);
+    await settled(editor);
+    const moved = await editor.bounds();
+    expect(moved.middle.x - before.middle.x).toBeCloseTo(50, 0);
+    expect(moved.middle.y - before.middle.y).toBeCloseTo(30, 0);
+    expect(moved.right - moved.left).toBeCloseTo(before.right - before.left, 0);
+    // The buttons go on from there.
+    const zoom = await editor.zoom();
+    await editor.button('Zoom in').tap();
+    expect(await editor.zoom()).toBeCloseTo(zoom * 1.4, -1);
+    const larger = await editor.bounds();
+    expect(larger.right - larger.left).toBeCloseTo((before.right - before.left) * 1.4, 0);
   });
 });

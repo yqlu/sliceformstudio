@@ -1,6 +1,6 @@
 import type { EdgeIndex, GroupId, TileDefId } from '../brand.ts';
 import type { Affine } from '../geometry/space.ts';
-import type { ColorGroup, Crop, Design, EdgeRef, StripSettings } from '../model/design.ts';
+import type { ColorGroup, Crop, EdgeRef, StripSettings } from '../model/design.ts';
 import type { Motif, TileDef } from '../model/tile.ts';
 
 export type Command =
@@ -33,9 +33,7 @@ export type Command =
   | { readonly kind: 'inferMotifs' | 'clearCanvas' }
   | { readonly kind: 'setCrop'; readonly crop: Crop }
   | { readonly kind: 'setColors'; readonly colors: readonly ColorGroup[] }
-  | { readonly kind: 'setSettings'; readonly settings: Partial<StripSettings> }
-  /** Not an undo step. Undo keeps the current view. */
-  | { readonly kind: 'setView'; readonly view: Design['view'] };
+  | { readonly kind: 'setSettings'; readonly settings: Partial<StripSettings> };
 
 export type CommandError = {
   readonly kind:

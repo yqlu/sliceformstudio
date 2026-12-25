@@ -1,25 +1,153 @@
+import type { Locator } from '@playwright/test';
 import { degrees, radians, tileDefId } from '../../src/core/brand.ts';
-import { saveDesign } from '../../src/core/file/saveDesign.ts';
 import { EMPTY_DESIGN } from '../../src/core/model/design.ts';
 import type { TileDef } from '../../src/core/model/tile.ts';
 import { corpusText } from '../support/recordings.ts';
+import { savedText } from '../support/savedFile.ts';
+import { designText, place, RECTANGLE } from './support/designs.ts';
+import type { EditorPage, Place, TileOnScreen } from './support/editorPage.ts';
 import { expect, test } from './support/test.ts';
+import { at, card, colorAt, drawnOn, far, middlesOf } from './support/tileParts.ts';
 
-test('a tile in the palette is turned like its definition', async ({ editor }) => {
+/** How far a place is from the nearest side of a tile. */
+const toBorder = ({ vertices }: TileOnScreen, { x, y }: Place): number =>
+  Math.min(
+    ...vertices.map((a, i) => {
+      const b = at(vertices, (i + 1) % vertices.length);
+      const length = far(a, b);
+      const along = ((x - a.x) * (b.x - a.x) + (y - a.y) * (b.y - a.y)) / length;
+      const nearest = Math.min(1, Math.max(0, along / length));
+      return far({ x, y }, { x: a.x + (b.x - a.x) * nearest, y: a.y + (b.y - a.y) * nearest });
+    }),
+  );
+
+/** All strands go from side to side of their own tile, and end where a strand of the next tile does. */
+async function expectStrandsInPlace(editor: EditorPage): Promise<void> {
+  const tiles = (await editor.groups()).flat();
+  const strands = await editor.strands();
+  expect(strands).toHaveLength(tiles.length);
+  expect(Math.min(...strands.map(({ length }) => length))).toBeGreaterThan(0);
+  const ends = strands.map((ofTile) => ofTile.flatMap((strand) => [at(strand, 0), at(strand, -1)]));
+  for (const [i, tile] of tiles.entries()) {
+    for (const end of at(ends, i)) {
+      expect(toBorder(tile, end), `strand of tile ${i}`).toBeLessThan(0.5);
+      for (const [j, other] of tiles.entries()) {
+        const isShared = i !== j && other.edges.some((a) => tile.edges.some((b) => far(a, b) < 0.5));
+        if (!isShared || toBorder(other, end) > 0.1) continue;
+        const nearest = Math.min(...at(ends, j).map((others) => far(others, end)));
+        expect(nearest, `between tiles ${i} and ${j}`).toBeLessThan(0.5);
+      }
+    }
+  }
+}
+
+test('strands are on their tiles, which are turned in many ways', async ({ editor }) => {
+  await editor.open('girih_ii');
+  await expectStrandsInPlace(editor);
+});
+
+test('strands that belong to single tiles are there too', async ({ editor }) => {
+  await editor.openText(corpusText('old/5star_infer_v02'));
+  await expectStrandsInPlace(editor);
+});
+
+test('edges are green where tiles are joined, and gray everywhere else', async ({ editor }) => {
+  await editor.open('girih_ii');
+  const edges = (await editor.groups()).flat().flatMap((tile) => tile.edges);
+  const isJoined = (edge: Place) => edges.filter((other) => far(edge, other) < 0.5).length === 2;
+  const [joined, free] = [edges.filter(isJoined), edges.filter((edge) => !isJoined(edge))];
+  const drawn = {
+    joined: await middlesOf(editor.canvas.locator('.stroke-edge-joined path:first-child')),
+    free: await middlesOf(editor.canvas.locator('path[id^="free-edges"]')),
+  };
+  // One line for both edges of a join.
+  expect(drawn.joined).toHaveLength(joined.length / 2);
+  expect(drawn.free).toHaveLength(free.length);
+  const toNearest = (places: readonly Place[], one: Place) =>
+    Math.min(...places.map((other) => far(other, one)));
+  for (const edge of joined) expect(toNearest(drawn.joined, edge)).toBeLessThan(0.5);
+  for (const edge of free) expect(toNearest(drawn.free, edge)).toBeLessThan(0.5);
+});
+
+test('edges that are linked where they are have dashes', async ({ editor }) => {
+  await editor.open('rampart');
+  const edges = (await editor.groups()).flat().flatMap((tile) => tile.edges);
+  const linked = editor.canvas.locator('.stroke-edge-joined path:last-child');
+  await expect(linked).toHaveCSS('stroke-dasharray', /\d/);
+  const drawn = await middlesOf(linked);
+  // Two for each of its 8 links.
+  expect(drawn).toHaveLength(16);
+  for (const middle of drawn) {
+    expect(Math.min(...edges.map((edge) => far(edge, middle)))).toBeLessThan(0.5);
+  }
+});
+
+test('a selected group is filled with blue', async ({ editor, page }) => {
+  // Without strands, so that there is nothing else in the middle.
+  await editor.openText(designText([RECTANGLE], place(RECTANGLE, 0, 0), place(RECTANGLE, 200, 0)));
+  const [{ middle }, other] = [await editor.tile(0), await editor.tile(1)];
+  const { x, y } = await editor.canvasBox();
+  const blueAt = async (spot: Place) => {
+    const [r = 0, , b = 0] = [...(await colorAt(editor, spot)).matchAll(/\d+/g)].map(Number);
+    return b - r;
+  };
+  expect(await blueAt(middle)).toBeLessThan(10);
+  await page.mouse.click(middle.x, middle.y);
+  await page.mouse.move(x + 20, y + 20);
+  await expect.poll(() => blueAt(middle)).toBeGreaterThan(25);
+  expect(await blueAt(other.middle)).toBeLessThan(10);
+});
+
+test.describe('a tile in the palette that is turned', () => {
   const square = (id: string, turn: number): TileDef => ({
     id: tileDefId(id),
     shape: { kind: 'regular', sides: 4 },
     motif: { kind: 'hankin', angle: degrees(45), offset: 0 },
     turn: radians(turn),
   });
-  await editor.openText(
-    saveDesign({ ...EMPTY_DESIGN, palette: [square('straight', 0), square('turned', Math.PI / 4)] }),
-  );
-  const widths = await editor.palette
-    .locator('[aria-pressed] svg > path:first-child')
-    .evaluateAll((outlines) => outlines.map((outline) => outline.getBoundingClientRect().width));
-  expect(widths[0]).toBeCloseTo(50, 0);
-  expect(widths[1]).toBeCloseTo(50 * Math.SQRT2, 0);
+  /** Its strands are a square between the middles of its sides. So one of the two stands on a corner and the other doesn't. */
+  const TURNED = savedText({
+    ...EMPTY_DESIGN,
+    palette: [square('straight', 0), square('turned', Math.PI / 4)],
+  });
+  /** From the corners of each path, because the browser puts a turned box around what is turned. */
+  const widthsOf = (paths: Locator) =>
+    paths.evaluateAll((all) =>
+      all.map((path) => {
+        const toWindow = (path instanceof SVGPathElement && path.getScreenCTM()) || new DOMMatrix();
+        const corners = (path.getAttribute('d') ?? '').matchAll(/[ML](\S+?) ([^MLZ]+)/g);
+        const xs = [...corners].map(
+          ([, x, y]) => new DOMPoint(Number(x), Number(y)).matrixTransform(toWindow).x,
+        );
+        return Math.max(...xs) - Math.min(...xs);
+      }),
+    );
+  const drawings = (editor: EditorPage) => card(editor, 'Square').locator('svg');
+
+  test('is drawn like that, with its strands', async ({ editor }) => {
+    await editor.openText(TURNED);
+    const outlines = await widthsOf(drawings(editor).locator('> path:first-child'));
+    expect(outlines[0]).toBeCloseTo(50, 0);
+    expect(outlines[1]).toBeCloseTo(50 * Math.SQRT2, 0);
+    const strands = await widthsOf(drawings(editor).locator('> path:nth-child(2)'));
+    expect(strands[0]).toBeCloseTo(50, 0);
+    expect(strands[1]).toBeCloseTo(50 / Math.SQRT2, 0);
+  });
+
+  test('is still so on its way to the canvas', async ({ editor, page }) => {
+    await editor.openText(TURNED);
+    const { middle } = await editor.canvasBox();
+    await editor.drag((await drawnOn(card(editor, 'Square').last())).middle, middle, {
+      meanwhile: async () => {
+        const [outline, strands] = await widthsOf(page.locator('.fixed svg path'));
+        expect(outline).toBeCloseTo(50 * Math.SQRT2, 0);
+        expect(strands).toBeCloseTo(50 / Math.SQRT2, 0);
+      },
+    });
+    const { vertices } = await editor.tile(0);
+    const xs = vertices.map(({ x }) => x);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(50 * Math.SQRT2, 0);
+  });
 });
 
 test('tiles with strands of their own show those, and all others share the ones of their definition', async ({

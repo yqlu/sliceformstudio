@@ -61,8 +61,6 @@ export function execute(design: Design, command: Command, newId: () => string): 
       return setColors(design, command.colors, newId);
     case 'setSettings':
       return ok(setSettings(design, command.settings));
-    case 'setView':
-      return ok({ ...design, view: command.view });
     default:
       return assertNever(command);
   }

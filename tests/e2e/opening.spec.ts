@@ -1,7 +1,8 @@
 import { openDesign } from '../../src/core/file/openDesign.ts';
-import { saveDesign } from '../../src/core/file/saveDesign.ts';
+
 import { idSource } from '../support/compare.ts';
 import { galleryText, largeStrata } from '../support/largeDesign.ts';
+import { savedText } from '../support/savedFile.ts';
 import { expect, test } from './support/test.ts';
 
 test('a design from the gallery opens with all of it in view, in the middle', async ({ editor, page }) => {
@@ -90,7 +91,7 @@ for (const [screen, width, height] of [
 }
 
 test('a design with 1,160 tiles opens', async ({ editor, page }) => {
-  await editor.openText(saveDesign(largeStrata()));
+  await editor.openText(savedText(largeStrata()));
   expect((await editor.groups()).map((tiles) => tiles.length)).toEqual([1160]);
   await expect(page.getByText('1160 tiles in 1 group')).toBeAttached();
 });

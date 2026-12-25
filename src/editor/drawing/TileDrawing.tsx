@@ -18,7 +18,7 @@ export interface EdgeMark {
 }
 const MARKS: Readonly<Record<EdgeMark['look'], { readonly color: string; readonly width: number }>> = {
   hover: { color: 'stroke-accent', width: 5 },
-  joinable: { color: 'stroke-accent/40', width: 4 },
+  joinable: { color: 'stroke-accent/75', width: 4 },
   picked: { color: 'stroke-accent', width: 6 },
 };
 

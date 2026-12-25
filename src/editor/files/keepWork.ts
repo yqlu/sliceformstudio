@@ -89,7 +89,7 @@ class Keeper {
   #isDue(state: EditorState): boolean {
     const { design, draft, fileName, saved, keptAs } = state;
     if (design.palette.length === 0 && design.groups.length === 0) return false;
-    if (!sameContent(this.#kept.design, design)) return true;
+    if (!sameContent(design, this.#kept.design)) return true;
     if ((draft?.unsaved ?? null) !== (this.#kept.draft?.unsaved ?? null)) return true;
     return keptAs !== null && (fileName !== this.#kept.fileName || saved !== this.#kept.saved);
   }

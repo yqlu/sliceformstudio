@@ -11,7 +11,7 @@ import {
   tileId,
 } from '../../src/core/brand.ts';
 import type { Command } from '../../src/core/commands/command.ts';
-import { compose, identity, scaling, translation } from '../../src/core/geometry/space.ts';
+import { compose, identity, translation } from '../../src/core/geometry/space.ts';
 import {
   type ColorGroup,
   type Crop,
@@ -319,12 +319,6 @@ describe('a copy', () => {
     const three = mustRun(pair, { kind: 'placeTile', def: defAt(design, 0), at }, newId);
     expectCopySteps(copyOf(three, 0), 0, 2, 2, 'copy of two tiles');
   });
-
-  test('lands in the same place at every zoom level', () => {
-    const { design } = openCorpus('starter/hexagons');
-    const zoomed = mustRun(design, { kind: 'setView', view: scaling(0.1) }, newId);
-    expectCopySteps(copyOf(zoomed, 0), 0, 1, 1, 'copy');
-  });
 });
 
 describe('colors', () => {
@@ -502,11 +496,9 @@ test('clearing the canvas keeps the palette, the settings and the crop switch', 
   });
 });
 
-test('settings are changed one by one, and the view as a whole', () => {
+test('settings are changed one by one', () => {
   const settings = mustRun(EMPTY_DESIGN, { kind: 'setSettings', settings: { thickness: 7 } }, newId);
   expect(settings).toEqual({ ...EMPTY_DESIGN, settings: { ...DEFAULT_SETTINGS, thickness: 7 } });
-  const view = translation<'canvas', 'screen'>(3, 4);
-  expect(mustRun(EMPTY_DESIGN, { kind: 'setView', view }, newId).view).toEqual(view);
 });
 
 test('a definition whose id is taken gets a new one', () => {

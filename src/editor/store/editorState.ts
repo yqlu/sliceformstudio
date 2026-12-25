@@ -1,5 +1,6 @@
 import type { GroupId, Result, TileDefId } from '../../core/brand.ts';
 import type { Command, CommandError } from '../../core/commands/command.ts';
+import type { Affine } from '../../core/geometry/space.ts';
 import type { Design } from '../../core/model/design.ts';
 import type { EditorMode, Selection } from './mode.ts';
 
@@ -10,8 +11,8 @@ export interface DocumentState {
   readonly past: readonly Design[];
   /** Designs that were undone. Redo goes on to the first one. */
   readonly future: readonly Design[];
-  /** The name that `run` got for the last step. null if it had none, or if something else happened since. */
-  readonly lastStep: string | null;
+  /** If `run` got a name for the last step and nothing else happened since: that, and when it was, in ms. */
+  readonly lastStep: { readonly name: string; readonly at: number } | null;
   /** The design as it was opened or saved last. See hasUnsavedChanges. */
   readonly saved: Design;
   /** Without the ending. */
@@ -46,7 +47,10 @@ export interface Draft {
 }
 
 export interface Switches {
-  /** Joined edges lie on each other. If off, edges are linked where they are and nothing moves. */
+  /**
+   * Edges that are joined next come to lie on each other. If off, they are linked where they are and nothing moves. Says
+   * nothing about the joins that a design already has.
+   */
   readonly planar: boolean;
   /** Offer the motif that continues the strands of the neighbours. */
   readonly inferredMotifs: boolean;
@@ -70,11 +74,13 @@ export interface NoticeAction {
   readonly run: () => void;
 }
 
-/** Never saved. */
+/** Not part of the design. */
 export interface SessionState {
+  /** What part of the canvas is on the screen. Not up to date in the middle of a gesture, see Viewport. */
+  readonly view: Affine<'canvas', 'screen'>;
   readonly mode: EditorMode;
   readonly draft: Draft | null;
-  /** Shown instead of the design while there is a draft, or while a dialog or a drag tries something. */
+  /** Shown instead of the design while there is a draft. null if that changes nothing. */
   readonly preview: Design | null;
   readonly dialog: Dialog | null;
   readonly panel: Panel | null;
@@ -94,29 +100,26 @@ export interface OpenedCopy {
 
 export interface EditorActions {
   /**
-   * Changes the design, and ends what is tried out. Several commands at once are one undo step. If one of them is refused,
-   * none counts and the user is told why. What is selected stays selected if it is still there, unless `select`
-   * says otherwise. Changes with the same `step` right after each other are one undo step, for keys that repeat.
+   * Changes the design. Several commands at once are one undo step. If one of them is refused, none counts and the user
+   * is told why. What is selected stays selected if it is still there, unless `select` says otherwise. Changes with the
+   * same `step` that follow each other quickly are one undo step, for keys that repeat.
    */
   readonly run: (
     command: Command | readonly Command[],
     select?: (changed: Design) => Selection,
     step?: string,
   ) => Result<Design, CommandError>;
-  /** Shows what commands would do to the design with its draft. Shows only those if they are refused or null. */
-  readonly tryOut: (command: Command | readonly Command[] | null) => Result<Design, CommandError>;
   readonly setDraft: (draft: Draft | null) => void;
   /** Puts a group in front of the others. Not an undo step, and nothing that has to be saved. */
   readonly raise: (group: GroupId) => void;
-  /** Not an undo step. */
-  readonly setView: (view: Design['view']) => void;
+  readonly setView: (view: EditorState['view']) => void;
   readonly undo: () => void;
   readonly redo: () => void;
   /** Starts over with another design. files/replaceDesign.ts makes sure that no changes to this one get lost. */
   readonly open: (design: Design, fileName: string, copy?: OpenedCopy) => void;
   /** Not an undo step, and no reason to save. */
   readonly rename: (fileName: string) => void;
-  /** `saved` is what the file has, if that isn't the design as it is now. */
+  /** Undo can go back to here. `saved` is what the file has, if that isn't the design as it is now. */
   readonly markSaved: (saved?: Design) => void;
   readonly setKeptAs: (keptAs: string | null) => void;
 
@@ -137,16 +140,20 @@ export const shownDesign = ({ preview, design }: Pick<EditorState, 'preview' | '
 
 export const selectionOf = ({ mode }: Pick<EditorState, 'mode'>): Selection => mode.selection;
 
-/** The view and what lies on top don't count: nobody wants to be asked about that. */
+/**
+ * Undo brings back what was saved, so nobody is asked about changes that they have undone. What lies on top doesn't count
+ * either.
+ */
 export const hasUnsavedChanges = ({
   design,
   saved,
   draft,
-}: Pick<EditorState, 'design' | 'saved'> & Partial<Pick<EditorState, 'draft'>>): boolean =>
+}: Pick<EditorState, 'design' | 'saved' | 'draft'>): boolean =>
   !sameContent(design, saved) || draft?.unsaved != null;
 
-/** Whether nothing but the view and the order of the groups was changed between two states of a design. */
+/** Whether nothing but the order of the groups is different between two states of a design. */
 export function sameContent(a: Design, b: Design): boolean {
+  if (a === b) return true;
   // A command only replaces the parts that it changes, and undo brings the old ones back.
   return (
     a.palette === b.palette &&

@@ -112,7 +112,6 @@ export interface Design {
   /** Each color is there once. */
   readonly colors: readonly ColorGroup[];
   readonly settings: StripSettings;
-  readonly view: Affine<'canvas', 'screen'>;
 }
 
 export const DEFAULT_SETTINGS: StripSettings = {
@@ -132,5 +131,4 @@ export const EMPTY_DESIGN: Design = {
   crop: { enabled: true, points: [] },
   colors: [],
   settings: DEFAULT_SETTINGS,
-  view: { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 },
 };

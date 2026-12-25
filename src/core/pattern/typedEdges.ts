@@ -3,34 +3,6 @@ import type { CustomTemplate, EdgePair } from '../model/tile.ts';
 
 type Edges = CustomTemplate['edges'];
 
-/** What someone typed to say which edges a template connects by rule. */
-export interface TypedRule {
-  readonly interval: string;
-  readonly start: string;
-  readonly span: string;
-}
-
-export type TypedRuleError =
-  | { readonly kind: 'notANumber'; readonly field: keyof TypedRule }
-  | { readonly kind: 'intervalNotPositive' | 'spanIsZero' };
-
-/** Only reads the whole number at the start of each field, so "2.9" is 2. */
-export function typedRule(typed: TypedRule): Result<Edges, TypedRuleError> {
-  const read = (field: keyof TypedRule) => Number.parseInt(typed[field], 10);
-  const rule = {
-    kind: 'every',
-    interval: read('interval'),
-    start: read('start'),
-    span: read('span'),
-  } as const;
-  for (const field of ['interval', 'start', 'span'] as const) {
-    if (Number.isNaN(rule[field])) return err({ kind: 'notANumber', field });
-  }
-  if (rule.interval <= 0) return err({ kind: 'intervalNotPositive' });
-  if (rule.span === 0) return err({ kind: 'spanIsZero' });
-  return ok(rule);
-}
-
 /** `index` is the place of the bad pair in the list, from 0. */
 export type TypedPairsError =
   | { readonly kind: 'notJson' | 'notAList' | 'empty' }

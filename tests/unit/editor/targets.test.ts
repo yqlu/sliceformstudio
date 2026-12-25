@@ -219,10 +219,10 @@ test('matches a search through all corners and edges, in a design with turned gr
 });
 
 describe('the scene', () => {
-  test('stays the same while only the view changes', () => {
+  test('stays the same while no tile changes', () => {
     const design = build(place(0));
     const scene = sceneOf(design);
-    expect(sceneOf({ ...design, view: translation(5, 5) })).toBe(scene);
+    expect(sceneOf({ ...design, colors: [] })).toBe(scene);
     const more = mustRun(design, place(100), idSource('more'));
     expect(sceneOf(more).tiles).toHaveLength(2);
   });

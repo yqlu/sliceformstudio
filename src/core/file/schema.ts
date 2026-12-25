@@ -175,7 +175,6 @@ const design = z.object({
   crop: z.object({ enabled: z.boolean(), points: z.array(cropPoint) }),
   colors: z.array(colorGroup),
   settings,
-  view: affine,
 });
 
 /** Without `readonly`, and without the spaces of points, which only exist as types. */

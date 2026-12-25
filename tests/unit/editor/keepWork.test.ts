@@ -131,7 +131,7 @@ describe('a design is kept', () => {
     start();
     now().run(place);
     now().undo();
-    now().setView({ ...EMPTY_DESIGN.view, e: 100 });
+    now().setView(translation(100, 0));
     vi.advanceTimersByTime(60_000);
     expect(stored()).toEqual([]);
   });

@@ -1,4 +1,4 @@
-import { Copy, Pencil, SquarePlus, Trash2, Unlink, X } from 'lucide-react';
+import { Copy, Pencil, RotateCw, SquarePlus, Trash2, Unlink, X } from 'lucide-react';
 import { assertNever, type TileDefId } from '../../core/brand.ts';
 import type { DesignIndex } from '../../core/model/designIndex.ts';
 import { ActionButton } from '../actions/ActionButton.tsx';
@@ -8,6 +8,7 @@ import {
   copySelection,
   deleteSelection,
   selectNothing,
+  turnRight,
 } from '../actions/tiles.ts';
 import { joinableEdges, type PickedEdge } from '../canvas/joinable.ts';
 import { sceneOf } from '../canvas/scene.ts';
@@ -18,7 +19,10 @@ import { tileName } from '../text/names.ts';
 import { Button } from '../ui/button.tsx';
 import { IconButton } from '../ui/icon-button.tsx';
 
-/** Says what is selected or what to do next, and has the buttons for it. */
+/**
+ * Says what is selected or what to do next, and has the buttons for it. How much room there is depends on the canvas and not
+ * on the window, because a panel can take a part of that.
+ */
 export function SelectionBar() {
   const selection = useEditor(selectionOf);
   const { index } = useEditor(({ design }) => sceneOf(design));
@@ -78,7 +82,7 @@ function Buttons({ selection, index }: ButtonsProps) {
         <>
           <Button look="quiet" onClick={() => addToCanvas(selection.def)}>
             <SquarePlus className="size-icon" aria-hidden />
-            <span className="sr-only column:not-sr-only">Add to canvas</span>
+            <span className="sr-only @min-[27rem]:not-sr-only">Add to canvas</span>
           </Button>
           <CopyAndDelete />
           <Cancel />
@@ -88,6 +92,7 @@ function Buttons({ selection, index }: ButtonsProps) {
       return (
         <>
           {selection.tile && <EditMotif def={index.tile(selection.tile).def.id} />}
+          <ActionButton action={turnRight} icon={RotateCw} side="top" />
           <CopyAndDelete />
           <Cancel />
         </>

@@ -1,6 +1,5 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
-import { EMPTY_DESIGN } from '../../src/core/model/design.ts';
 import { galleryText } from '../support/largeDesign.ts';
 import { corpusText } from '../support/recordings.ts';
 import { openSaved, withoutIds } from '../support/savedFile.ts';
@@ -10,8 +9,8 @@ import { expect, test } from './support/test.ts';
 const nameField = (page: Page) => page.getByRole('textbox', { name: 'Name of the design' });
 const HEXAGONS = 'tests/corpus/starter/hexagons.slfm';
 
-/** Without what a person can't see: ids and the view. */
-const contentOf = (text: string) => withoutIds({ ...openSaved(text), view: EMPTY_DESIGN.view });
+/** Without what a person can't see: the ids. */
+const contentOf = (text: string) => withoutIds(openSaved(text));
 
 test.describe('opening a file', () => {
   test('from the dialog, also one of the oldest with another ending', async ({ editor, page }, info) => {

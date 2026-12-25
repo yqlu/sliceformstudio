@@ -39,7 +39,12 @@ export function Canvas() {
       tool: () => tools[editorStore.getState().mode.kind],
     });
     setCurrentViewport(viewport);
+    const unsubscribe = editorStore.subscribe((state, before) => {
+      // What is being dragged isn't there any more.
+      if (state.opened !== before.opened) input.cancel();
+    });
     return () => {
+      unsubscribe();
       setCurrentViewport(null);
       input.destroy();
       viewport.destroy();
@@ -49,14 +54,6 @@ export function Canvas() {
   // The view in a file was made for a window of another size, so a design opens with all of it in view.
   // biome-ignore lint/correctness/useExhaustiveDependencies: whenever another design was opened
   useLayoutEffect(() => currentViewport()?.fit(), [opened]);
-
-  useEffect(
-    () =>
-      editorStore.subscribe(({ design: { view } }, before) => {
-        if (view !== before.design.view) currentViewport()?.show(view);
-      }),
-    [],
-  );
 
   useEffect(() => offerJoins(editorStore), []);
 

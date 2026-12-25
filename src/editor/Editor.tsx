@@ -14,6 +14,7 @@ import { SidePanel } from './frame/SidePanel.tsx';
 import { TopBar } from './frame/TopBar.tsx';
 import { Palette } from './palette/Palette.tsx';
 import { editorStore } from './store/editorStore.ts';
+import { Announcements } from './ui/announcements.tsx';
 import { TooltipProvider } from './ui/tooltip.tsx';
 
 // Before anything is on the screen, so that nobody is asked to start a design that is already on its way.
@@ -40,6 +41,7 @@ export default function Editor() {
       <Dialogs />
       <DropTarget />
       <Notices />
+      <Announcements />
     </TooltipProvider>
   );
 }

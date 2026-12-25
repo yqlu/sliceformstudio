@@ -1,11 +1,10 @@
 import { type Selection, select } from 'd3-selection';
 import { type ZoomBehavior, type ZoomTransform, zoom, zoomIdentity, zoomTransform } from 'd3-zoom';
-import { apply, invert, type Point } from '../../core/geometry/space.ts';
-import type { Design } from '../../core/model/design.ts';
+import { type Affine, apply, invert, type Point } from '../../core/geometry/space.ts';
 import type { Box } from '../drawing/box.ts';
 import { lineWidths } from './lineWidths.ts';
 
-type View = Design['view'];
+type View = Affine<'canvas', 'screen'>;
 
 const MIN_ZOOM = 0.02;
 const MAX_ZOOM = 20;
@@ -65,6 +64,7 @@ export class Viewport {
       })
       .on('zoom', ({ transform }: { readonly transform: ZoomTransform }) => this.#follow(transform))
       .on('end', () => this.#settle());
+    parts.container.addEventListener('touchstart', countOwnTouches, { capture: true, passive: true });
     this.#selection = select(parts.container);
     // A double click is two clicks on tiles, and nothing else.
     this.#selection.call(this.#zoom).on('dblclick.zoom', null);
@@ -76,6 +76,7 @@ export class Viewport {
   destroy(): void {
     this.#resizing.disconnect();
     this.#selection.on('.zoom', null);
+    this.#parts.container.removeEventListener('touchstart', countOwnTouches, { capture: true });
   }
 
   /** Right now, also in the middle of a gesture. */
@@ -102,16 +103,14 @@ export class Viewport {
   isOver({ clientX, clientY }: { readonly clientX: number; readonly clientY: number }): boolean {
     return this.#parts.container.contains(document.elementFromPoint(clientX, clientY));
   }
+  /** The same, but messages and bars don't count. What is let go there lands under them. */
+  isInside({ clientX, clientY }: { readonly clientX: number; readonly clientY: number }): boolean {
+    const { left, right, top, bottom } = this.#parts.container.getBoundingClientRect();
+    return clientX >= left && clientX < right && clientY >= top && clientY < bottom;
+  }
 
   focus(): void {
     this.#parts.container.focus({ preventScroll: true });
-  }
-
-  /** Shows a view that came from somewhere else. */
-  show(view: View): void {
-    const { a, e, f } = view;
-    const { k, x, y } = this.#transform;
-    if (a !== k || e !== x || f !== y) this.#goTo(zoomIdentity.translate(e, f).scale(a));
   }
 
   /** All of the design, in the middle. An empty canvas has its origin there, at 1:1. */
@@ -125,9 +124,14 @@ export class Viewport {
     const { width, height } = this.#size;
     const room = (size: number) => size * (1 - 2 * FIT_MARGIN);
     const scale = Math.min(room(width) / (box.right - box.left), room(height) / (box.bottom - box.top));
-    const k = Number.isFinite(scale) ? Math.min(MAX_FIT_ZOOM, scale) : 1;
-    const [x, y] = [(box.left + box.right) / 2, (box.top + box.bottom) / 2];
-    this.#goTo(zoomIdentity.translate(width / 2 - k * x, height / 2 - k * y).scale(k));
+    this.#center(box, Number.isFinite(scale) ? Math.min(MAX_FIT_ZOOM, scale) : 1);
+  }
+
+  /** At 1:1. The middle of the canvas stays where it is, unless nobody would see anything of the design then. */
+  showActualSize(): void {
+    this.#zoom.scaleTo(this.#selection, 1);
+    const box = this.#options.bounds();
+    if (box && !this.#isInView(box)) this.#center(box, 1);
   }
 
   /** Moves the view no further than it takes to have all of a box in it. */
@@ -140,9 +144,6 @@ export class Viewport {
   }
 
   /** The middle of the canvas stays where it is. */
-  zoomTo(zoom: number): void {
-    this.#zoom.scaleTo(this.#selection, zoom);
-  }
   zoomBy(factor: number): void {
     this.#zoom.scaleBy(this.#selection, factor);
   }
@@ -155,8 +156,17 @@ export class Viewport {
   get #transform(): ZoomTransform {
     return zoomTransform(this.#parts.container);
   }
-  #goTo(transform: ZoomTransform): void {
-    this.#zoom.transform(this.#selection, transform);
+  /** Whether any part of a box is on the screen. */
+  #isInView({ left, right, top, bottom }: Box): boolean {
+    const { k, x, y } = this.#transform;
+    const { width, height } = this.#size;
+    return k * right + x > 0 && k * left + x < width && k * bottom + y > 0 && k * top + y < height;
+  }
+  #center({ left, right, top, bottom }: Box, zoom: number): void {
+    const { width, height } = this.#size;
+    const [x, y] = [(left + right) / 2, (top + bottom) / 2];
+    const to = zoomIdentity.translate(width / 2 - zoom * x, height / 2 - zoom * y).scale(zoom);
+    this.#zoom.transform(this.#selection, to);
   }
 
   #follow(to: ZoomTransform): void {
@@ -198,6 +208,14 @@ export class Viewport {
     if (this.#isFitted) this.fit();
     else this.panBy((width - before.width) / 2, (height - before.height) / 2);
   }
+}
+
+/**
+ * d3-zoom takes all fingers on the page for its own, also one that rests beside the canvas. Those on the canvas have the
+ * container as their target, because nothing in it takes the pointer.
+ */
+function countOwnTouches(event: TouchEvent): void {
+  Object.defineProperty(event, 'touches', { value: event.targetTouches });
 }
 
 function setLineWidths({ style }: SVGGElement, zoom: number): void {

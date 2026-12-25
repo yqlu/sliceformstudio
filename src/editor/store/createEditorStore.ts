@@ -2,8 +2,9 @@ import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { Result } from '../../core/brand.ts';
 import type { Command, CommandError } from '../../core/commands/command.ts';
 import { executeAll } from '../../core/commands/execute.ts';
+import { identity } from '../../core/geometry/space.ts';
 import { type Design, EMPTY_DESIGN } from '../../core/model/design.ts';
-import { commandMessage, switchMessage } from '../text/messages.ts';
+import { commandMessage, INFERRED_IN_USE } from '../text/messages.ts';
 import {
   type Draft,
   type EditorState,
@@ -16,6 +17,8 @@ import { NOTHING, type Selection, withSelection } from './mode.ts';
 
 /** Steps share what didn't change, but each join in a large design makes new lists of all its tiles. */
 const MAX_UNDO_STEPS = 200;
+/** ms between two changes with the same name that still count as one step. */
+const SAME_STEP = 1000;
 
 export const UNTITLED = 'untitled';
 
@@ -58,6 +61,7 @@ export function createEditorStore(newId: () => string): EditorStore {
       fileName: UNTITLED,
       keptAs: null,
       opened: 0,
+      view: identity(),
       mode: { kind: 'tiles', selection: NOTHING },
       draft: null,
       preview: null,
@@ -71,7 +75,6 @@ export function createEditorStore(newId: () => string): EditorStore {
         const { design, past, lastStep } = get();
         const result = change(design, commands);
         if (!result.ok) {
-          set({ preview: withDraft(design) });
           refuse(commandMessage(result.error));
           return result;
         }
@@ -81,20 +84,14 @@ export function createEditorStore(newId: () => string): EditorStore {
           set({ ...next, lastStep });
           return result;
         }
+        const at = Date.now();
+        const isSameStep = lastStep !== null && lastStep.name === name && at - lastStep.at < SAME_STEP;
         set({
           ...next,
-          past: name === lastStep ? past : [...past, design].slice(-MAX_UNDO_STEPS),
+          past: isSameStep ? past : [...past, design].slice(-MAX_UNDO_STEPS),
           future: [],
-          lastStep: name ?? null,
+          lastStep: name === undefined ? null : { name, at },
         });
-        return result;
-      },
-
-      tryOut: (commands) => {
-        const { design } = get();
-        const drafted = withDraft(design);
-        const result = change(drafted ?? design, commands ?? []);
-        set({ preview: commands && result.ok ? result.value : drafted });
         return result;
       },
 
@@ -114,28 +111,21 @@ export function createEditorStore(newId: () => string): EditorStore {
             : {};
         }),
 
-      setView: (view) => {
-        const result = change(get().design, { kind: 'setView', view });
-        if (result.ok) set({ design: result.value });
-      },
+      setView: (view) => set({ view }),
 
       undo: () => {
         const { past, design, future, draft } = get();
         if (draft?.undo) return draft.undo();
         const previous = past.at(-1);
         if (!previous) return;
-        set({
-          past: past.slice(0, -1),
-          future: [design, ...future],
-          ...withDesign({ ...previous, view: design.view }),
-        });
+        set({ past: past.slice(0, -1), future: [design, ...future], ...withDesign(previous) });
       },
       redo: () => {
         const { past, design, future, draft } = get();
         if (draft?.redo) return draft.redo();
         const [next, ...later] = future;
         if (!next) return;
-        set({ past: [...past, design], future: later, ...withDesign({ ...next, view: design.view }) });
+        set({ past: [...past, design], future: later, ...withDesign(next) });
       },
 
       open: (design, fileName, { keptAs, isSaved } = { keptAs: null, isSaved: true }) =>
@@ -157,7 +147,7 @@ export function createEditorStore(newId: () => string): EditorStore {
           switches: withNeeded(DEFAULT_SWITCHES, design),
         })),
       rename: (fileName) => set({ fileName }),
-      markSaved: (saved) => set(({ design }) => ({ saved: saved ?? design })),
+      markSaved: (saved) => set(({ design }) => ({ saved: saved ?? design, lastStep: null })),
       setKeptAs: (keptAs) => set({ keptAs }),
 
       select: (selection) =>
@@ -171,7 +161,7 @@ export function createEditorStore(newId: () => string): EditorStore {
         const { switches, design } = get();
         const next = withNeeded({ ...switches, [name]: isOn }, design);
         if (next[name] === isOn) set({ switches: next });
-        else refuse(switchMessage(name));
+        else refuse(INFERRED_IN_USE);
       },
       say: (text, tone = 'info', action) =>
         set(({ notice }) => ({ notice: { id: (notice?.id ?? 0) + 1, tone, text, action } })),
@@ -188,10 +178,8 @@ const keepPanel = (panel: Panel | null, { palette }: Design): Panel | null =>
 
 const DEFAULT_SWITCHES: Switches = { planar: true, inferredMotifs: false };
 
-/** What a design uses has to be on. */
-function withNeeded(switches: Switches, { palette, groups }: Design): Switches {
-  const planar = switches.planar && groups.every(({ nonPlanarJoins }) => nonPlanarJoins.length === 0);
-  const inferredMotifs = switches.inferredMotifs || palette.some(({ motif }) => motif.kind === 'infer');
-  const isSame = planar === switches.planar && inferredMotifs === switches.inferredMotifs;
-  return isSame ? switches : { planar, inferredMotifs };
+/** A motif that a design uses has to be offered. */
+function withNeeded(switches: Switches, { palette }: Design): Switches {
+  const isNeeded = palette.some(({ motif }) => motif.kind === 'infer');
+  return isNeeded && !switches.inferredMotifs ? { ...switches, inferredMotifs: true } : switches;
 }

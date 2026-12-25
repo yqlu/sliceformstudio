@@ -32,6 +32,7 @@ import { shapeEdges } from '../../src/core/model/shape.ts';
 import type { Motif, TileDef } from '../../src/core/model/tile.ts';
 import { mustRun, run } from '../support/commands.ts';
 import { expectAffine, expectNear, idSource, openCorpus, openExact } from '../support/compare.ts';
+import { expectSameAfterSaving } from '../support/savedFile.ts';
 
 const SEED = { seed: 20150729 };
 
@@ -352,7 +353,7 @@ function freeze<T>(value: T): T {
   return value;
 }
 
-test('any sequence of commands keeps the design valid, never throws and changes no design in place', async () => {
+test('any sequence of commands never throws, changes no design in place, and gives a valid one that can be saved', async () => {
   expect(allKinds).toBe(true);
   const starts: readonly Design[] = [
     { ...EMPTY_DESIGN, palette: [...EXACT_TILES, RECTANGLE] },
@@ -377,6 +378,7 @@ test('any sequence of commands keeps the design valid, never throws and changes 
           done.set(outcome, (done.get(outcome) ?? 0) + 1);
           if (result.ok) design = freeze(result.value);
         }
+        expectSameAfterSaving(design);
       },
     ),
     { ...SEED, numRuns: 300 },

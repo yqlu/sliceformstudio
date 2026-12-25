@@ -1,6 +1,7 @@
 # Test data is compared byte for byte, so never convert line endings.
 tests/corpus/** -text
 tests/recordings/** -text
+tests/files/** -text
 static/slfm_files/** -text
 
 # New code uses LF on every platform, which is what Biome checks for.

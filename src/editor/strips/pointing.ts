@@ -1,4 +1,4 @@
-import { type FocusEvent, type PointerEvent, useLayoutEffect, useState } from 'react';
+import { type FocusEvent, type PointerEvent, useLayoutEffect, useRef, useState } from 'react';
 import { type HexColor, hexColor } from '../../core/brand.ts';
 import { endHighlight, type Highlight, highlight } from '../canvas/highlights.ts';
 import type { ColorOfStrips, StripKey } from '../tracing/stripView.ts';

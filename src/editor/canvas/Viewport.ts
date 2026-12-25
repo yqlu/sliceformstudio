@@ -3,6 +3,7 @@ import { type ZoomBehavior, type ZoomTransform, zoom, zoomIdentity, zoomTransfor
 import { apply, invert, type Point } from '../../core/geometry/space.ts';
 import type { Design } from '../../core/model/design.ts';
 import type { Box } from '../drawing/box.ts';
+import { lineWidths } from './lineWidths.ts';
 
 type View = Design['view'];
 
@@ -10,6 +11,8 @@ const MIN_ZOOM = 0.02;
 const MAX_ZOOM = 20;
 /** What zoom to fit leaves free on each side, as a part of the width or height. */
 const FIT_MARGIN = 0.05;
+/** px on the screen that `reveal` leaves free, so that nothing ends up behind the bars at the bottom. */
+const REVEAL_MARGIN = 60;
 /** Zoom to fit doesn't blow up a design of a few tiles more than this. */
 const MAX_FIT_ZOOM = 1.5;
 /** While zooming a layer further than this, it is drawn again, so that it never gets too coarse. */
@@ -90,9 +93,18 @@ export class Viewport {
     return apply(invert(this.view), { x: clientX - left, y: clientY - top });
   }
 
+  get middle(): Point<'canvas'> {
+    const { width, height } = this.#size;
+    return apply(invert(this.view), { x: width / 2, y: height / 2 });
+  }
+
   /** Whether a place in the window is on the canvas and not on something in front of it. */
   isOver({ clientX, clientY }: { readonly clientX: number; readonly clientY: number }): boolean {
     return this.#parts.container.contains(document.elementFromPoint(clientX, clientY));
+  }
+
+  focus(): void {
+    this.#parts.container.focus({ preventScroll: true });
   }
 
   /** Shows a view that came from somewhere else. */
@@ -104,14 +116,27 @@ export class Viewport {
 
   /** All of the design, in the middle. An empty canvas has its origin there, at 1:1. */
   fit(): void {
-    const box = this.#options.bounds() ?? { left: 0, top: 0, right: 0, bottom: 0 };
+    this.fitTo(this.#options.bounds() ?? { left: 0, top: 0, right: 0, bottom: 0 });
+    this.#isFitted = true;
+  }
+
+  /** Puts a part of the canvas in the middle, as large as it can be. */
+  fitTo(box: Box): void {
     const { width, height } = this.#size;
     const room = (size: number) => size * (1 - 2 * FIT_MARGIN);
     const scale = Math.min(room(width) / (box.right - box.left), room(height) / (box.bottom - box.top));
     const k = Number.isFinite(scale) ? Math.min(MAX_FIT_ZOOM, scale) : 1;
     const [x, y] = [(box.left + box.right) / 2, (box.top + box.bottom) / 2];
     this.#goTo(zoomIdentity.translate(width / 2 - k * x, height / 2 - k * y).scale(k));
-    this.#isFitted = true;
+  }
+
+  /** Moves the view no further than it takes to have all of a box in it. */
+  reveal({ left, right, top, bottom }: Box): void {
+    const { k, x, y } = this.#transform;
+    const missing = (from: number, to: number, size: number) =>
+      Math.max(REVEAL_MARGIN - from, Math.min(0, size - REVEAL_MARGIN - to));
+    const { width, height } = this.#size;
+    this.panBy(missing(k * left + x, k * right + x, width), missing(k * top + y, k * bottom + y, height));
   }
 
   /** The middle of the canvas stays where it is. */
@@ -175,15 +200,11 @@ export class Viewport {
   }
 }
 
-/**
- * Lines get thinner when zooming out, but less than the drawing does, so that strands can still be told apart. The widths
- * are in px on the canvas.
- */
-function setLineWidths(world: SVGGElement, zoom: number): void {
-  const onScreen = Math.max(0.7, 1.75 * zoom ** 0.6);
-  world.style.setProperty('--strand-width', String(onScreen / zoom));
-  world.style.setProperty('--edge-width', String((onScreen * 0.75) / zoom));
-  world.style.setProperty('--screen-px', String(1 / zoom));
+function setLineWidths({ style }: SVGGElement, zoom: number): void {
+  const { strand, edge } = lineWidths(zoom);
+  style.setProperty('--strand-width', String(strand));
+  style.setProperty('--edge-width', String(edge));
+  style.setProperty('--screen-px', String(1 / zoom));
 }
 
 let current: Viewport | null = null;

@@ -2,13 +2,13 @@ import { defined, type GroupId, type TileId } from '../brand.ts';
 import { liftRotation, liftVector, ringOf } from '../exact/cyclotomicRing.ts';
 import { commonSize, type RingSize, rotationStep, sameSize } from '../exact/ring.ts';
 import { type Affine, compose, invert } from '../geometry/space.ts';
-import type { EdgeRef, ExactGroup, ExactTile, Group, Join } from '../model/design.ts';
+import type { EdgeRef, ExactGroup, ExactTile, Group, Join, MeasuredGroup } from '../model/design.ts';
 import { type DesignIndex, edgeKey } from '../model/designIndex.ts';
 import { exactEdges, matchGroup, placeAgainst, toGroupOf } from '../model/exactGroup.ts';
 import { isKnown, knownShapeOf, sizeOfShape } from '../model/exactShape.ts';
 import type { TileDef } from '../model/tile.ts';
-import { rebuildGroup } from '../recognize/group.ts';
-import { readTiles } from '../recognize/tile.ts';
+import { putTogether, rebuildGroup } from '../recognize/group.ts';
+import { readingOfExact, readTiles } from '../recognize/tile.ts';
 
 /**
  * A new group with one tile. null if the shape is measured or too complicated, or if it touches itself: two of its own
@@ -70,13 +70,47 @@ export function mergeExactly(index: DesignIndex, { a, b }: Join, others: readonl
  */
 export function exactIfPossible(group: Group, palette: readonly TileDef[]): Group {
   if (group.kind === 'exact') return group;
-  const used = new Set(group.tiles.map(({ def }) => def));
-  const defs = palette.filter(({ id }) => used.has(id));
-  if (!defs.every(({ shape }) => isKnown(shape))) return group;
+  const defs = exactTilesOf(group, palette);
+  if (!defs) return group;
   // Tiles with exact shapes hardly move, and nothing here checks whether a crop would still cut off the same.
   const mayStretch = false;
   const { result } = rebuildGroup(group, readTiles(defs), new Map(), mayStretch);
   return result.ok ? result.value : group;
+}
+
+export interface CompletedGroup {
+  readonly group: Group;
+  /** Those that were missing. */
+  readonly joins: readonly Join[];
+}
+
+/**
+ * Finds the joins that are missing only because sizes were typed with a few decimals: with exact sizes, the edges lie on
+ * each other. null if there are none, if the tiles don't fit together or if one of those edges has another partner.
+ *
+ * The rounding errors of tiles that were joined one by one add up, so tiles may move by several px. This is only for
+ * someone who asked for it.
+ */
+export function completeExactly(group: MeasuredGroup, palette: readonly TileDef[]): CompletedGroup | null {
+  const defs = exactTilesOf(group, palette);
+  if (!defs) return null;
+  const readings = new Map(defs.map((def) => [def.id, readingOfExact(def, knownShapeOf(def))]));
+  const joinedBy = (planarJoins: readonly Join[]) =>
+    putTogether({ ...group, planarJoins }, readings, Number.POSITIVE_INFINITY);
+  const before = joinedBy(group.planarJoins);
+  if (before.ok || before.error.kind !== 'notJoined') return null;
+  const { joins } = before.error;
+  const taken = new Set(group.nonPlanarJoins.flatMap(({ a, b }) => [edgeKey(a), edgeKey(b)]));
+  if (joins.some(({ a, b }) => taken.has(edgeKey(a)) || taken.has(edgeKey(b)))) return null;
+  const after = joinedBy([...group.planarJoins, ...joins]);
+  return after.ok ? { group: after.value.group, joins } : null;
+}
+
+/** The definitions of its tiles. null if one of them has no exact shape. */
+function exactTilesOf(group: Group, palette: readonly TileDef[]): readonly TileDef[] | null {
+  const used = new Set(group.tiles.map(({ def }) => def));
+  const defs = palette.filter(({ id }) => used.has(id));
+  return defs.every(({ shape }) => isKnown(shape)) ? defs : null;
 }
 
 /** The tiles of a group, with places in a larger ring. */

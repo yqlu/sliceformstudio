@@ -17,9 +17,9 @@ export function commandMessage(error: CommandError): string {
     case 'tileDefInUse':
       return 'This tile is still on the canvas. Delete its copies there first.';
     case 'edgeLengthMismatch':
-      return 'These edges have different lengths. Pick two edges of the same length.';
+      return 'These edges have different lengths. The ones that fit are marked in blue.';
     case 'edgeAlreadyJoined':
-      return 'One of these edges is already joined. Click it to break that join first.';
+      return 'This edge is already joined. The ones that are free and fit are marked in blue.';
     case 'alreadyConnected':
       return 'These tiles are already in the same group. Pick an edge of another group.';
     case 'notJoined':
@@ -30,6 +30,24 @@ export function commandMessage(error: CommandError): string {
       return assertNever(error.kind);
   }
 }
+
+/** Why something can't be turned off. */
+export function switchMessage(name: 'planar' | 'inferredMotifs'): string {
+  switch (name) {
+    case 'planar':
+      return 'This design has joined edges that don’t lie on each other. They are dashed. Break those joins first.';
+    case 'inferredMotifs':
+      return 'This design has tiles with an inferred motif. Give them another motif first.';
+    default:
+      return assertNever(name);
+  }
+}
+
+/** An offer, after a design was opened. */
+export const missingJoinsMessage = (count: number): string =>
+  count === 1
+    ? 'Two edges lie on each other but aren’t joined, so strips end there.'
+    : `${count} pairs of edges lie on each other but aren’t joined, so strips end there.`;
 
 /** What to say when a file can't be opened. `name` is the name of the file. */
 export function openMessage(error: OpenError, name: string): string {

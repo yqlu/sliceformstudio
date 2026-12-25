@@ -1,93 +1,203 @@
 import { cva } from 'class-variance-authority';
-import { assertNever, type GroupId } from '../../core/brand.ts';
+import { memo, type ReactNode } from 'react';
+import { assertNever, type GroupId, type TileDefId } from '../../core/brand.ts';
+import { hasEdge } from '../../core/commands/edges.ts';
 import { apply } from '../../core/geometry/space.ts';
+import { type Line, midpoint } from '../../core/geometry/vector.ts';
 import { type DesignIndex, edgeInGroup } from '../../core/model/designIndex.ts';
 import { shapeVertices } from '../../core/model/shape.ts';
-import { matrix, polygonPath, segmentsPath } from '../drawing/paths.ts';
+import { matrix, segmentsPath } from '../drawing/paths.ts';
 import { selectionOf, shownDesign } from '../store/editorState.ts';
 import { useEditor } from '../store/editorStore.ts';
 import type { Selection } from '../store/mode.ts';
-import { groupPathIds } from './GroupDrawing.tsx';
-import { type Highlight, useHighlights } from './highlights.ts';
+import { groupPathIds, outlineInGroup } from './GroupDrawing.tsx';
+import { type Highlight, useHighlight } from './highlights.ts';
+import { joinableEdges, type PickedEdge } from './joinable.ts';
 import { sceneOf } from './scene.ts';
 
-const area = cva('', {
-  variants: { tone: { hover: 'fill-accent/8', selected: 'fill-accent/16', break: '' } },
-});
-const line = cva('stroke-[calc(var(--edge-width)+var(--screen-px)*2)] [stroke-linecap:round]', {
-  variants: { tone: { hover: 'stroke-accent/60', selected: 'stroke-accent', break: 'stroke-edge-break' } },
+const area = cva('', { variants: { look: { hover: 'fill-accent/8', selected: 'fill-accent/16' } } });
+const line = cva('[stroke-linecap:round]', {
+  variants: {
+    look: {
+      hover: 'stroke-accent/60 stroke-[calc(var(--edge-width)+var(--screen-px)*2)]',
+      selected: 'stroke-accent stroke-[calc(var(--edge-width)+var(--screen-px)*2)]',
+      /** The edge that waits for another one, and the one that it would be joined to right now. */
+      picked: 'stroke-accent stroke-[calc(var(--edge-width)+var(--screen-px)*4)]',
+      joinable: 'stroke-accent/40 stroke-[calc(var(--edge-width)+var(--screen-px)*4)]',
+      break: 'stroke-edge-break stroke-[calc(var(--edge-width)+var(--screen-px)*2)]',
+      /** From one of two joined edges to the other. */
+      link: 'stroke-edge-break stroke-(length:--edge-width) [stroke-dasharray:calc(var(--screen-px)*4)]',
+    },
+  },
 });
 
-/** In front of all tiles, in canvas coordinates. */
+/** In front of all tiles. */
 export function Highlights() {
   const { index } = useEditor((state) => sceneOf(shownDesign(state)));
-  const selected = selectionHighlight(useEditor(selectionOf));
-  return [...(selected ? [selected] : []), ...useHighlights()].map((highlight) => {
-    const group = groupOf(highlight, index);
-    if (!group) return null;
-    return (
-      // With the name of the group, so that it moves along when the group is lifted.
-      <g key={JSON.stringify(highlight)} data-group={group} transform={matrix(index.group(group).toCanvas)}>
-        <HighlightShape highlight={highlight} index={index} />
-      </g>
-    );
-  });
+  const selection = useEditor(selectionOf);
+  const highlight = useHighlight();
+  return (
+    <>
+      <SelectionMark selection={selection} index={index} />
+      {highlight && <HighlightMark highlight={highlight} index={index} />}
+    </>
+  );
 }
 
-interface HighlightShapeProps {
-  readonly highlight: Highlight;
+interface SelectionMarkProps {
+  readonly selection: Selection;
   readonly index: DesignIndex;
 }
 
-function HighlightShape({ highlight, index }: HighlightShapeProps) {
-  const { kind, tone } = highlight;
-  switch (kind) {
-    case 'group': {
-      const ids = groupPathIds({ id: highlight.group });
+const SelectionMark = memo(function SelectionMark({ selection, index }: SelectionMarkProps) {
+  switch (selection.kind) {
+    case 'none':
+      return null;
+    case 'group':
+      return <GroupMark group={selection.group} index={index} />;
+    case 'tileDef':
+      return <CopyMarks def={selection.def} index={index} />;
+    case 'edge':
       return (
         <>
-          <use href={`#${ids.tiles}`} className={area({ tone })} />
-          <use href={`#${ids.freeEdges}`} className={line({ tone })} />
+          <JoinableMarks picked={selection.edge} index={index} />
+          <EdgeMark edge={selection.edge} look="picked" index={index} />
+          {selection.onto && <EdgeMark edge={selection.onto} look="picked" index={index} />}
         </>
       );
-    }
-    case 'tile': {
-      const { def, toGroup } = index.tile(highlight.tile);
-      const corners = shapeVertices(def.shape).map((corner) => apply(toGroup, corner));
-      return <path d={polygonPath(corners)} className={area({ tone })} />;
-    }
-    case 'edge':
-      return <path d={segmentsPath([edgeInGroup(index, highlight.edge)])} className={line({ tone })} />;
-    case 'vertex': {
-      const { def, toGroup } = index.tile(highlight.tile);
-      const corner = shapeVertices(def.shape)[highlight.vertex];
-      if (!corner) return null;
-      const { x, y } = apply(toGroup, corner);
-      return <circle cx={x} cy={y} className="fill-accent [r:calc(var(--screen-px)*5)]" />;
-    }
-    default:
-      return assertNever(kind);
-  }
-}
-
-/** null for something that was deleted since. */
-function groupOf(highlight: Highlight, index: DesignIndex): GroupId | null {
-  if (highlight.kind === 'group') return index.hasGroup(highlight.group) ? highlight.group : null;
-  const tile = highlight.kind === 'edge' ? highlight.edge.tile : highlight.tile;
-  return index.hasTile(tile) ? index.tile(tile).group.id : null;
-}
-
-/** The palette shows what is selected there. */
-function selectionHighlight(selection: Selection): Highlight | null {
-  switch (selection.kind) {
-    case 'group':
-    case 'edge':
-      return { ...selection, tone: 'selected' };
-    case 'none':
-    case 'tileDef':
     case 'paletteEdge':
-      return null;
+      return <JoinableMarks picked={selection} index={index} />;
+    case 'join':
+      return <JoinMark edge={selection.edge} index={index} />;
     default:
       return assertNever(selection);
   }
+});
+
+function HighlightMark({ highlight, index }: { readonly highlight: Highlight; readonly index: DesignIndex }) {
+  switch (highlight.kind) {
+    case 'tile':
+      return <TileMark tile={highlight.tile} index={index} />;
+    case 'vertex':
+      return <VertexMark tile={highlight.tile} vertex={highlight.vertex} index={index} />;
+    case 'edge':
+      return <EdgeMark edge={highlight.edge} look="hover" index={index} />;
+    case 'join':
+      return <JoinMark edge={highlight.edge} index={index} />;
+    case 'joinTo':
+      return <EdgeMark edge={highlight.edge} look="picked" index={index} />;
+    case 'joinable':
+      return (
+        <>
+          <JoinableMarks picked={highlight.picked} index={index} />
+          {highlight.to && <EdgeMark edge={highlight.to} look="picked" index={index} />}
+        </>
+      );
+    default:
+      return assertNever(highlight);
+  }
 }
+
+interface InGroupProps {
+  readonly group: GroupId;
+  readonly index: DesignIndex;
+  readonly children: ReactNode;
+}
+
+/** In the coordinates of a group, and with its name, so that it moves along when the group is lifted. */
+const InGroup = ({ group, index, children }: InGroupProps) => (
+  <g data-group={group} transform={matrix(index.group(group).toCanvas)}>
+    {children}
+  </g>
+);
+
+function GroupMark({ group, index }: Omit<InGroupProps, 'children'>) {
+  if (!index.hasGroup(group)) return null;
+  const ids = groupPathIds({ id: group });
+  return (
+    <InGroup group={group} index={index}>
+      <use href={`#${ids.tiles}`} className={area({ look: 'selected' })} />
+      <use href={`#${ids.freeEdges}`} className={line({ look: 'selected' })} />
+    </InGroup>
+  );
+}
+
+/** All tiles of one definition. */
+const CopyMarks = ({ def, index }: { readonly def: TileDefId; readonly index: DesignIndex }) =>
+  index.design.groups.map(({ id }) => {
+    const copies = index.tiles(id).filter((tile) => tile.def.id === def);
+    if (copies.length === 0) return null;
+    return (
+      <InGroup key={id} group={id} index={index}>
+        <path d={copies.map(outlineInGroup).join('')} className={area({ look: 'selected' })} />
+      </InGroup>
+    );
+  });
+
+type TargetProps<K extends Highlight['kind']> = Omit<Extract<Highlight, { kind: K }>, 'kind'> & {
+  readonly index: DesignIndex;
+};
+
+function TileMark({ tile, index }: TargetProps<'tile'>) {
+  if (!index.hasTile(tile)) return null;
+  const placed = index.tile(tile);
+  return (
+    <InGroup group={placed.group.id} index={index}>
+      <path d={outlineInGroup(placed)} className={area({ look: 'hover' })} />
+    </InGroup>
+  );
+}
+
+function VertexMark({ tile, vertex, index }: TargetProps<'vertex'>) {
+  if (!index.hasTile(tile)) return null;
+  const { def, toGroup, group } = index.tile(tile);
+  const corner = shapeVertices(def.shape)[vertex];
+  if (!corner) return null;
+  const { x, y } = apply(toGroup, corner);
+  return (
+    <InGroup group={group.id} index={index}>
+      <circle cx={x} cy={y} className="fill-accent [r:calc(var(--screen-px)*5)]" />
+    </InGroup>
+  );
+}
+
+interface EdgeMarkProps extends TargetProps<'edge'> {
+  readonly look: 'hover' | 'picked';
+}
+
+function EdgeMark({ edge, look, index }: EdgeMarkProps) {
+  if (!hasEdge(index, edge)) return null;
+  return (
+    <InGroup group={index.tile(edge.tile).group.id} index={index}>
+      <path d={segmentsPath([edgeInGroup(index, edge)])} className={line({ look })} />
+    </InGroup>
+  );
+}
+
+/** Both edges, which can be far away from each other. */
+function JoinMark({ edge, index }: TargetProps<'join'>) {
+  const partner = index.partner(edge);
+  if (!partner) return null;
+  const [one, other] = [edgeInGroup(index, edge), edgeInGroup(index, partner.edge)];
+  const link: Line<'group'> = [midpoint(one), midpoint(other)];
+  return (
+    <InGroup group={index.tile(edge.tile).group.id} index={index}>
+      {!partner.planar && <path d={segmentsPath([link])} className={line({ look: 'link' })} />}
+      <path d={segmentsPath([one, other])} className={line({ look: 'break' })} />
+    </InGroup>
+  );
+}
+
+interface JoinableMarksProps {
+  readonly picked: PickedEdge;
+  readonly index: DesignIndex;
+}
+
+const JoinableMarks = memo(function JoinableMarks({ picked, index }: JoinableMarksProps) {
+  const planar = useEditor((state) => state.switches.planar);
+  return joinableEdges(index, picked, planar).map(({ group, edges }) => (
+    <InGroup key={group.id} group={group.id} index={index}>
+      <path d={segmentsPath(edges.map((edge) => edge.line))} className={line({ look: 'joinable' })} />
+    </InGroup>
+  ));
+});

@@ -1,0 +1,68 @@
+import type { Locator } from '@playwright/test';
+import { type EditorPage, type Place, type TileOnScreen, tileFrom } from './editorPage.ts';
+
+export const far = (a: Place, b: Place): number => Math.hypot(a.x - b.x, a.y - b.y);
+export const shifted = ({ x, y }: Place, by: Partial<Place>): Place => ({
+  x: x + (by.x ?? 0),
+  y: y + (by.y ?? 0),
+});
+
+/** From the middle of a tile, further out than one of its edges. */
+export const beyond = ({ middle }: TileOnScreen, edge: Place, px: number): Place => {
+  const part = 1 + px / far(middle, edge);
+  return { x: middle.x + (edge.x - middle.x) * part, y: middle.y + (edge.y - middle.y) * part };
+};
+
+/** How far apart the corners of two tiles are at most. */
+export const moved = (a: TileOnScreen, b: TileOnScreen): number =>
+  Math.max(...a.vertices.map((vertex, i) => far(vertex, at(b.vertices, i))));
+
+/** The part of a list that is there, or an error. */
+export function at<T>(list: readonly T[], index: number): T {
+  const item = list.at(index);
+  if (item === undefined) throw new Error(`There is no number ${index}`);
+  return item;
+}
+
+/** A mark in front of the tiles: its color, and the middle of each edge that it marks. */
+export interface Mark {
+  readonly color: string;
+  readonly edges: readonly Place[];
+}
+export const ACCENT = 'rgb(29, 95, 209)';
+export const RED = 'rgb(217, 45, 32)';
+
+/** What is marked on the canvas with lines. */
+export const marks = (editor: EditorPage): Promise<readonly Mark[]> =>
+  editor.canvas.locator('[data-group] > path').evaluateAll((paths) =>
+    paths.flatMap((path) => {
+      const { stroke } = getComputedStyle(path);
+      if (stroke === 'none' || !(path instanceof SVGPathElement)) return [];
+      const toWindow = path.getScreenCTM() ?? new DOMMatrix();
+      const edges = [...(path.getAttribute('d') ?? '').matchAll(/M(\S+) (\S+?)L(\S+) ([^M]+)/g)].map(
+        ([, ax, ay, bx, by]) => {
+          const middle = new DOMPoint((Number(ax) + Number(bx)) / 2, (Number(ay) + Number(by)) / 2);
+          const { x, y } = middle.matrixTransform(toWindow);
+          return { x, y };
+        },
+      );
+      return [{ color: stroke, edges }];
+    }),
+  );
+
+/** The cards in the palette with this name, such as "Square". */
+export const card = (editor: EditorPage, name: string): Locator =>
+  editor.palette.getByRole('button', { name: new RegExp(`^${name}, `) });
+
+/** The tile that is drawn on a card. */
+export async function drawnOn(cardButton: Locator): Promise<TileOnScreen> {
+  const corners = await cardButton.locator('svg > path:first-child').evaluate((path) => {
+    if (!(path instanceof SVGPathElement)) throw new Error('Not a path');
+    const toWindow = path.getScreenCTM() ?? new DOMMatrix();
+    return [...(path.getAttribute('d') ?? '').matchAll(/[ML](\S+?) ([^MLZ]+)/g)].map(([, x, y]) => {
+      const corner = new DOMPoint(Number(x), Number(y)).matrixTransform(toWindow);
+      return { x: corner.x, y: corner.y };
+    });
+  });
+  return tileFrom(corners);
+}

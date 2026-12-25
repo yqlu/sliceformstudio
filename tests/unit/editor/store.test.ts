@@ -217,6 +217,32 @@ describe('the selection', () => {
     }
   });
 
+  test('of a clicked tile goes when that tile leaves the group, and that of a join when it breaks', () => {
+    const { now } = editor();
+    now().run([place(SQUARE), place(SQUARE, 100)]);
+    const [fixed, moving] = [edge(now().design, 0, 1), edge(now().design, 1, 3)];
+    now().run({ kind: 'joinEdges', fixed, moving, planar: true });
+    const { id } = group(now().design, 0);
+    // One of the two halves gets a new name, and it isn't said which one.
+    for (const { tile } of [fixed, moving]) {
+      now().select({ kind: 'group', group: id, tile });
+      now().run({ kind: 'breakEdge', edge: fixed });
+      const stayed = group(now().design, 0).tiles.some((other) => other.id === tile);
+      expect(selectionOf(now())).toEqual(stayed ? { kind: 'group', group: id, tile } : NOTHING);
+      now().undo();
+    }
+    now().select({ kind: 'join', edge: moving });
+    now().run({ kind: 'breakEdge', edge: fixed });
+    expect(selectionOf(now())).toEqual(NOTHING);
+    // Where the keyboard wants to join an edge to has to be there too.
+    now().select({ kind: 'edge', edge: fixed, onto: moving });
+    now().setView(translation(1, 1));
+    expect(selectionOf(now()).kind).toBe('edge');
+    const other = now().design.groups.find(({ tiles }) => tiles.some((tile) => tile.id === moving.tile));
+    now().run({ kind: 'deleteGroup', group: defined(other, 'group').id });
+    expect(selectionOf(now())).toEqual(NOTHING);
+  });
+
   test('can’t point at something that doesn’t exist', () => {
     const { now } = editor();
     now().run(place(TRIANGLE));
@@ -327,6 +353,75 @@ describe('opening and saving', () => {
     expect(now().switches).toEqual({ planar: false, inferredMotifs: false });
     now().open({ ...EMPTY_DESIGN, palette: [{ ...SQUARE, motif: { kind: 'infer' } }] }, 'inferred');
     expect(now().switches).toEqual({ planar: true, inferredMotifs: true });
+  });
+});
+
+describe('a step with a name', () => {
+  const { now } = editor();
+  const move = (x: number, step?: string) =>
+    now().run(
+      { kind: 'transformGroup', group: group(now().design, 0).id, toCanvas: translation(x, 0) },
+      undefined,
+      step,
+    );
+
+  test('goes on for as long as nothing else happens', () => {
+    now().run(place(SQUARE));
+    const { design } = now();
+    for (const x of [1, 2, 3]) move(x, 'move');
+    expect(now().past).toHaveLength(2);
+    now().setView(translation(5, 5));
+    now().select({ kind: 'group', group: group(design, 0).id });
+    move(4, 'move');
+    expect(now().past).toHaveLength(2);
+    now().undo();
+    expect(now().design.groups).toBe(design.groups);
+  });
+
+  test('begins again after any other change, also after undo and redo', () => {
+    now().redo();
+    move(5, 'move');
+    move(6, 'turn');
+    move(7, 'move');
+    move(8);
+    move(9);
+    expect(now().past).toHaveLength(7);
+    now().undo();
+    move(10, 'move');
+    now().undo();
+    move(11, 'move');
+    expect(now().past).toHaveLength(7);
+    expect(now().future).toEqual([]);
+  });
+});
+
+describe('a switch', () => {
+  test('can be turned off if the design doesn’t need it', () => {
+    const { now } = editor();
+    now().setSwitch('planar', false);
+    now().setSwitch('inferredMotifs', true);
+    expect(now().switches).toEqual({ planar: false, inferredMotifs: true });
+    now().run(place(SQUARE));
+    now().setSwitch('planar', true);
+    now().setSwitch('inferredMotifs', false);
+    expect(now().switches).toEqual({ planar: true, inferredMotifs: false });
+    expect(now().notice).toBeNull();
+  });
+
+  test('stays on for as long as the design needs it, and undo can bring that back', () => {
+    const { now } = editor();
+    now().setSwitch('planar', false);
+    now().run(place(SQUARE));
+    const { design } = now();
+    now().run({ kind: 'joinEdges', fixed: edge(design, 0, 0), moving: edge(design, 0, 2), planar: false });
+    now().setSwitch('planar', true);
+    expect(now().switches.planar).toBe(false);
+    expect(now().notice).toMatchObject({ tone: 'error', text: expect.stringContaining('Break those joins') });
+    now().run({ kind: 'breakEdge', edge: edge(now().design, 0, 0) });
+    now().setSwitch('planar', true);
+    expect(now().switches.planar).toBe(true);
+    now().undo();
+    expect(now().switches.planar).toBe(false);
   });
 });
 

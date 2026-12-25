@@ -31,7 +31,7 @@ export function readTiles(
   return new Map(
     palette.map((def) => {
       const { shape } = def;
-      if (isKnown(shape)) return [def.id, ok([unchanged(def, shape)])] as const;
+      if (isKnown(shape)) return [def.id, ok([readingOfExact(def, shape)])] as const;
       return [def.id, withMotif(def, defined(shapes.get(shape), 'shape'))] as const;
     }),
   );
@@ -61,7 +61,8 @@ function readShapes(
   return read;
 }
 
-const unchanged = (def: TileDef, shape: KnownShape): TileReading => ({
+/** For a tile that has an exact shape already. */
+export const readingOfExact = (def: TileDef, shape: KnownShape): TileReading => ({
   def,
   shape,
   measured: shapeVertices(shape),

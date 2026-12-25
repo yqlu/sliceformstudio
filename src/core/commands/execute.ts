@@ -5,6 +5,7 @@ import type { Command, CommandError } from './command.ts';
 import { clearCanvas, copyGroup, deleteGroup, placeTile, transformGroup } from './groups.ts';
 import { inferMotifs } from './infer.ts';
 import { joinEdges } from './joinEdges.ts';
+import { joinTouching } from './joinTouching.ts';
 import { setMotifs } from './motifs.ts';
 import { setColors, setCrop, setSettings } from './strips.ts';
 import { addTileDef, deleteTileDef, duplicateTileDef } from './tileDefs.ts';
@@ -36,6 +37,8 @@ export function execute(design: Design, command: Command, newId: () => string): 
       return joinEdges(design, command, newId);
     case 'breakEdge':
       return breakEdge(design, command.edge, newId);
+    case 'joinTouching':
+      return ok(joinTouching(design));
     case 'setCrop':
       return setCrop(design, command.crop);
     case 'setColors':

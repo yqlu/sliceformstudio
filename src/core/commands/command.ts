@@ -26,6 +26,8 @@ export type Command =
       readonly moving: EdgeRef | { readonly def: TileDefId; readonly edge: EdgeIndex };
     }
   | { readonly kind: 'breakEdge'; readonly edge: EdgeRef }
+  /** Joins the edges of each group that lie on each other. Tiles with rounded sizes can have missed some. */
+  | { readonly kind: 'joinTouching' }
   | { readonly kind: 'inferMotifs' | 'clearCanvas' }
   | { readonly kind: 'setCrop'; readonly crop: Crop }
   | { readonly kind: 'setColors'; readonly colors: readonly ColorGroup[] }

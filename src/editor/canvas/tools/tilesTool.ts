@@ -1,62 +1,125 @@
-import type { GroupId } from '../../../core/brand.ts';
-import { compose, translation } from '../../../core/geometry/space.ts';
-import { subtract } from '../../../core/geometry/vector.ts';
+import { assertNever, type TileId } from '../../../core/brand.ts';
+import { sameEdge } from '../../../core/commands/edges.ts';
+import type { EdgeRef } from '../../../core/model/design.ts';
 import type { EditorStore } from '../../store/createEditorStore.ts';
 import { shownDesign } from '../../store/editorState.ts';
-import { NOTHING } from '../../store/mode.ts';
+import { NOTHING, type Selection } from '../../store/mode.ts';
 import { highlight } from '../highlights.ts';
-import { liftGroup } from '../liftGroup.ts';
+import { CLICK_REACH, joinableEdges, nearestEdge, type PickedEdge, waitingEdge } from '../joinable.ts';
+import type { Precision } from '../precision.ts';
 import { sceneOf } from '../scene.ts';
-import { type CanvasTarget, tileOf } from '../targets.ts';
-import type { CanvasPointer, CanvasTool, Cursor, Drag } from '../tool.ts';
+import type { CanvasTarget } from '../targets.ts';
+import type { CanvasPointer, CanvasTool, Cursor, Press } from '../tool.ts';
+import { joinByEdge, moveByTile, turnByVertex } from './dragGroup.ts';
 
-/** Selecting and moving tiles. */
+/** What is under the pointer. */
+interface Look {
+  readonly target: CanvasTarget | null;
+  /** If an edge waits: the one that a click would join it to. */
+  readonly joinTo: EdgeRef | null;
+  /** The waiting edge can't be joined to the edge that is the target. */
+  readonly isMisfit: boolean;
+}
+
+/** Selecting, moving, turning, joining and breaking. */
 export function tilesTool(store: EditorStore): CanvasTool {
   const index = () => sceneOf(shownDesign(store.getState())).index;
-  const groupAt = (target: CanvasTarget): GroupId => index().tile(tileOf(target)).group.id;
 
-  function moveGroup(group: GroupId, from: CanvasPointer): Drag {
-    const lifted = liftGroup(group);
-    const { toCanvas } = index().group(group);
-    const movedTo = ({ at }: CanvasPointer) => {
-      const { x, y } = subtract(at, from.at);
-      return compose(translation<'canvas'>(x, y), toCanvas);
-    };
-    return {
-      move: (pointer) => lifted.moveTo(movedTo(pointer)),
-      drop: (pointer) => {
-        lifted.putBack();
-        store.getState().run({ kind: 'transformGroup', group, toCanvas: movedTo(pointer) });
-      },
-      cancel: lifted.putBack,
-    };
+  function clickTile(tile: TileId, isDouble: boolean): void {
+    const { select, showPanel } = store.getState();
+    const { def, group } = index().tile(tile);
+    select({ kind: 'group', group: group.id, tile });
+    if (isDouble) showPanel({ kind: 'motif', def: def.id });
+  }
+
+  function clickEdge(edge: EdgeRef, precision: Precision, isDouble: boolean): void {
+    const { run, select, switches, mode } = store.getState();
+    const waiting = waitingEdge(mode.selection);
+    if (waiting && isSameEdge(waiting, edge)) {
+      select(NOTHING);
+    } else if (waiting) {
+      // Also if it doesn't fit: the message says why, and the edge goes on waiting.
+      run({ kind: 'joinEdges', fixed: edge, moving: waiting, planar: switches.planar }, () => NOTHING);
+    } else if (!index().partner(edge)) {
+      select({ kind: 'edge', edge });
+    } else if (precision === 'coarse' && !isTouched(edge, mode.selection)) {
+      // The mouse shows beforehand what a click is going to break, and a finger can't.
+      select({ kind: 'join', edge });
+    } else if (!isDouble) {
+      // The first click moves the tiles, and then the second one can be on another join.
+      run({ kind: 'breakEdge', edge }, () => NOTHING);
+    }
+  }
+
+  const isTouched = (edge: EdgeRef, selection: Selection): boolean =>
+    selection.kind === 'join' &&
+    [selection.edge, index().partner(selection.edge)?.edge].some((end) => end && sameEdge(end, edge));
+
+  function pressOn(target: CanvasTarget, from: CanvasPointer): Press {
+    switch (target.kind) {
+      case 'tile':
+        return {
+          click: (isDouble) => clickTile(target.tile, isDouble),
+          drag: () => moveByTile(store, target.tile, from),
+        };
+      case 'vertex':
+        return {
+          click: (isDouble) => clickTile(target.tile, isDouble),
+          drag: () => turnByVertex(store, target.tile, from),
+        };
+      case 'edge': {
+        const { edge } = target;
+        const isFree = !index().partner(edge);
+        return {
+          click: (isDouble) => clickEdge(edge, from.precision, isDouble),
+          drag: () => (isFree ? joinByEdge(store, edge, from) : moveByTile(store, edge.tile, from)),
+        };
+      }
+      default:
+        return assertNever(target);
+    }
+  }
+
+  function look(pointer: CanvasPointer): Look {
+    const { mode, switches } = store.getState();
+    const target = pointer.target();
+    const waiting = waitingEdge(mode.selection);
+    const isOnWaiting = waiting && target?.kind === 'edge' && isSameEdge(waiting, target.edge);
+    if (!waiting || isOnWaiting) return { target, joinTo: null, isMisfit: false };
+    const reach = CLICK_REACH[pointer.precision] * pointer.screenPx;
+    const joinable = joinableEdges(index(), waiting, switches.planar);
+    const joinTo = nearestEdge(joinable, pointer.at, reach);
+    return { target, joinTo, isMisfit: joinTo === null && target?.kind === 'edge' };
   }
 
   return {
     hover: (pointer) => {
-      const target = pointer?.target();
-      if (!target) {
-        highlight([]);
+      if (!pointer) {
+        highlight(null);
         return 'pan';
       }
-      const isJoined = target.kind === 'edge' && index().partner(target.edge) !== undefined;
-      highlight([{ ...target, tone: isJoined ? 'break' : 'hover' }]);
-      return CURSORS[target.kind];
+      const { target, joinTo, isMisfit } = look(pointer);
+      if (joinTo) {
+        highlight({ kind: 'joinTo', edge: joinTo });
+        return 'pointer';
+      }
+      if (isMisfit) {
+        highlight(null);
+        return 'move';
+      }
+      const isJoined = target?.kind === 'edge' && index().partner(target.edge) !== undefined;
+      highlight(isJoined ? { kind: 'join', edge: target.edge } : target);
+      return target ? CURSORS[target.kind] : 'pan';
     },
-    press: (pointer) => {
-      const target = pointer.target();
-      if (!target) return { click: () => store.getState().select(NOTHING) };
-      const group = groupAt(target);
-      return {
-        click: () => store.getState().select({ kind: 'group', group }),
-        drag: () => {
-          highlight([]);
-          return moveGroup(group, pointer);
-        },
-      };
+    press: (from) => {
+      const { target, joinTo } = look(from);
+      const press = target ? pressOn(target, from) : { click: () => store.getState().select(NOTHING) };
+      return joinTo ? { ...press, click: () => clickEdge(joinTo, from.precision, false) } : press;
     },
   };
 }
+
+const isSameEdge = (picked: PickedEdge, edge: EdgeRef): boolean => 'tile' in picked && sameEdge(picked, edge);
 
 const CURSORS: Readonly<Record<CanvasTarget['kind'], Cursor>> = {
   tile: 'move',

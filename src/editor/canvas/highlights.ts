@@ -1,21 +1,28 @@
 import { useStore } from 'zustand/react';
 import { createStore } from 'zustand/vanilla';
-import type { GroupId } from '../../core/brand.ts';
+import type { EdgeRef } from '../../core/model/design.ts';
+import type { PickedEdge } from './joinable.ts';
 import type { CanvasTarget } from './targets.ts';
 
-/** hover: it reacts to a click. selected: it is selected. break: a click breaks this join. */
-export type HighlightTone = 'hover' | 'selected' | 'break';
+/** Something on the canvas to draw attention to while the pointer is there. */
+export type Highlight =
+  /** It reacts to a click or a drag. */
+  | CanvasTarget
+  /** A click breaks this join. */
+  | { readonly kind: 'join'; readonly edge: EdgeRef }
+  /** A click joins the waiting edge to this one. */
+  | { readonly kind: 'joinTo'; readonly edge: EdgeRef }
+  /** While an edge is dragged: what it can be joined to, and the one that it would be joined to right now. */
+  | { readonly kind: 'joinable'; readonly picked: PickedEdge; readonly to: EdgeRef | null };
 
-/** Something on the canvas to draw attention to. What isn't in the design any more is left out. */
-export type Highlight = (CanvasTarget | { readonly kind: 'group'; readonly group: GroupId }) & {
-  readonly tone: HighlightTone;
-};
+const store = createStore<{ readonly current: Highlight | null }>(() => ({ current: null }));
 
-const store = createStore<readonly Highlight[]>(() => []);
-
-/** Takes the place of the highlights before. The selection has its own. */
-export function highlight(highlights: readonly Highlight[]): void {
-  if (highlights.length > 0 || store.getState().length > 0) store.setState(highlights, true);
+/** Takes the place of the highlight before. The selection has its own. */
+export function highlight(next: Highlight | null): void {
+  // The pointer moves much more often than it gets to something else.
+  const isSame = JSON.stringify(next) === JSON.stringify(store.getState().current);
+  if (!isSame) store.setState({ current: next });
 }
 
-export const useHighlights = (): readonly Highlight[] => useStore(store);
+/** What isn't in the design any more has to be left out. */
+export const useHighlight = (): Highlight | null => useStore(store, ({ current }) => current);

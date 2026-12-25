@@ -4,8 +4,10 @@ import { openDesign } from '../../../src/core/file/openDesign.ts';
 import { regularTileDef, typedTileDef } from '../../../src/core/typed/newTileDef.ts';
 import {
   commandMessage,
+  missingJoinsMessage,
   openMessage,
   regularTileMessage,
+  switchMessage,
   typedTileMessage,
 } from '../../../src/editor/text/messages.ts';
 import { idSource } from '../../support/compare.ts';
@@ -28,6 +30,18 @@ test.each<[CommandError['kind'], RegExp]>([
 ])('a command refused with %s is explained', (kind, words) => {
   expectPlain(commandMessage({ kind }));
   expect(commandMessage({ kind })).toMatch(words);
+});
+
+test('a switch that has to stay on says what needs it', () => {
+  expectPlain(switchMessage('planar'));
+  expect(switchMessage('planar')).toMatch(/dashed/);
+  expectPlain(switchMessage('inferredMotifs'));
+});
+
+test('an offer counts the pairs', () => {
+  expectPlain(missingJoinsMessage(1));
+  expect(missingJoinsMessage(1)).toMatch(/^Two edges lie/);
+  expect(missingJoinsMessage(14)).toMatch(/^14 pairs of edges lie .*\.$/);
 });
 
 describe('a file that can’t be opened', () => {

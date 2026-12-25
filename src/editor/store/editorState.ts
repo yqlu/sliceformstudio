@@ -10,6 +10,8 @@ export interface DocumentState {
   readonly past: readonly Design[];
   /** Designs that were undone. Redo goes on to the first one. */
   readonly future: readonly Design[];
+  /** The name that `run` got for the last step. null if it had none, or if something else happened since. */
+  readonly lastStep: string | null;
   /** The design as it was opened or saved last. See hasUnsavedChanges. */
   readonly saved: Design;
   /** Without the ending. */
@@ -65,11 +67,12 @@ export interface EditorActions {
   /**
    * Changes the design, and ends a preview. Several commands at once are one undo step. If one of them is refused,
    * none counts and the user is told why. What is selected stays selected if it is still there, unless `select`
-   * says otherwise.
+   * says otherwise. Changes with the same `step` right after each other are one undo step, for keys that repeat.
    */
   readonly run: (
     command: Command | readonly Command[],
     select?: (changed: Design) => Selection,
+    step?: string,
   ) => Result<Design, CommandError>;
   /** Shows what commands would do to the design. Shows the design itself if they are refused or null. */
   readonly tryOut: (command: Command | readonly Command[] | null) => Result<Design, CommandError>;
@@ -84,6 +87,7 @@ export interface EditorActions {
   readonly select: (selection: Selection) => void;
   readonly showDialog: (dialog: Dialog | null) => void;
   readonly showPanel: (panel: Panel | null) => void;
+  /** Says why if something has to stay on, because the design uses it. */
   readonly setSwitch: (name: keyof Switches, isOn: boolean) => void;
   readonly say: (text: string, tone?: Notice['tone'], action?: NoticeAction) => void;
   readonly setOpening: (name: string | null) => void;

@@ -1,13 +1,13 @@
-import type { GroupId } from '../../core/brand.ts';
 import type { Point } from '../../core/geometry/space.ts';
 import { isKeyboardOnCanvas } from './keyboardFocus.ts';
+import { isSamePlace, precisionOf } from './precision.ts';
 import type { Scene } from './scene.ts';
-import { type CanvasTarget, reachAt, targetAt } from './targets.ts';
+import { reachAt, targetAt } from './targets.ts';
 import type { CanvasPointer, CanvasTool, Cursor, Drag, Press } from './tool.ts';
 import type { Viewport } from './Viewport.ts';
 
-/** px in the window that a press may move and still be a click. */
-const CLICK_DISTANCE = { fine: 4, coarse: 10 };
+/** ms between the two clicks of a double click. */
+const DOUBLE_CLICK = 500;
 
 /** The mouse button with the wheel. */
 const MIDDLE = 1;
@@ -35,6 +35,7 @@ export class PointerInput {
   readonly #listening = new AbortController();
   readonly #touches = new Set<number>();
   #active: ActivePress | null = null;
+  #lastClick: PointerEvent | null = null;
   #isSpaceHeld = false;
 
   constructor(container: HTMLElement, options: PointerInputOptions) {
@@ -48,7 +49,7 @@ export class PointerInput {
     window.addEventListener('pointerup', (event) => this.#up(event), { signal });
     window.addEventListener('pointercancel', (event) => this.#lost(event), { signal });
     window.addEventListener('blur', () => this.#releaseSpace(), { signal });
-    // Before any shortcut, because Escape is for the drag then.
+    // Before any shortcut.
     window.addEventListener('keydown', (event) => this.#keyDown(event), { signal, capture: true });
     window.addEventListener('keyup', ({ key }) => key === ' ' && this.#releaseSpace(), { signal });
     // Otherwise Windows starts to scroll.
@@ -103,9 +104,7 @@ export class PointerInput {
     if (event.pointerId !== active.pointerId) return;
     let { drag } = active;
     if (!drag) {
-      const { clientX, clientY } = active.from.event;
-      const moved = Math.hypot(event.clientX - clientX, event.clientY - clientY);
-      if (moved <= CLICK_DISTANCE[precisionOf(event)]) return;
+      if (isSamePlace(active.from.event, event)) return;
       drag = active.press.drag?.() ?? null;
       if (!drag) {
         // It is a pan now, and no click any more.
@@ -124,7 +123,17 @@ export class PointerInput {
     if (active?.pointerId !== event.pointerId) return;
     this.#active = null;
     if (active.drag) active.drag.drop(this.#pointer(event));
-    else active.press.click?.();
+    else active.press.click?.(this.#isDoubleClick(event));
+    // What is under the mouse can be something else now.
+    if (event.pointerType !== 'touch' && this.#options.viewport().isOver(event)) {
+      this.#hover(this.#pointer(event));
+    }
+  }
+
+  #isDoubleClick(event: PointerEvent): boolean {
+    const last = this.#lastClick;
+    this.#lastClick = event;
+    return last !== null && event.timeStamp - last.timeStamp < DOUBLE_CLICK && isSamePlace(last, event);
   }
 
   #lost(event: PointerEvent): void {
@@ -133,9 +142,12 @@ export class PointerInput {
   }
 
   #keyDown(event: KeyboardEvent): void {
-    if (event.key === 'Escape' && this.#active?.drag) {
+    if (this.#active?.drag) {
+      if (event.key === 'Escape') this.cancel();
+      // A shortcut could change what is being dragged.
       event.stopPropagation();
-      this.cancel();
+      event.preventDefault();
+      return;
     }
     if (event.key === ' ' && isKeyboardOnCanvas(event)) {
       event.preventDefault();
@@ -158,11 +170,8 @@ export class PointerInput {
   #pointer(event: PointerEvent): CanvasPointer {
     const viewport = this.#options.viewport();
     const at: Point<'canvas'> = viewport.toCanvas(event);
-    const target = (besides?: GroupId): CanvasTarget | null =>
-      targetAt(this.#options.scene(), at, reachAt(viewport.zoom, precisionOf(event)), besides);
-    return { at, target, event };
+    const precision = precisionOf(event);
+    const target = () => targetAt(this.#options.scene(), at, reachAt(viewport.zoom, precision));
+    return { at, target, precision, screenPx: 1 / viewport.zoom, event };
   }
 }
-
-const precisionOf = ({ pointerType }: PointerEvent): 'fine' | 'coarse' =>
-  pointerType === 'touch' ? 'coarse' : 'fine';

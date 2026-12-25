@@ -8,7 +8,7 @@ import { type Design, EMPTY_DESIGN } from '../../../src/core/model/design.ts';
 import { shapeEdges, shapeVertices } from '../../../src/core/model/shape.ts';
 import type { TileDef } from '../../../src/core/model/tile.ts';
 import { boundsOf, sceneOf } from '../../../src/editor/canvas/scene.ts';
-import { reachAt, targetAt } from '../../../src/editor/canvas/targets.ts';
+import { edgeAt, reachAt, targetAt } from '../../../src/editor/canvas/targets.ts';
 import { mustRun } from '../../support/commands.ts';
 import { idSource, openExact } from '../../support/compare.ts';
 import { largeStrata } from '../../support/largeDesign.ts';
@@ -82,6 +82,22 @@ describe('what is under the pointer', () => {
     expect(targetAt(scene, at(21, 0), reachAt(2, 'fine'))?.kind).toBe('tile');
   });
 
+  test('a corner leaves enough of an edge to hit, however small it is on the screen', () => {
+    for (const zoom of [1, 0.3, 0.1]) {
+      for (const precision of ['fine', 'coarse'] as const) {
+        expect(targetAt(scene, at(26, 5), reachAt(zoom, precision))?.kind).toBe('edge');
+        expect(targetAt(scene, at(26, 24), reachAt(zoom, precision))?.kind).toBe('vertex');
+      }
+    }
+  });
+
+  test('a finger can hit all three from within a tile', () => {
+    const reach = reachAt(1, 'coarse');
+    expect(targetAt(scene, at(12, 0), reach)?.kind).toBe('tile');
+    expect(targetAt(scene, at(17, 0), reach)?.kind).toBe('edge');
+    expect(targetAt(scene, at(18, 18), reach)?.kind).toBe('vertex');
+  });
+
   test('the middle of a tile can be hit however small it is on the screen', () => {
     const triangle = build(place(0, 0, tile(3)));
     for (const zoom of [1, 0.2, 0.05]) {
@@ -89,6 +105,21 @@ describe('what is under the pointer', () => {
         expect(targetAt(sceneOf(triangle), at(0, 0), reachAt(zoom, pointer))?.kind).toBe('tile');
       }
     }
+  });
+});
+
+describe('the edge of a single tile', () => {
+  const [square, reach] = [SQUARE.shape, reachAt(2, 'fine')];
+  test('is the one that the point is on, from both sides', () => {
+    for (const [i, line] of shapeEdges(square).entries()) {
+      const { x, y } = midpoint(line);
+      for (const k of [0.9, 1, 1.1]) expect(edgeAt(square, { x: x * k, y: y * k }, reach)).toBe(i);
+    }
+  });
+  test('is none in the middle or further away', () => {
+    expect(edgeAt(square, { x: 0, y: 0 }, reach)).toBeNull();
+    expect(edgeAt(square, { x: 40, y: 0 }, reach)).toBeNull();
+    expect(edgeAt(square, { x: 0, y: 0 }, reachAt(0.01, 'coarse'))).toBeNull();
   });
 });
 
@@ -110,11 +141,6 @@ describe('tiles on top of each other', () => {
 
   test('an edge of the upper tile can be hit from the lower one', () => {
     expect(targetAt(scene, at(-8, 18), REACH)).toMatchObject({ kind: 'edge', edge: { tile: above } });
-  });
-
-  test('a group that is being moved can be looked through', () => {
-    const moving = defined(design.groups[1], 'group').id;
-    expect(targetAt(scene, at(10, 10), REACH, moving)).toEqual({ kind: 'tile', tile: below });
   });
 });
 

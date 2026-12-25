@@ -3,7 +3,7 @@ import { ok, type Result } from '../../core/brand.ts';
 import type { Command, CommandError } from '../../core/commands/command.ts';
 import { execute } from '../../core/commands/execute.ts';
 import { type Design, EMPTY_DESIGN } from '../../core/model/design.ts';
-import { commandMessage } from '../text/messages.ts';
+import { commandMessage, switchMessage } from '../text/messages.ts';
 import { type EditorState, type Panel, type Switches, selectionOf } from './editorState.ts';
 import { NOTHING, type Selection, withSelection } from './mode.ts';
 
@@ -32,12 +32,15 @@ export function createEditorStore(newId: () => string): EditorStore {
       preview: null,
       mode: withSelection(get().mode, selection, design),
       panel: keepPanel(get().panel, design),
+      switches: withNeeded(get().switches, design),
+      lastStep: null,
     });
 
     return {
       design: EMPTY_DESIGN,
       past: [],
       future: [],
+      lastStep: null,
       saved: EMPTY_DESIGN,
       fileName: UNTITLED,
       opened: 0,
@@ -45,12 +48,12 @@ export function createEditorStore(newId: () => string): EditorStore {
       preview: null,
       dialog: null,
       panel: null,
-      switches: { planar: true, inferredMotifs: false },
+      switches: DEFAULT_SWITCHES,
       notice: null,
       opening: null,
 
-      run: (commands, select) => {
-        const { design, past, say } = get();
+      run: (commands, select, name) => {
+        const { design, past, lastStep, say } = get();
         const result = executeAll(commands);
         if (!result.ok) {
           set({ preview: null });
@@ -58,8 +61,17 @@ export function createEditorStore(newId: () => string): EditorStore {
           return result;
         }
         const changed = result.value;
-        const step = changed === design ? {} : { past: [...past, design].slice(-MAX_UNDO_STEPS), future: [] };
-        set({ ...step, ...withDesign(changed, select?.(changed)) });
+        const next = withDesign(changed, select?.(changed));
+        if (changed === design) {
+          set({ ...next, lastStep });
+          return result;
+        }
+        set({
+          ...next,
+          past: name === lastStep ? past : [...past, design].slice(-MAX_UNDO_STEPS),
+          future: [],
+          lastStep: name ?? null,
+        });
         return result;
       },
 
@@ -102,14 +114,19 @@ export function createEditorStore(newId: () => string): EditorStore {
           dialog: null,
           panel: null,
           opening: null,
-          switches: switchesFor(design),
+          switches: withNeeded(DEFAULT_SWITCHES, design),
         })),
       markSaved: (fileName) => set(({ design }) => ({ saved: design, fileName })),
 
       select: (selection) => set(({ mode, design }) => ({ mode: withSelection(mode, selection, design) })),
       showDialog: (dialog) => set({ dialog }),
       showPanel: (panel) => set(({ design }) => ({ panel: keepPanel(panel, design) })),
-      setSwitch: (name, isOn) => set(({ switches }) => ({ switches: { ...switches, [name]: isOn } })),
+      setSwitch: (name, isOn) => {
+        const { switches, design, say } = get();
+        const next = withNeeded({ ...switches, [name]: isOn }, design);
+        if (next[name] === isOn) set({ switches: next });
+        else say(switchMessage(name), 'error');
+      },
       say: (text, tone = 'info', action) =>
         set(({ notice }) => ({ notice: { id: (notice?.id ?? 0) + 1, tone, text, action } })),
       setOpening: (opening) => set({ opening }),
@@ -121,8 +138,12 @@ export function createEditorStore(newId: () => string): EditorStore {
 const keepPanel = (panel: Panel | null, { palette }: Design): Panel | null =>
   palette.some(({ id }) => id === panel?.def) ? panel : null;
 
-/** A design that already uses something needs its switch on. */
-const switchesFor = ({ palette, groups }: Design): Switches => ({
-  planar: groups.every(({ nonPlanarJoins }) => nonPlanarJoins.length === 0),
-  inferredMotifs: palette.some(({ motif }) => motif.kind === 'infer'),
-});
+const DEFAULT_SWITCHES: Switches = { planar: true, inferredMotifs: false };
+
+/** What a design uses has to be on. */
+function withNeeded(switches: Switches, { palette, groups }: Design): Switches {
+  const planar = switches.planar && groups.every(({ nonPlanarJoins }) => nonPlanarJoins.length === 0);
+  const inferredMotifs = switches.inferredMotifs || palette.some(({ motif }) => motif.kind === 'infer');
+  const isSame = planar === switches.planar && inferredMotifs === switches.inferredMotifs;
+  return isSame ? switches : { planar, inferredMotifs };
+}

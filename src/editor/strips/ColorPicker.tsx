@@ -1,6 +1,7 @@
 import { type Ref, useImperativeHandle, useRef, useState } from 'react';
 import { HexColorPicker } from 'react-colorful';
 import { type HexColor, hexColor } from '../../core/brand.ts';
+import type { StepName } from '../store/editorState.ts';
 import { SWATCHES } from '../tracing/swatches.ts';
 import { TextField } from '../ui/text-field.tsx';
 import { recentColors, rememberColor } from './recentColors.ts';
@@ -24,8 +25,8 @@ interface ColorPickerProps {
    * is null itself, what is typed or dragged to counts at once.
    */
   readonly onTry: ((color: HexColor | null) => void) | null;
-  /** null if there was no color, and what was typed since is none any more. */
-  readonly onPick: (color: HexColor | null) => void;
+  /** null if there was no color, and what was typed since is none any more. Choices with the same `step` are only one. */
+  readonly onPick: (color: HexColor | null, step?: StepName) => void;
 }
 
 interface Typed {
@@ -36,6 +37,13 @@ interface Typed {
   readonly isFinished: boolean;
 }
 
+/** From the first key in the square until someone goes on. Each key counts at once, but all of them are one choice. */
+interface KeyVisit {
+  readonly step: symbol;
+  /** The last color that was chosen. */
+  color: HexColor | null;
+}
+
 /** All ways to say which color. It stays the same after a choice, so that others can be tried. */
 export function ColorPicker({ ref, color, onTry, onPick }: ColorPickerProps) {
   const [tried, setTried] = useState<HexColor | null>(null);
@@ -44,16 +52,19 @@ export function ColorPicker({ ref, color, onTry, onPick }: ColorPickerProps) {
   const [recent, setRecent] = useState(recentColors);
   const root = useRef<HTMLDivElement>(null);
   const square = useRef<HTMLFieldSetElement>(null);
+  /** null while the mouse or a finger changes the square, or nobody does. */
+  const keys = useRef<KeyVisit | null>(null);
 
   const tryOut = (next: HexColor | null) => {
     setTried(next);
     onTry?.(next);
   };
-  const pick = (next: HexColor) => {
+  const pick = (next: HexColor, visit?: KeyVisit | null) => {
     setTyped(null);
-    rememberColor(next);
+    rememberColor(next, visit?.color);
     setRecent(recentColors());
-    onPick(next);
+    onPick(next, visit?.step);
+    if (visit) visit.color = next;
   };
 
   const type = (text: string) => {
@@ -72,7 +83,13 @@ export function ColorPicker({ ref, color, onTry, onPick }: ColorPickerProps) {
   };
   useImperativeHandle(ref, () => ({ finishTyping }));
 
-  const choice = { color, onTry: tryOut, onPick: pick };
+  const endChange = (next: HexColor) => {
+    pick(next, keys.current);
+    // The mouse can let go of it anywhere on the screen. The keyboard stays there.
+    if (!keys.current && !square.current?.matches(':hover')) tryOut(null);
+  };
+
+  const choice = { color, onTry: tryOut, onPick: (next: HexColor) => pick(next) };
   return (
     <div
       ref={root}
@@ -87,18 +104,24 @@ export function ColorPicker({ ref, color, onTry, onPick }: ColorPickerProps) {
       <fieldset
         ref={square}
         aria-label="Any color"
+        onPointerDown={() => {
+          keys.current = null;
+        }}
         onPointerLeave={({ buttons }) => buttons === 0 && tryOut(null)}
-        onBlur={() => tryOut(null)}
+        onKeyDown={() => {
+          keys.current ??= { step: Symbol('square'), color: null };
+        }}
+        onBlur={({ currentTarget, relatedTarget }) => {
+          if (currentTarget.contains(relatedTarget)) return;
+          keys.current = null;
+          tryOut(null);
+        }}
         className="row-span-2 min-w-0 pointer-coarse:row-span-1 forced-color-adjust-none [&_[role=slider]:focus-visible]:outline-2! [&_[role=slider]:focus-visible]:outline-accent! [&_[role=slider]:focus-visible]:outline-solid!"
       >
         <HexColorPicker
           color={color ?? '#808080'}
           onChange={(next) => withCode(next, onTry ? tryOut : onPick)}
-          onChangeEnd={(next) => {
-            withCode(next, pick);
-            // It can end anywhere on the screen.
-            if (!square.current?.matches(':hover, :focus-within')) tryOut(null);
-          }}
+          onChangeEnd={(next) => withCode(next, endChange)}
           className="h-36! w-full! pointer-coarse:column:h-60!"
         />
       </fieldset>

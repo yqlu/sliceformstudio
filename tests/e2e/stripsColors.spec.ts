@@ -462,6 +462,68 @@ test.describe('the color of a card', () => {
     await expect(editor.button('Undo')).toBeDisabled();
   });
 
+  test('is shown among the others once a drag in the square has ended beside it', async ({
+    editor,
+    page,
+  }) => {
+    const list = new ColorList(editor);
+    await openStrips(editor, PAINTED);
+    await list.pencil('Red').click();
+    const box = await list.picker.getByRole('slider', { name: 'Color' }).boundingBox();
+    if (!box) throw new Error('There is no square');
+    const canvas = await editor.canvasBox();
+    for (const [x, y] of [
+      [box.x + box.width + 30, box.y + 40],
+      [canvas.x + canvas.width - 20, canvas.y + 20],
+    ] as const) {
+      await page.mouse.move(box.x + 60, box.y + 60);
+      await page.mouse.down();
+      await page.mouse.move(x, y, { steps: 5 });
+      await expect.poll(async () => (await list.pointedOut()).length).toBe(8);
+      await page.mouse.up();
+      await expect.poll(() => list.pointedOut()).toEqual([]);
+      await expect(list.picker).toBeVisible();
+    }
+  });
+
+  test('changes with the arrow keys in the square, and all of them are one choice', async ({
+    editor,
+    page,
+  }) => {
+    const list = new ColorList(editor);
+    await openStrips(editor, PAINTED);
+    const recent = list.picker.getByRole('radiogroup', { name: 'Recent colors' }).getByRole('radio');
+    const square = list.picker.getByRole('slider', { name: 'Color' });
+    await list.pencil('Red').click();
+    await list.field.fill('#123456');
+    await list.field.press('Enter');
+    await square.focus();
+    for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowLeft');
+    // Longer than keys that follow each other may take.
+    await page.waitForTimeout(1100);
+    await page.keyboard.press('ArrowUp');
+    // The other bar is part of it.
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('ArrowRight');
+    const chosen = await list.field.inputValue();
+    await expect.poll(async () => (await list.counts())[0]).toBe(`${chosen}, 8 strips`);
+    await expect.poll(async () => (await list.pointedOut()).length).toBe(8);
+    await expect(recent).toHaveCount(2);
+    await expect(recent.first()).toHaveAccessibleName(chosen);
+    await expect(recent.last()).toHaveAccessibleName('#123456');
+    // Another visit is another choice.
+    await list.field.focus();
+    await square.focus();
+    await page.keyboard.press('ArrowLeft');
+    await expect(recent).toHaveCount(3);
+    await page.keyboard.press('Escape');
+    for (const color of [chosen, '#123456', 'Red']) {
+      await editor.button('Undo').click();
+      await expect.poll(async () => (await list.counts())[0]).toBe(`${color}, 8 strips`);
+    }
+    await expect(editor.button('Undo')).toBeDisabled();
+  });
+
   test('follows undo, and the picker closes if its color is gone', async ({ editor, page }) => {
     const list = new ColorList(editor);
     await openStrips(editor, PAINTED);

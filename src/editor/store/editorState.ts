@@ -5,6 +5,12 @@ import type { Design } from '../../core/model/design.ts';
 import type { StripRef } from '../../core/trace/recolor.ts';
 import { type EditorMode, type ModeKind, NOTHING, type Selection } from './mode.ts';
 
+/**
+ * Changes with the same name that follow each other are one undo step. With a string they have to be quick, as when a key
+ * repeats. A symbol names a single occasion, however long it takes.
+ */
+export type StepName = string | symbol;
+
 /** What undo and saving are about. */
 export interface DocumentState {
   readonly design: Design;
@@ -13,7 +19,7 @@ export interface DocumentState {
   /** Designs that were undone. Redo goes on to the first one. */
   readonly future: readonly Design[];
   /** If `run` got a name for the last step and nothing else happened since: that, and when it was, in ms. */
-  readonly lastStep: { readonly name: string; readonly at: number } | null;
+  readonly lastStep: { readonly name: StepName; readonly at: number } | null;
   /** The design as it was opened or saved last. See hasUnsavedChanges. */
   readonly saved: Design;
   /** Without the ending. */
@@ -114,14 +120,13 @@ export interface Origin {
 export interface EditorActions {
   /**
    * Changes the design. Several commands at once are one undo step. If one of them is refused, none counts and the user
-   * is told why. What is selected stays selected if it is still there, unless `select` says otherwise. Changes with the
-   * same `step` that follow each other quickly are one undo step, for keys that repeat. `brush` is the one that it is
-   * changed to along with the design, and then undo takes that back as well.
+   * is told why. What is selected stays selected if it is still there, unless `select` says otherwise. `brush` is the one
+   * that it is changed to along with the design, and then undo takes that back as well.
    */
   readonly run: (
     command: Command | readonly Command[],
     select?: (changed: Design) => Selection,
-    step?: string,
+    step?: StepName,
     brush?: HexColor,
   ) => Result<Design, CommandError>;
   readonly setDraft: (draft: Draft | null) => void;

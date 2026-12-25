@@ -46,7 +46,7 @@ describe('recent colors', () => {
   const others = ['#111111', '#222222', '#333333', '#444444', '#555555', '#666666', '#777777', '#888888'];
 
   test('are the last seven, newest first, each of them once', () => {
-    const all = others.map(color).reduce<readonly HexColor[]>(withRecent, []);
+    const all = others.map(color).reduce<readonly HexColor[]>((before, one) => withRecent(before, one), []);
     expect(all).toEqual(others.toReversed().slice(0, 7));
     expect(withRecent(all, color('#444444'))).toEqual([
       '#444444',
@@ -61,6 +61,6 @@ describe('recent colors', () => {
 
   test('leave out what is among the swatches anyway', () => {
     const before = [color('#111111')];
-    expect(withRecent(before, color('#F44336'))).toBe(before);
+    expect(withRecent(before, color('#F44336'))).toEqual(before);
   });
 });

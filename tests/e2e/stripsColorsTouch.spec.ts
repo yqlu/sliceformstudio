@@ -31,6 +31,31 @@ test('the picker leaves the canvas in view, where each choice can be seen', asyn
   await expect(list.swatch('Teal')).toBeInViewport();
 });
 
+test('a finger shows what the square does to the strips for as long as it is there', async ({
+  editor,
+  page,
+}) => {
+  const list = new ColorList(editor);
+  await openStrips(editor, 'festival_colored');
+  await list.pencil('Red').tap();
+  const square = list.picker.getByRole('slider', { name: 'Color' });
+  await square.scrollIntoViewIfNeeded();
+  const box = await square.boundingBox();
+  if (!box) throw new Error('There is no square');
+  const client = await devTools(page);
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x?: number) =>
+    client.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: x === undefined ? [] : [{ x: box.x + x, y: box.y + 30 }],
+    });
+  await touch('touchStart', 20);
+  for (const x of [30, 40, 50]) await touch('touchMove', x);
+  await expect.poll(async () => (await list.pointedOut()).length).toBe(8);
+  await touch('touchEnd');
+  await expect.poll(() => list.pointedOut()).toEqual([]);
+  expect((await list.counts())[0]).toMatch(/^#\w+, 8 strips$/);
+});
+
 test('a tap on a card or a row points at nothing', async ({ editor }) => {
   const list = new ColorList(editor);
   await openStrips(editor, 'festival_colored');

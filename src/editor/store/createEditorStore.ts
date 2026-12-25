@@ -19,7 +19,7 @@ import { afterChange, type EditorMode, NOTHING, type Selection, startOf, withSel
 
 /** Steps share what didn't change, but each join in a large design makes new lists of all its tiles. */
 const MAX_UNDO_STEPS = 200;
-/** ms between two changes with the same name that still count as one step. */
+/** ms between two changes with the same name that still count as one step. See StepName. */
 const SAME_STEP = 1000;
 
 /** Red, as in the legacy app. */
@@ -120,7 +120,10 @@ export function createEditorStore(newId: () => string): EditorStore {
           return result;
         }
         const at = Date.now();
-        const isSameStep = lastStep !== null && lastStep.name === name && at - lastStep.at < SAME_STEP;
+        const isSameStep =
+          lastStep !== null &&
+          lastStep.name === name &&
+          (typeof name === 'symbol' || at - lastStep.at < SAME_STEP);
         if (brush) {
           const first = isSameStep ? brushChanges.get(design) : undefined;
           brushChanges.set(changed, { before: first ? first.before : before, after: brush });

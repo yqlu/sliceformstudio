@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import type { HexColor } from '../../core/brand.ts';
-import type { EditorState } from '../store/editorState.ts';
+import type { EditorState, StepName } from '../store/editorState.ts';
 import { editorStore, useEditor } from '../store/editorStore.ts';
 import { Recoloring } from '../tracing/painting.ts';
 import type { ColorOfStrips, StripKey } from '../tracing/stripView.ts';
@@ -52,12 +52,12 @@ export function usePicking(onRecolored: (from: HexColor, to: HexColor) => void) 
     trial: strips && tried ? { strips: strips.keys, as: tried } : null,
     /** null for the brush, as nothing would show it. */
     onTry: strips && setTried,
-    onPick: (next: HexColor | null): void => {
+    onPick: (next: HexColor | null, step?: StepName): void => {
       if (!strips || !next) {
         editorStore.getState().setBrush(next);
         return;
       }
-      const hasOthers = strips.recoloring.choose(next);
+      const hasOthers = strips.recoloring.choose(next, step);
       if (!color || color === next) return;
       if (hasOthers) announce(mergedMessage(color, next));
       onRecolored(color, next);

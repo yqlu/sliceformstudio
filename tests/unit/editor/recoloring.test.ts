@@ -100,6 +100,20 @@ describe('giving the strips of a color another one', () => {
     expect(brush()).toBe(GREEN);
   });
 
+  test('several choices can be one step, and then undo goes back to the first color', () => {
+    const store = painted();
+    store.getState().setBrush(GREEN);
+    const recoloring = new Recoloring(store, GREEN);
+    const step = Symbol('step');
+    for (const one of [RED, BLUE, color('#123456')]) recoloring.choose(one, step);
+    expect(store.getState().past).toHaveLength(1);
+    store.getState().undo();
+    expect(store.getState().brush).toBe(GREEN);
+    expect(recoloring.colorIn(store.getState().design)).toBe(GREEN);
+    store.getState().redo();
+    expect(store.getState().brush).toBe(color('#123456'));
+  });
+
   test('undo leaves a brush alone that someone has taken since', () => {
     const store = painted();
     store.getState().setBrush(GREEN);

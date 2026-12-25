@@ -3,6 +3,7 @@ import { changeColor } from '../../core/model/colors.ts';
 import type { Design } from '../../core/model/design.ts';
 import { type PaintPlace, paintStrip } from '../../core/trace/paint.ts';
 import type { EditorStore } from '../store/createEditorStore.ts';
+import type { StepName } from '../store/editorState.ts';
 import { editorStore } from '../store/editorStore.ts';
 import { type ShownStrip, stripViewOf } from './stripView.ts';
 
@@ -19,7 +20,8 @@ export function unpaintAll(): void {
 
 /**
  * Gives the strips of a color another one, as often as someone changes their mind. Each choice takes the place of the one
- * before, so trying a color that other strips have already doesn't mix them for good. Every choice is an undo step.
+ * before, so trying a color that other strips have already doesn't mix them for good. Every choice is an undo step, unless some have
+ * the same name.
  */
 export class Recoloring {
   readonly #store: EditorStore;
@@ -45,10 +47,10 @@ export class Recoloring {
   }
 
   /** Returns whether other strips have this color as well. */
-  choose(to: HexColor): boolean {
+  choose(to: HexColor, step?: StepName): boolean {
     const { run } = this.#store.getState();
     const colors = changeColor(this.#before, this.#from, to);
-    const result = run({ kind: 'setColors', colors }, undefined, undefined, this.#isBrush ? to : undefined);
+    const result = run({ kind: 'setColors', colors }, undefined, step, this.#isBrush ? to : undefined);
     if (!result.ok) return false;
     this.#made.set(result.value.colors, to);
     return to !== this.#from && this.#before.some(({ color }) => color === to);

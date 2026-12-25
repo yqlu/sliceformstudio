@@ -4,7 +4,6 @@ import { describe, expect, test } from 'vitest';
 import { z } from 'zod';
 import { defined, degrees, edgeIndex } from '../../src/core/brand.ts';
 import type { Command } from '../../src/core/commands/command.ts';
-import { cropRegion } from '../../src/core/crop/crop.ts';
 import { FILE_VERSION } from '../../src/core/file/compactText.ts';
 import { layOut } from '../../src/core/file/layout.ts';
 import { type OpenError, openDesign } from '../../src/core/file/openDesign.ts';
@@ -12,7 +11,6 @@ import { saveDesign } from '../../src/core/file/saveDesign.ts';
 import { designSchema } from '../../src/core/file/schema.ts';
 import { compose, identity, scaling, translation } from '../../src/core/geometry/space.ts';
 import { type Design, EMPTY_DESIGN } from '../../src/core/model/design.ts';
-import { indexDesign } from '../../src/core/model/designIndex.ts';
 import type { Motif } from '../../src/core/model/tile.ts';
 import { validateDesign } from '../../src/core/model/validate.ts';
 import { generateStrands } from '../../src/core/pattern/generate.ts';
@@ -214,7 +212,12 @@ describe('opening', () => {
       at('palette.2.shape.vertices'),
     ],
     ['far too many sides', (f) => (f.palette[0].shape.sides = 2 ** 31), at('palette.0.shape.sides')],
-    ['half an edge', (f) => (f.crop.points[1].edge.edge = 0.5), at('crop.points.1.edge.edge')],
+    ['half an edge', (f) => (f.links[0].a.edge = 0.5), at('links.0.a.edge')],
+    [
+      'a crop corner without a height',
+      (f) => delete f.groups[1].crop.corners[1].y,
+      at('groups.1.crop.corners.1.y'),
+    ],
     ['a ring that is too large', (f) => (f.groups[0].ring.order = 9999), at('groups.0.ring')],
     ['a turn too far', (f) => (f.groups[0].tiles[1].rotation = 20), at('groups.0.tiles.1.rotation')],
     [
@@ -225,7 +228,7 @@ describe('opening', () => {
     ['a color without a number', (f) => (f.colors[0].color = 'orange'), at('colors.0.color')],
     ['a place out of reach', (f) => (f.groups[1].toCanvas.e = 1e17), at('groups.1.toCanvas.e')],
     ['a flattened tile', (f) => (f.groups[1].tiles[0].toGroup.a = 0), at('groups.1.tiles.0.toGroup')],
-    ['paint with half a part', (f) => f.colors[0].strips[0][0].pop(), at('colors.0.strips.0.0.2')],
+    ['paint with half a part', (f) => f.colors[0].strips[1][0].pop(), at('colors.0.strips.1.0.2')],
     [
       'paint in the first format',
       (f) => (f.colors[0].strips[0][0] = { tile: '0.0', strand: 1 }),
@@ -444,7 +447,6 @@ test('a damaged file is refused or gives a design that everything else can work 
     seen.opened++;
     const design = opened.value;
     expect(validateDesign(design)).toEqual([]);
-    cropRegion(indexDesign(design));
     recolorStrips(design.colors, traceAll(design, generatedStrands(design)));
     expectSameAfterSaving(design);
   };

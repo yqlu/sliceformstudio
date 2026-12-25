@@ -1,8 +1,9 @@
 import { edgeIndex, type TileDefId } from '../brand.ts';
+import { cropOf } from '../crop/crop.ts';
 import { near } from '../geometry/numeric.ts';
 import { placeLine } from '../geometry/segment.ts';
 import type { Line } from '../geometry/vector.ts';
-import type { EdgeRef } from '../model/design.ts';
+import type { EdgeRef, Group } from '../model/design.ts';
 import type { DesignIndex, PlacedTile } from '../model/designIndex.ts';
 import { edgeLengthOf, shapeEdges } from '../model/shape.ts';
 import { APART } from '../tolerances.ts';
@@ -24,6 +25,10 @@ export const defHasEdge = (index: DesignIndex, def: TileDefId, edge: number): bo
 
 export const areEquallyLong = (a: Line<'tile'>, b: Line<'tile'>): boolean =>
   near(edgeLengthOf(a), edgeLengthOf(b), APART);
+
+/** Whether some of these groups are cropped and some have links, so that they can't become one. */
+export const wouldBeCroppedAndLinked = (index: DesignIndex, groups: readonly Group[]): boolean =>
+  groups.some((group) => cropOf(group)) && groups.some(({ id }) => index.links(id).length > 0);
 
 /** By tile and then by edge, which decides who is joined when several edges are in the same place. */
 export const freeEdges = (index: DesignIndex, tiles: readonly PlacedTile[]): readonly PlacedEdge[] =>

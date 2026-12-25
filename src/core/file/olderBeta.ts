@@ -1,42 +1,94 @@
 import { z } from 'zod';
-import { ok, type Result } from '../brand.ts';
+import { assertNever, err, ok, type Result } from '../brand.ts';
 import { exactIfPossible } from '../commands/exactGroups.ts';
-import { distance } from '../geometry/vector.ts';
+import { cropGroups } from '../crop/cropGroups.ts';
+import { apply, type Point } from '../geometry/space.ts';
+import { distance, midpoint } from '../geometry/vector.ts';
 import { readAs } from '../json.ts';
 import type { Design, Group, Join } from '../model/design.ts';
 import { type DesignIndex, edgeInGroup, indexDesign } from '../model/designIndex.ts';
 import { flatPieces } from '../model/flatPieces.ts';
+import { shapeEdges, shapeVertices } from '../model/shape.ts';
+import type { TileShape } from '../model/tile.ts';
 import { MEANT_TO_TOUCH } from '../tolerances.ts';
-import { join } from './schema.ts';
+import { checkedDesign, type Flaw } from './checkedDesign.ts';
+import { edge, join, tile } from './schema.ts';
 
-// Reads files of the beta that have their links in the groups. The version is the same, so only the fields tell. Everything
-// that is written down like today goes through the schema of today, and this module looks at the rest.
+// Reads files of the beta that have one crop for the whole canvas and links in the groups. Their version is the same as today,
+// so only the fields tell. Everything that is written down like today goes through the schema of today, and this module looks at
+// the rest.
 
-const olderGroup = z.looseObject({
-  /** Only measured groups have them. */
-  planarJoins: z.unknown().optional(),
-  nonPlanarJoins: z.array(join),
+const cropPoint = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('vertex'), tile, vertex: z.int().min(0) }),
+  z.object({ kind: z.literal('edgeMidpoint'), edge: z.object({ tile, edge }) }),
+  z.object({ kind: z.literal('center'), tile }),
+]);
+type CropPoint = z.output<typeof cropPoint>;
+
+const olderFile = z.looseObject({
+  groups: z.array(
+    z.looseObject({
+      /** Only measured groups have them. */
+      planarJoins: z.unknown().optional(),
+      nonPlanarJoins: z.array(join),
+    }),
+  ),
+  crop: z.object({ enabled: z.boolean(), points: z.array(cropPoint) }),
 });
-const olderFile = z.looseObject({ groups: z.array(olderGroup) });
 
 /** Whether it is a file of that time, damaged or not. */
 export const isOlderBeta = (json: unknown): boolean =>
-  typeof json === 'object' && json !== null && !('links' in json) && 'crop' in json;
+  typeof json === 'object' && json !== null && 'crop' in json && !('links' in json);
 
-/** `check` reads JSON in the shape of today. */
-export function readOlderBeta<E>(
-  json: unknown,
-  check: (json: unknown) => Result<Design, E>,
-): Result<Design, E | { readonly kind: 'malformed'; readonly path: string }> {
+export function readOlderBeta(json: unknown): Result<Design, Flaw> {
   const older = readAs(olderFile, json);
   if (!older.ok) return older;
-  const { groups } = older.value;
-  const read = check({
-    ...older.value,
-    groups: groups.map(({ planarJoins, nonPlanarJoins: _, ...group }) => ({ ...group, joins: planarJoins })),
+  const { crop, groups, ...others } = older.value;
+  const read = checkedDesign({
+    ...others,
+    groups: groups.map(({ planarJoins, nonPlanarJoins: _, ...group }) => ({
+      ...group,
+      joins: planarJoins,
+      crop: null,
+    })),
     links: groups.flatMap(({ nonPlanarJoins }) => nonPlanarJoins),
   });
-  return read.ok ? ok(inFlatPieces(read.value)) : read;
+  if (!read.ok) return read;
+  const index = indexDesign(read.value);
+  const corners = crop.points.map((point) => placeOf(index, point));
+  if (corners.includes(null)) {
+    return err({ kind: 'inconsistent', problems: ['A crop point refers to something that is missing'] });
+  }
+  const cropped = cropGroups(
+    read.value.groups,
+    corners.filter((corner) => corner !== null),
+    crop.enabled,
+  );
+  return ok(inFlatPieces({ ...read.value, groups: cropped }));
+}
+
+/** null if there is no such tile, or if it has no such corner or edge. */
+function placeOf(index: DesignIndex, point: CropPoint): Point<'canvas'> | null {
+  const id = point.kind === 'edgeMidpoint' ? point.edge.tile : point.tile;
+  if (!index.hasTile(id)) return null;
+  const placed = index.tile(id);
+  const inTile = placeInTile(placed.def.shape, point);
+  return inTile && apply(index.toCanvas(placed), inTile);
+}
+
+function placeInTile(shape: TileShape, point: CropPoint): Point<'tile'> | null {
+  switch (point.kind) {
+    case 'vertex':
+      return shapeVertices(shape)[point.vertex] ?? null;
+    case 'edgeMidpoint': {
+      const line = shapeEdges(shape)[point.edge.edge];
+      return line ? midpoint(line) : null;
+    }
+    case 'center':
+      return { x: 0, y: 0 };
+    default:
+      return assertNever(point);
+  }
 }
 
 /** Linking two groups made one of them. */

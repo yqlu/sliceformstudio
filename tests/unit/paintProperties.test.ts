@@ -3,7 +3,8 @@ import * as fc from 'fast-check';
 import { expect, test } from 'vitest';
 import { defined, degrees, type HexColor, hexColor } from '../../src/core/brand.ts';
 import type { Command } from '../../src/core/commands/command.ts';
-import { cropSpots } from '../../src/core/crop/crop.ts';
+import { isCropped } from '../../src/core/crop/crop.ts';
+import { type CropSpot, cropSpots } from '../../src/core/crop/cropSpots.ts';
 import { identity } from '../../src/core/geometry/space.ts';
 import type { Design } from '../../src/core/model/design.ts';
 import { allTiles, indexDesign } from '../../src/core/model/designIndex.ts';
@@ -12,6 +13,7 @@ import { settleColors } from '../../src/core/trace/settleColors.ts';
 import { writeDesign } from '../../src/editor/files/writeDesign.ts';
 import { run } from '../support/commands.ts';
 import { idSource, openExact } from '../support/compare.ts';
+import { uncropped } from '../support/crops.ts';
 import { clickStrip, colorsByStrand, shownStrips, strandName } from '../support/paint.ts';
 
 const DESIGNS = new Map(
@@ -107,15 +109,14 @@ class Session {
           motifs: [{ def: tile.def.id, motif: defined(chosen(MOTIFS, other), 'motif') }],
         };
       case 'crop': {
-        const text = (point: unknown) => JSON.stringify(point);
-        // Where tiles meet, one place has several names.
-        const spots = cropSpots(index).flatMap(({ points }) => byName(points, text).slice(0, 1));
-        const sorted = byName(spots, text);
-        const points = [pick, other, pick + other, 3 * pick + 1].flatMap((n) => chosen(sorted, n) ?? []);
-        return { kind: 'setCrop', crop: { enabled: true, points: [...new Set(points)] } };
+        const { id } = tile.group;
+        const place = ({ at }: CropSpot) => `${Math.round(10 * at.x)} ${Math.round(10 * at.y)}`;
+        const spots = byName(cropSpots(index, id), place);
+        const picked = [pick, other, pick + other, 3 * pick + 1].flatMap((n) => chosen(spots, n) ?? []);
+        return { kind: 'setCrop', group: id, crop: { corners: picked.map(({ at }) => at), isOn: true } };
       }
       case 'uncrop':
-        return { kind: 'setCrop', crop: { enabled: false, points: [] } };
+        return { kind: 'setCrop', group: tile.group.id, crop: null };
       case 'delete':
         // Otherwise most sessions would soon have nothing left to paint.
         return this.design.groups.length > 1 ? { kind: 'deleteGroup', group: tile.group.id } : null;
@@ -143,10 +144,7 @@ const reordered = (design: Design): Design => ({
 });
 
 const anyDesign = fc.constantFrom(...DESIGNS.keys());
-const start = (name: string): Design => ({
-  ...defined(DESIGNS.get(name), 'design'),
-  crop: { enabled: false, points: [] },
-});
+const start = (name: string): Design => uncropped(defined(DESIGNS.get(name), 'design'));
 const SEED = { seed: 20170701, numRuns: 100 };
 
 test('each strip has one color after every edit, and the design comes back the same from a file', async () => {
@@ -161,7 +159,7 @@ test('each strip has one color after every edit, and the design comes back the s
         expect(settleColors(design)).toBe(design);
         const colors = colorsByStrand(design);
         for (const { strands, color } of shownStrips(design)) {
-          if (design.crop.enabled) {
+          if (isCropped(design)) {
             seen.cropped++;
             continue;
           }

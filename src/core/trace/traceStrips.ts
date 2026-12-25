@@ -6,15 +6,17 @@ import { Crossings } from './crossings.ts';
 import { followStrands } from './followStrand.ts';
 import { decideOverUnder, findConflicts } from './overUnder.ts';
 import { pairStrandEnds } from './pairEnds.ts';
-import { extendedEnds, type Path } from './path.ts';
+import type { CroppedPath } from './path.ts';
 import { sectionsOfPath } from './sections.ts';
 import type { Strip, TracedGroup } from './strip.ts';
-import { lengthsOfPath } from './stripLengths.ts';
+import { extendedEnds, isLoose, lengthsOfPath } from './stripLengths.ts';
 import type { TileStrands } from './tileStrands.ts';
 
 /**
  * Traces every strip of a surface. They are numbered in the order in which over and under are decided, and that
  * goes by the first strand of each. See decideOverUnder.
+ *
+ * What a crop cuts off and nothing holds isn't a strip.
  */
 export function traceStrips(
   index: DesignIndex,
@@ -22,7 +24,8 @@ export function traceStrips(
   tiles: readonly TileStrands[],
   extension: number,
 ): Pick<TracedGroup, 'strips' | 'conflicts'> {
-  const paths = followStrands(tiles, pairStrandEnds(joined, tiles));
+  const isScrap = (path: CroppedPath) => (path.isCut.start || path.isCut.end) && isLoose(path);
+  const paths = followStrands(tiles, pairStrandEnds(joined, tiles)).filter((path) => !isScrap(path));
   const byId = new Map(tiles.map((tile) => [tile.placed.id, tile]));
   const inSections = paths.map((path) => ({ path, sections: sectionsOfPath(path) }));
   const crossings = new Crossings(index, byId, inSections);
@@ -40,8 +43,9 @@ export function traceStrips(
   };
 }
 
-function toStrip(path: Path, position: number, startsOver: boolean, extension: number): Strip {
+function toStrip(path: CroppedPath, position: number, startsOver: boolean, extension: number): Strip {
   const { steps, closed } = path;
+  const extended = extendedEnds(path);
   return {
     index: stripIndex(position),
     path: steps.map(({ tile, strand, reversed }) => ({
@@ -50,7 +54,7 @@ function toStrip(path: Path, position: number, startsOver: boolean, extension: n
     })),
     closed,
     startsOver,
-    extended: extendedEnds(path),
-    lengths: lengthsOfPath(path, extension),
+    extended,
+    lengths: lengthsOfPath(path, extended, extension),
   };
 }

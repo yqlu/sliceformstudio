@@ -1,8 +1,7 @@
 import { colorGroupId, hexColor } from '../brand.ts';
-import { cropRegion } from '../crop/crop.ts';
+import { isCropped } from '../crop/crop.ts';
 import { mergeSameColors } from '../model/colors.ts';
 import type { ColorGroup, Design } from '../model/design.ts';
-import { indexDesign } from '../model/designIndex.ts';
 import { traceDesign } from '../trace/traceDesign.ts';
 import type { StrandFinder } from './groups.ts';
 import { findPaintedPieces } from './paintedPieces.ts';
@@ -27,6 +26,6 @@ export function importColors(
 
 /** Only a crop line can put pieces of one strand into different strips. */
 export function colorsWithParts(design: Design): readonly ColorGroup[] {
-  if (design.colors.length === 0 || !cropRegion(indexDesign(design))) return design.colors;
+  if (design.colors.length === 0 || !isCropped(design)) return design.colors;
   return findPaintedPieces(design.colors, traceDesign(design));
 }

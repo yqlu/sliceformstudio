@@ -1,6 +1,6 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
-import { assertNever, defined, type HexColor, hexColor, type Result } from '../../core/brand.ts';
-import type { Command, CommandError } from '../../core/commands/command.ts';
+import { assertNever, defined, type HexColor, hexColor } from '../../core/brand.ts';
+import type { Command, Outcome } from '../../core/commands/command.ts';
 import { executeAll } from '../../core/commands/execute.ts';
 import { identity } from '../../core/geometry/space.ts';
 import { type Design, EMPTY_DESIGN } from '../../core/model/design.ts';
@@ -45,7 +45,7 @@ interface BrushChange {
 /** `newId` must return a different string each time. */
 export function createEditorStore(newId: () => string): EditorStore {
   return createStore<EditorState>()((set, get) => {
-    const change = (design: Design, commands: Command | readonly Command[]): Result<Design, CommandError> =>
+    const change = (design: Design, commands: Command | readonly Command[]): Outcome =>
       executeAll(design, 'kind' in commands ? [commands] : commands, newId);
 
     /** null if there is nothing to see besides the design. Without colors, because only tiles show it, at each step of a slider. */

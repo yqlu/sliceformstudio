@@ -1,10 +1,11 @@
 import { defined, err, ok, type Result, type TileDefId, type TileId } from '../brand.ts';
+import { movedCrop } from '../crop/moveCrop.ts';
 import { ringOf } from '../exact/cyclotomicRing.ts';
 import { commonSize, type RingSize, rotationStep } from '../exact/ring.ts';
 import { bestFit } from '../geometry/fit.ts';
 import { near } from '../geometry/numeric.ts';
 import { vertexMean } from '../geometry/polygon.ts';
-import { apply, compose } from '../geometry/space.ts';
+import { apply, compose, invert } from '../geometry/space.ts';
 import { distance } from '../geometry/vector.ts';
 import type { EdgeRef, ExactGroup, Join, MeasuredGroup } from '../model/design.ts';
 import { edgeKey } from '../model/designIndex.ts';
@@ -146,7 +147,7 @@ function joinedSidesFit({ tiles, joins }: MeasuredGroup): (choice: Readings) => 
  * tolerance, it doesn't matter how far its vertices move, as long as everything fits together.
  */
 export function putTogether(
-  { id, toCanvas, tiles, joins: joined }: MeasuredGroup,
+  { id, toCanvas, crop, tiles, joins: joined }: MeasuredGroup,
   readings: ReadonlyMap<TileDefId, Reading>,
   tolerancePerPx: number,
 ): Result<Assembled, MeasuredReason> {
@@ -173,10 +174,11 @@ export function putTogether(
     return err({ kind: 'notJoined', joins: joins.filter(({ a }) => !known.has(edgeKey(a))) });
   }
 
-  const exact = placed.flatMap(({ edges }) => edges.map(({ from }) => pointInGroup(from, ring)));
-  const saved = placed.flatMap(({ def, toGroup }) =>
-    readingOf(def).measured.map((vertex) => apply(toGroup, vertex)),
-  );
+  const moved = placed.map(({ def, toGroup, edges }) => ({
+    before: readingOf(def).measured.map((vertex) => apply(toGroup, vertex)),
+    after: edges.map(({ from }) => pointInGroup(from, ring)),
+  }));
+  const [exact, saved] = [moved.flatMap(({ after }) => after), moved.flatMap(({ before }) => before)];
   const { place, farthest } = bestFit(exact, saved);
   const middle = vertexMean(saved);
   const tooFar = saved
@@ -189,6 +191,7 @@ export function putTogether(
     id,
     ring,
     toCanvas: compose(toCanvas, place),
+    crop: movedCrop(crop, moved, invert(place)),
     tiles: placed.map(({ id: tile, def, ownStrands, place: { rotation, vertex0 } }) => ({
       id: tile,
       def,

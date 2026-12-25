@@ -30,6 +30,7 @@ import {
 } from '../../../src/editor/store/editorState.ts';
 import { keepSelection, NOTHING, type Selection } from '../../../src/editor/store/mode.ts';
 import { idSource, openExact } from '../../support/compare.ts';
+import { cropped } from '../../support/crops.ts';
 import { galleryText } from '../../support/largeDesign.ts';
 import { choice, commandFrom, EXACT_TILES } from '../../support/randomCommands.ts';
 
@@ -425,8 +426,8 @@ describe('opening and saving', () => {
       'tile without the first color',
     );
     const corners = shapeVertices(indexDesign(painted).tile(tile).def.shape);
-    const points = corners.map((_, vertex) => ({ kind: 'vertex', tile, vertex }) as const);
-    now().open(settleColors({ ...painted, crop: { enabled: true, points } }), 'cropped');
+    const spots = corners.map((_, vertex) => ({ kind: 'vertex', tile, vertex }) as const);
+    now().open(settleColors(cropped(painted, spots)), 'cropped');
     expect(now().design.colors[0]?.color).toBe(first.color);
     expect(now().brush).toBe(painted.colors.find((color) => tilesIn(color).has(tile))?.color);
   });

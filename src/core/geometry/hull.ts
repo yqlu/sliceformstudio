@@ -1,8 +1,9 @@
 import { defined } from '../brand.ts';
-import { distanceToSegment } from '../geometry/segment.ts';
-import type { Point, Space } from '../geometry/space.ts';
-import { cross, subtract } from '../geometry/vector.ts';
 import { ROUNDING } from '../tolerances.ts';
+import { type Polygon, polygonArea } from './polygon.ts';
+import { distanceToSegment } from './segment.ts';
+import type { Point, Space } from './space.ts';
+import { cross, subtract } from './vector.ts';
 
 /**
  * Corners of the convex hull. On the screen, the hull is to the left of the way from one corner to the next.
@@ -11,6 +12,25 @@ import { ROUNDING } from '../tolerances.ts';
 export function convexHull<S extends Space>(points: readonly Point<S>[]): readonly Point<S>[] {
   const sorted = [...points].sort((a, b) => a.x - b.x || a.y - b.y);
   return withoutFlatCorners([...sideOfHull(sorted), ...sideOfHull(sorted.toReversed())]);
+}
+
+/** px². Points on one line can span a sliver, because positions in a file are up to 0.0002 px off. */
+const SMALLEST_AREA = 1;
+
+/** Whether a polygon has the corners of its own hull and lists them in the same way, from any corner on. */
+export function isConvex<S extends Space>(corners: Polygon<S>): boolean {
+  const hull = convexHull(corners);
+  const [first] = hull;
+  if (!first || hull.length !== corners.length || polygonArea(hull) < SMALLEST_AREA) return false;
+  const from = corners.indexOf(first);
+  return hull.every((corner, i) => corner === corners[(from + i) % corners.length]);
+}
+
+/** The convex polygon around some points, which stays as it is if they are one already. null if they span no area. */
+export function polygonAround<S extends Space>(points: readonly Point<S>[]): Polygon<S> | null {
+  if (isConvex(points)) return points;
+  const hull = convexHull(points);
+  return polygonArea(hull) < SMALLEST_AREA ? null : hull;
 }
 
 /**

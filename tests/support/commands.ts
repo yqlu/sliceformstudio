@@ -609,7 +609,6 @@ export function rebuild(
     ...original,
     groups: [],
     links: [],
-    crop: { enabled: true, points: [] },
     colors: [],
   };
   const copies = new Map<TileId, TileId>();

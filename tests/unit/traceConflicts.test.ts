@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest';
 import { defined, edgeIndex } from '../../src/core/brand.ts';
 import { compose, type Point, translation } from '../../src/core/geometry/space.ts';
 import { samePlace } from '../../src/core/geometry/vector.ts';
-import type { CropPoint, Design, MeasuredGroup } from '../../src/core/model/design.ts';
+import type { Design, MeasuredGroup } from '../../src/core/model/design.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
 import { shapeEdges } from '../../src/core/model/shape.ts';
 import { edgeEnds } from '../../src/core/pattern/strand.ts';
@@ -13,6 +13,7 @@ import { pathOf } from '../../src/core/trace/path.ts';
 import { sectionsOfPath } from '../../src/core/trace/sections.ts';
 import type { TracedGroup } from '../../src/core/trace/strip.ts';
 import type { StrandTable } from '../../src/core/trace/traceGroup.ts';
+import { cropped, type SpotRef } from '../support/crops.ts';
 import { passagesOf } from '../support/passages.ts';
 import { randomDesign } from '../support/randomDesign.ts';
 import { corpusText, DESIGNS, recordedScenario, type XY } from '../support/recordings.ts';
@@ -41,7 +42,7 @@ test.each(DESIGNS)('%s has none, however it is cropped', (name) => {
     number = (number * 7919 + 104729) % 1299709;
     return number % below;
   };
-  const points = (kind: CropPoint['kind']): readonly CropPoint[] =>
+  const spots = (kind: SpotRef['kind']): readonly SpotRef[] =>
     Array.from({ length: tiles.length === 0 ? 0 : 4 }, () => {
       const tile = defined(tiles[random(tiles.length)], 'tile');
       if (kind === 'center') return { kind, tile };
@@ -49,12 +50,11 @@ test.each(DESIGNS)('%s has none, however it is cropped', (name) => {
       return { kind, edge: { tile, edge: edgeIndex(random(3), 3) } };
     });
   for (const kind of ['center', 'center', 'vertex', 'vertex', 'edgeMidpoint', 'edgeMidpoint'] as const) {
-    const crop = { enabled: true, points: points(kind) };
-    expect(conflictsOf({ ...design, crop }, storedStrands)).toEqual([]);
+    expect(conflictsOf(cropped(design, spots(kind)), storedStrands)).toEqual([]);
   }
 });
 
-test.each<{ name: string; about: string; at: readonly (readonly [CropPoint['kind'], number, number])[] }>([
+test.each<{ name: string; about: string; at: readonly (readonly [SpotRef['kind'], number, number])[] }>([
   {
     name: 'old/labyrinth_two_groups',
     about: 'a strand runs along the crop line, and another one ends 0.00004 px beside it',
@@ -82,13 +82,13 @@ test.each<{ name: string; about: string; at: readonly (readonly [CropPoint['kind
   const { design, storedStrands } = openStored(corpusText(name));
   const index = indexDesign(design);
   const tiles = design.groups.flatMap((group) => index.tiles(group.id));
-  const points = at.map(([kind, position, number]): CropPoint => {
+  const spots = at.map(([kind, position, number]): SpotRef => {
     const { id: tile, def } = defined(tiles[position], 'tile');
     if (kind === 'center') return { kind, tile };
     if (kind === 'vertex') return { kind, tile, vertex: number };
     return { kind, edge: { tile, edge: edgeIndex(number, shapeEdges(def.shape).length) } };
   });
-  expect(conflictsOf({ ...design, crop: { enabled: true, points } }, storedStrands)).toEqual([]);
+  expect(conflictsOf(cropped(design, spots), storedStrands)).toEqual([]);
 });
 
 test('in random designs, all places where two strips cross on the same level', async () => {

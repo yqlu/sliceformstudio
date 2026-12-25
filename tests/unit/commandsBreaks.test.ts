@@ -85,13 +85,12 @@ test('an edge that is not joined cannot be broken', () => {
   expect(joinsBrokenAt(index, command.edge)).toEqual([]);
 });
 
-test('tiles keep their ids, so crop points and colors stay on them', () => {
+test('tiles keep their ids, so colors stay on them', () => {
   const design = settleColors(openCorpus('gallery/foliage_colored').design);
   const index = indexDesign(design);
   const { a } = defined(index.joins(groupAt(design, 0))[0], 'join');
   const broken = mustRun(design, { kind: 'breakEdge', edge: a }, idSource('new'));
-  expect(broken.crop).toEqual(design.crop);
-  // The crop can cut strands in other places now, and pieces of a strip are listed one by one.
+  // Pieces of a strip are listed one by one.
   const strandsOf = ({ colors }: Design) =>
     colors.map(({ color, strips }) => [
       color,

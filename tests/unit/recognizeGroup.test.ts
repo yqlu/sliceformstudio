@@ -27,6 +27,7 @@ import { namedStrips, recolorStrips } from '../../src/core/trace/recolor.ts';
 import { typedTileDef } from '../../src/core/typed/newTileDef.ts';
 import { groupAt, mustRun, rebuild, tileAt } from '../support/commands.ts';
 import { idSource, openCorpus, openExact } from '../support/compare.ts';
+import { cropped } from '../support/crops.ts';
 import { writtenLike } from '../support/sameStrips.ts';
 import {
   beginningWith,
@@ -129,6 +130,7 @@ function chessboard(spacing: number): Design {
     kind: 'measured',
     id: group.id,
     toCanvas: identity(),
+    crop: null,
     tiles: places.map(([x, y]) => ({
       id: idAt(x, y),
       def: def.id,
@@ -418,12 +420,11 @@ describe('a group stays measured, and nothing about it changes,', () => {
   test('if a crop would cut off other strands, now that tiles move by 0.4 px', () => {
     const plain = kitesAndDarts(1.62);
     const points = [0, 5, 36].map((i) => ({ kind: 'center' as const, tile: tileAt(plain, 0, i).id }));
-    const cropped: Design = { ...plain, crop: { enabled: true, points } };
-    expect(reasonOf(cropped)?.kind).toBe('moved');
-    expect(recognizeDesign(cropped).design.crop).toEqual(cropped.crop);
-    expectUnchanged(cropped);
+    const small = cropped(plain, points);
+    expect(reasonOf(small)?.kind).toBe('moved');
+    expectUnchanged(small);
     // It is the crop that speaks against it, and not every crop does, see below.
-    expect(reasonOf({ ...cropped, crop: { enabled: false, points } })).toBeUndefined();
+    expect(reasonOf(cropped(plain, points, false))).toBeUndefined();
   });
 
   test('if strips would go on in other strands', () => {
@@ -609,12 +610,13 @@ describe('what is on a tile stays there', () => {
   });
 });
 
-test('strips, colors and crop points stay where they are in a design whose tiles move by 0.4 px', () => {
+test('strips, colors and the crop stay where they are in a design whose tiles move by 0.4 px', () => {
   const plain = kitesAndDarts(1.62);
   const corners = [8, 17, 32, 53].map((i) => tileAt(plain, 0, i).id);
-  const crop = { enabled: true, points: corners.map((tile) => ({ kind: 'center' as const, tile })) };
-  const [uncolored] = traceAll({ ...plain, crop }, generatedStrands(plain));
-  const strips = namedStrips(defined(uncolored, 'group')).map(({ strands }) => strands);
+  const spots = corners.map((tile) => ({ kind: 'center' as const, tile }));
+  const uncolored = cropped(plain, spots);
+  const [traced] = traceAll(uncolored, generatedStrands(plain));
+  const strips = namedStrips(defined(traced, 'group')).map(({ strands }) => strands);
   const painted = strips.filter((_, i) => i % 3 !== 0);
   const colors = ['#ff0000', '#0000ff'].map((hex, c) => ({
     id: colorGroupId(hex),
@@ -622,11 +624,16 @@ test('strips, colors and crop points stay where they are in a design whose tiles
     name: hex,
     strips: painted.filter((_, i) => i % 2 === c),
   }));
-  const before: Design = { ...plain, crop, colors };
+  const before: Design = { ...uncolored, colors };
   const { design: after } = recognizeDesign(before);
   expect(after.groups[0]?.kind).toBe('exact');
   expect(farthestApart(before, after)).toBeGreaterThan(0.35);
-  expect(after.crop).toEqual(crop);
+  // The corners have moved along with the middles of their tiles.
+  const [middles, moved] = [cropped(after, spots), after].map((one) => one.groups[0]?.crop?.corners ?? []);
+  expect(moved).toHaveLength(4);
+  moved?.forEach((corner, i) => {
+    expect(distance(corner, defined(middles?.[i], 'middle'))).toBeLessThan(1e-6);
+  });
 
   const [then, now] = [before, after].map((design) => {
     const strands = generatedStrands(design);

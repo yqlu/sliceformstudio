@@ -19,8 +19,8 @@ let recent: readonly Trace[] = [];
 
 /** All surfaces in paint order, with the strands that the motifs of their tiles make. */
 export function traceDesign(design: Design): readonly TracedGroup[] {
-  const { palette, groups, links, crop, settings } = design;
-  const dependsOn = [palette, groups, links, crop, settings.extension];
+  const { palette, groups, links, settings } = design;
+  const dependsOn = [palette, groups, links, settings.extension];
   const isThis = (trace: Trace) => trace.dependsOn.every((part, i) => part === dependsOn[i]);
   const trace = recent.find(isThis) ?? { dependsOn, traced: traceAll(design) };
   recent = [...recent.filter((other) => other !== trace), trace].slice(-KEPT);

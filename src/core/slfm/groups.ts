@@ -56,6 +56,7 @@ export function importGroups(
       kind: 'measured',
       id: groupId(newId()),
       toCanvas,
+      crop: null,
       tiles: placed.map(({ tile }) => tile),
       joins: connected.joins,
     };

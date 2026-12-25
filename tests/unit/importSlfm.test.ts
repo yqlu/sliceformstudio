@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { defined } from '../../src/core/brand.ts';
 import { apply, rotation } from '../../src/core/geometry/space.ts';
+import { distance } from '../../src/core/geometry/vector.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
 import { edgeLengthOf, shapeEdges, shapeVertices } from '../../src/core/model/shape.ts';
 import { validateDesign } from '../../src/core/model/validate.ts';
@@ -100,28 +101,16 @@ describe.each(DESIGNS)('%s', (name) => {
     });
   });
 
-  test('has the recorded crop points and settings', () => {
-    const index = indexDesign(design);
-    const at = design.crop.points.map((point) => {
-      const tile = index.tile(point.kind === 'edgeMidpoint' ? point.edge.tile : point.tile);
-      const local =
-        point.kind === 'center'
-          ? { x: 0, y: 0 }
-          : point.kind === 'vertex'
-            ? defined(shapeVertices(tile.def.shape)[point.vertex], 'vertex')
-            : (() => {
-                const [a, b] = defined(shapeEdges(tile.def.shape)[point.edge.edge], 'edge');
-                return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-              })();
-      return apply(index.toCanvas(tile), local);
-    });
-    expect(design.crop.enabled).toBe(recorded.crop.enabled);
-    // The legacy app lists a corner once for each tile that has it there.
-    for (const { at: wanted } of recorded.crop.points) {
-      expect(at.some((p) => Math.hypot(p.x - wanted[0], p.y - wanted[1]) < 1e-3)).toBe(true);
-    }
-    for (const p of at) {
-      expect(recorded.crop.points.some(({ at: w }) => Math.hypot(p.x - w[0], p.y - w[1]) < 1e-3)).toBe(true);
+  test('has the recorded crop and settings', () => {
+    // Points that aren't corners of the polygon are forgotten.
+    const { enabled, points, hull } = recorded.crop;
+    for (const { crop, toCanvas } of design.groups) {
+      expect(crop?.isOn ?? enabled).toBe(enabled);
+      if (enabled) expect(crop !== null).toBe(hull.length >= 3);
+      for (const corner of crop?.corners ?? []) {
+        const { x, y } = apply(toCanvas, corner);
+        expect(points.some(({ at }) => Math.hypot(x - at[0], y - at[1]) < 1e-3)).toBe(true);
+      }
     }
     expect(design.settings).toEqual(recorded.settings);
   });
@@ -193,13 +182,35 @@ test('refuses files it cannot read, without throwing', () => {
   expect(open('{"version":0.3}')).toMatchObject({ ok: false, error: { kind: 'malformed' } });
 });
 
-test('a crop that was switched off stays off, with its points', () => {
+test('a crop that was switched off stays off, with its corners', () => {
   const file = JSON.parse(corpusText('gallery/foliage'));
-  const { crop } = openText(JSON.stringify(file)).design;
-  expect(crop.enabled).toBe(true);
-  expect(crop.points.length).toBeGreaterThan(2);
+  const cropOf = (text: string) => defined(openText(text).design.groups[0], 'group').crop;
+  const crop = cropOf(JSON.stringify(file));
+  expect(crop?.isOn).toBe(true);
+  expect(crop?.corners.length).toBeGreaterThan(2);
   const cropData = { ...file.cropData, cropMode: false };
-  expect(openText(JSON.stringify({ ...file, cropData })).design.crop).toEqual({ ...crop, enabled: false });
+  expect(cropOf(JSON.stringify({ ...file, cropData }))).toEqual({ ...crop, isOn: false });
+});
+
+test('every group gets the crop, where it was on the canvas', () => {
+  const file = JSON.parse(corpusText('old/labyrinth_two_groups'));
+  const { design } = openCorpus('old/labyrinth_two_groups');
+  const [first] = design.groups;
+  const { id, tiles, toCanvas } = defined(first, 'group');
+  const vertices = [tiles[0], tiles[4], tiles[9]].map((tile) => {
+    const { toGroup } = indexDesign(design).tile(defined(tile, 'tile').id);
+    return apply(toCanvas, apply(toGroup, { x: 0, y: 0 }));
+  });
+  const { groups } = openText(JSON.stringify({ ...file, cropData: { vertices, cropMode: true } })).design;
+  expect(groups).toHaveLength(2);
+  expect(groups[0]?.id).toBe(id);
+  for (const group of groups) {
+    const corners = defined(group.crop ?? undefined, 'crop').corners.map((at) => apply(group.toCanvas, at));
+    expect(corners).toHaveLength(3);
+    for (const vertex of vertices) {
+      expect(Math.min(...corners.map((corner) => distance(corner, vertex)))).toBeLessThan(1e-6);
+    }
+  }
 });
 
 test('opens a file whose group has lost its position', () => {

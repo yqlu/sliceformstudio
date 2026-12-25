@@ -1,12 +1,16 @@
 import { describe, expect, test } from 'vitest';
 import { defined } from '../../src/core/brand.ts';
-import { cropPointPosition, cropRegion } from '../../src/core/crop/crop.ts';
-import type { Crop, Design } from '../../src/core/model/design.ts';
+import { cropSpots } from '../../src/core/crop/cropSpots.ts';
+import { apply } from '../../src/core/geometry/space.ts';
+import { samePlace } from '../../src/core/geometry/vector.ts';
+import type { Design } from '../../src/core/model/design.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
 import { validateDesign } from '../../src/core/model/validate.ts';
+import { APART } from '../../src/core/tolerances.ts';
 import type { StrandTable } from '../../src/core/trace/traceGroup.ts';
 import { expectPoint, openCorpus, openText } from '../support/compare.ts';
-import { expectCut, expectHull, placedTiles, toCropPoint, uncroppedStrands } from '../support/crop.ts';
+import { expectCut, expectHull, placedTiles, toSpot, uncroppedStrands } from '../support/crop.ts';
+import { cropped as croppedTo, regionOf, spotAt, uncropped as withoutCrop } from '../support/crops.ts';
 import {
   DESIGNS,
   type RecordedCrop,
@@ -47,28 +51,28 @@ test('the corpus has cropped designs in it', () => {
 describe.each(cropped)('$name', ({ name, recorded }) => {
   const { design, storedStrands } = openCorpus(name);
   const index = indexDesign(design);
-  const region = defined(cropRegion(index), 'region');
 
   test('has the recorded hull', () => {
-    expect(expectHull(region, recorded.crop.hull, name)).toBe(FLAT_CORNERS[name] ?? 0);
+    expect(expectHull(regionOf(design), recorded.crop.hull, name)).toBe(FLAT_CORNERS[name] ?? 0);
   });
 
   test('has the recorded strands left after cropping', () => {
     const cut = defined(recorded.traced.cut, 'cut strands');
-    const { count, found } = expectCut(design, storedStrands, region, cut, recorded.crop.hull);
+    const { count, found } = expectCut(design, storedStrands, cut, recorded.crop.hull);
     expect(count).toBeGreaterThan(0);
     expect(found).toEqual([]);
   });
 
-  test('puts each recorded crop point where it was', () => {
+  test('has each recorded crop point at a spot that can be picked', () => {
+    const [group] = design.groups;
+    const spots = cropSpots(index, defined(group, 'group').id);
+    const toCanvas = defined(group, 'group').toCanvas;
     for (const point of recorded.crop.points) {
-      const at = cropPointPosition(index, toCropPoint(index, point));
+      const at = spotAt(index, toSpot(index, point));
       expectPoint(at, point.at, 1e-6, `${point.kind} of tile ${point.tile}`);
+      expect(spots.some((spot) => samePlace(apply(toCanvas, spot.at), at, APART))).toBe(true);
     }
-  });
-
-  test('is not cropped when cropping is off', () => {
-    expect(cropRegion(indexDesign({ ...design, crop: { ...design.crop, enabled: false } }))).toBeNull();
+    expect(spots.filter(({ isCorner }) => isCorner)).toHaveLength(regionOf(design)?.length ?? 0);
   });
 });
 
@@ -76,7 +80,7 @@ test('designs that were traced without cropping have no region', () => {
   const uncropped = recordings.filter(({ recorded }) => recorded.traced.cut === null);
   expect(uncropped.length).toBeGreaterThan(50);
   for (const { name, recorded } of uncropped) {
-    const region = cropRegion(indexDesign(openCorpus(name).design));
+    const region = regionOf(openCorpus(name).design);
     expect(region, name).toBeNull();
     expect(recorded.crop.enabled && recorded.crop.hull.length >= 3, name).toBe(false);
   }
@@ -141,7 +145,7 @@ function replay(opened: { readonly design: Design; readonly storedStrands: Stran
       pointsAreOld = true;
     } else if (action.do === 'deleteGroup') {
       const groups = design.groups.filter((_, g) => g !== action.group);
-      design = { ...design, groups, crop: { ...design.crop, points: [] } };
+      design = withoutCrop({ ...design, groups });
       pointsAreOld = true;
     } else if (action.do === 'enterCropView' || action.do === 'trace') {
       pointsAreOld = false;
@@ -150,14 +154,13 @@ function replay(opened: { readonly design: Design; readonly storedStrands: Stran
       traceIsOld = true;
     }
     if (action.do !== 'saveAndOpen') {
-      const points = crop.points.map((point) => toCropPoint(indexDesign(design), point));
-      design = withCrop(design, { enabled: crop.enabled, points });
+      const spots = crop.points.map((point) => toSpot(indexDesign(design), point));
+      design = croppedTo(design, spots, crop.enabled);
     }
     expect(validateDesign(design)).toEqual([]);
-    expect(design.crop.enabled).toBe(crop.enabled);
     if (pointsAreOld) return;
 
-    const region = cropRegion(indexDesign(design));
+    const region = regionOf(design);
     if (crop.enabled && crop.hull.length >= 3) {
       seen.flatCorners = Math.max(seen.flatCorners, expectHull(region, crop.hull, where));
       seen.hulls++;
@@ -167,8 +170,7 @@ function replay(opened: { readonly design: Design; readonly storedStrands: Stran
     if (!traced || !traceIsOld) return;
     traceIsOld = false;
     if (traced.cut) {
-      const cropTo = defined(region, `region at ${where}`);
-      const { found } = expectCut(design, storedStrands, cropTo, traced.cut, crop.hull);
+      const { found } = expectCut(design, storedStrands, traced.cut, crop.hull);
       for (const piece of found) seen.found.add(piece);
       seen.cropped++;
     } else {
@@ -178,8 +180,6 @@ function replay(opened: { readonly design: Design; readonly storedStrands: Stran
   });
   return seen;
 }
-
-const withCrop = (design: Design, crop: Crop): Design => ({ ...design, crop });
 
 /** The mouse doesn't move a group by exactly whole pixels, so take its new place from the next saved file. */
 function moveGroup(design: Design, moved: number, saved: Design): Design {

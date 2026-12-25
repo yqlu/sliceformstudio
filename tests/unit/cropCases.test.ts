@@ -1,31 +1,34 @@
 import { describe, expect, test } from 'vitest';
 import { defined, edgeIndex, groupId, tileDefId, tileId } from '../../src/core/brand.ts';
-import { cropPointPosition, cropRegion, cropSpots, cropStrands } from '../../src/core/crop/crop.ts';
-import { convexHull } from '../../src/core/crop/hull.ts';
+import { cropStrands } from '../../src/core/crop/crop.ts';
+import { type CropSpot, cropSpots } from '../../src/core/crop/cropSpots.ts';
+import { convexHull, isConvex, polygonAround } from '../../src/core/geometry/hull.ts';
 import { round6 } from '../../src/core/geometry/numeric.ts';
 import {
   type Affine,
   apply,
   compose,
   identity,
+  type Point,
   rotation,
   translation,
 } from '../../src/core/geometry/space.ts';
-import { samePlace } from '../../src/core/geometry/vector.ts';
-import { type CropPoint, type Design, EMPTY_DESIGN } from '../../src/core/model/design.ts';
+import { distance } from '../../src/core/geometry/vector.ts';
+import { type Design, EMPTY_DESIGN } from '../../src/core/model/design.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
+import { shapeVertices } from '../../src/core/model/shape.ts';
 import type { TileShape } from '../../src/core/model/tile.ts';
-import { validateDesign } from '../../src/core/model/validate.ts';
 import { placeStrands } from '../../src/core/pattern/place.ts';
 import type { Strand } from '../../src/core/pattern/strand.ts';
-import { APART } from '../../src/core/tolerances.ts';
-import { openCorpus } from '../support/compare.ts';
-import { expectCut, toCropPoint } from '../support/crop.ts';
+import { mustRun } from '../support/commands.ts';
+import { idSource, openCorpus } from '../support/compare.ts';
+import { expectCut } from '../support/crop.ts';
+import { cropped, type SpotRef } from '../support/crops.ts';
 import {
+  corpusText,
   DESIGNS,
   type RecordedCrop,
   type RecordedTrace,
-  recordedDesign,
   recordedScenario,
 } from '../support/recordings.ts';
 
@@ -53,7 +56,7 @@ const strands = (...specs: readonly ReturnType<typeof strandSpec>[]) => placeStr
 
 /** Crops the square to the hull of some points, given in the square's own frame. */
 const crop = (uncropped: readonly Strand[], ...corners: readonly XY[]): readonly Strand[] =>
-  cropStrands(uncropped, SQUARE, identity(), { hull: convexHull(corners.map(([x, y]) => ({ x, y }))) });
+  cropStrands(uncropped, SQUARE, identity(), convexHull(corners.map(([x, y]) => ({ x, y }))));
 const box = (left: number, top: number, right: number, bottom: number): readonly XY[] => [
   [left, top],
   [right, top],
@@ -280,9 +283,9 @@ describe('pieces that the legacy app lost', () => {
       ]),
     );
     for (let angle = 0; angle < 6; angle += 0.1) {
-      const toCanvas = rotation<'tile', 'canvas'>(angle);
-      const hull = convexHull(box(-10, -10, 60, 60).map(([x, y]) => apply(toCanvas, { x, y })));
-      const cut = cropStrands(uncropped, SQUARE, toCanvas, { hull });
+      const toGroup = rotation<'tile', 'group'>(angle);
+      const hull = convexHull(box(-10, -10, 60, 60).map(([x, y]) => apply(toGroup, { x, y })));
+      const cut = cropStrands(uncropped, SQUARE, toGroup, hull);
       expect(cut.map(({ start }) => [start.edge, start.crosses])).toEqual([
         [null, true],
         [null, true],
@@ -299,67 +302,79 @@ function rowOfSquares(count: number, toCanvas: Affine<'group', 'canvas'>): Desig
     def: def.id,
     toGroup: translation<'tile', 'group'>(100 * i, 0),
   }));
-  const group = { kind: 'measured' as const, id: groupId('row'), toCanvas, tiles };
+  const group = { kind: 'measured' as const, id: groupId('row'), toCanvas, crop: null, tiles };
   return { ...EMPTY_DESIGN, palette: [def], groups: [{ ...group, joins: [] }] };
 }
 
-const withPoints = (design: Design, points: readonly CropPoint[], enabled = true): Design => ({
-  ...design,
-  crop: { enabled, points },
-});
-const center = (tile: number): CropPoint => ({ kind: 'center', tile: tileId(`tile${tile}`) });
-const vertex = (tile: number, v: number): CropPoint => ({
+const center = (tile: number): SpotRef => ({ kind: 'center', tile: tileId(`tile${tile}`) });
+const vertex = (tile: number, v: number): SpotRef => ({
   kind: 'vertex',
   tile: tileId(`tile${tile}`),
   vertex: v,
 });
-const edgeMidpoint = (tile: number, edge: number): CropPoint => ({
+const edgeMidpoint = (tile: number, edge: number): SpotRef => ({
   kind: 'edgeMidpoint',
   edge: { tile: tileId(`tile${tile}`), edge: edgeIndex(edge, 4) },
 });
 
-describe('the crop region', () => {
+describe('the polygon of a crop', () => {
   const row = rowOfSquares(3, translation(1000, 500));
-  const regionOf = (design: Design) => cropRegion(indexDesign(design));
 
-  test('has its corners at the crop points', () => {
-    expect(regionOf(withPoints(row, [center(2), vertex(0, 3), edgeMidpoint(1, TOP)]))).toEqual({
-      hull: [
-        { x: 950, y: 550 },
-        { x: 1200, y: 500 },
-        { x: 1100, y: 450 },
+  test('has its corners at the spots, in the coordinates of the group', () => {
+    const design = cropped(row, [center(2), vertex(0, 3), edgeMidpoint(1, TOP)]);
+    expect(design.groups[0]?.crop).toEqual({
+      corners: [
+        { x: -50, y: 50 },
+        { x: 200, y: 0 },
+        { x: 100, y: -50 },
       ],
+      isOn: true,
     });
   });
 
-  test('needs cropping on and three points that span an area', () => {
+  test('needs three spots that span an area', () => {
     const spanning = [center(0), vertex(0, 0), vertex(1, 1)];
-    expect(regionOf(withPoints(row, spanning))?.hull).toHaveLength(3);
-    expect(regionOf(withPoints(row, spanning, false))).toBeNull();
-    expect(regionOf(row)).toBeNull();
-    expect(regionOf(withPoints(row, spanning.slice(0, 2)))).toBeNull();
+    const cropOf = (spots: readonly SpotRef[]) => cropped(row, spots).groups[0]?.crop;
+    expect(cropOf(spanning)?.corners).toHaveLength(3);
+    expect(cropOf([])).toBeNull();
+    expect(cropOf(spanning.slice(0, 2))).toBeNull();
     // vertex 1 of a tile is vertex 0 of the next
-    expect(regionOf(withPoints(row, [vertex(0, 1), vertex(1, 0), center(2)]))).toBeNull();
-    expect(regionOf(withPoints(row, [center(0), center(1), center(2)]))).toBeNull();
+    expect(cropOf([vertex(0, 1), vertex(1, 0), center(2)])).toBeNull();
+    expect(cropOf([center(0), center(1), center(2)])).toBeNull();
   });
 
-  test('points on one line make no region, even if rounding puts them next to it', () => {
+  test('is none for spots on one line, even if rounding puts them next to it', () => {
     for (let angle = 0; angle < 3; angle += 0.1) {
       const design = rowOfSquares(3, compose(translation<'canvas'>(1000, 500), rotation(angle)));
-      expect(regionOf(withPoints(design, [center(0), center(1), center(2)]))).toBeNull();
+      expect(cropped(design, [center(0), center(1), center(2)]).groups[0]?.crop).toBeNull();
     }
   });
 
   test('nor if a file has them up to 0.0002 px off', () => {
-    const { design } = openCorpus('old/octamania');
     // The corners of a square and the middles of its sides, in turn.
-    const at = design.crop.points.map((point) => cropPointPosition(indexDesign(design), point));
-    const around = convexHull(at).map((corner) => defined(design.crop.points[at.indexOf(corner)], 'point'));
+    const { vertices } = JSON.parse(corpusText('old/octamania')).cropData as { vertices: Point<'canvas'>[] };
+    const around = convexHull(vertices);
     expect(around).toHaveLength(8);
-    const regions = around.map((_, i) =>
-      regionOf(withPoints(design, [...around, ...around].slice(i, i + 3))),
-    );
-    expect(regions.map((region) => region?.hull.length ?? 0).sort()).toEqual([0, 0, 0, 0, 3, 3, 3, 3]);
+    const polygons = around.map((_, i) => polygonAround([...around, ...around].slice(i, i + 3)));
+    expect(polygons.map((polygon) => polygon?.length ?? 0).sort()).toEqual([0, 0, 0, 0, 3, 3, 3, 3]);
+  });
+
+  test('stays as it is if it is convex, with any corner first', () => {
+    const corners = convexHull(box(0, 0, 10, 10).map(([x, y]) => ({ x, y })));
+    for (let i = 0; i < 4; i++) {
+      const turned = [...corners.slice(i), ...corners.slice(0, i)];
+      expect(isConvex(turned)).toBe(true);
+      expect(polygonAround(turned)).toBe(turned);
+    }
+    // The other way round, with a corner twice, or with one on a side.
+    for (const not of [
+      corners.toReversed(),
+      [...corners, ...corners.slice(0, 1)],
+      [...corners, { x: 5, y: 0 }],
+    ]) {
+      expect(isConvex(not)).toBe(false);
+      expect(polygonAround(not)).toEqual(corners);
+    }
   });
 
   test('the hull keeps corners only', () => {
@@ -395,10 +410,12 @@ describe('the crop region', () => {
   });
 });
 
-describe('places to pick crop points', () => {
+describe('places to pick as corners of a crop', () => {
+  const at = (spots: readonly CropSpot[]) => spots.map((spot) => [spot.at.x, spot.at.y]);
+
   test('are in order of kind, with shared corners and midpoints listed once', () => {
-    const spots = cropSpots(indexDesign(rowOfSquares(2, identity())));
-    expect(spots.map(({ at }) => [at.x, at.y])).toEqual([
+    const spots = cropSpots(indexDesign(rowOfSquares(2, translation(1000, 500))), groupId('row'));
+    expect(at(spots)).toEqual([
       ...[...box(-50, -50, 50, 50), [150, -50], [150, 50]],
       ...[
         [0, -50],
@@ -414,42 +431,52 @@ describe('places to pick crop points', () => {
         [100, 0],
       ],
     ]);
-    expect(spots[1]?.points).toEqual([vertex(0, 1), vertex(1, 0)]);
-    expect(spots[7]?.points).toEqual([edgeMidpoint(0, RIGHT), edgeMidpoint(1, LEFT)]);
+    expect(spots.map(({ kind }) => kind)).toEqual([
+      ...Array(6).fill('vertex'),
+      ...Array(7).fill('edgeMidpoint'),
+      ...Array(2).fill('center'),
+    ]);
   });
 
-  test('include every point of every design once, and never two in the same place', () => {
+  test('say which of them are corners now, also of a crop that is off', () => {
+    const corners = [vertex(0, 0), edgeMidpoint(1, RIGHT), center(0)];
+    for (const isOn of [true, false]) {
+      const design = cropped(rowOfSquares(2, translation(1000, 500)), corners, isOn);
+      const spots = cropSpots(indexDesign(design), groupId('row'));
+      expect(at(spots.filter(({ isCorner }) => isCorner))).toEqual([
+        [-50, -50],
+        [150, 0],
+        [0, 0],
+      ]);
+    }
+  });
+
+  test('are never two in the same place, in any design', () => {
     for (const name of DESIGNS) {
       const { design } = openCorpus(name);
       const index = indexDesign(design);
-      const spots = cropSpots(index);
-      const points = spots.flatMap((spot) => spot.points);
-      const corners = design.groups.flatMap((group) =>
-        index
-          .tiles(group.id)
-          .map(({ def }) => (def.shape.kind === 'measured' ? def.shape.vertices.length : 0)),
-      );
-      const wanted = corners.reduce((sum, n) => sum + 2 * n + 1, 0);
-      expect(new Set(points.map((point) => JSON.stringify(point))).size, name).toBe(wanted);
-      expect(points, name).toHaveLength(wanted);
-      for (const { at, points } of spots) {
-        expect(points.every((point) => samePlace(cropPointPosition(index, point), at, APART))).toBe(true);
-      }
-      const byX = [...spots].sort((a, b) => a.at.x - b.at.x);
-      byX.forEach((spot, i) => {
-        for (let j = i + 1; (byX[j]?.at.x ?? Infinity) < spot.at.x + 1; j++) {
-          expect(samePlace(spot.at, defined(byX[j], 'spot').at, APART), name).toBe(false);
+      for (const group of design.groups) {
+        const spots = cropSpots(index, group.id);
+        const byX = [...spots].sort((a, b) => a.at.x - b.at.x);
+        byX.forEach((spot, i) => {
+          for (let j = i + 1; (byX[j]?.at.x ?? Infinity) < spot.at.x + 1; j++) {
+            expect(distance(spot.at, defined(byX[j], 'spot').at), name).toBeGreaterThanOrEqual(1);
+          }
+        });
+        // Every vertex of every tile is one of them.
+        for (const { def, toGroup } of index.tiles(group.id)) {
+          for (const corner of shapeVertices(def.shape).map((v) => apply(toGroup, v))) {
+            expect(
+              spots.some((spot) => distance(spot.at, corner) < 1),
+              name,
+            ).toBe(true);
+          }
         }
-      });
-      expect(validateDesign(withPoints(design, points)), name).toEqual([]);
-      for (const point of recordedDesign(name).crop.points) {
-        const wantedPoint = toCropPoint(index, point);
-        expect(points).toContainEqual(wantedPoint);
       }
     }
   });
 
-  test('one point from each place crops like the legacy Select All, which takes them all', () => {
+  test('all of them together crop like the legacy Select All', () => {
     const clicks = recordedScenario<{
       oneGroup: {
         design: string;
@@ -459,19 +486,15 @@ describe('places to pick crop points', () => {
     const steps = defined(clicks.runs[1], 'run').steps;
     const all = steps.findIndex(({ action }) => action.do === 'selectAll');
     const { design, storedStrands } = openCorpus(clicks.design);
-    const spots = cropSpots(indexDesign(design));
+    const [group] = design.groups;
+    const { id } = defined(group, 'group');
+    const spots = cropSpots(indexDesign(design), id);
     expect(spots).toHaveLength(61);
-    expect(spots.flatMap(({ points }) => points)).toHaveLength(
-      defined(steps[all], 'step').crop.points.length,
-    );
 
-    const cropped = withPoints(
-      design,
-      spots.map(({ points }) => points[0]),
-    );
-    const region = defined(cropRegion(indexDesign(cropped)), 'region');
+    const crop = { corners: spots.map((spot) => spot.at), isOn: true };
+    const whole = mustRun(design, { kind: 'setCrop', group: id, crop }, idSource('new'));
     const traced = defined(steps[all + 1], 'trace');
     const cut = defined(traced.traced?.cut, 'recorded strands');
-    expect(expectCut(cropped, storedStrands, region, cut, traced.crop.hull).found).toEqual([]);
+    expect(expectCut(whole, storedStrands, cut, traced.crop.hull).found).toEqual([]);
   });
 });

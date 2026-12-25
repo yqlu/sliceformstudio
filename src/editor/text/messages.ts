@@ -22,10 +22,18 @@ export function commandMessage(error: CommandError): string {
       return 'This edge isn’t joined to anything, so there is nothing to break.';
     case 'nothingToInfer':
       return 'No tile on the canvas has an inferred motif. Edit a tile and choose Inferred as its motif first.';
+    case 'noCropArea':
+      return 'A crop needs three corners that aren’t on one line.';
+    case 'croppedAndLinked':
+      return 'A group can be cropped or have linked edges, but not both. Take the crop off or break the links first.';
     default:
       return assertNever(error.kind);
   }
 }
+
+/** What to say when two groups were joined that both had a crop, or only the smaller one. */
+export const LOST_CROP =
+  'The smaller group was cropped. That crop is gone, because the larger group decides for both. Undo brings it back.';
 
 /** Why inferred motifs can't be turned off. */
 export const INFERRED_IN_USE = 'This design has tiles with an inferred motif. Give them another motif first.';

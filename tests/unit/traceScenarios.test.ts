@@ -15,7 +15,7 @@ import { outlineStrips } from '../../src/core/trace/outline.ts';
 import type { StripLengths, StripOutline } from '../../src/core/trace/strip.ts';
 import type { StrandTable } from '../../src/core/trace/traceGroup.ts';
 import { expectLengths, LENGTH_TOLERANCE } from '../support/compare.ts';
-import { withFoundStrip, withNewExtension } from '../support/crop.ts';
+import { withFoundStrip, withNewExtensions } from '../support/crop.ts';
 import { cornersNowKept, type EditorStep, importMotif } from '../support/pattern.ts';
 import {
   corpusText,
@@ -325,7 +325,7 @@ describe('choosing crop points', () => {
       if (!['trace', 'tileView', 'cropSwitch'].includes(action.do)) cached = null;
       if (!traced) continue;
       cached ??= withCrop(design, crop.enabled, crop.points);
-      const groups = withNewExtension(about, withFoundStrip(about, traced.groups));
+      const groups = withNewExtensions(about, withFoundStrip(about, traced.groups));
       expectRecordedStrips(cached, storedStrands, groups);
       // The legacy app can't draw these if every strand that another one crosses at an edge is cropped away.
       expect(outlinesOf(cached, storedStrands).map((group) => group.length)).toEqual(
@@ -462,6 +462,7 @@ describe('slight creases on one square', () => {
       kind: 'measured',
       id: groupId('group'),
       toCanvas: identity(),
+      crop: null,
       tiles: [tile],
       joins: [],
     };

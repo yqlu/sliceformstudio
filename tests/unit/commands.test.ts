@@ -15,7 +15,6 @@ import type { Command } from '../../src/core/commands/command.ts';
 import { compose, identity, translation } from '../../src/core/geometry/space.ts';
 import {
   type ColorGroup,
-  type Crop,
   DEFAULT_SETTINGS,
   type Design,
   type EdgeRef,
@@ -440,31 +439,6 @@ describe('colors', () => {
   });
 });
 
-describe('crop points', () => {
-  test('go with a deleted group', () => {
-    const { design } = openCorpus('gallery/foliage');
-    expect(design.crop.points.length).toBeGreaterThan(2);
-    const more = mustRun(design, { kind: 'copyGroup', group: groupAt(design, 0) }, newId);
-    expect(more.crop).toEqual(design.crop);
-    const point = { kind: 'center', tile: tileAt(more, 1, 0).id } as const;
-    const crop: Crop = { enabled: false, points: [...more.crop.points, point] };
-    const cropped = mustRun(more, { kind: 'setCrop', crop }, newId);
-    const left = mustRun(cropped, { kind: 'deleteGroup', group: groupAt(more, 0) }, newId);
-    expect(left.crop).toEqual({ enabled: false, points: [point] });
-  });
-
-  test('are refused on things that do not exist', () => {
-    const design = twoTiles();
-    const { id: tile } = tileAt(design, 0, 0);
-    const refusal = (point: Crop['points'][number]) =>
-      refused(design, { kind: 'setCrop', crop: { enabled: true, points: [point] } });
-    expect(refusal({ kind: 'vertex', tile, vertex: 3 })).toBeNull();
-    expect(refusal({ kind: 'vertex', tile, vertex: 4 })).toBe('notFound');
-    expect(refusal({ kind: 'center', tile: tileId('gone') })).toBe('notFound');
-    expect(refusal({ kind: 'edgeMidpoint', edge: { tile, edge: edgeIndex(4, 6) } })).toBe('notFound');
-  });
-});
-
 test('a new motif replaces strands that only one copy had', () => {
   const { design } = openCorpus('old/decagons_infer_v02');
   const own = design.groups.flatMap((group) => group.tiles.filter((tile) => tile.ownStrands));
@@ -490,14 +464,13 @@ test('a new motif leaves the list of tiles alone if their strands come from the 
   });
 });
 
-test('clearing the canvas keeps the palette, the settings and the crop switch', () => {
+test('clearing the canvas keeps the palette and the settings', () => {
   const { design } = openCorpus('gallery/foliage_colored');
   const cleared = mustRun(design, { kind: 'clearCanvas' }, newId);
   expect(cleared).toEqual({
     ...design,
     groups: [],
     colors: [],
-    crop: { enabled: design.crop.enabled, points: [] },
   });
 });
 
@@ -529,6 +502,7 @@ test('says so when something does not exist', () => {
     { kind: 'transformGroup', group, toCanvas: identity() },
     { kind: 'bringToFront', group },
     { kind: 'copyGroup', group },
+    { kind: 'setCrop', group, crop: null },
     { kind: 'deleteGroup', group },
     { kind: 'breakEdge', edge },
     { kind: 'breakEdge', edge: missingEdge },

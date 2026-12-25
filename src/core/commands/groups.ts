@@ -34,6 +34,7 @@ export function singleTile(
     kind: 'measured',
     id,
     toCanvas: at,
+    crop: null,
     tiles: [{ id: tile, def: def.id, toGroup }],
     joins: [],
   };
@@ -77,7 +78,7 @@ const COPY_STEP: Point<'canvas'> = { x: 10, y: 25 };
 /**
  * Copies a group with everything that is linked to it, so that a copy has the same strips as its original. It goes to the end
  * of the list, a step away from the original, or as many steps as it takes until none of its tiles lies exactly on another
- * one. It is painted like the original, and gets no crop points.
+ * one. It is painted and cropped like the original.
  */
 export function copyGroup(design: Design, id: GroupId, newId: () => string): Result<Design, CommandError> {
   const index = indexDesign(design);
@@ -129,12 +130,11 @@ export function deleteGroup(design: Design, id: GroupId): Result<Design, Command
   return ok(forgetTiles(replaceGroup(design, id, []), gone));
 }
 
-/** Keeps the palette, the settings and the crop switch. */
+/** Keeps the palette and the settings. */
 export const clearCanvas = (design: Design): Design => ({
   ...design,
   groups: [],
   links: [],
-  crop: { ...design.crop, points: [] },
   colors: [],
 });
 

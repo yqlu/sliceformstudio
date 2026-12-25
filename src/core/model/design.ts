@@ -1,6 +1,6 @@
 import type { ColorGroupId, EdgeIndex, GroupId, HexColor, StrandIndex, TileDefId, TileId } from '../brand.ts';
 import type { RingSize, RingVector, RotationStep } from '../exact/ring.ts';
-import type { Affine } from '../geometry/space.ts';
+import type { Affine, Point } from '../geometry/space.ts';
 import type { StrandSpec, TileDef } from './tile.ts';
 
 /** A flat piece: tiles joined edge to edge that move together. Read placement and joins through DesignIndex. */
@@ -9,6 +9,8 @@ interface GroupBase {
   readonly id: GroupId;
   /** Free placement by mouse, so always floating point. */
   readonly toCanvas: Affine<'group', 'canvas'>;
+  /** What is left of the group. It stays in its place whatever happens to the tiles. */
+  readonly crop: Crop | null;
 }
 export interface MeasuredGroup extends GroupBase {
   readonly kind: 'measured';
@@ -67,16 +69,11 @@ export interface PaintedStrand extends StrandRef {
   readonly part?: StrandPart;
 }
 
-export type CropPoint =
-  | { readonly kind: 'vertex'; readonly tile: TileId; readonly vertex: number }
-  | { readonly kind: 'edgeMidpoint'; readonly edge: EdgeRef }
-  /** The tile origin. */
-  | { readonly kind: 'center'; readonly tile: TileId };
-
 export interface Crop {
-  readonly enabled: boolean;
-  /** Fewer than 3 points means no crop. */
-  readonly points: readonly CropPoint[];
+  /** A convex polygon. On the screen, it is to the left of the way from one corner to the next. */
+  readonly corners: readonly Point<'group'>[];
+  /** Turned off, the crop does nothing but keep its corners. */
+  readonly isOn: boolean;
 }
 
 export interface ColorGroup {
@@ -110,7 +107,6 @@ export interface Design {
    * order decides which strips are traced first, see Surface.
    */
   readonly links: readonly Join[];
-  readonly crop: Crop;
   /** Each color is there once. */
   readonly colors: readonly ColorGroup[];
   readonly settings: StripSettings;
@@ -131,7 +127,6 @@ export const EMPTY_DESIGN: Design = {
   palette: [],
   groups: [],
   links: [],
-  crop: { enabled: true, points: [] },
   colors: [],
   settings: DEFAULT_SETTINGS,
 };

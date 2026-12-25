@@ -13,14 +13,7 @@ import {
 import { signedArea } from '../../src/core/geometry/polygon.ts';
 import type { Affine, Space } from '../../src/core/geometry/space.ts';
 import { mergeSameColors } from '../../src/core/model/colors.ts';
-import type {
-  ColorGroup,
-  CropPoint,
-  Design,
-  Join,
-  MeasuredGroup,
-  StrandRef,
-} from '../../src/core/model/design.ts';
+import type { ColorGroup, Design, Join, MeasuredGroup, StrandRef } from '../../src/core/model/design.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
 import { shapeEdges } from '../../src/core/model/shape.ts';
 import type { StrandSpec } from '../../src/core/model/tile.ts';
@@ -32,6 +25,7 @@ import { tilesOn } from '../../src/core/trace/surfaceTiles.ts';
 import { type StrandTable, traceGroup } from '../../src/core/trace/traceGroup.ts';
 import { surfacesInOrder } from './commands.ts';
 import { expectLengths, expectPoint, expectSame, LENGTH_TOLERANCE, openText } from './compare.ts';
+import { cropped, type SpotRef } from './crops.ts';
 import type {
   RecordedAffine,
   RecordedCrop,
@@ -101,6 +95,17 @@ function directionOf({ path, closed, startsOver }: Strip, strands: TracedGroup['
   // Crossings after the first one of the path.
   const after = first.crossings + Number(crosses(last, first)) - Number(!crosses(first, second));
   return startsOver === (after % 2 === 0);
+}
+
+/** Each strand is in one strip. Only what a crop cuts out of a strip and no slit holds is in none. */
+export function expectEveryStrandOnce({ strips, strands }: TracedGroup, isCropped: boolean): void {
+  const used = strips.flatMap(({ path }) => path.map(({ strand }) => `${strand.tile}/${strand.strand}`));
+  expect(new Set(used).size).toBe(used.length);
+  const wanted = [...strands].flatMap(([tile, own]) =>
+    own.flatMap(({ crossings }, i) => (isCropped && crossings.length === 0 ? [] : [`${tile}/${i}`])),
+  );
+  if (isCropped) expect(used).toEqual(expect.arrayContaining(wanted));
+  else expect(used.sort()).toEqual(wanted.sort());
 }
 
 /** Strip order, path, over and under, extensions and lengths. */
@@ -256,6 +261,7 @@ export function withGroups(
         kind: 'measured',
         id: groupId(`group${g}`),
         toCanvas: affine<'group', 'canvas'>(transform),
+        crop: null,
         tiles: placed,
         joins: joinsThatAre(true),
       };
@@ -266,7 +272,7 @@ export function withGroups(
 type RecordedCropPoint = Pick<RecordedCrop['points'][number], 'kind' | 'group' | 'tile' | 'index'>;
 
 export function withCrop(design: Design, enabled: boolean, points: readonly RecordedCropPoint[]): Design {
-  const cropPoint = ({ kind, group, tile, index = 0 }: RecordedCropPoint): CropPoint => {
+  const spot = ({ kind, group, tile, index = 0 }: RecordedCropPoint): SpotRef => {
     const groupAt = defined(design.groups[group], 'group');
     const placed = defined(indexDesign(design).tiles(groupAt.id)[tile], 'tile');
     if (kind === 'center') return { kind, tile: placed.id };
@@ -274,7 +280,7 @@ export function withCrop(design: Design, enabled: boolean, points: readonly Reco
     const sides = shapeEdges(placed.def.shape).length;
     return { kind, edge: { tile: placed.id, edge: edgeIndex(index, sides) } };
   };
-  return { ...design, crop: { enabled, points: points.map(cropPoint) } };
+  return cropped(design, points.map(spot), enabled);
 }
 
 /** Strands as a recording has them, for a tile that has its own. */

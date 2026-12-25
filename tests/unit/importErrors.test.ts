@@ -1,8 +1,6 @@
 import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { defined } from '../../src/core/brand.ts';
-import { cropRegion } from '../../src/core/crop/crop.ts';
-import { indexDesign } from '../../src/core/model/designIndex.ts';
 import { validateDesign } from '../../src/core/model/validate.ts';
 import { generateStrands } from '../../src/core/pattern/generate.ts';
 import { type ImportError, importMeasured, importSlfm } from '../../src/core/slfm/importSlfm.ts';
@@ -150,7 +148,6 @@ test('a damaged file is refused or gives a design that everything else can work 
       recolorStrips(design.colors, traceAll(design, storedStrands));
       for (const either of [design, exact.value]) {
         expect(validateDesign(either)).toEqual([]);
-        cropRegion(indexDesign(either));
         const generated = new Map(either.palette.map((def) => [def.id, generateStrands(def)]));
         recolorStrips(either.colors, traceAll(either, generated));
       }

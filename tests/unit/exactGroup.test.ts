@@ -66,6 +66,7 @@ function designOf(tiles: readonly ExactTile[], change: Partial<ExactGroup> = {})
         id: groupId('group'),
         ring: RING,
         toCanvas: identity(),
+        crop: null,
         tiles,
         ...change,
       },

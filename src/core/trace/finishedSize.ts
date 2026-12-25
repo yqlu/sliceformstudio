@@ -1,5 +1,5 @@
 import { defined, type GroupId } from '../brand.ts';
-import { convexHull } from '../crop/hull.ts';
+import { convexHull } from '../geometry/hull.ts';
 import { EDGE_UNIT } from '../geometry/numeric.ts';
 import { type Polygon, polygonEdges } from '../geometry/polygon.ts';
 import { apply, type Point } from '../geometry/space.ts';

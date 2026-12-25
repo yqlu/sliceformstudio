@@ -1,5 +1,5 @@
 import type { TileDefId } from '../brand.ts';
-import { cropRegion } from '../crop/crop.ts';
+import { isCropped } from '../crop/crop.ts';
 import type { Design } from '../model/design.ts';
 import { indexDesign } from '../model/designIndex.ts';
 import type { Surface } from '../model/surface.ts';
@@ -24,7 +24,10 @@ export function tilesWithOtherStrips(
   readings: Readings,
 ): ReadonlySet<TileDefId> {
   // What a crop hides doesn't change where strips lead.
-  const uncropped = (design: Design): Design => ({ ...design, crop: { enabled: false, points: [] } });
+  const uncropped = (design: Design): Design => ({
+    ...design,
+    groups: design.groups.map((group) => ({ ...group, crop: null })),
+  });
   const [then, now] = [uncropped(before), uncropped(after)];
   return new Set(
     indexDesign(before).surfaces.flatMap((surface) => {
@@ -41,7 +44,7 @@ export function tilesWithOtherStrips(
 
 /** Whether a crop leaves the same strands of every strip. */
 export const cropsTheSame = (before: Design, after: Design, readings: Readings): boolean =>
-  !cropRegion(indexDesign(before)) ||
+  !isCropped(before) ||
   indexDesign(before).surfaces.every((surface) => hasSameStrips(before, after, surface, readings));
 
 const tilesOf = (design: Design, { groups }: Surface) =>

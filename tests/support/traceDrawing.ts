@@ -97,6 +97,7 @@ export function drawDesign(
           kind: 'measured',
           id: groupId('group'),
           toCanvas: translation<'group', 'canvas'>(0, 0),
+          crop: null,
           tiles: placed,
           joins,
         },

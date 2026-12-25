@@ -95,8 +95,8 @@ const shown = remembered<StripView>();
  * new width only the last. Never throws, because a mistake in tracing would take the whole editor down.
  */
 export function stripViewOf(design: Design): StripView {
-  const { palette, groups, links, crop, colors, settings } = design;
-  const trace = traced([palette, groups, links, crop, settings.extension], () =>
+  const { palette, groups, links, colors, settings } = design;
+  const trace = traced([palette, groups, links, settings.extension], () =>
     attempt(() => traceDesign(design)),
   );
   const inPieces = pieces(
@@ -108,7 +108,7 @@ export function stripViewOf(design: Design): StripView {
     () => inPieces && attempt(() => inPieces.map((group) => outlinePieces(group, settings).map(drawnStrip))),
   );
   return shown(
-    [drawing, palette, groups, links, crop, colors, settings],
+    [drawing, palette, groups, links, colors, settings],
     () => (trace && drawing && attempt(() => assemble(design, trace, drawing))) ?? withoutStrips(design),
   );
 }

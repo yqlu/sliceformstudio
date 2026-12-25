@@ -126,6 +126,11 @@ const NOW_FOUND: Readonly<Record<string, readonly XY[]>> = {
   ],
 };
 
+/** Strips in these sessions that a crop cuts out of longer ones and that no slit holds. They are no strips any more. */
+const NOW_LOOSE: Readonly<Record<string, readonly (readonly XY[])[]>> = {
+  'paint-crop cropAndUncrop': [[[5, 1]]],
+};
+
 /** For each recorded strip of a group, the number of the strip that now runs through the same strands. */
 function renumber(
   recorded: readonly (readonly XY[])[],
@@ -264,7 +269,9 @@ class PaintReplay {
       expect(new Set(others), where).toEqual(new Set(found.map((strand) => [strand])));
       expect(others, where).toHaveLength(found.length);
     } else {
-      expect(traced, where).toEqual(strips);
+      const loose = new Set(NOW_LOOSE[this.#session]?.map((strip) => JSON.stringify(strip)));
+      const held = strips.map((group) => group.filter((strip) => !loose.has(JSON.stringify(strip))));
+      expect(traced, where).toEqual(held);
     }
     const colored = recolorStrips(this.#design.colors, this.#traced);
     if (this.#isEdited) return;

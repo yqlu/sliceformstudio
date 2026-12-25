@@ -1,6 +1,7 @@
 import { assertNever, type GroupId, type TileDefId, type TileId } from '../brand.ts';
+import { isConvex } from '../geometry/hull.ts';
 import { isPart } from './colors.ts';
-import type { ColorGroup, CropPoint, Design, EdgeRef, Group, Join } from './design.ts';
+import type { ColorGroup, Design, EdgeRef, Group, Join } from './design.ts';
 import { edgeKey } from './designIndex.ts';
 import { exactGroupProblems } from './exactGroupProblems.ts';
 import { isKnown, isPolygon } from './exactShape.ts';
@@ -12,7 +13,7 @@ type Defs = ReadonlyMap<TileDefId, TileDef>;
 type Tiles = ReadonlyMap<TileId, { readonly group: GroupId; readonly sides: number | null }>;
 
 /** Problems that the types can't rule out. An empty list means the design is sound. */
-export function validateDesign({ palette, groups, links, crop, colors }: Design): Problems {
+export function validateDesign({ palette, groups, links, colors }: Design): Problems {
   const defs: Defs = new Map(palette.map((def) => [def.id, def]));
   const tiles: Tiles = new Map(
     groups.flatMap((group) =>
@@ -36,13 +37,13 @@ export function validateDesign({ palette, groups, links, crop, colors }: Design)
       ...tileProblems(group, defs, tiles),
       ...problems,
       ...joinProblems(group, joins, tiles),
+      ...cropProblems(group),
     ]),
     ...endsOf(links).flatMap((edge) => edgeProblems('A link', edge, tiles)),
     // An edge has one partner at most, by a join or by a link.
     ...repeated(endsOf([...checked.flatMap(({ joins }) => joins), ...links]).map(edgeKey)).map(
       (edge) => `Edge ${edge} is joined twice`,
     ),
-    ...crop.points.flatMap((point) => cropPointProblems(point, tiles)),
     ...repeated(colors.map(({ color }) => color)).map(
       (hex) => `There are several groups with the color ${hex}`,
     ),
@@ -101,14 +102,9 @@ function joinProblems({ id }: Group, joins: readonly Join[], tiles: Tiles): Prob
   ]);
 }
 
-function cropPointProblems(point: CropPoint, tiles: Tiles): Problems {
-  const where = 'A crop point';
-  if (point.kind === 'edgeMidpoint') return edgeProblems(where, point.edge, tiles);
-  const found = tiles.get(point.tile);
-  if (!found) return [`${where} refers to missing tile ${point.tile}`];
-  if (point.kind === 'center' || found.sides === null || isIndex(point.vertex, found.sides)) return [];
-  return [`${where} refers to missing vertex ${point.vertex} of tile ${point.tile}`];
-}
+/** A crop together with links is no problem here. Commands don't make it, but old files can have it. */
+const cropProblems = ({ id, crop }: Group): Problems =>
+  crop && !isConvex(crop.corners) ? [`The crop of group ${id} is not a convex polygon`] : [];
 
 const colorProblems = ({ color, strips }: ColorGroup, tiles: Tiles): Problems =>
   strips.flat().flatMap(({ tile, strand, part }) => {

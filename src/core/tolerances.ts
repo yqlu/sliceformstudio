@@ -65,6 +65,12 @@ export const PAINTED = {
 export const LEAST_PAPER = 0.5;
 
 /**
+ * px, 1.4 mm on the sheet. If a crop line leaves less paper than this behind the last slit of a strip, that may tear, so the
+ * strip is extended as at a crossing. In all cropped designs here, there are at least 6 px.
+ */
+export const LEAST_BEHIND_SLIT = 4;
+
+/**
  * Fraction of a segment. Strands that meet this close to an end of one only touch there, and the paper gets no slit. The
  * search of the optimizer and motifs that are being dragged have meetings at any distance, so this is a limit and no gap.
  */

@@ -51,7 +51,7 @@ export const afterChange = (mode: EditorMode, before: Design, after: Design): Ed
 
 /** Strips have other numbers as soon as anything is different that they run through. */
 const hasSameStrips = (a: Design, b: Design): boolean =>
-  a.palette === b.palette && a.groups === b.groups && a.links === b.links && a.crop === b.crop;
+  a.palette === b.palette && a.groups === b.groups && a.links === b.links;
 
 /** Only tiles can be selected, so nothing happens in another mode. */
 export const withSelection = (mode: EditorMode, selection: Selection, design: Design): EditorMode =>

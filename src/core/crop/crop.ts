@@ -1,44 +1,31 @@
-import { polygonArea, polygonEdges } from '../geometry/polygon.ts';
-import { type Affine, apply, invert, type Point } from '../geometry/space.ts';
-import type { DesignIndex } from '../model/designIndex.ts';
+import { type Polygon, polygonEdges } from '../geometry/polygon.ts';
+import { type Affine, apply, invert } from '../geometry/space.ts';
+import type { Design, Group } from '../model/design.ts';
 import { shapeEdges } from '../model/shape.ts';
 import type { TileShape } from '../model/tile.ts';
 import { edgeEnds, finishStrands, type Strand } from '../pattern/strand.ts';
-import { cropPointPosition } from './cropPoints.ts';
 import { cutStrand, isInside } from './cutStrand.ts';
-import { convexHull } from './hull.ts';
 
-export { allCropPoints, type CropSpot, cropPointPosition, cropSpots } from './cropPoints.ts';
+/** The polygon that cuts a group right now. null if there is none or it is turned off. */
+export const cropOf = ({ crop }: Pick<Group, 'crop'>): Polygon<'group'> | null =>
+  crop?.isOn ? crop.corners : null;
 
-/** Corners of the convex hull, in order. */
-export interface CropRegion {
-  readonly hull: readonly Point<'canvas'>[];
-}
-
-/** px². Points on one line can span a sliver, because positions in a file are up to 0.0002 px off. */
-const SMALLEST_AREA = 1;
-
-/** null when cropping is off or the points don't span an area. */
-export function cropRegion(index: DesignIndex): CropRegion | null {
-  const { enabled, points } = index.design.crop;
-  if (!enabled) return null;
-  const hull = convexHull(points.map((point) => cropPointPosition(index, point)));
-  return polygonArea(hull) < SMALLEST_AREA ? null : { hull };
-}
+export const isCropped = ({ groups }: Pick<Design, 'groups'>): boolean =>
+  groups.some((group) => cropOf(group) !== null);
 
 /**
- * Drops strands outside the region and cuts those that cross its border. The strands must be uncropped, with
- * nearly parallel segments already merged. Returns the same list if the whole tile is inside.
+ * Drops strands outside the crop and cuts those that cross its border. The strands must be uncropped, with nearly parallel
+ * segments already merged. Returns the same list if the whole tile is inside.
  */
 export function cropStrands(
   strands: readonly Strand[],
   shape: TileShape,
-  toCanvas: Affine<'tile', 'canvas'>,
-  region: CropRegion,
+  toGroup: Affine<'tile', 'group'>,
+  crop: Polygon<'group'>,
 ): readonly Strand[] {
-  const toTile = invert(toCanvas);
-  const sides = polygonEdges(region.hull.map((corner) => apply(toTile, corner)));
-  // The side that closes the hull comes first. That decides which side cuts a strand at a corner of the hull.
+  const toTile = invert(toGroup);
+  const sides = polygonEdges(crop.map((corner) => apply(toTile, corner)));
+  // The side that closes the polygon comes first. That decides which side cuts a strand at one of its corners.
   const lines = [...sides.slice(-1), ...sides.slice(0, -1)];
   if (strands.every(({ vertices }) => vertices.every((vertex) => isInside(lines, vertex)))) return strands;
 

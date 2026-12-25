@@ -10,6 +10,7 @@ import type { Design } from '../../src/core/model/design.ts';
 import { type Strand, type StrandEnd, segmentsOf } from '../../src/core/pattern/strand.ts';
 import { outlineStrips } from '../../src/core/trace/outline.ts';
 import type { StrandTable } from '../../src/core/trace/traceGroup.ts';
+import { uncropped } from '../support/crops.ts';
 import { randomDesign } from '../support/randomDesign.ts';
 import { corpusText, DESIGNS, type XY } from '../support/recordings.ts';
 import { openStored, traceAll } from '../support/trace.ts';
@@ -205,8 +206,7 @@ describe('two strands cross an odd number of times if their ends take turns arou
   /** Counts the pairs, and those that cross. */
   function expectTurns(design: Design, strands: StrandTable): { pairs: number; crossing: number } {
     const seen = { pairs: 0, crossing: 0 };
-    const uncropped = { ...design, crop: { ...design.crop, enabled: false } };
-    for (const traced of traceAll(uncropped, strands)) {
+    for (const traced of traceAll(uncropped(design), strands)) {
       for (const [tile, own] of traced.strands) {
         own.forEach((one, i) => {
           own.slice(i + 1).forEach((other, more) => {

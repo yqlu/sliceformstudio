@@ -30,6 +30,7 @@ export function exactSingle(
     ring,
     // The origin of the group is a corner of the tile and not its middle.
     toCanvas: compose(toCanvas, invert(toGroupOf(place, shape, ring))),
+    crop: null,
     tiles: [{ id: ids.tile, def: def.id, ...place }],
   };
   return matchGroup(group, () => def).joins.length > 0 ? null : group;
@@ -70,7 +71,7 @@ export function exactIfPossible(group: Group, palette: readonly TileDef[]): Grou
   if (group.kind === 'exact') return group;
   const defs = exactTilesOf(group, palette);
   if (!defs) return group;
-  // Tiles with exact shapes hardly move, and nothing here checks whether a crop would still cut off the same.
+  // Tiles with exact shapes hardly move.
   const mayStretch = false;
   const { result } = rebuildGroup(group, readTiles(defs), new Map(), mayStretch);
   return result.ok ? result.value : group;

@@ -28,7 +28,7 @@ test.each<[string, (design: Broken) => void, readonly string[]]>([
   ],
   [
     'a group without tiles',
-    ({ groups }) => groups.push({ ...groups[1], id: 'x', tiles: [], joins: [] }),
+    ({ groups }) => groups.push({ ...groups[1], id: 'x', tiles: [], joins: [], crop: null }),
     ['Group x has no tiles'],
   ],
   [
@@ -65,17 +65,14 @@ test.each<[string, (design: Broken) => void, readonly string[]]>([
   ],
   ['an edge with two partners', ({ links }) => (links[0].a.edge = 0), ['Edge 1.0/0 is joined twice']],
   [
-    'crop points in places that are not there',
-    ({ crop }) => {
-      crop.points[0].vertex = 4;
-      crop.points[1].edge.edge = 6;
-      crop.points[2].tile = 'gone';
+    'crops that are no convex polygons',
+    ({ groups }) => {
+      const { corners } = groups[1].crop;
+      groups[0].crop = { isOn: true, corners: corners.slice(0, 2) };
+      groups[1].crop.corners = corners.toReversed();
+      groups[2].crop = { isOn: false, corners: [...corners, { x: -10, y: 0 }] };
     },
-    [
-      'A crop point refers to missing vertex 4 of tile 0.0',
-      'A crop point refers to missing edge 6 of tile 2.0',
-      'A crop point refers to missing tile gone',
-    ],
+    [0, 1, 2].map((group) => `The crop of group ${group} is not a convex polygon`),
   ],
   [
     'several groups with one color',

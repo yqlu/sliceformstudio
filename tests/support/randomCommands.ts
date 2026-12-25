@@ -10,8 +10,9 @@ import {
   tileId,
 } from '../../src/core/brand.ts';
 import type { Command } from '../../src/core/commands/command.ts';
+import { cropSpots } from '../../src/core/crop/cropSpots.ts';
 import { type Affine, compose, identity, rotation, translation } from '../../src/core/geometry/space.ts';
-import type { CropPoint, Design, EdgeRef } from '../../src/core/model/design.ts';
+import type { Design, EdgeRef } from '../../src/core/model/design.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
 import { shapeEdges } from '../../src/core/model/shape.ts';
 import type { Motif, TileDef } from '../../src/core/model/tile.ts';
@@ -166,17 +167,9 @@ export function commandFrom(design: Design, { kind, n, flag, by }: Choice): Comm
     case 'clearCanvas':
       return { kind };
     case 'setCrop': {
-      const tile = real(
-        tiles.map(({ id }) => id),
-        p,
-        gone,
-      );
-      const points: readonly CropPoint[] = [
-        { kind: 'center', tile },
-        { kind: 'vertex', tile, vertex: q % 5 },
-        { kind: 'edgeMidpoint', edge: real(edges, r, noEdge) },
-      ];
-      return { kind, crop: { enabled: flag, points } };
+      const spots = index.hasGroup(group) ? cropSpots(index, group) : [];
+      const corners = [p, q, r, p + q].flatMap((k) => pick(spots, k)?.at ?? []);
+      return { kind, group, crop: r % 5 === 0 ? null : { corners, isOn: flag } };
     }
     case 'setColors': {
       const [first] = openCorpus('gallery/brimstone_colored').design.colors;

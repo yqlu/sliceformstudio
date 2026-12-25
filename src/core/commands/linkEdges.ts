@@ -1,4 +1,5 @@
 import { err, ok, type Result } from '../brand.ts';
+import { cropOf } from '../crop/crop.ts';
 import type { Design, Join } from '../model/design.ts';
 import { type DesignIndex, edgeOf, indexDesign } from '../model/designIndex.ts';
 import type { CommandError } from './command.ts';
@@ -9,7 +10,9 @@ export function linkProblem(index: DesignIndex, { a, b }: Join): CommandError | 
   if (!hasEdge(index, a) || !hasEdge(index, b)) return { kind: 'notFound' };
   if (sameEdge(a, b)) return { kind: 'alreadyConnected' };
   if (index.partner(a) || index.partner(b)) return { kind: 'edgeAlreadyJoined' };
-  return areEquallyLong(edgeOf(index, a), edgeOf(index, b)) ? null : { kind: 'edgeLengthMismatch' };
+  if (!areEquallyLong(edgeOf(index, a), edgeOf(index, b))) return { kind: 'edgeLengthMismatch' };
+  const isCropped = [a, b].some(({ tile }) => cropOf(index.tile(tile).group));
+  return isCropped ? { kind: 'croppedAndLinked' } : null;
 }
 
 export function linkEdges(design: Design, link: Join): Result<Design, CommandError> {

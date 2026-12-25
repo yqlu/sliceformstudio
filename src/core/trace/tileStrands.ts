@@ -1,5 +1,5 @@
 import type { TileDefId } from '../brand.ts';
-import { cropRegion, cropStrands } from '../crop/crop.ts';
+import { cropOf, cropStrands } from '../crop/crop.ts';
 import type { DesignIndex } from '../model/designIndex.ts';
 import { shapeEdges } from '../model/shape.ts';
 import type { Surface } from '../model/surface.ts';
@@ -33,7 +33,6 @@ export function strandsToTrace(
   surface: Surface,
   table: StrandTable,
 ): readonly TileStrands[] {
-  const region = cropRegion(index);
   const shared = new Map<TileDefId, Pick<TileStrands, 'strands' | 'ends'>>();
   const uncropped = ({ id, def }: SurfaceTile): Pick<TileStrands, 'strands' | 'ends'> => {
     const { tile } = index.tile(id);
@@ -51,9 +50,11 @@ export function strandsToTrace(
   };
   return tilesOn(index, surface).map((placed) => {
     const { strands, ends } = uncropped(placed);
-    if (!region) return { placed, strands, ends, endsBeforeCropping: ends };
+    const { group, toGroup } = index.tile(placed.id);
+    const crop = cropOf(group);
+    if (!crop) return { placed, strands, ends, endsBeforeCropping: ends };
     const { shape } = placed.def;
-    const cut = cropStrands(strands, shape, index.toCanvas(index.tile(placed.id)), region);
+    const cut = cropStrands(strands, shape, toGroup, crop);
     return {
       placed,
       strands: cut === strands ? strands : withEveryCrossing(cut),

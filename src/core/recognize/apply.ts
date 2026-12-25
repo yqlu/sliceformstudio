@@ -1,7 +1,9 @@
 import type { GroupId, TileDefId } from '../brand.ts';
-import { type Affine, apply, compose, invert } from '../geometry/space.ts';
+import { type MovedTile, movedCrop } from '../crop/moveCrop.ts';
+import { type Affine, apply, compose, identity, invert } from '../geometry/space.ts';
 import { changeStrips, succeededBy } from '../model/colors.ts';
 import type { ColorGroup, Design, ExactGroup } from '../model/design.ts';
+import { shapeVertices } from '../model/shape.ts';
 import type { StrandSpec } from '../model/tile.ts';
 import type { TileReading } from './tile.ts';
 
@@ -27,11 +29,18 @@ export function withExactTiles(
     groups: design.groups.map((group) => {
       const rebuilt = exact.get(group.id) ?? group;
       if (rebuilt.kind === 'exact') return { ...rebuilt, tiles: rebuilt.tiles.map(inFrame) };
+      const moved: MovedTile[] = [];
       const tiles = rebuilt.tiles.map((tile) => {
-        const toMeasured = readings.get(tile.def)?.toMeasured;
-        return inFrame(toMeasured ? { ...tile, toGroup: compose(tile.toGroup, toMeasured) } : tile);
+        const reading = readings.get(tile.def);
+        if (!reading) return inFrame(tile);
+        const toGroup = compose(tile.toGroup, reading.toMeasured);
+        moved.push({
+          before: reading.measured.map((vertex) => apply(tile.toGroup, vertex)),
+          after: shapeVertices(reading.shape).map((vertex) => apply(toGroup, vertex)),
+        });
+        return inFrame({ ...tile, toGroup });
       });
-      return { ...rebuilt, tiles };
+      return { ...rebuilt, tiles, crop: movedCrop(rebuilt.crop, moved, identity()) };
     }),
     colors: renumbered(design, readings),
   };

@@ -1,11 +1,12 @@
 import { err, ok, type Result } from '../brand.ts';
+import { cropGroups } from '../crop/cropGroups.ts';
 import { parseJson, readAs } from '../json.ts';
 import { DEFAULT_SETTINGS, type Design, type StripSettings } from '../model/design.ts';
 import { snapToSliders } from '../model/settings.ts';
 import { recognizeDesign } from '../recognize/design.ts';
 import type { StrandTable } from '../trace/traceGroup.ts';
 import { colorsWithParts, importColors } from './colors.ts';
-import { importCropPoints } from './cropPoints.ts';
+import { cropSpotsAt } from './cropPoints.ts';
 import { importDefinitions } from './definitions.ts';
 import { importGroups } from './groups.ts';
 import type { ImportError } from './importError.ts';
@@ -57,12 +58,11 @@ function convert(file: LegacyDocument, newId: () => string): Result<MeasuredImpo
     palette: all.map(({ def }) => def),
     groups,
     links,
-    crop: { enabled: file.cropData?.cropMode ?? true, points: [] },
     colors: importColors(file, findStrand, newId),
     settings: importSettings(file),
   };
-  const points = importCropPoints(file.cropData?.vertices ?? [], uncropped);
-  const design: Design = { ...uncropped, crop: { ...uncropped.crop, points } };
+  const { vertices = [], cropMode = true } = file.cropData ?? {};
+  const design = { ...uncropped, groups: cropGroups(groups, cropSpotsAt(vertices, uncropped), cropMode) };
   return ok({
     design: { ...design, colors: colorsWithParts(design) },
     storedStrands: new Map(all.map(({ def, stored }) => [def.id, stored])),

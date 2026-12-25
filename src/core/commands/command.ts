@@ -1,6 +1,6 @@
-import type { EdgeIndex, GroupId, TileDefId } from '../brand.ts';
+import type { EdgeIndex, GroupId, Result, TileDefId } from '../brand.ts';
 import type { Affine } from '../geometry/space.ts';
-import type { ColorGroup, Crop, EdgeRef, Join, StripSettings } from '../model/design.ts';
+import type { ColorGroup, Crop, Design, EdgeRef, Join, StripSettings } from '../model/design.ts';
 import type { Motif, TileDef } from '../model/tile.ts';
 
 export type Command =
@@ -23,7 +23,10 @@ export type Command =
   | { readonly kind: 'copyGroup'; readonly group: GroupId }
   | { readonly kind: 'deleteGroup'; readonly group: GroupId }
   | {
-      /** The group of the moving edge comes to lie against the fixed one, and the two groups become one. */
+      /**
+       * The group of the moving edge comes to lie against the fixed one, and the two groups become one. The larger one says
+       * how it is cropped, if at all.
+       */
       readonly kind: 'joinEdges';
       readonly fixed: EdgeRef;
       /** From the palette: add a copy, already joined. */
@@ -36,7 +39,7 @@ export type Command =
   /** Joins the edges of each group that lie on each other. Tiles with rounded sizes can have missed some. */
   | { readonly kind: 'joinTouching' }
   | { readonly kind: 'inferMotifs' | 'clearCanvas' }
-  | { readonly kind: 'setCrop'; readonly crop: Crop }
+  | { readonly kind: 'setCrop'; readonly group: GroupId; readonly crop: Crop | null }
   | { readonly kind: 'setColors'; readonly colors: readonly ColorGroup[] }
   | { readonly kind: 'setSettings'; readonly settings: Partial<StripSettings> };
 
@@ -52,5 +55,15 @@ export type CommandError = {
     /** The edge to break has no partner. */
     | 'notJoined'
     /** No tile on the canvas has an inferred motif. */
-    | 'nothingToInfer';
+    | 'nothingToInfer'
+    /** Fewer than three corners for a crop, or all on one line. */
+    | 'noCropArea'
+    /** A group would have a crop that is on, and links. A crop is an outline on the flat drawing, and linked edges have none. */
+    | 'croppedAndLinked';
+};
+
+/** What came of commands. */
+export type Outcome = Result<Design, CommandError> & {
+  /** Two groups were joined, and only the crop of the larger one is left. The other one had a crop too. */
+  readonly lostCrop?: boolean;
 };

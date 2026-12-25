@@ -11,6 +11,7 @@ import { traceDesign } from '../../src/core/trace/traceDesign.ts';
 import { regularTileDef } from '../../src/core/typed/newTileDef.ts';
 import { type EdgeAt, edgeAt, groupAt, mustRun } from '../support/commands.ts';
 import { idSource, openExact } from '../support/compare.ts';
+import { uncropped } from '../support/crops.ts';
 import { shownStrips } from '../support/paint.ts';
 import { DESIGNS } from '../support/recordings.ts';
 import { asOtherNet, conflictCount, stripsByStrands } from '../support/surfaces.ts';
@@ -134,14 +135,10 @@ describe('linking', () => {
 });
 
 describe('strips, weave and paint are the same if a design is drawn as another net', () => {
-  // Without a crop, which is an outline on the drawing.
-  const uncropped = (name: string): Design => {
-    const { crop: _, ...design } = openExact(name);
-    return { ...design, crop: { enabled: false, points: [] } };
-  };
   const several = DESIGNS.filter((name) => (openExact(name).groups[0]?.tiles.length ?? 0) > 1);
   test.each(several)('%s', (name) => {
-    const design = uncropped(name);
+    // A crop is an outline on the drawing.
+    const design = uncropped(openExact(name));
     const net = asOtherNet(design);
     expect(net.links.length).toBeGreaterThan(design.links.length);
     expect(stripsByStrands(net)).toEqual(stripsByStrands(design));

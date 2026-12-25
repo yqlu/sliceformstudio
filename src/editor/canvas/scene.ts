@@ -25,8 +25,8 @@ export interface Scene {
 let recent: readonly Scene[] = [];
 
 /**
- * It takes a few milliseconds to make for the largest designs, so it is kept until the tiles change. A new color or crop
- * makes a new design, but the scene stays the same.
+ * It takes a few milliseconds to make for the largest designs, so it is kept until the groups change. A new color makes a new
+ * design, but the scene stays the same.
  */
 export function sceneOf(design: Design): Scene {
   const [last] = recent;

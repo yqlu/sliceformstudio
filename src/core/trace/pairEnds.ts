@@ -3,11 +3,11 @@ import { near } from '../geometry/numeric.ts';
 import type { EdgeRef, Join } from '../model/design.ts';
 import { type EdgeEnd, hasAngle } from '../pattern/strand.ts';
 import { SAME } from '../tolerances.ts';
-import { type Step, turnedRound } from './path.ts';
+import { exitOf, type Step, turnedRound } from './path.ts';
 import type { TileStrands } from './tileStrands.ts';
 
-/** The strand that a strip goes on in after a step, or undefined where the strip ends. */
-export type NextStep = (step: Step) => Step | undefined;
+/** The strand that a strip goes on in after a step. 'cut' if a crop took it away, and undefined where the strip ends anyway. */
+export type NextStep = (step: Step) => Step | 'cut' | undefined;
 
 interface TileEnd extends EdgeEnd {
   readonly tile: TileStrands;
@@ -27,7 +27,7 @@ export function pairStrandEnds(joins: readonly Join[], tiles: readonly TileStran
     const ends = defined(tile.endsBeforeCropping[edge.edge], 'joined edge');
     return ends.filter(hasAngle).map((end) => ({ ...end, tile }));
   };
-  const next = new Map<string, Step>();
+  const next = new Map<string, Step | 'cut'>();
   for (const { a, b } of joins) {
     const [here, there] = [endsOn(a), endsOn(b)];
     const across = pairsAcross(here, there);
@@ -36,12 +36,11 @@ export function pairStrandEnds(joins: readonly Join[], tiles: readonly TileStran
     const pairs = [...across, ...bounces(here.filter(isLeft)), ...bounces(there.filter(isLeft))];
     for (const [one, other] of pairs) {
       const [step, back] = [enteringAt(one), enteringAt(other)];
-      if (!step || !back) continue;
-      next.set(entryKey(step), back);
-      next.set(entryKey(back), step);
+      if (step) next.set(entryKey(step), back ?? 'cut');
+      if (back) next.set(entryKey(back), step ?? 'cut');
     }
   }
-  return (step) => next.get(entryKey(turnedRound(step)));
+  return (step) => (exitOf(step).edge === null ? 'cut' : next.get(entryKey(turnedRound(step))));
 }
 
 /** Names the strand end at which a step enters. */

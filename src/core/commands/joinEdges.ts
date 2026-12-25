@@ -1,13 +1,21 @@
-import { defined, err, ok, type Result } from '../brand.ts';
+import { defined, err, ok } from '../brand.ts';
 import { lieOnEachOther, placeLine } from '../geometry/segment.ts';
-import { type Affine, compose } from '../geometry/space.ts';
+import { type Affine, apply, compose } from '../geometry/space.ts';
 import { cross, direction, dot, type Line, midpoint, norm } from '../geometry/vector.ts';
-import type { Design, EdgeRef, Group, Join, MeasuredGroup } from '../model/design.ts';
+import type { Crop, Design, EdgeRef, Group, Join, MeasuredGroup } from '../model/design.ts';
 import { type DesignIndex, edgeInGroup, edgeOf, indexDesign } from '../model/designIndex.ts';
 import { shapeEdges } from '../model/shape.ts';
 import { measuredGroup, replaceGroup } from './changeGroup.ts';
-import type { Command, CommandError } from './command.ts';
-import { areEquallyLong, defHasEdge, freeEdges, hasEdge, type PlacedEdge, sameEdge } from './edges.ts';
+import type { Command, CommandError, Outcome } from './command.ts';
+import {
+  areEquallyLong,
+  defHasEdge,
+  freeEdges,
+  hasEdge,
+  type PlacedEdge,
+  sameEdge,
+  wouldBeCroppedAndLinked,
+} from './edges.ts';
 import { mergeExactly } from './exactGroups.ts';
 import { singleTile } from './groups.ts';
 
@@ -23,28 +31,28 @@ export function joinProblem(
     if (!defHasEdge(index, moving.def, moving.edge)) return { kind: 'notFound' };
     if (index.partner(fixed)) return { kind: 'edgeAlreadyJoined' };
     const edge = defined(shapeEdges(index.def(moving.def).shape)[moving.edge], 'edge');
-    return areEquallyLong(edgeOf(index, fixed), edge) ? null : { kind: 'edgeLengthMismatch' };
+    if (!areEquallyLong(edgeOf(index, fixed), edge)) return { kind: 'edgeLengthMismatch' };
+    return wouldBeCroppedAndLinked(index, [index.tile(fixed.tile).group]) ? CROPPED_AND_LINKED : null;
   }
   if (!hasEdge(index, moving)) return { kind: 'notFound' };
   if (sameEdge(fixed, moving)) return { kind: 'alreadyConnected' };
   if (index.partner(fixed) || index.partner(moving)) return { kind: 'edgeAlreadyJoined' };
   // Within a group, edges that lie on each other and aren't joined can come from a file.
-  const isSameGroup = index.tile(fixed.tile).group.id === index.tile(moving.tile).group.id;
+  const groups = [index.tile(fixed.tile).group, index.tile(moving.tile).group] as const;
+  const isSameGroup = groups[0] === groups[1];
   if (isSameGroup && !lieOnEachOther(edgeInGroup(index, fixed), edgeInGroup(index, moving))) {
     return { kind: 'alreadyConnected' };
   }
-  return areEquallyLong(edgeOf(index, fixed), edgeOf(index, moving)) ? null : { kind: 'edgeLengthMismatch' };
+  if (!areEquallyLong(edgeOf(index, fixed), edgeOf(index, moving))) return { kind: 'edgeLengthMismatch' };
+  return !isSameGroup && wouldBeCroppedAndLinked(index, groups) ? CROPPED_AND_LINKED : null;
 }
+const CROPPED_AND_LINKED: CommandError = { kind: 'croppedAndLinked' };
 
 /**
  * Moves the moving edge's group until the two edges lie on each other, and merges it into the fixed edge's. Other edges
  * that end up in the same place are joined too, also if they were linked to each other.
  */
-export function joinEdges(
-  design: Design,
-  { fixed, moving }: JoinEdges,
-  newId: () => string,
-): Result<Design, CommandError> {
+export function joinEdges(design: Design, { fixed, moving }: JoinEdges, newId: () => string): Outcome {
   const index = indexDesign(design);
   const problem = joinProblem(index, { fixed, moving });
   if (problem) return err(problem);
@@ -63,19 +71,17 @@ export function joinEdges(
     const measured = measuredGroup(index, fixedGroup.id);
     return ok(replaceGroup(design, fixedGroup.id, [{ ...measured, joins: [...measured.joins, join] }]));
   }
-  const { group, closed } = merge(index, join);
+  const { group, closed, lostCrop } = merge(index, join);
   const merged = replaceGroup(replaceGroup(design, movingGroup.id, []), fixedGroup.id, [group]);
-  return ok(
-    closed.length === 0
-      ? merged
-      : { ...merged, links: design.links.filter((link) => !closed.includes(link)) },
-  );
+  const links = closed.length === 0 ? design.links : design.links.filter((link) => !closed.includes(link));
+  return { ...ok({ ...merged, links }), lostCrop };
 }
 
 interface Merged {
   readonly group: Group;
   /** Links whose edges lie on each other now. They are among the joins of the group. */
   readonly closed: readonly Join[];
+  readonly lostCrop: boolean;
 }
 
 /** Moves the group of the edge `b` against the edge `a`. */
@@ -98,8 +104,15 @@ function merge(index: DesignIndex, join: Join): Merged {
   });
   const others = [...touching, ...closed.map(inOrder)];
   const group = mergeExactly(index, join, others) ?? mergeMeasured(index, join, place, others);
-  return { group, closed };
+  const [stays, comes] = [index.tile(join.a.tile).group, index.tile(join.b.tile).group];
+  const isStayingLarger = stays.tiles.length >= comes.tiles.length;
+  const crop = isStayingLarger ? stays.crop : placedCrop(comes.crop, place);
+  const lost = isStayingLarger ? comes.crop : stays.crop;
+  return { group: { ...group, crop }, closed, lostCrop: lost !== null };
 }
+
+const placedCrop = (crop: Crop | null, place: Affine<'group', 'group'>): Crop | null =>
+  crop && { ...crop, corners: crop.corners.map((corner) => apply(place, corner)) };
 
 /** Both groups with the joins that they had. Tiles of the moving one come last: strip numbers depend on the order. */
 function mergeMeasured(

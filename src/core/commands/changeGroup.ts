@@ -8,6 +8,7 @@ export const measuredGroup = (index: DesignIndex, id: GroupId): MeasuredGroup =>
   kind: 'measured',
   id,
   toCanvas: index.group(id).toCanvas,
+  crop: index.group(id).crop,
   tiles: index.tiles(id).map(({ tile, toGroup }) => ({
     id: tile.id,
     def: tile.def,

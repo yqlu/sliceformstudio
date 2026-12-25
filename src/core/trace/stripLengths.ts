@@ -1,14 +1,15 @@
 import { defined } from '../brand.ts';
 import { near } from '../geometry/numeric.ts';
 import type { StrandEnd } from '../pattern/strand.ts';
-import { APART, LEAST_CREASE, SAME } from '../tolerances.ts';
+import { APART, LEAST_BEHIND_SLIT, LEAST_CREASE, SAME } from '../tolerances.ts';
 import {
+  type AtEnds,
   bouncesBetween,
+  type CroppedPath,
   crossesAtEnds,
   crossesBetween,
   entryOf,
   exitOf,
-  extendedEnds,
   lengthsOfStep,
   type Path,
   type Step,
@@ -18,10 +19,42 @@ import type { StripLengths } from './strip.ts';
 /** How paper goes on from one length to the next. A creased slit is a slit right on a crease. */
 type Joint = 'slit' | 'crease' | 'creasedSlit' | 'straight';
 
-/** The lengths of a strip. `extension` is in px. */
-export function lengthsOfPath(path: Path, extension: number): StripLengths {
+/**
+ * Which ends of a strip are extended: those of an open one that are at a crossing, or so close behind one that its slit would
+ * be at the very end of the paper. What a crop leaves behind a slit has to hold more, because the design didn't make it so short.
+ */
+export function extendedEnds(path: CroppedPath): AtEnds {
+  if (path.closed) return { start: false, end: false };
+  const crosses = crossesAtEnds(path);
   const lengths = lengthsWithoutExtensions(path);
-  const extended = extendedEnds(path);
+  const least = (isCut: boolean) => (isCut ? LEAST_BEHIND_SLIT : APART);
+  const fromEnd = lengths.map((segment) => segment.toReversed()).toReversed();
+  return {
+    start: crosses.start || beforeFirstSlit(lengths) < least(path.isCut.start),
+    end: crosses.end || beforeFirstSlit(fromEnd) < least(path.isCut.end),
+  };
+}
+
+/** px. Infinity if there is no slit, because then nothing has to be held. */
+function beforeFirstSlit(lengths: StripLengths): number {
+  let before = 0;
+  for (const [length = 0, ...rest] of lengths) {
+    before += length;
+    // Only slits divide a segment. There can be creases before the first one.
+    if (rest.length > 0) return before;
+  }
+  return Number.POSITIVE_INFINITY;
+}
+
+/** Whether nothing holds a strip, because it crosses no other one. */
+export const isLoose = (path: Path): boolean => {
+  const crosses = crossesAtEnds(path);
+  return !crosses.start && !crosses.end && lengthsWithoutExtensions(path).every(({ length }) => length === 1);
+};
+
+/** The lengths of a strip that is `extended` at some of its ends. `extension` is in px. */
+export function lengthsOfPath(path: Path, extended: AtEnds, extension: number): StripLengths {
+  const lengths = lengthsWithoutExtensions(path);
   const crosses = crossesAtEnds(path);
   const [first, last] = [defined(path.steps[0], 'first strand'), defined(path.steps.at(-1), 'last strand')];
   const ends = { start: entryOf(first), end: exitOf(last) };

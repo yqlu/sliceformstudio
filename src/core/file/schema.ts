@@ -31,8 +31,8 @@ const impossible = (input: unknown, message: string, path: PropertyKey[] = []) =
 const number = z.number().min(Number.MIN_SAFE_INTEGER).max(Number.MAX_SAFE_INTEGER);
 const place = z.int().min(0);
 /** edgeIndex wraps around. With one side more than the number says, it never does, so a wrong number stays wrong. */
-const edge = place.transform((index) => edgeIndex(index, index + 1));
-const tile = z.string().transform(tileId);
+export const edge = place.transform((index) => edgeIndex(index, index + 1));
+export const tile = z.string().transform(tileId);
 const definition = z.string().transform(tileDefId);
 
 const point = z.object({ x: number, y: number });
@@ -100,9 +100,12 @@ const ownStrands = z.array(strand).exactOptional();
 const edgeRef = z.object({ tile, edge });
 export const join = z.object({ a: edgeRef, b: edgeRef });
 
+const crop = z.object({ corners: z.array(point), isOn: z.boolean() }).nullable();
+
 const measuredGroup = z.object({
   kind: z.literal('measured'),
   toCanvas: affine,
+  crop,
   tiles: z.array(placedTile.extend({ toGroup: affine, ownStrands })),
   joins: z.array(join),
 });
@@ -111,10 +114,11 @@ const exactGroup = z
   .object({
     kind: z.literal('exact'),
     toCanvas: affine,
+    crop,
     ring: z.object({ order: z.int(), denominator: z.int() }),
     tiles: z.array(placedTile.extend({ rotation: z.int(), vertex0: z.array(z.int()), ownStrands })),
   })
-  .transform(({ kind, toCanvas, ring, tiles }, { issues }) => {
+  .transform(({ ring, tiles, ...group }, { issues }) => {
     const size = ringSize(ring.order, ring.denominator);
     if (!size) {
       issues.push(impossible(ring, 'No such ring', ['ring']));
@@ -127,14 +131,8 @@ const exactGroup = z
       issues.push(impossible(vertex0, 'Not a place in the ring', ['tiles', i, 'vertex0']));
       return [];
     });
-    return { kind, toCanvas, ring: size, tiles: placed };
+    return { ...group, ring: size, tiles: placed };
   });
-
-const cropPoint = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('vertex'), tile, vertex: place }),
-  z.object({ kind: z.literal('edgeMidpoint'), edge: edgeRef }),
-  z.object({ kind: z.literal('center'), tile }),
-]);
 
 /** See designInFile. */
 const paintedStrand = z
@@ -188,7 +186,6 @@ const design = z.object({
   palette,
   groups,
   links: z.array(join),
-  crop: z.object({ enabled: z.boolean(), points: z.array(cropPoint) }),
   colors,
   settings,
 });

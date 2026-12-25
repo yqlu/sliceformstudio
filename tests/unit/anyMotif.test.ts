@@ -1,6 +1,7 @@
 import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { defined, degrees, edgeIndex, type TileDefId } from '../../src/core/brand.ts';
+import { isCropped } from '../../src/core/crop/crop.ts';
 import type { Point } from '../../src/core/geometry/space.ts';
 import type { Design } from '../../src/core/model/design.ts';
 import { isRegular, shapeEdges } from '../../src/core/model/shape.ts';
@@ -9,10 +10,9 @@ import { validateDesign } from '../../src/core/model/validate.ts';
 import { MOTIF_PARAMETERS } from '../../src/core/pattern/parameters.ts';
 import { cutTemplate } from '../../src/core/trace/cutTemplate.ts';
 import { outlineStrips } from '../../src/core/trace/outline.ts';
-import type { TracedGroup } from '../../src/core/trace/strip.ts';
 import { mustRun } from '../support/commands.ts';
 import { idSource, openCorpus } from '../support/compare.ts';
-import { generatedStrands, traceAll } from '../support/trace.ts';
+import { expectEveryStrandOnce, generatedStrands, traceAll } from '../support/trace.ts';
 
 function draw(design: Design, motifs: readonly { readonly def: TileDefId; readonly motif: Motif }[]) {
   const newId = idSource('new');
@@ -71,12 +71,6 @@ function motifFor(shape: TileShape): fc.Arbitrary<Motif> {
 
 const isFinitePoint = ({ x, y }: Point<'group'>) => Number.isFinite(x) && Number.isFinite(y);
 
-function expectEveryStrandOnce({ strips, strands }: TracedGroup): void {
-  const used = strips.flatMap(({ path }) => path.map(({ strand }) => `${strand.tile}/${strand.strand}`));
-  const all = [...strands].flatMap(([tile, own]) => own.map((_, strand) => `${tile}/${strand}`));
-  expect(used.sort()).toEqual(all.sort());
-}
-
 describe('whatever motifs the tiles have', () => {
   test.each([
     'starter/squares',
@@ -94,7 +88,7 @@ describe('whatever motifs the tiles have', () => {
         const { design: drawn, traced } = draw(design, all);
         expect(validateDesign(drawn)).toEqual([]);
         for (const group of traced) {
-          expectEveryStrandOnce(group);
+          expectEveryStrandOnce(group, isCropped(drawn));
           const lengths = group.strips.map((strip) => strip.lengths);
           expect(lengths.flat(2).every((length) => length > -1e-6 && Number.isFinite(length))).toBe(true);
           expect(cutTemplate(lengths, drawn.settings).length).toBeGreaterThanOrEqual(lengths.length);

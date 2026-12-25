@@ -1,7 +1,7 @@
 // Which of the recorded designs get exact positions, and that nothing else about them changes.
 import { describe, expect, test } from 'vitest';
 import { defined } from '../../src/core/brand.ts';
-import { cropPointPosition } from '../../src/core/crop/crop.ts';
+import { cropSpots } from '../../src/core/crop/cropSpots.ts';
 import { ringOf } from '../../src/core/exact/cyclotomicRing.ts';
 import { apply, rotation } from '../../src/core/geometry/space.ts';
 import { distance } from '../../src/core/geometry/vector.ts';
@@ -138,12 +138,26 @@ describe.each(DESIGNS)('%s', (name) => {
     });
   });
 
-  test('has crop points on the same corners', () => {
-    expect(design.crop).toEqual(saved.crop);
-    for (const point of design.crop.points) {
-      const [now, before] = [index, indexDesign(saved)].map((either) => cropPointPosition(either, point));
-      expect(distance(defined(now, 'point'), defined(before, 'point'))).toBeLessThan(MOVED[name] ?? 0.005);
-    }
+  test('is cropped at the same places', () => {
+    const onCanvas = ({ groups }: Design) =>
+      groups.map(({ crop, toCanvas }) => crop?.corners.map((corner) => apply(toCanvas, corner)) ?? []);
+    const [now, before] = [onCanvas(design), onCanvas(saved)];
+    now.forEach((corners, g) => {
+      // Rounding made more corners of some that are on one line.
+      const others = defined(before[g], 'group');
+      expect(corners.length > 0).toBe(others.length > 0);
+      for (const corner of corners) {
+        expect(Math.min(...others.map((other) => distance(corner, other)))).toBeLessThan(
+          MOVED[name] ?? 0.005,
+        );
+      }
+      // In the coordinates of the exact group, each is right at a spot. Tiles have corners with 6 decimals.
+      const { id } = defined(design.groups[g], 'group');
+      const spots = cropSpots(index, id);
+      for (const corner of design.groups[g]?.crop?.corners ?? []) {
+        expect(Math.min(...spots.map(({ at }) => distance(at, corner)))).toBeLessThan(1e-6);
+      }
+    });
   });
 
   test('keeps strands that only one placed tile has', () => {

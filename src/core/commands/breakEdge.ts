@@ -1,11 +1,12 @@
-import { edgeIndex, err, groupId, ok, type Result, type TileId } from '../brand.ts';
+import { edgeIndex, err, type GroupId, groupId, ok, type Result, type TileId } from '../brand.ts';
+import { overlap } from '../geometry/overlap.ts';
 import { placeLine } from '../geometry/segment.ts';
-import type { Point } from '../geometry/space.ts';
+import { apply, type Point } from '../geometry/space.ts';
 import { direction, scale } from '../geometry/vector.ts';
-import type { Design, EdgeRef, Group, Join } from '../model/design.ts';
-import { type DesignIndex, edgeOf, indexDesign } from '../model/designIndex.ts';
+import type { Crop, Design, EdgeRef, Group, Join } from '../model/design.ts';
+import { type DesignIndex, edgeOf, indexDesign, type PlacedTile } from '../model/designIndex.ts';
 import { changeJoins, changeTiles } from '../model/group.ts';
-import { shapeEdges } from '../model/shape.ts';
+import { shapeEdges, shapeVertices } from '../model/shape.ts';
 import { measuredGroup, replaceGroup, shifted } from './changeGroup.ts';
 import type { CommandError } from './command.ts';
 import { hasEdge, sameEdge } from './edges.ts';
@@ -38,14 +39,13 @@ export function breakEdge(design: Design, edge: EdgeRef, newId: () => string): R
   const reached = tilesLeaving(index, edge, partner);
   const away = awayFromPartner(index, edge);
   const clickedStays = !reached.has(edge.tile);
-  const stays = shifted(
-    part(group, (tile) => !reached.has(tile)),
-    clickedStays ? away : scale(away, -1),
-  );
-  const leaves = shifted(
-    { ...part(group, (tile) => reached.has(tile)), id: groupId(newId()) },
-    clickedStays ? scale(away, -1) : away,
-  );
+  const part = (includes: (tile: TileId) => boolean, id: GroupId, by: Point<'canvas'>): Group => {
+    const tiles = index.tiles(group.id).filter((tile) => includes(tile.id));
+    const crop = group.crop && isInside(group.crop, tiles) ? group.crop : null;
+    return shifted({ ...partOf(group, includes), id, crop }, by);
+  };
+  const stays = part((tile) => !reached.has(tile), group.id, clickedStays ? away : scale(away, -1));
+  const leaves = part((tile) => reached.has(tile), groupId(newId()), clickedStays ? scale(away, -1) : away);
   const split = replaceGroup(design, group.id, [exactIfPossible(stays, design.palette)]);
   return ok({ ...split, groups: [...split.groups, exactIfPossible(leaves, design.palette)] });
 }
@@ -103,7 +103,16 @@ function chooseCut(atClicked: Cut, atPartner: Cut): Cut {
   return atClicked.joins < atPartner.joins ? atClicked : atPartner;
 }
 
-const part = (group: Group, includes: (tile: TileId) => boolean): Group =>
+/** Otherwise nothing of these tiles would be left, and nobody could see why. */
+const isInside = ({ corners }: Crop, tiles: readonly PlacedTile[]): boolean =>
+  tiles.some(({ def, toGroup }) =>
+    overlap(
+      shapeVertices(def.shape).map((vertex) => apply(toGroup, vertex)),
+      corners.toReversed(),
+    ),
+  );
+
+const partOf = (group: Group, includes: (tile: TileId) => boolean): Group =>
   changeJoins(
     changeTiles(group, (tiles) => tiles.filter(({ id }) => includes(id))),
     (joins) => joins.filter(({ a, b }) => includes(a.tile) && includes(b.tile)),

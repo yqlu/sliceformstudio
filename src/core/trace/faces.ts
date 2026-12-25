@@ -12,8 +12,11 @@ type At = Point<'group'>;
 
 /** A place where strips cross, or where one ends. */
 export interface Place {
-  /** A strip passes alone where the one that it would cross is missing. */
-  readonly kind: 'crossing' | 'passage' | 'end' | 'unclear';
+  /**
+   * Strips can lie across each other without crossing, as at the rim or where tiles overlap. A strip passes alone where the one
+   * that it would cross is missing.
+   */
+  readonly kind: 'crossing' | 'overlap' | 'passage' | 'end' | 'unclear';
   readonly at: At;
 }
 
@@ -45,7 +48,7 @@ export interface Face {
   readonly rings: readonly (readonly Side[])[];
   readonly wavefront: Wavefront;
   /** Strips are all around it, and no loose end is in it. */
-  readonly isClosed: boolean;
+  readonly isGap: boolean;
 }
 
 export interface Faces {
@@ -172,7 +175,9 @@ function cutsOf(parts: readonly Part[]): ReadonlyMap<Part, readonly Cut[]> {
       const isAtEnd = ({ from, to }: { from: At; to: At }) =>
         distance(from, at) < TOUCH || distance(to, at) < TOUCH;
       if (isAtEnd(one) && isAtEnd(other)) continue;
-      const place: Place = { kind: 'crossing', at };
+      const [a, b] = [subtract(one.to, one.from), subtract(other.to, other.from)];
+      const isAlongIt = Math.abs(cross(a, b)) < 0.02 * norm(a) * norm(b);
+      const place: Place = { kind: isAlongIt ? 'unclear' : 'overlap', at };
       const isLater =
         one.part.strip - other.part.strip ||
         one.part.section - other.part.section ||
@@ -399,9 +404,7 @@ function groupRings(rings: readonly (readonly Side[])[]): readonly Face[] {
     const face: Face = {
       rings: all,
       wavefront: new Wavefront(edges),
-      isClosed:
-        group.length === 1 &&
-        group.every(({ area, sides }) => area > 0 && sides.every(({ end }) => end === null)),
+      isGap: group.some(({ area }) => area > 0) && all.flat().every(({ end }) => end === null),
     };
     for (const side of all.flat()) (side as Writable<Side>).face = face;
     return face;

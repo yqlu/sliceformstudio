@@ -21,6 +21,9 @@ export interface Mark {
   readonly width: number;
 }
 
+/** px. No gap is as wide as this. */
+const FARTHEST = 1e5;
+
 /** Two borders in a row meet here, and move along together. */
 class Corner {
   readonly from: Mark;
@@ -113,6 +116,7 @@ export class Wavefront {
   readonly #moving = new Set<Border>();
   readonly #byEdge = new Map<Edge, Set<Border>>();
   #now = 0;
+  #lastChange = 0;
   /** Corners know what they run into up to here. */
   #horizon = 8;
   /** What it has fallen into stays apart. Several rings can still become one. */
@@ -159,6 +163,14 @@ export class Wavefront {
     return true;
   }
 
+  /** The half width at which nothing white is left, for a face that has an end on all sides. null if it can't be worked out. */
+  closesAt(): number | null {
+    for (let width = this.#horizon; this.#moving.size > 0; width *= 2) {
+      if (width > FARTHEST || !this.reaches(width)) return null;
+    }
+    return this.#lastChange;
+  }
+
   /** Where the area that an edge has covered ends, from the start of the edge to its end. */
   pathOf(edge: Edge, width: number): readonly Mark[] {
     const path: Mark[] = [edge.from];
@@ -193,6 +205,7 @@ export class Wavefront {
 
   #stop(border: Border, parts: readonly (Mark | Border)[]): void {
     border.became = { width: this.#now, parts };
+    this.#lastChange = this.#now;
     this.#moving.delete(border);
     this.#byEdge.get(border.edge)?.delete(border);
   }

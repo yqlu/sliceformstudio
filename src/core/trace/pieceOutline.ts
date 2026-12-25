@@ -16,6 +16,7 @@ export interface PieceShape {
 /** px. Makes strips touch those that they pass under. */
 const CLEARANCE = 0.1;
 export const halfWidthFor = (thickness: number): number => thickness / 2 + CLEARANCE;
+export const thicknessFor = (halfWidth: number): number => Math.max(0, 2 * (halfWidth - CLEARANCE));
 
 /** px. Keeps a seam from showing where two areas meet. */
 const OVERLAP = 0.01;

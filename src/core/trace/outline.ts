@@ -12,7 +12,7 @@ import { FaceOutliner } from './faceOutline.ts';
 import { type Faces, facesOf } from './faces.ts';
 import { nonPlanarTest } from './nonPlanar.ts';
 import { pathOf } from './path.ts';
-import { halfWidthFor, type PieceShape, pieceOutliner } from './pieceOutline.ts';
+import { halfWidthFor, type PieceShape, pieceOutliner, thicknessFor } from './pieceOutline.ts';
 import { type Piece, visiblePieces } from './pieces.ts';
 import { extendSections, type StripPoint, sectionsOfPath } from './sections.ts';
 import type { StripOutline, TracedGroup } from './strip.ts';
@@ -46,6 +46,17 @@ export function outlinePieces(
     pieces.flatMap((piece) => (piece.sections && byFaces.outline(strip, piece.sections)) ?? alone(piece)),
   );
 }
+
+/**
+ * The closing width of each gap between strips, the smallest first: the strip width, as in the settings, at which nothing of the
+ * gap is left. Openings between strips at the rim aren't gaps, and neither is what is around paper that lies across other paper.
+ */
+export const closingWidths = ({ faces }: StripPieces): readonly number[] =>
+  faces.all
+    .filter(({ isGap, rings }) => isGap && rings.flat().every(({ from }) => from.kind !== 'overlap'))
+    .flatMap(({ wavefront }) => wavefront.closesAt() ?? [])
+    .map(thicknessFor)
+    .sort((a, b) => a - b);
 
 /** The same for every width. */
 export function piecesOf(design: Design, traced: TracedGroup): StripPieces {

@@ -87,7 +87,7 @@ export const notKeptMessage = (name: string): string =>
 
 /** What to say when a design from the gallery opens that someone has changed before. */
 export const changedMessage = ({ name, changedAt }: { readonly name: string; readonly changedAt: number }) =>
-  `You changed “${name}” ${timeAgo(changedAt)}. This is the original.`;
+  `This is the original “${name}”. You changed it before (${timeAgo(changedAt)}).`;
 
 /** What to say after saving. `name` is the name of the file. */
 export function savedMessage(outcome: 'saved' | 'broken' | 'notLoaded', name: string): string {

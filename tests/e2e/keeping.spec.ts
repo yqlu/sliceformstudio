@@ -72,7 +72,9 @@ test('a link to the gallery opens the original and offers what became of it', as
   const before = await editor.tile(0);
   await move(editor, 120);
   await page.reload();
-  await expect(editor.notice).toContainText('You changed “girih_ii” just now. This is the original.');
+  await expect(editor.notice).toContainText(
+    'This is the original “girih_ii”. You changed it before (just now).',
+  );
   expect((await editor.tile(0)).middle.x).toBeCloseTo(before.middle.x, 0);
   await editor.button('Go on with yours').click();
   await isKept(page);

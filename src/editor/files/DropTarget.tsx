@@ -9,8 +9,10 @@ export function DropTarget() {
   useEffect(() => listenToDrops(setOver), []);
   return (
     isOver && (
-      <div className="pointer-events-none fixed inset-2 z-40 flex items-center justify-center rounded-popup border-2 border-accent border-dashed bg-accent-soft/85 font-semibold text-title">
-        Drop a design to open it
+      <div className="pointer-events-none fixed inset-2 z-40 flex items-center justify-center rounded-popup border-2 border-accent border-dashed bg-accent-soft/85">
+        <p className="rounded-popup bg-popup px-5 py-3 font-semibold text-title shadow-popup">
+          Drop a design to open it
+        </p>
       </div>
     )
   );

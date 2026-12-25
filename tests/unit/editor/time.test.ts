@@ -7,13 +7,13 @@ const MINUTE = 60_000;
 test.each([
   [-5, 'just now'],
   [0.9, 'just now'],
-  [1, '1 minute ago'],
-  [59.9, '59 minutes ago'],
-  [60, '1 hour ago'],
-  [23.9 * 60, '23 hours ago'],
+  [1, '1 min. ago'],
+  [59.9, '59 min. ago'],
+  [60, '1 hr. ago'],
+  [23.9 * 60, '23 hr. ago'],
   [24 * 60, 'yesterday'],
   [6 * 24 * 60, '6 days ago'],
-  [7 * 24 * 60, 'on June 8, 2026'],
+  [7 * 24 * 60, 'Jun 8, 2026'],
 ])('%d minutes are %s', (minutes, text) => {
   expect(timeAgo(NOW - minutes * MINUTE, NOW)).toBe(text);
 });

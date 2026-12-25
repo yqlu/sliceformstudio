@@ -1,13 +1,9 @@
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
-/** Drops files from the disk on the page, with all events that a browser makes of that. */
-export async function dropFiles(
-  page: Page,
-  files: readonly string[],
-  { meanwhile }: { readonly meanwhile?: () => Promise<void> } = {},
-): Promise<void> {
+/** Drops files from the disk on the page, with all events that a browser makes of that, once the page invites it. */
+export async function dropFiles(page: Page, files: readonly string[]): Promise<void> {
   const client = await page.context().newCDPSession(page);
   const drag = (type: 'dragEnter' | 'dragOver' | 'drop', x: number) =>
     client.send('Input.dispatchDragEvent', {
@@ -17,10 +13,11 @@ export async function dropFiles(
       data: { items: [], files: files.map((file) => resolve(file)), dragOperationsMask: 1 },
     });
   await drag('dragEnter', 500);
-  await drag('dragOver', 520);
-  // The page only hears of it once the pointer stays over the same thing.
-  await drag('dragOver', 520);
-  await meanwhile?.();
+  // The browser only asks the page whether it takes them while the pointer stays over the same thing.
+  await expect(async () => {
+    await drag('dragOver', 520);
+    await expect(page.getByText('Drop a design to open it')).toBeVisible({ timeout: 100 });
+  }).toPass();
   await drag('drop', 520);
   await client.detach();
 }

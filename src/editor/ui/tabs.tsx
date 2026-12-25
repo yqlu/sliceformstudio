@@ -25,7 +25,8 @@ export const Tabs = <T extends string>({ label, value, onChange, tabs, className
       ))}
     </Base.List>
     {tabs.map((tab) => (
-      <Base.Panel key={tab.value} value={tab.value}>
+      // The last one stays for another frame, for those who want to fade it out.
+      <Base.Panel key={tab.value} value={tab.value} className="data-ending-style:hidden">
         {tab.content}
       </Base.Panel>
     ))}

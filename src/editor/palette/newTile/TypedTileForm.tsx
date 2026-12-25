@@ -1,7 +1,7 @@
 import { type FormEvent, useMemo, useRef, useState } from 'react';
 import { roundTo } from '../../../core/geometry/numeric.ts';
 import { shapeEdges, shapeVertices } from '../../../core/model/shape.ts';
-import type { TileDef } from '../../../core/model/tile.ts';
+import type { TileDef, TileShape } from '../../../core/model/tile.ts';
 import {
   isBlank,
   readOutline,
@@ -113,7 +113,11 @@ export function TypedTileForm({ id, typed, onChange, onAdd }: TypedTileFormProps
           />
         </div>
       </div>
-      <TypedOutlineFigure typed={typed} isWrong={error !== null} />
+      <TypedOutlineFigure
+        typed={typed}
+        shape={outline.ok ? outline.value.shape : null}
+        isWrong={error !== null}
+      />
       <Examples onPick={fill} />
     </form>
   );
@@ -121,11 +125,16 @@ export function TypedTileForm({ id, typed, onChange, onAdd }: TypedTileFormProps
 
 const PLAIN_TEXT = { spellCheck: false, autoComplete: 'off' } as const;
 
+interface TypedOutlineFigureProps {
+  readonly typed: TypedTile;
+  /** null if it isn't a tile yet. */
+  readonly shape: TileShape | null;
+  readonly isWrong: boolean;
+}
+
 /** The tile, or as much of it as is clear so far. */
-function TypedOutlineFigure({ typed, isWrong }: { readonly typed: TypedTile; readonly isWrong: boolean }) {
-  const outline = readOutline(typed);
-  if (outline.ok) {
-    const { shape } = outline.value;
+function TypedOutlineFigure({ typed, shape, isWrong }: TypedOutlineFigureProps) {
+  if (shape) {
     return (
       <figure>
         <OutlineDrawing corners={shapeVertices(shape)} state="closed" hasNumbers />

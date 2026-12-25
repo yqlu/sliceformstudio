@@ -16,7 +16,7 @@ export function ReadNumbers({ label, typed, unit = '', marksMistake }: ReadNumbe
     <ol aria-label={label} className="flex min-h-6 flex-wrap gap-1 tabular-nums">
       {entries.map((entry, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: its place is all that an entry is known by
-        <li key={i} className={CHIP}>
+        <li key={i} className={`${CHIP} border-line`}>
           <span className="text-ink-muted text-small">{i + 1}</span>
           {meaningOf(entry, unit)}
         </li>
@@ -31,7 +31,7 @@ export function ReadNumbers({ label, typed, unit = '', marksMistake }: ReadNumbe
   );
 }
 
-const CHIP = 'flex h-6 items-center gap-1.5 rounded-control border border-line px-1.5';
+const CHIP = 'flex h-6 items-center gap-1.5 rounded-control border px-1.5';
 
 function meaningOf({ text, value }: ReadEntry, unit: string): string {
   const typed = text.replace(/\s*[°º]$/, '');

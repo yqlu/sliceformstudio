@@ -30,9 +30,7 @@ test.describe('opening a file', () => {
 
   test('that is dropped anywhere on the page', async ({ editor, page }) => {
     await editor.open('girih_ii');
-    await dropFiles(page, [HEXAGONS], {
-      meanwhile: () => expect(page.getByText('Drop a design to open it')).toBeVisible(),
-    });
+    await dropFiles(page, [HEXAGONS]);
     await expect(nameField(page)).toHaveValue('hexagons');
     await expect(page.getByText('Drop a design to open it')).toBeHidden();
     expect((await editor.groups()).flat()).toHaveLength(7);

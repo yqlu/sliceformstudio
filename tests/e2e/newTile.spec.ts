@@ -179,16 +179,26 @@ test('the dialog stays in its place, whatever is in it', async ({ editor, page }
   await editor.open();
   await editor.palette.getByRole('button', { name: 'Add tile' }).click();
   const dialog = page.getByRole('dialog', { name: 'Add tile' });
-  const place = async () => {
-    const box = await dialog.boundingBox();
-    return [box?.y, box?.height];
-  };
-  const before = await place();
-  await dialog.getByRole('tab', { name: 'Sides and angles' }).click();
-  expect(await place()).toEqual(before);
+  await expect(dialog).toBeVisible();
+  /** Looks at every frame. */
+  await dialog.evaluate((element) => {
+    const places = new Set<string>();
+    Object.assign(window, { places });
+    const look = () => {
+      const { top, bottom } = element.getBoundingClientRect();
+      places.add(`${top} to ${bottom}`);
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  for (const name of ['Sides and angles', 'Regular polygon', 'Sides and angles']) {
+    await dialog.getByRole('tab', { name }).click();
+    await expect(dialog.getByRole('tab', { name })).toHaveAttribute('aria-selected', 'true');
+  }
   await dialog.getByRole('textbox', { name: 'Side lengths' }).fill('1.62, 1, 1, 1.62');
   await dialog.getByRole('textbox', { name: 'Angles' }).fill('72, 144, 72, 72');
   await expect(dialog.getByText('1.62 looks like phi')).toBeVisible();
-  expect(await place()).toEqual(before);
-  expect((before[0] ?? 0) + (before[1] ?? 0)).toBeLessThan(768);
+  const places: readonly string[] = await page.evaluate(() => [...Reflect.get(window, 'places')]);
+  expect(places).toHaveLength(1);
+  await expect(dialog).toBeInViewport({ ratio: 1 });
 });

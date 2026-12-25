@@ -112,6 +112,7 @@ The new design removes many of them by itself: strips are always computed from t
 - Changing the motif can leave the sliders of the old one (`controller.js:675`).
 - Mistakes in a typed edge list are only written to the console.
 - Raising the number of control points by more than one puts the new ones on top of each other. `withControlPointCount` in the core already spreads them out.
+- Custom and "Add new pattern" put their first control point at a fixed place on the tile, which only suits a tile whose first edge is at the bottom (`patternModel.js:873`). On nearly every tile that isn't regular, the strands leave the tile. The new app keeps that place if it fits, and otherwise looks for one that does.
 - "Add new pattern" labels the new one `mirrorNoCrop` but draws it as `mirrorCrop`, until the first edit (`controller.js:540`).
 
 **Strips and export**

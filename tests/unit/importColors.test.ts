@@ -253,3 +253,18 @@ test.each(saved)('$about', ({ about, text, strips, colors }) => {
     })),
   ).toEqual(wanted);
 });
+
+test.each(saved.filter(({ about }) => about.startsWith('paint-crop')))(
+  '$about: opening the file paints the same strips again',
+  ({ text, strips, colors }) => {
+    // In two of these designs a crop line cuts strands into pieces of different strips, but files name whole
+    // strands. Only the pieces that were painted may have a color.
+    const { design } = openText(text);
+    const nameOf = namesIn(text, design);
+    const wanted = colors.map(({ hex, strips: painted }) => ({
+      color: hex,
+      strips: painted.map(([group, strip]) => nameOf(group, defined(strips[group]?.[strip], 'strip'))),
+    }));
+    expect(tracedAsInApp(design).colors).toEqual(wanted);
+  },
+);

@@ -51,6 +51,12 @@ interface Pair {
 const PARALLEL = 1e-6;
 
 /**
+ * px. The angles of strands at an edge are rounded, by some 0.0005 radians. So parallel rays from a neighbour's
+ * strands seem to meet after all, but always farther away than this.
+ */
+const TOO_FAR = 10_000;
+
+/**
  * Joins rays two by two into strands, shortest first, and so that none is left over. null when that is
  * impossible. A strand starts at the edge with the lower number.
  *
@@ -58,7 +64,10 @@ const PARALLEL = 1e-6;
  * equal, and then the order of the rays decides which ones are chosen and how the strands are numbered.
  */
 export function pairRays(rays: readonly Ray[]): readonly StrandSpec[] | null {
-  if (rays.length % 2 !== 0) return null;
+  // A pair has one ray that leans to each side, so without as many of both it can't work out. Finding that out by
+  // trying took half a minute for an 18-sided tile.
+  const leaning = (side: 1 | -1) => rays.filter(({ turn }) => turn * side > 0).length;
+  if (leaning(1) * 2 !== rays.length || leaning(-1) * 2 !== rays.length) return null;
   // Shortest first, then the widest angle, then the last ones found.
   const candidates = possiblePairs(rays)
     .reverse()
@@ -100,7 +109,7 @@ function joinRays(first: Ray, second: Ray): Pair | null {
   const between = subtract(first.from, second.from);
   const firstLength = cross(subtract(second.to, second.from), between) / det;
   const secondLength = cross(subtract(first.to, first.from), between) / det;
-  if (!(firstLength > 0 && secondLength > 0)) return null;
+  if (!(firstLength > 0 && secondLength > 0) || Math.max(firstLength, secondLength) > TOO_FAR) return null;
   return {
     rays,
     corners: [add(first.from, scale(first.heading, firstLength))],

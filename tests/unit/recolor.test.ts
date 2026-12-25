@@ -2,14 +2,17 @@
 // and check which strips have which color afterwards.
 import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
-import { colorGroupId, defined, type GroupId, hexColor } from '../../src/core/brand.ts';
-import { cropSpots } from '../../src/core/crop/cropPoints.ts';
-import { partOf } from '../../src/core/crop/strandPart.ts';
-import type { ColorGroup, Design, PaintedStrand } from '../../src/core/model/design.ts';
+import { colorGroupId, defined, degrees, edgeIndex, type GroupId, hexColor } from '../../src/core/brand.ts';
+import { cropSpots, cropStrands } from '../../src/core/crop/crop.ts';
+import { convexHull } from '../../src/core/crop/hull.ts';
+import { identity, type Point } from '../../src/core/geometry/space.ts';
+import type { ColorGroup, Design, PaintedStrand, StrandPart } from '../../src/core/model/design.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
+import type { StrandSpec } from '../../src/core/model/tile.ts';
 import { validateDesign } from '../../src/core/model/validate.ts';
+import { placeStrands } from '../../src/core/pattern/place.ts';
 import { findPaintedPieces } from '../../src/core/slfm/paintedPieces.ts';
-import { recolorStrips, strandsOf } from '../../src/core/trace/recolor.ts';
+import { hiddenColors, recolorStrips, strandsOf } from '../../src/core/trace/recolor.ts';
 import type { Strip, TracedGroup } from '../../src/core/trace/strip.ts';
 import { mustRun, run } from '../support/commands.ts';
 import { idSource, openCorpus } from '../support/compare.ts';
@@ -37,10 +40,6 @@ const paintOf = (design: Design, traced: readonly TracedGroup[]): Paint =>
     ),
   );
 
-/** A crop line that only touches the end of a strand can leave a strip of length 0 there. */
-const isVisible = (strip: Strip, group: TracedGroup): boolean =>
-  strandsOf(strip, group).some(({ part: [from, to] = [0, 1] }) => to - from > 0.001);
-
 /** Paints strips with the colors at the given numbers in HEXES, or not at all for other numbers. */
 function painted(design: Design, traced: readonly TracedGroup[], choices: readonly number[]) {
   const all = traced.flatMap((group) => group.strips.map((strip) => ({ group, strip })));
@@ -48,7 +47,7 @@ function painted(design: Design, traced: readonly TracedGroup[], choices: readon
   const strips = HEXES.map((): (readonly PaintedStrand[])[] => []);
   all.forEach(({ group, strip }, i) => {
     const choice = defined(choices[i % choices.length], 'choice');
-    if (choice >= HEXES.length || !isVisible(strip, group)) return;
+    if (choice >= HEXES.length) return;
     strips[choice]?.push(strandsOf(strip, group));
     paint.set(nameOf(group.group, strip.index), defined(HEXES[choice], 'color'));
   });
@@ -147,6 +146,47 @@ describe('colors in a cropped design', () => {
     );
     expect(certain).toBeGreaterThan(unknown * 20);
   });
+
+  test('are found on all that is left of a strip that was painted before the crop', () => {
+    const start = uncropped('starter/848');
+    const design = cropped(start, [44, 39, 6, 20]);
+    const traced = trace(design);
+    const color = defined(hexColor('#F00'), 'color');
+    /** The strips that have a piece of each strand. */
+    const stripsOn = new Map<string, Set<string>>();
+    for (const group of traced) {
+      for (const strip of group.strips) {
+        for (const { tile, strand } of strandsOf(strip, group)) {
+          const key = `${tile}/${strand}`;
+          stripsOn.set(key, (stripsOn.get(key) ?? new Set()).add(nameOf(group.group, strip.index)));
+        }
+      }
+    }
+    const seen = { several: 0, hidden: 0 };
+    for (const group of trace(start)) {
+      for (const strip of group.strips) {
+        const strands = strandsOf(strip, group);
+        const found = (listed: readonly PaintedStrand[]) =>
+          findPaintedPieces([{ id: colorGroupId('red'), color, name: 'Red', strips: [listed] }], traced);
+        const colors = found(strands);
+        // A loop can run through two pieces of one strand, which the file then names twice.
+        expect(found([...strands, ...strands])).toEqual(colors);
+        const on = strands.map(({ tile, strand }) => stripsOn.get(`${tile}/${strand}`) ?? new Set<string>());
+        // Strands that two strips share can't tell which of them was painted.
+        const wanted = new Set(on.filter(({ size }) => size === 1).flatMap((names) => [...names]));
+        if (wanted.size > 0) {
+          expect(new Set(paintOf({ ...design, colors }, traced).keys())).toEqual(wanted);
+        }
+        // What the crop hides is still painted without it.
+        const hidden = strands.filter((_, i) => on[i]?.size === 0);
+        expect(colors.flatMap(({ strips }) => strips.flat())).toEqual(expect.arrayContaining(hidden));
+        if (wanted.size > 1) seen.several++;
+        if (hidden.length > 0) seen.hidden++;
+      }
+    }
+    expect(seen.several).toBeGreaterThan(0);
+    expect(seen.hidden).toBeGreaterThan(0);
+  });
 });
 
 test('a piece of a strand is not painted because its neighbour now reaches a little into it', () => {
@@ -175,6 +215,12 @@ test('a piece of a strand is not painted because its neighbour now reaches a lit
     expect(recolorStrips(colors, traced).flatMap((found) => found.strips.map((s) => s.strip))).toEqual([
       strip,
     ]);
+    // A fifth of the neighbour is enough for it to be painted too.
+    const further = [strand.part[0], next[0] + 0.2 * (next[1] - next[0])] as const;
+    const reaching = [
+      { id: colorGroupId('red'), color, name: 'Red', strips: [[{ ...strand, part: further }]] },
+    ];
+    expect(recolorStrips(reaching, traced)[0]?.strips).toHaveLength(2);
     checked++;
   }
   expect(checked).toBeGreaterThan(0);
@@ -208,13 +254,44 @@ describe('cropping a painted design', () => {
           for (const strip of group.strips) {
             const { tile, strand } = defined(strandsOf(strip, group)[0], 'strand');
             const color = paint.get(defined(strips.get(`${tile}/${strand}`), 'strip'));
-            if (color && isVisible(strip, group)) wanted.set(nameOf(group.group, strip.index), color);
+            if (color) wanted.set(nameOf(group.group, strip.index), color);
           }
         }
         expect(paintOf(after, pieces)).toEqual(wanted);
       }),
       SEED,
     );
+  });
+
+  test('and painting it then keeps the colors of strips that it hides', async () => {
+    let hidden = 0;
+    await fc.assert(
+      fc.property(anyDesign, corners, choices, choices, (name, region, chosen, again) => {
+        const start = uncropped(name);
+        const whole = trace(start);
+        const { design, paint } = painted(start, whole, chosen);
+        const small = cropped(design, region);
+        const pieces = trace(small);
+        // All the strips that can be seen get new colors.
+        const repainted = painted(small, pieces, again);
+        const colors = [...repainted.design.colors, ...hiddenColors(design.colors, pieces)];
+        const saved = mustRun(small, { kind: 'setColors', colors }, idSource('again'));
+        expect(paintOf(saved, pieces)).toEqual(repainted.paint);
+
+        const shown = new Set([...wholes(pieces).keys()]);
+        const after = paintOf({ ...saved, crop: start.crop }, whole);
+        for (const group of whole) {
+          for (const strip of group.strips) {
+            if (strandsOf(strip, group).some(({ tile, strand }) => shown.has(`${tile}/${strand}`))) continue;
+            const key = nameOf(group.group, strip.index);
+            expect(after.get(key), key).toBe(paint.get(key));
+            if (paint.has(key)) hidden++;
+          }
+        }
+      }),
+      SEED,
+    );
+    expect(hidden).toBeGreaterThan(100);
   });
 
   test('and removing the crop gives a strip the color of its larger part', async () => {
@@ -255,18 +332,61 @@ describe('cropping a painted design', () => {
 
 describe('the part of a strand that a crop leaves', () => {
   const at = (x: number, y: number) => ({ x, y });
-
-  test('goes by length, from the start of the strand', () => {
-    const strand = [at(0, 0), at(30, 0), at(30, 10)];
-    expect(partOf([at(10, 0), at(30, 0), at(30, 2)], strand)).toEqual([0.25, 0.8]);
-    expect(partOf(strand, strand)).toBeUndefined();
+  /** Its sides are at 50 and -50. */
+  const SQUARE = {
+    kind: 'measured',
+    vertices: [at(50, 50), at(-50, 50), at(-50, -50), at(50, -50)],
+  } as const;
+  const on = (side: 'bottom' | 'left' | 'top' | 'right', proportion = 0.5): StrandSpec['start'] => ({
+    edge: edgeIndex(['bottom', 'left', 'top', 'right'].indexOf(side), 4),
+    proportion,
   });
 
-  test('is told apart where a strand crosses itself', () => {
-    // It passes (0, 0) twice: 10 px from its start and 10 px before its end. In all it is 60 px long.
-    const strand = [at(-10, 0), at(10, 0), at(10, 10), at(0, 10), at(0, -10)];
-    expect(partOf([at(0, 0), at(5, 0)], strand)).toEqual([0.166667, 0.25]);
-    expect(partOf([at(0, 0), at(0, -10)], strand)).toEqual([0.833333, 1]);
+  /** The parts that are left of a strand from one side of the square to another, inside a box. */
+  function partsIn(
+    [left, top, right, bottom]: readonly [number, number, number, number],
+    start: StrandSpec['start'],
+    corners: readonly Point<'tile'>[],
+    end: StrandSpec['end'],
+  ): readonly (StrandPart | undefined)[] {
+    const strands = placeStrands(SQUARE, [{ start, end, path: { kind: 'absolute', points: corners } }]);
+    const hull = convexHull<'canvas'>([at(left, top), at(right, top), at(right, bottom), at(left, bottom)]);
+    return cropStrands(strands, SQUARE, identity(), { hull }).map(({ part }) => part);
+  }
+
+  test('goes by length, from the start of the strand', () => {
+    const bent = [on('left'), [at(0, 0)], on('bottom')] as const;
+    expect(partsIn([-25, -50, 50, 30], ...bent)).toEqual([[0.25, 0.8]]);
+    // The strand is all there, although the box cuts through the tile.
+    expect(partsIn([-50, -10, 50, 50], ...bent)).toEqual([undefined]);
+  });
+
+  test('is right where a strand goes back along itself', () => {
+    // It runs 51 px down to (10, 0) and 9 px back up, only slightly to the left. Then it leaves the box less than
+    // a pixel after the next corner, which is left out, and comes back from the left.
+    const corners = [at(10, 0), at(8.5, -9), at(0, -4)];
+    const [spike, rest] = partsIn([8, -50, 50, 50], on('top'), corners, on('right', 0.54));
+    const lengths = [Math.hypot(10, 50), Math.hypot(1.5, 9), Math.hypot(8.5, 5), 50] as const;
+    const all = lengths[0] + lengths[1] + lengths[2] + lengths[3];
+    expect(spike?.[0]).toBeCloseTo((0.8 * lengths[0]) / all, 5);
+    expect(spike?.[1]).toBeCloseTo((lengths[0] + lengths[1] + (0.5 / 8.5) * lengths[2]) / all, 5);
+    expect(rest?.[0]).toBeCloseTo((all - 42) / all, 5);
+    expect(rest?.[1]).toBe(1);
+  });
+
+  test('is all of a strand without length, which can be painted like any other', () => {
+    // At less than 30 degrees, no strand of this star gets away from the edge where it starts.
+    const start = uncropped('starter/hexagons');
+    const flat = { kind: 'star', angle: degrees(25), depth: 1 } as const;
+    const motifs = start.palette.map(({ id }) => ({ def: id, motif: flat }));
+    const design = cropped(mustRun(start, { kind: 'setMotifs', motifs }, idSource('new')), [0, 15, 30]);
+    const traced = trace(design);
+    const lengths = traced.flatMap((group) => group.strips.flatMap((strip) => strip.lengths.flat(2)));
+    expect(lengths.length).toBeGreaterThan(0);
+    expect(new Set(lengths)).toEqual(new Set([0]));
+    const { design: red, paint } = painted(design, traced, [0]);
+    expect(paint.size).toBe(lengths.length);
+    expect(paintOf(red, traced)).toEqual(paint);
   });
 
   test('has to be on the strand', () => {

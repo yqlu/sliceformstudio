@@ -1,14 +1,12 @@
-import { defined } from '../brand.ts';
 import { polygonArea, polygonEdges } from '../geometry/polygon.ts';
 import { type Affine, apply, invert, type Point } from '../geometry/space.ts';
 import type { DesignIndex } from '../model/designIndex.ts';
 import { shapeEdges } from '../model/shape.ts';
 import type { TileShape } from '../model/tile.ts';
-import { edgeEnds, finishStrands, type Strand, type StrandPath } from '../pattern/strand.ts';
+import { edgeEnds, finishStrands, type Strand } from '../pattern/strand.ts';
 import { cropPointPosition } from './cropPoints.ts';
 import { cutStrand, isInside } from './cutStrand.ts';
 import { convexHull } from './hull.ts';
-import { partOf } from './strandPart.ts';
 
 export { allCropPoints, type CropSpot, cropPointPosition, cropSpots } from './cropPoints.ts';
 
@@ -45,19 +43,16 @@ export function cropStrands(
   if (strands.every(({ vertices }) => vertices.every((vertex) => isInside(lines, vertex)))) return strands;
 
   const edges = shapeEdges(shape);
-  const paths = strands.flatMap((strand) =>
-    cutStrand(strand, { lines, firstLine: edges.length }).map(
-      (piece): StrandPath => ({
-        ...piece,
-        source: strand.source,
-        ...(strand.template === undefined ? {} : { template: strand.template }),
-      }),
-    ),
+  const pieces = strands.flatMap((strand) =>
+    cutStrand(strand, { lines, firstLine: edges.length }).map((piece) => ({
+      ...piece,
+      source: strand.source,
+      ...(strand.template === undefined ? {} : { template: strand.template }),
+    })),
   );
-  const cut = finishStrands(paths, [...edges, ...lines], edges.length, edgeEnds(strands, edges.length));
-  const wholes = new Map(strands.map(({ source, vertices }) => [source, vertices]));
-  return cut.map((strand) => {
-    const part = partOf(strand.vertices, defined(wholes.get(strand.source), 'uncropped strand'));
+  const cut = finishStrands(pieces, [...edges, ...lines], edges.length, edgeEnds(strands, edges.length));
+  return cut.map((strand, i) => {
+    const part = pieces[i]?.part;
     return part ? { ...strand, part } : strand;
   });
 }

@@ -111,7 +111,12 @@ describe('definition ids', () => {
 });
 
 test('a damaged file is refused or gives a design that everything else can work with', async () => {
-  const names = ['starter/hexagons', 'extra/optimize_example', 'old/5star_infer_v02', 'gallery/foliage'];
+  const names = [
+    'starter/hexagons',
+    'extra/optimize_example',
+    'old/5star_infer_v02',
+    'gallery/foliage_colored',
+  ];
   const texts = new Map(names.map((name) => [name, corpusText(name)]));
   // Where to go from the top of the file, and the JSON to put there.
   const damage = fc.record({

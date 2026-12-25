@@ -46,6 +46,7 @@ Everything in these tables is fixed, one commit each, with a test that names the
 | When a crop line cuts one strand into two strips, the strand remembers only the last one. On the next trace colors move, spread or vanish. | A strip takes the color that most of its strands had, and the earlier color if two are equal. The design remembers which part of a cut strand was painted. | `traceModel.js:288`, `paint-crop` |
 | Confirming the pattern editor drops the color of every strip that only crosses edited tiles, even if nothing changed. | Nothing changes if the motif didn't. Otherwise a color follows a strand to the new one between the same two edges. | `controller.js:522`, `paint-edit` |
 | Recoloring a group to another group's color leaves two groups with the same color. | Merge them. | `traceModel.js:1249` |
+| **New.** Opening strip view with a crop takes the color off all strips outside it, which shows once the crop is removed. | They keep it. `recolorStrips` only returns strips that can be seen, so the editor has to save `hiddenColors` along with its result. | `controller.js:1059`, `paint-crop` |
 
 ### Motifs and inference
 
@@ -53,6 +54,8 @@ Everything in these tables is fixed, one commit each, with a test that names the
 |---|---|---|
 | Inference copies the neighbour's angle and position without mirroring them, which only works for motifs symmetric about the middle of an edge. | Mirror them. | `controller.js:710`, `infer` |
 | Two rays that can't be paired make Infer stop halfway through the tiles. | Leave that tile empty, report it and go on. | `patternModel.js:434` |
+| **New.** If one strand too many leans to one side, Infer tries every combination before it gives up. That takes 8 seconds for a tile with 16 sides and minutes for one with 18, with the page frozen. | Count the strands on either side first. | `patternModel.js:434` |
+| **New.** Angles at an edge are rounded, so parallel strands from two neighbours seem to meet, 100,000 px away or more. Infer pairs them, and the strip gets that long. It happens with the triangles of Royalty and the decagons of `starter/10filler`, for example. | Treat them as not meeting. | `patternModel.js:372` |
 | Extended Rosette throws and Hankin draws nothing at some values their own sliders allow. | Draw nothing. The interface has to say why. | `patternModel.js:377`, `706`, `motifs-regular` |
 | Mirrored rays that are parallel meet about 10^17 px away. | Treat them as not meeting. | `patternModel.js:290` |
 | **New.** With the depth at its limit, the last bit of the browser's sine decides whether a Rosette or Extended Rosette is drawn one step lower. So a design can look different in another browser, and then its colors are lost too. | Draw what Chrome draws, in every browser. The limit has an exact formula, but Chrome's choice at whole numbers follows no rule, so there is a small table (`motifs-depth-limits`). | `patternModel.js:654`, `706` |

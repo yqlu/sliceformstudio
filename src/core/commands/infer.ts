@@ -47,14 +47,15 @@ function inferTiles(design: Design, tiles: readonly PlacedTile[]): Design {
 }
 
 /**
- * Tiles that inferring left empty although a neighbour's strands end at them. Those can't be paired up. A tile
- * without such neighbours is empty too, but there is nothing wrong with it.
+ * Tiles that inferring left empty because the strands that end at them can't be paired up. A tile is also empty
+ * if no strands ended at it, but there is nothing wrong with that. If it was joined to other tiles since, it
+ * only has to be inferred again.
  */
 export function unpairedTiles(design: Design): readonly TileId[] {
   const index = indexDesign(design);
   return allTiles(index)
     .filter(({ tile, def }) => def.motif.kind === 'infer' && tile.ownStrands?.length === 0)
-    .filter((tile) => endsAcross(index, tile).some((ends) => ends.length > 0))
+    .filter((tile) => inferStrands(tile.def.shape, endsAcross(index, tile)) === null)
     .map(({ id }) => id);
 }
 

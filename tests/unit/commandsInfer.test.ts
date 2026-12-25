@@ -25,7 +25,12 @@ import {
   LENGTH_TOLERANCE,
   openText,
 } from '../support/compare.ts';
-import { type RecordedStrand, type RecordedTrace, recordedScenario } from '../support/recordings.ts';
+import {
+  corpusText,
+  type RecordedStrand,
+  type RecordedTrace,
+  recordedScenario,
+} from '../support/recordings.ts';
 import { expectRecordedStrips, generatedStrands } from '../support/trace.ts';
 
 type Action =
@@ -315,6 +320,49 @@ test('an inferred tile that no strand arrives at is empty, but not listed', () =
   for (const tile of [0, 4]) expect(canvas.strands(0, tile)).toHaveLength(0);
   // One strand arrives at tile 4, and none at tile 0.
   expect(canvas.unpaired()).toEqual([4]);
+});
+
+test('strands that run parallel are not paired, although rounded angles make them meet far away', () => {
+  // Two sides of the outer triangles are joined, and the strands that arrive there run in the same direction.
+  // They used to be paired, with a corner 240,000 px away.
+  const newId = idSource('new');
+  const { design: start } = openText(corpusText('gallery/royalty'));
+  const triangle = defined(
+    start.palette.find(({ shape }) => shapeEdges(shape).length === 3),
+    'triangle',
+  );
+  const motifs = [{ def: triangle.id, motif: { kind: 'infer' } }] as const;
+  const empty = mustRun(start, { kind: 'setMotifs', motifs }, newId);
+  const design = mustRun(empty, { kind: 'inferMotifs' }, newId);
+  const triangles = indexDesign(design)
+    .tiles(groupAt(design, 0))
+    .filter(({ def }) => def.id === triangle.id);
+  expect(triangles).toHaveLength(8);
+  expect(triangles.map(({ tile }) => tile.ownStrands)).toEqual(triangles.map(() => []));
+  expect(unpairedTiles(design)).toEqual(triangles.map(({ id }) => id));
+});
+
+test('an inferred tile that was joined later is not listed, because it can be inferred now', () => {
+  const newId = idSource('new');
+  let design = EMPTY_DESIGN;
+  for (const motif of [{ kind: 'star', angle: degrees(60), depth: 1 }, { kind: 'infer' }] as const) {
+    const def = regularTileDef(4, newId);
+    if (!def.ok) throw new Error('Refused');
+    design = mustRun(design, { kind: 'addTileDef', def: { ...def.value, motif } }, newId);
+  }
+  const [star, inferred] = design.palette.map((def) => def.id);
+  if (!star || !inferred) throw new Error('No definitions');
+  design = mustRun(design, { kind: 'placeTile', def: inferred, at: identity() }, newId);
+  design = mustRun(design, { kind: 'inferMotifs' }, newId);
+  for (const edge of [1, 3]) {
+    const moving = { def: star, edge: edgeIndex(1, 4) };
+    const fixed = edgeAt(design, [0, 0, edge]);
+    design = mustRun(design, { kind: 'joinEdges', fixed, moving, planar: true }, newId);
+  }
+  const strands = (from: Design) => tileAt(from, 0, 0).tile.ownStrands;
+  expect(strands(design)).toEqual([]);
+  expect(unpairedTiles(design)).toEqual([]);
+  expect(strands(mustRun(design, { kind: 'inferMotifs' }, newId))).toHaveLength(2);
 });
 
 test('strands that arrive at any place and angle go straight on, and are traced as one strip', async () => {

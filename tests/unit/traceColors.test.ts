@@ -10,12 +10,13 @@ import {
 } from '../../src/core/brand.ts';
 import { apply } from '../../src/core/geometry/space.ts';
 import { distance } from '../../src/core/geometry/vector.ts';
+import { mergeSameColors } from '../../src/core/model/colors.ts';
 import type { ColorGroup, Design } from '../../src/core/model/design.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
 import { shapeEdges } from '../../src/core/model/shape.ts';
 import type { StrandSpec } from '../../src/core/model/tile.ts';
 import { placeStrands } from '../../src/core/pattern/place.ts';
-import { type ColoredStrips, recolorStrips, strandsOf } from '../../src/core/trace/recolor.ts';
+import { type ColoredStrips, hiddenColors, recolorStrips, strandsOf } from '../../src/core/trace/recolor.ts';
 import type { TracedGroup } from '../../src/core/trace/strip.ts';
 import type { StrandTable } from '../../src/core/trace/traceGroup.ts';
 import {
@@ -91,6 +92,10 @@ const CHANGED: Readonly<Record<string, { readonly why: string; readonly now: Col
   'paint-crop cropAndUncrop, step 7': {
     why: 'The same strips have the same colors. Only strip 16 is found before 29, by a cut strand they share.',
     now: ['#F44336 0.16 0.29 0.1 0.26 0.14', '#2196F3 0.0 0.17 0.8', '#4CAF50 0.13 0.9'],
+  },
+  'paint-crop cropAndUncrop, step 13': {
+    why: 'The crop hid strip 6, and the legacy app forgot its color.',
+    now: ['#F44336 0.3 0.18', '#2196F3 0.1 0.0 0.12', '#4CAF50 0.17 0.13 0.6'],
   },
   'paint-crop strandInTwoStrips, step 7': {
     why: 'A strand that was cut only remembered the last strip it was in, so opening the file moved colors.',
@@ -198,7 +203,7 @@ class PaintReplay {
     }
   }
 
-  #openStripView({ strips = [], colors = [] }: NonNullable<Step['after']>, where: string): void {
+  #openStripView({ strips = [], colors: recorded = [] }: NonNullable<Step['after']>, where: string): void {
     this.#traced = traceAll(this.#design, this.#strands);
     const index = indexDesign(this.#design);
     const traced = this.#traced.map((group) =>
@@ -223,12 +228,14 @@ class PaintReplay {
     const change = CHANGED[`${this.#session}, ${where}`];
     if (change) {
       const now = change.now === 'as painted' ? listOf(this.#renumbered(this.#painted)) : change.now;
-      expect(listOf(this.#renumbered(colors)), `${where} is recorded as it is now`).not.toEqual(now);
+      expect(listOf(this.#renumbered(recorded)), `${where} is recorded as it is now`).not.toEqual(now);
       expect(listOf(mine), `${where}: ${change.why}`).toEqual(now);
     } else {
-      expect(mine, where).toEqual(this.#renumbered(colors));
+      expect(mine, where).toEqual(this.#renumbered(recorded));
     }
-    this.#design = { ...this.#design, colors: colored.map(({ color }) => color) };
+    // What an editor saves. The legacy app only kept the colors of strips that it could show.
+    const colors = [...colored.map(({ color }) => color), ...hiddenColors(this.#design.colors, this.#traced)];
+    this.#design = { ...this.#design, colors: mergeSameColors(colors) };
   }
 
   #renumbered(recorded: RecordedColors): RecordedColors {

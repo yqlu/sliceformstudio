@@ -1,4 +1,5 @@
 import { defined } from '../brand.ts';
+import { round6 } from '../geometry/numeric.ts';
 import { distanceToSegment } from '../geometry/segment.ts';
 import type { Point } from '../geometry/space.ts';
 import {
@@ -11,9 +12,13 @@ import {
   samePlace,
   subtract,
 } from '../geometry/vector.ts';
+import type { StrandPart } from '../model/design.ts';
 import { type PathEnd, pathEnd, type Strand, type StrandPath, segmentsOf } from '../pattern/strand.ts';
 
-type Piece = Pick<StrandPath, 'start' | 'corners' | 'end'>;
+interface Piece extends Pick<StrandPath, 'start' | 'corners' | 'end'> {
+  /** Which stretch of the strand it is. Left out if that is all of it. */
+  readonly part?: StrandPart;
+}
 
 /** The crop region as one tile sees it. */
 export interface TileCrop {
@@ -95,9 +100,23 @@ function pieceOf({ vertices, ...own }: Strand, run: readonly Part[], crop: TileC
   const lastCorner = corners.at(-1);
   if (!keepsEnd && lastCorner && samePlace(lastCorner, to)) corners.pop();
 
-  const isWhole = keepsStart && keepsEnd;
-  return !isWhole && corners.length === 0 && samePlace(from, to) ? null : { start, corners, end };
+  if (keepsStart && keepsEnd) return { start, corners, end };
+  if (corners.length === 0 && samePlace(from, to)) return null;
+  const part: StrandPart = [
+    keepsStart ? 0 : positionOn(vertices, first.segment, first.from),
+    keepsEnd ? 1 : positionOn(vertices, last.segment, last.to),
+  ];
+  return { start, corners, end, part };
 }
+
+/** By length, from 0 at the start of a strand to 1 at its end. `t` is the position along one segment. */
+function positionOn(vertices: Strand['vertices'], segment: number, t: number): number {
+  const lengths = segmentsOf(vertices).map((line) => norm(direction(line)));
+  const before = lengths.slice(0, segment).reduce(sum, 0);
+  return round6((before + t * defined(lengths[segment], 'segment')) / lengths.reduce(sum, 0));
+}
+
+const sum = (a: number, b: number): number => a + b;
 
 /** Strands that are cut at the same corner of the region get the same line, or they wouldn't cross there. */
 function cutAt(point: Point<'tile'>, { lines, firstLine }: TileCrop): PathEnd {

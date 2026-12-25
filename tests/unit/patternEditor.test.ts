@@ -1,7 +1,7 @@
 // Replays what tests/recorder/scenarios/pattern-editor.ts and motifs-custom.ts did in the legacy editor.
 import { describe, expect, test } from 'vitest';
 import { defined, edgeIndex, tileDefId } from '../../src/core/brand.ts';
-import { apply } from '../../src/core/geometry/space.ts';
+import { apply, invert } from '../../src/core/geometry/space.ts';
 import { type ParameterRange, snapToRange } from '../../src/core/model/parameterRange.ts';
 import { edgeLengthOf, shapeEdges } from '../../src/core/model/shape.ts';
 import type { CustomTemplate, Motif, TileDef, TileShape } from '../../src/core/model/tile.ts';
@@ -332,17 +332,21 @@ describe('editing a Custom motif', () => {
   test('changing the number of control points', () => {
     const changes = changesBy('controlPoints');
     expect(changes).toHaveLength(19);
+    let several = 0;
     for (const { action, shape, before, after, where } of changes) {
-      const changed = withControlPointCount(shape, before, Number(action.value));
-      // The legacy app puts points that are added at the same time on top of each other.
-      const same = Math.min(changed.controlPoints.length, before.controlPoints.length + 1);
-      expect(changed.controlPoints, where).toHaveLength(after.controlPoints.length);
-      const first = (template: CustomTemplate): CustomTemplate => ({
-        ...template,
-        controlPoints: template.controlPoints.slice(0, same),
+      const firstAdded = before.controlPoints.length;
+      if (after.controlPoints.length - firstAdded > 1) several++;
+      // The legacy app puts points that are added together on top of each other.
+      const frame = templateFrame(shape, after);
+      const controlPoints = after.controlPoints.map((point, i) => {
+        const steps = Math.max(0, i - firstAdded);
+        const { x, y } = apply(frame, point);
+        return apply(invert(frame), { x: x - 10 * steps, y: y + 10 * steps });
       });
-      expectTemplate(shape, first(changed), first(after), where);
+      const wanted = { ...after, controlPoints };
+      expectTemplate(shape, withControlPointCount(shape, before, Number(action.value)), wanted, where);
     }
+    expect(several).toBeGreaterThan(0);
   });
 
   test('adding several control points at once gives the same as adding them one by one', () => {

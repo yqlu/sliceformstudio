@@ -127,3 +127,27 @@
     outline-offset: 1px;
   }
 }
+
+/*
+ * Windows can replace all colors by a few that someone has chosen, which its high contrast mode does. Backgrounds and shadows
+ * are gone then, and only borders and outlines can say what is chosen. Outlines are for what has the keyboard.
+ */
+@media (forced-colors: active) {
+  [role="radio"][aria-checked="true"],
+  [role="tab"][aria-selected="true"],
+  [aria-pressed="true"] {
+    border: 3px solid Highlight;
+  }
+  [role^="menuitem"][data-highlighted] {
+    outline: 2px solid Highlight;
+  }
+  [aria-disabled="true"],
+  [data-disabled],
+  :disabled {
+    border-color: GrayText;
+    color: GrayText;
+  }
+  .shadow-popup {
+    border: 1px solid;
+  }
+}

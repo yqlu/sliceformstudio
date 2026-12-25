@@ -65,7 +65,7 @@ export function SliderField({
           }}
         >
           <Slider.Control className="flex h-6 touch-none items-center px-2 pointer-coarse:h-control">
-            <Slider.Track className="h-1 w-full rounded-full bg-pressed">
+            <Slider.Track className="h-1 w-full rounded-full bg-pressed forced-colors:border">
               {!isMixed && (
                 <Slider.Indicator className="rounded-full bg-accent data-disabled:bg-ink-disabled" />
               )}

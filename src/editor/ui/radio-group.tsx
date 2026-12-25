@@ -34,7 +34,7 @@ export function RadioGroup<T extends string>({ label, value, onChange, options }
             value={option.value}
             className="flex size-4 shrink-0 items-center justify-center rounded-full border border-field-line bg-popup data-checked:border-accent data-checked:bg-accent"
           >
-            <Radio.Indicator className="size-1.5 rounded-full bg-on-accent" />
+            <Radio.Indicator className="size-1.5 rounded-full bg-on-accent forced-colors:border-3" />
           </Radio.Root>
           <span>
             {option.label}

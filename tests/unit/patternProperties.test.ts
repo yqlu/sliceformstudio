@@ -1,5 +1,5 @@
 import * as fc from 'fast-check';
-import { expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { defined, degrees, edgeIndex, tileDefId } from '../../src/core/brand.ts';
 import type { CustomTemplate, Motif, TileShape } from '../../src/core/model/tile.ts';
 import { generateStrands } from '../../src/core/pattern/generate.ts';
@@ -124,11 +124,36 @@ test('a Hankin motif uses both rays of every edge, or draws nothing', async () =
   );
 });
 
-test('at 90 degrees a Hankin motif draws nothing', () => {
-  // Pairs need rays that lean to opposite sides, and these stand upright. The slider goes up to 90.
-  for (const sides of [3, 4, 6, 12]) {
-    expect(draw({ kind: 'regular', sides }, { kind: 'hankin', angle: degrees(90), offset: 0.1 })).toEqual([]);
-  }
+describe('settings that can’t be drawn give no strands, which is what the user is told', () => {
+  test.each([
+    { sides: 3, angle: 85, drawable: 90 },
+    { sides: 4, angle: 45, drawable: 56 },
+    { sides: 5, angle: 36, drawable: 39 },
+  ])('an Extended Rosette on $sides sides at $angle degrees', ({ sides, angle, drawable }) => {
+    const { angle: range, depth } = MOTIF_PARAMETERS.extendedRosette(sides);
+    expect(angle).toBeGreaterThanOrEqual(range.min);
+    const at = (degree: number) =>
+      draw(
+        { kind: 'regular', sides },
+        { kind: 'extendedRosette', angle: degrees(degree), depth: depth.initial },
+      );
+    // The strands go away from the middle there, and never meet their mirror images.
+    expect(at(angle)).toEqual([]);
+    expect(at(drawable)).toHaveLength(sides);
+  });
+
+  test('a Hankin motif at 90 degrees, or a flat one with an offset of 0.5 on a triangle', () => {
+    const hankin = (sides: number, angle: number, offset: number) =>
+      draw({ kind: 'regular', sides }, { kind: 'hankin', angle: degrees(angle), offset });
+    for (const sides of [3, 4, 6, 12]) {
+      // Pairs need rays that lean to opposite sides, and these stand upright.
+      expect(hankin(sides, 90, 0.1)).toEqual([]);
+      expect(hankin(sides, 89.9, 0.1)).toHaveLength(sides);
+    }
+    // These begin in the corners and lean outwards, away from each other.
+    expect(hankin(3, 20, 0.5)).toEqual([]);
+    expect(hankin(3, 40, 0.5)).toHaveLength(3);
+  });
 });
 
 test('a definition is only worked out once', () => {

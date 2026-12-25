@@ -14,6 +14,9 @@ const generated = new WeakMap<TileDef, readonly Strand[]>();
 /**
  * The strands that a definition's motif makes, worked out once per definition. An 'infer' motif makes none
  * until it is run on the canvas.
+ *
+ * If any other motif makes none, it can't be drawn with its settings, although the sliders allow them. The
+ * user has to be told, because the tile stays empty.
  */
 export function generateStrands(def: TileDef): readonly Strand[] {
   let strands = generated.get(def);

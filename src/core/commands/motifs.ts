@@ -1,6 +1,6 @@
 import { edgeIndex, err, ok, type Result, type TileDefId, type TileId } from '../brand.ts';
 import type { Design, Group } from '../model/design.ts';
-import { type DesignIndex, indexDesign, type PlacedTile } from '../model/designIndex.ts';
+import { indexDesign, type PlacedTile } from '../model/designIndex.ts';
 import { shapeEdges } from '../model/shape.ts';
 import type { Motif } from '../model/tile.ts';
 import { generateStrands } from '../pattern/generate.ts';
@@ -8,6 +8,7 @@ import { inferStrands } from '../pattern/infer.ts';
 import { placeStrands } from '../pattern/place.ts';
 import { type EdgeEnd, edgeEnds, type StrandSpec } from '../pattern/strand.ts';
 import type { CommandError } from './command.ts';
+import { allTiles } from './groups.ts';
 import { forgetStrands } from './references.ts';
 
 /** Every copy gets the strands of the new motif, also those that had strands of their own. */
@@ -46,9 +47,6 @@ export function inferMotifs(design: Design): Result<Design, CommandError> {
   }
   return ok(replaceStrands(design, inferred));
 }
-
-const allTiles = (index: DesignIndex): readonly PlacedTile[] =>
-  index.design.groups.flatMap((group) => index.tiles(group.id));
 
 function endsOn(
   { id, tile, def }: PlacedTile,

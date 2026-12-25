@@ -10,9 +10,9 @@ import {
   tileId,
 } from '../brand.ts';
 import { type Affine, apply, compose, type Point, rotation, translation } from '../geometry/space.ts';
+import { add, samePlace, scale } from '../geometry/vector.ts';
 import type { Design, Group, Join, MeasuredGroup } from '../model/design.ts';
-import { type DesignIndex, indexDesign, type ResolvedJoin } from '../model/designIndex.ts';
-import { shapeVertices } from '../model/shape.ts';
+import { type DesignIndex, indexDesign, type PlacedTile, type ResolvedJoin } from '../model/designIndex.ts';
 import type { TileDef } from '../model/tile.ts';
 import type { CommandError } from './command.ts';
 import { edgeInGroup, lieOnEachOther } from './edges.ts';
@@ -78,12 +78,15 @@ export function transformGroup(
 }
 
 /**
- * Copies land this far right and down of the original, as a part of its width and height on the canvas. The
- * legacy app picks 0.2 to 0.3 at random and measures on the screen, so there it also depends on the zoom.
+ * About half the side of a normal tile, so that every tile of a copy can be told from the one under it. At an
+ * odd angle, because tiles repeat in straight lines and a copy should not look like it continues them.
  */
-const COPY_SHIFT = 0.25;
+const COPY_STEP: Point<'canvas'> = { x: 10, y: 25 };
 
-/** The copy goes to the end of the list. It gets no crop points and no colors. */
+/**
+ * The copy goes to the end of the list. It lands a step away from the original, or as many steps as it takes
+ * until none of its tiles lies exactly on another one. It gets no crop points and no colors.
+ */
 export function copyGroup(design: Design, id: GroupId, newId: () => string): Result<Design, CommandError> {
   const index = indexDesign(design);
   if (!index.hasGroup(id)) return err({ kind: 'notFound' });
@@ -96,9 +99,8 @@ export function copyGroup(design: Design, id: GroupId, newId: () => string): Res
   });
   // Edges that touch can be joined with planar mode off. In a copy such a join counts as planar again.
   const touches = ({ a, b }: Join) => lieOnEachOther(edgeInGroup(index, a), edgeInGroup(index, b));
-  const size = sizeOnCanvas(index, id);
   const copy: MeasuredGroup = {
-    ...shifted(original, { x: size.width * COPY_SHIFT, y: size.height * COPY_SHIFT }),
+    ...shifted(original, freeSpotFor(index, id)),
     id: groupId(newId()),
     tiles: original.tiles.map((tile) => ({ ...tile, id: renamed(tile.id) })),
     planarJoins: [...original.planarJoins, ...original.nonPlanarJoins.filter(touches)].map(copyJoin),
@@ -122,6 +124,10 @@ export const clearCanvas = (design: Design): Design => ({
   colors: [],
 });
 
+/** In group order, and then in the order within each group. */
+export const allTiles = (index: DesignIndex): readonly PlacedTile[] =>
+  index.design.groups.flatMap((group) => index.tiles(group.id));
+
 /** Puts any number of groups in the place of one. */
 export const replaceGroup = (design: Design, id: GroupId, replacement: readonly Group[]): Design => ({
   ...design,
@@ -133,17 +139,17 @@ export const shifted = (group: MeasuredGroup, by: Point<'canvas'>): MeasuredGrou
   toCanvas: compose(translation<'canvas'>(by.x, by.y), group.toCanvas),
 });
 
-function sizeOnCanvas(index: DesignIndex, id: GroupId): { readonly width: number; readonly height: number } {
-  let [left, right, top, bottom] = [Infinity, -Infinity, Infinity, -Infinity];
-  for (const tile of index.tiles(id)) {
-    const place = index.toCanvas(tile);
-    for (const vertex of shapeVertices(tile.def.shape)) {
-      const { x, y } = apply(place, vertex);
-      left = Math.min(left, x);
-      right = Math.max(right, x);
-      top = Math.min(top, y);
-      bottom = Math.max(bottom, y);
-    }
+/** How far to move a copy of a group. */
+function freeSpotFor(index: DesignIndex, id: GroupId): Point<'canvas'> {
+  const centre = (tile: PlacedTile) => apply(index.toCanvas(tile), { x: 0, y: 0 });
+  const copied = index.tiles(id).map(centre);
+  const taken = allTiles(index).map(centre);
+  for (let steps = 1; ; steps++) {
+    const by = scale(COPY_STEP, steps);
+    const isFree = copied.every((at) => {
+      const moved = add(at, by);
+      return !taken.some((other) => samePlace(other, moved));
+    });
+    if (isFree) return by;
   }
-  return { width: right - left, height: bottom - top };
 }

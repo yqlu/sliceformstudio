@@ -12,7 +12,7 @@ import {
 } from '../../src/core/brand.ts';
 import type { Command } from '../../src/core/commands/command.ts';
 import { regularTileDef, typedTileDef } from '../../src/core/commands/newTileDef.ts';
-import { identity, translation } from '../../src/core/geometry/space.ts';
+import { identity, scaling, translation } from '../../src/core/geometry/space.ts';
 import {
   type ColorGroup,
   type Crop,
@@ -26,6 +26,7 @@ import type { Motif } from '../../src/core/model/tile.ts';
 import { validateDesign } from '../../src/core/model/validate.ts';
 import {
   edgeAt,
+  expectCopySteps,
   expectGroups,
   groupAt,
   groupScenario,
@@ -252,6 +253,43 @@ test('a tile joined to itself in a row only loses that join, unlike in the legac
   design = mustRun(design, { kind: 'breakEdge', edge: edgeAt(design, [1, 1, 0]) }, newId);
   expectGroups(design, defined(beforeSelfJoin, 'groups'), ids, 'row');
   expect(afterBreak?.[1]?.joins).toEqual([]);
+});
+
+describe('a copy', () => {
+  const copyOf = (design: Design, g: number) =>
+    mustRun(design, { kind: 'copyGroup', group: groupAt(design, g) }, newId);
+
+  test('lands further along each time, also when a copy is copied', () => {
+    const { design } = openCorpus('starter/hexagons');
+    const three = copyOf(copyOf(copyOf(design, 0), 0), 1);
+    [1, 2, 3].forEach((copy) => {
+      expectCopySteps(three, 0, copy, copy, `copy ${copy}`);
+    });
+  });
+
+  test('takes a place that is free again', () => {
+    const { design } = openCorpus('starter/hexagons');
+    const two = copyOf(copyOf(design, 0), 0);
+    const left = mustRun(two, { kind: 'deleteGroup', group: groupAt(two, 1) }, newId);
+    expectCopySteps(copyOf(left, 0), 0, 2, 1, 'third copy');
+  });
+
+  test('never has a tile that lies exactly on another tile', () => {
+    // The hexagon is three steps from the square.
+    let design = twoTiles();
+    const toCanvas = translation<'group', 'canvas'>(400 + 3 * 10, 3 * 25);
+    design = mustRun(design, { kind: 'transformGroup', group: groupAt(design, 1), toCanvas }, newId);
+    for (let i = 0; i < 4; i++) design = copyOf(design, 0);
+    [1, 2, 4, 5].forEach((steps, i) => {
+      expectCopySteps(design, 0, i + 2, steps, `copy ${i + 1}`);
+    });
+  });
+
+  test('lands in the same place at every zoom level', () => {
+    const { design } = openCorpus('starter/hexagons');
+    const zoomed = mustRun(design, { kind: 'setView', view: scaling(0.1) }, newId);
+    expectCopySteps(copyOf(zoomed, 0), 0, 1, 1, 'copy');
+  });
 });
 
 describe('colors', () => {

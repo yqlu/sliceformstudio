@@ -21,7 +21,7 @@ import type { Motif } from '../../src/core/model/tile.ts';
 import { validateDesign } from '../../src/core/model/validate.ts';
 import { generateStrands } from '../../src/core/pattern/generate.ts';
 import type { StrandTable } from '../../src/core/trace/traceGroup.ts';
-import { expectNear, expectPoint, expectSame, idSource, openText } from './compare.ts';
+import { expectAffine, expectPoint, expectSame, idSource, openText } from './compare.ts';
 import {
   corpusText,
   type RecordedAffine,
@@ -374,19 +374,14 @@ export class CaseReplay {
     );
   }
 
-  /** The legacy shift is random and depends on the zoom, so check ours and then use the recorded one. */
+  /**
+   * The legacy app moves a copy by 0.2 to 0.3 of its size on the screen, at random. Check our own steps, and
+   * then put the copy where it was in the recording.
+   */
   #moveCopy(original: number, { groups }: RecordedStep, where: string): void {
     const design = this.#design;
     const last = design.groups.length - 1;
-    const index = indexDesign(design);
-    const corners = index
-      .tiles(groupAt(design, original))
-      .flatMap((tile) => shapeVertices(tile.def.shape).map((v) => apply(index.toCanvas(tile), v)));
-    const size = (values: readonly number[]) => Math.max(...values) - Math.min(...values);
-    const from = index.toCanvas(tileAt(design, original, 0));
-    const to = index.toCanvas(tileAt(design, last, 0));
-    expectNear(to.e - from.e, size(corners.map((p) => p.x)) / 4, 1e-9, `${where} shift to the right`);
-    expectNear(to.f - from.f, size(corners.map((p) => p.y)) / 4, 1e-9, `${where} shift down`);
+    expectCopySteps(design, original, last, 1, where);
 
     const wanted = defined(groups?.[last], 'copied group');
     const place = compose(
@@ -421,6 +416,24 @@ export class CaseReplay {
     expect(places(this.#design), where).toEqual(places(before));
     expect(this.#design.groups.length, where).toBe(before.groups.length);
   }
+}
+
+/** Every step is 10 px to the right and 25 px down. */
+export function expectCopySteps(
+  design: Design,
+  original: number,
+  copy: number,
+  steps: number,
+  where: string,
+): void {
+  const index = indexDesign(design);
+  const copied = index.tiles(groupAt(design, copy));
+  index.tiles(groupAt(design, original)).forEach((tile, t) => {
+    const from = index.toCanvas(tile);
+    const { a, b, c, d, e, f } = index.toCanvas(defined(copied[t], 'copied tile'));
+    const wanted = [from.a, from.b, from.c, from.d, from.e + 10 * steps, from.f + 25 * steps] as const;
+    expectAffine({ a, b, c, d, e, f }, wanted, 1e-9, `${where}, tile ${t}`);
+  });
 }
 
 /** px between the corners of two joined edges. */

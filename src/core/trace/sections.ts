@@ -117,9 +117,10 @@ function extendEnd(sections: readonly Section[], extension: number): readonly Se
   // Cropping can leave a piece of length 0 at the end, which has no direction.
   const by = length > 0 ? extension / length : 0;
   const tip: StripPoint = { kind: 'extension', at: add(end.at, scale(along, by)) };
-  // The strip crosses nothing at a plain end, which is just behind its last crossing.
-  const isPlain = end.kind === 'end' && !end.end.crosses;
-  return isPlain ? [...sections.slice(0, -1), [...last.slice(0, -1), tip]] : [...sections, [end, tip]];
+  if (end.kind !== 'end' || end.end.crosses) return [...sections, [end, tip]];
+  // The strip crosses nothing at a plain end, which is just behind its last crossing. It only needs the point if it bends.
+  const upToEnd = end.end.bend ? last : last.slice(0, -1);
+  return [...sections.slice(0, -1), [...upToEnd, tip]];
 }
 
 /** A point from which the strip leads straight to its end. */

@@ -1,6 +1,6 @@
 import { defined } from '../brand.ts';
 import { near, TOLERANCE } from '../geometry/numeric.ts';
-import { type StrandEnd, strandLengths } from '../pattern/strand.ts';
+import type { StrandEnd } from '../pattern/strand.ts';
 import {
   bouncesBetween,
   crossesAtEnds,
@@ -8,9 +8,9 @@ import {
   entryOf,
   exitOf,
   extendedEnds,
+  lengthsOfStep,
   type Path,
   type Step,
-  strandOf,
 } from './path.ts';
 import type { StripLengths } from './strip.ts';
 
@@ -43,11 +43,6 @@ function lengthsWithoutExtensions({ steps, closed }: Path): StripLengths {
     before = step;
   }
   return closed ? closeLoop(lengths, jointOf(before, defined(first, 'first strand'))) : lengths;
-}
-
-function lengthsOfStep(step: Step): StripLengths {
-  const lengths = strandLengths(strandOf(step));
-  return step.reversed ? lengths.map((segment) => segment.toReversed()).reverse() : lengths;
 }
 
 function jointOf(from: Step, to: Step): Joint {

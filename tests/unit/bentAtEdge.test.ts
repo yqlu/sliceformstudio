@@ -57,7 +57,8 @@ const upright = (from: number, to: number): Motif => ({
     },
   ],
 });
-const inFifths = [36, 72].flatMap((angle) => [0, 0.2].map((offset) => hankin(angle, offset)));
+/** With an offset of -0.005, strips cross right in front of an edge and are extended although they end alone. */
+const inFifths = [36, 72].flatMap((angle) => [0, -0.005, 0.2].map((offset) => hankin(angle, offset)));
 
 /** With motifs whose rays lead to where others start. */
 const TILINGS: readonly {

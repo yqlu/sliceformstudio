@@ -2,7 +2,7 @@
 // and check which strips have which color afterwards.
 import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
-import { colorGroupId, defined, type GroupId, hexColor } from '../../src/core/brand.ts';
+import { colorGroupId, defined, degrees, type GroupId, hexColor } from '../../src/core/brand.ts';
 import { cropSpots } from '../../src/core/crop/cropPoints.ts';
 import { partOf } from '../../src/core/crop/strandPart.ts';
 import type { ColorGroup, Design, PaintedStrand } from '../../src/core/model/design.ts';
@@ -341,6 +341,24 @@ describe('the part of a strand that a crop leaves', () => {
     const strand = [at(-10, 0), at(10, 0), at(10, 10), at(0, 10), at(0, -10)];
     expect(partOf([at(0, 0), at(5, 0)], strand)).toEqual([0.166667, 0.25]);
     expect(partOf([at(0, 0), at(0, -10)], strand)).toEqual([0.833333, 1]);
+  });
+
+  test('is all of a strand without length, which can be painted like any other', () => {
+    expect(partOf([at(3, 3), at(3, 3)], [at(3, 3), at(3, 3)])).toBeUndefined();
+
+
+    // At less than 30 degrees, no strand of this star gets away from the edge where it starts.
+    const start = uncropped('starter/hexagons');
+    const flat = { kind: 'star', angle: degrees(25), depth: 1 } as const;
+    const motifs = start.palette.map(({ id }) => ({ def: id, motif: flat }));
+    const design = cropped(mustRun(start, { kind: 'setMotifs', motifs }, idSource('new')), [0, 15, 30]);
+    const traced = trace(design);
+    const lengths = traced.flatMap((group) => group.strips.flatMap((strip) => strip.lengths.flat(2)));
+    expect(lengths.length).toBeGreaterThan(0);
+    expect(new Set(lengths)).toEqual(new Set([0]));
+    const { design: red, paint } = painted(design, traced, [0]);
+    expect(paint.size).toBe(lengths.length);
+    expect(paintOf(red, traced)).toEqual(paint);
   });
 
   test('has to be on the strand', () => {

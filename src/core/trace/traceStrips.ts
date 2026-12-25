@@ -4,7 +4,7 @@ import type { DesignIndex } from '../model/designIndex.ts';
 import { StrandFollower } from './followStrand.ts';
 import { nonPlanarTest } from './nonPlanar.ts';
 import { decideLevels, Levels, stopsByParity } from './overUnder.ts';
-import { entryOf, exitOf, jointBetween, type Path, strandOf } from './path.ts';
+import { crossesBetween, entryOf, exitOf, type Path, strandOf } from './path.ts';
 import { sectionsOfPath } from './sections.ts';
 import type { Strip, StripLengths } from './strip.ts';
 import { lengthsOfPath } from './stripLengths.ts';
@@ -57,9 +57,8 @@ export function traceStrips(
 function isDecidedForFirstCrossing({ steps, closed }: Path): boolean {
   const [first, last] = [defined(steps[0], 'first strand'), defined(steps.at(-1), 'last strand')];
   if (!closed) return entryOf(first).crosses;
-  const crossingsBefore =
-    strandOf(first).crossings.length + Number(jointBetween(last, first).crossesOnEntering);
-  const crossesAtSecond = jointBetween(first, steps[1] ?? first).crossesOnLeaving;
+  const crossingsBefore = strandOf(first).crossings.length + Number(crossesBetween(last, first));
+  const crossesAtSecond = crossesBetween(first, steps[1] ?? first);
   return (crossingsBefore - (crossesAtSecond ? 0 : 1)) % 2 === 0;
 }
 

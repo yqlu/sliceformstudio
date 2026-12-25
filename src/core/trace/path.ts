@@ -21,24 +21,13 @@ export const entryOf = (step: Step): StrandEnd => (step.reversed ? strandOf(step
 export const exitOf = (step: Step): StrandEnd => (step.reversed ? strandOf(step).start : strandOf(step).end);
 export const turnedRound = (step: Step): Step => ({ ...step, reversed: !step.reversed });
 
-/** Where a strip goes from one strand into the next. */
-export interface Joint {
-  /**
-   * Whether it crosses another strip there. The tiles on either side of an edge can disagree, if one has two
-   * strands at a spot where the other has one.
-   */
-  readonly crossesOnLeaving: boolean;
-  readonly crossesOnEntering: boolean;
-}
-
-export function jointBetween(from: Step, to: Step): Joint {
+/** Whether a strip crosses another one where it goes from one strand into the next. */
+export function crossesBetween(from: Step, to: Step): boolean {
   const exit = exitOf(from);
   const entry = entryOf(to);
   // Two strands without a partner across the edge meet at the same spot in one tile. The strip runs from one
   // into the other there, so they don't cross.
   const bounces = from.tile === to.tile && exit.edge === entry.edge;
-  return {
-    crossesOnLeaving: exit.crosses && !bounces,
-    crossesOnEntering: entry.crosses && !bounces,
-  };
+  // Only one of the tiles knows about it if the other strip ends at the edge.
+  return !bounces && (exit.crosses || entry.crosses);
 }

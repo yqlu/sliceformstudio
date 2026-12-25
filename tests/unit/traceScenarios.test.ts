@@ -63,12 +63,22 @@ describe('small designs that show one thing each', () => {
   ];
 
   /**
-   * Loops that cross nothing at their seam. The legacy app puts the wrong one of their two sections there. It
-   * draws them with a jump, and doesn't cut them out of strip 2, which they cover. With the right section at the
-   * seam, the loop and the two strips that it crosses are the other way up.
+   * Here the legacy app counts the crossings of a strip wrongly. Now that they are right, over and under are
+   * swapped where the strips cross. That changes the recorded direction only of the strips listed, because it is
+   * the direction at the start of a strip.
    */
-  const TURNED = ['loop creased at the seam', 'loop straight at the seam', 'loop without creases'];
-  const isTurned = ({ name }: TracedDesign) => TURNED.includes(name);
+  const LOOP = { directions: [1, 2], redrawn: [0, 2] };
+  const TURNED: Readonly<Record<string, typeof LOOP>> = {
+    // These loops cross nothing at their seam. The legacy app puts the wrong one of their two sections there. It
+    // draws them with a jump, and doesn't cut them out of strip 2, which they cover.
+    'loop creased at the seam': LOOP,
+    'loop straight at the seam': LOOP,
+    'loop without creases': LOOP,
+    // Strip 1 ends where strip 0 goes over an edge. Only the tile that strip 1 is in knows that they cross, and
+    // the legacy app looks in the other one. So strip 0 has a slit there, but doesn't change its level.
+    twoStrandsMeetOne: { directions: [1], redrawn: [] },
+  };
+
   /**
    * What the recorded lengths of a loop are now, if it runs straight on at its seam. The first length belongs to
    * the end of the loop, just before the recorded tab. So the loop starts after it, and so does the new tab.
@@ -82,17 +92,20 @@ describe('small designs that show one thing each', () => {
     'loop without creases': ([[first = 0, second = 0, third = 0] = []]) => [[second, third + first, second]],
   };
 
-  test.each(designs.filter(isTurned))('$name, the other way up', ({ name, input, traced, outlines }) => {
+  test.each(Object.entries(TURNED))('%s, the other way up', (name, { directions, redrawn }) => {
+    const { input, traced, outlines } = defined(
+      designs.find((design) => design.name === name),
+      name,
+    );
     const { design, storedStrands } = openStored(input);
     const recorded = defined(traced, 'trace').groups;
     const lengthsNow = LENGTHS[name] ?? ((lengths) => lengths);
     const turned = recorded.map((strips) =>
-      strips.map((strip) =>
-        strip.closed
-          ? // The recorded direction is that of the section at the seam, so it says the same for both.
-            { ...strip, lengths: lengthsNow(strip.lengths) }
-          : { ...strip, direction: !strip.direction },
-      ),
+      strips.map((strip, s) => ({
+        ...strip,
+        direction: strip.direction !== directions.includes(s),
+        lengths: strip.closed ? lengthsNow(strip.lengths) : strip.lengths,
+      })),
     );
     expectRecordedStrips(design, storedStrands, turned);
 
@@ -104,10 +117,7 @@ describe('small designs that show one thing each', () => {
       turnedBack.map((group) => outlineStrips(design, group)),
       defined(outlines, 'outlines'),
       0.1,
-      [
-        [0, 0],
-        [0, 2],
-      ],
+      redrawn.map((strip) => [0, strip]),
     );
   });
 
@@ -130,7 +140,7 @@ describe('small designs that show one thing each', () => {
     expectCutTemplate(cutTemplate(lengths, openStored(input).design.settings), recorded);
   });
 
-  const asRecorded = traceable.filter((design) => !isTurned(design));
+  const asRecorded = traceable.filter(({ name }) => !(name in TURNED));
   test.each(asRecorded)('$name', ({ input, traced, outlines }) => {
     const { design, storedStrands } = openStored(input);
     const recorded = defined(traced, 'trace');

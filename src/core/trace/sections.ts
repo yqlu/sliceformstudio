@@ -3,7 +3,7 @@ import { EDGE_UNIT } from '../geometry/numeric.ts';
 import { apply, type Point } from '../geometry/space.ts';
 import { add, norm, samePlace, scale, subtract } from '../geometry/vector.ts';
 import type { StrandEnd } from '../pattern/strand.ts';
-import { jointBetween, type Path, type Step, strandOf } from './path.ts';
+import { crossesBetween, type Path, type Step, strandOf } from './path.ts';
 import type { TileStrands } from './tileStrands.ts';
 
 /** One point on the middle line of a strip. */
@@ -65,7 +65,7 @@ function sectionsOfStep(step: Step): readonly Section[] {
 export function sectionsOfPath({ steps, closed }: Path): readonly Section[] {
   const sections = joinSteps(steps);
   const [first, last] = [defined(steps[0], 'first strand'), defined(steps.at(-1), 'last strand')];
-  if (!closed || sections.length === 1 || jointBetween(last, first).crossesOnEntering) return sections;
+  if (!closed || sections.length === 1 || crossesBetween(last, first)) return sections;
   // The path begins between two crossings, so its last section goes on in its first one.
   const [start = [], ...others] = sections;
   return [...others.slice(0, -1), goOn(defined(others.at(-1), 'last section'), start)];
@@ -76,7 +76,7 @@ function joinSteps(steps: readonly Step[]): readonly Section[] {
   steps.forEach((step, i) => {
     const own = sectionsOfStep(step);
     const before = steps[i - 1];
-    if (!before || jointBetween(before, step).crossesOnEntering) {
+    if (!before || crossesBetween(before, step)) {
       sections.push(...own);
     } else {
       const [start = [], ...rest] = own;

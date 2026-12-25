@@ -1,7 +1,7 @@
 import { defined } from '../brand.ts';
 import { near, TOLERANCE } from '../geometry/numeric.ts';
 import { strandLengths } from '../pattern/strand.ts';
-import { entryOf, exitOf, jointBetween, type Path, type Step, strandOf } from './path.ts';
+import { crossesBetween, entryOf, exitOf, type Path, type Step, strandOf } from './path.ts';
 import type { StripLengths } from './strip.ts';
 
 /** How paper goes on from one length to the next. */
@@ -25,7 +25,7 @@ function lengthsOfStep(step: Step): StripLengths {
 }
 
 function jointOf(from: Step, to: Step): Joint {
-  if (jointBetween(from, to).crossesOnLeaving) return 'slit';
+  if (crossesBetween(from, to)) return 'slit';
   return near(exitOf(from).angle, entryOf(to).angle, TOLERANCE.angle) ? 'straight' : 'crease';
 }
 

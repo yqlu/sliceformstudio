@@ -52,7 +52,7 @@ const croppedInTheMiddle = (lower: Polylines, upper: Polylines) =>
 function trace({ design, strands }: { readonly design: Design; readonly strands: StrandTable }) {
   const [group] = traceAll(design, strands);
   const traced = defined(group, 'group');
-  const strips = traced.strips.map(({ path, closed, extended, lengths }) => ({
+  const strips = traced.strips.map(({ path, closed, startsOver, extended, lengths }) => ({
     path: path
       .map(({ strand: { tile, strand }, reversed }) => {
         const position = (design.groups[0]?.tiles ?? []).findIndex((other) => other.id === tile);
@@ -60,6 +60,7 @@ function trace({ design, strands }: { readonly design: Design; readonly strands:
       })
       .join(' '),
     closed,
+    over: startsOver,
     extended,
     lengths: lengths.map((segment) => segment.map((length) => Number(length.toFixed(3)))),
   }));
@@ -232,6 +233,32 @@ describe('where strands meet', () => {
       ]),
     );
     expect(strips.map((strip) => strip.lengths)).toEqual([lengths]);
+  });
+
+  test('a strip has a slit where another one ends at an edge, whichever tile is first', () => {
+    const one = square(100, 0, [
+      [
+        [100, 50],
+        [200, 50],
+      ],
+    ]);
+    const two = square(0, 0, [
+      [
+        [0, 50],
+        [100, 50],
+      ],
+      [
+        [30, 0],
+        [100, 50],
+      ],
+    ]);
+    const lengthsOf = (...tiles: readonly DrawnTile[]) =>
+      trace(drawDesign(tiles)).strips.map(({ lengths, over }) => ({ lengths, over }));
+    expect(lengthsOf(one, two)).toEqual([
+      { lengths: [[100, 100]], over: false },
+      { lengths: [[86.023, 15]], over: true },
+    ]);
+    expect(lengthsOf(two, one)).toEqual(lengthsOf(one, two));
   });
 
   test('a strand that leaves through the first corner of the hull is cut by the side that closes it', () => {

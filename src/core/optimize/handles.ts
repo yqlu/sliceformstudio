@@ -53,10 +53,11 @@ export function offeredVariables(
       return [{ variable: { kind: 'motifAngle', def: def.id }, stop: nearestCorner(stops, segment) }];
     case 'custom': {
       const index = defined(template, 'template of a custom strand');
-      const { controlPoints, symmetry } = defined(motif.templates[index], 'template');
+      const { symmetry } = defined(motif.templates[index], 'template');
+      const corners = stops.slice(1, -1).filter((stop) => !stop.crossing).length;
       return straightPieceEnds(stops, segment).flatMap(({ corner, stop }): Offer[] => {
-        const point = controlPointAt(corner, controlPoints.length, symmetry);
-        if (point < 0 || point >= controlPoints.length) return [];
+        const point = controlPointAt(corner, corners, symmetry);
+        if (point < 0) return [];
         return [{ variable: { kind: 'controlPoint', def: def.id, template: index, point }, stop }];
       });
     }
@@ -94,18 +95,19 @@ function straightPieceEnds(stops: readonly Stop[], { from, to }: SegmentRef) {
 }
 
 /**
- * The control point behind a corner of the drawn strand, or an index outside 0 to count - 1 for its ends.
- * With mirroring, both halves of a strand use the same points. With mirrorExtend the halves share the corner
- * in the middle, which the last control point aims at.
+ * The control point behind a corner of the drawn strand, or -1 for the ends of the strand. The corners are
+ * counted from 1. With mirroring, a corner has the same point as the one that is as far from the other end.
+ *
+ * With mirrorExtend the last point aims at a corner in the middle, which both halves share. If the halves lie
+ * on one line there is no such corner. No corner belongs to that point then.
  */
-function controlPointAt(corner: number, count: number, symmetry: CustomTemplate['symmetry']): number {
+function controlPointAt(corner: number, corners: number, symmetry: CustomTemplate['symmetry']): number {
   switch (symmetry) {
     case 'none':
-      return corner - 1;
+      return corner <= corners ? corner - 1 : -1;
     case 'mirrorTruncate':
-      return corner <= count ? corner - 1 : 2 * count - corner;
     case 'mirrorExtend':
-      return corner <= count ? corner - 1 : 2 * count - 1 - corner;
+      return Math.min(corner, corners + 1 - corner) - 1;
     default:
       return assertNever(symmetry);
   }

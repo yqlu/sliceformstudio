@@ -1,15 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import {
-  defined,
-  degrees,
-  edgeIndex,
-  groupId,
-  strandIndex,
-  tileDefId,
-  tileId,
-} from '../../src/core/brand.ts';
-import { identity } from '../../src/core/geometry/space.ts';
-import { type Design, EMPTY_DESIGN } from '../../src/core/model/design.ts';
+import { defined, degrees, edgeIndex, strandIndex, tileDefId } from '../../src/core/brand.ts';
+import type { Design } from '../../src/core/model/design.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
 import type { CustomTemplate, TileDef } from '../../src/core/model/tile.ts';
 import type { Constraint } from '../../src/core/optimize/constraint.ts';
@@ -27,6 +18,7 @@ import {
   type RecordedRun,
   unwrap,
   valuesOf,
+  withOneTile,
 } from '../support/optimize.ts';
 import { corpusText, DESIGNS, recordedScenario, type XY } from '../support/recordings.ts';
 
@@ -184,21 +176,7 @@ describe('three strands that cross each other', () => {
   });
 
   test('still cross in the same order after a run, so a segment ends at the strand it was picked at', () => {
-    const [tile, group] = [tileId('tile'), groupId('group')];
-    const design: Design = {
-      ...EMPTY_DESIGN,
-      palette: [before],
-      groups: [
-        {
-          kind: 'measured',
-          id: group,
-          toCanvas: identity(),
-          tiles: [{ id: tile, def: before.id, toGroup: identity() }],
-          planarJoins: [],
-          nonPlanarJoins: [],
-        },
-      ],
-    };
+    const { design, tile } = withOneTile(before);
     const segment = { strand: { tile, strand: strandIndex(2) }, from: 0, to: 1 };
     const vary = [{ kind: 'controlPoint', def: before.id, template: 1, point: 0 }] as const;
     // From its start to the first strand it crosses, which is the one that can't move.

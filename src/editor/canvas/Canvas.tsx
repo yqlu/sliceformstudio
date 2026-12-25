@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { indexDesign } from '../../core/model/designIndex.ts';
 import { whenNeeded } from '../frame/whenNeeded.tsx';
-import { shownDesign } from '../store/editorState.ts';
+import { type EditorState, pickedStripOf, shownDesign } from '../store/editorState.ts';
 import { editorStore, useEditor } from '../store/editorStore.ts';
 import { shownStrips } from '../strips/shownStrips.ts';
 import { GroupDrawing, StrandDefinitions } from './GroupDrawing.tsx';
@@ -17,6 +17,11 @@ const MANY_TILES = 300;
 
 const sceneNow = () => sceneOf(shownDesign(editorStore.getState()));
 
+/** Whether strips have other colors now, or the keyboard has gone to another one. */
+const looksDifferent = (now: EditorState, before: EditorState): boolean =>
+  now.mode.kind === 'strips' &&
+  (shownDesign(now) !== shownDesign(before) || pickedStripOf(now) !== pickedStripOf(before));
+
 /** Shows the design and hands the pointer to the tool of the current mode. */
 export function Canvas() {
   const container = useRef<HTMLElement>(null);
@@ -31,7 +36,10 @@ export function Canvas() {
       { container: container.current, layer: layer.current, world: world.current },
       {
         mayMove: (event) => input.mayPan(event),
-        onView: (view) => editorStore.getState().setView(view),
+        onView: (view) => {
+          editorStore.getState().setView(view);
+          input.lookAgain();
+        },
         // Strips can reach beyond the tiles, and a crop can leave only a part of them.
         bounds: () => shownStrips()?.view().box ?? boundsOf(sceneNow()),
         isLarge: () => sceneNow().tiles.length > MANY_TILES,
@@ -48,6 +56,8 @@ export function Canvas() {
       // What is being dragged isn't there any more.
       if (state.opened !== before.opened) input.cancel();
       if (state.mode.kind !== before.mode.kind) input.changeTool();
+      else if (looksDifferent(state, before)) input.lookAway();
+      if (state.brush !== before.brush) input.lookAgain();
     });
     return () => {
       unsubscribe();

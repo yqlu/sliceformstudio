@@ -28,10 +28,14 @@ export interface PossibleSides {
   readonly established: readonly ExactLength[];
 }
 
-/** Finds exact lengths that close an outline. null if there are none close to the measured ones. */
+/**
+ * Finds exact lengths that close an outline. null if there are none close to the measured ones. Up to two sides can get
+ * whatever length follows from the others. `canFollow` can rule that out for sides that are known.
+ */
 export function findSides(
   outline: Outline,
   guesses: (length: number) => readonly Guess<ExactLength>[],
+  canFollow: (length: number) => boolean = () => true,
 ): PossibleSides | null {
   const groups = equalSides(outline.lengths);
   const isFree = (group: EqualSides) => cancelOut(group, outline);
@@ -39,6 +43,7 @@ export function findSides(
     groups.filter((group) => !isFree(group)),
     outline,
     guesses,
+    canFollow,
   );
   if (!closed) return null;
   let choices: readonly Choice[] = [closed];
@@ -115,13 +120,14 @@ function closeOutline(
   groups: readonly EqualSides[],
   outline: Outline,
   guesses: (length: number) => readonly Guess<ExactLength>[],
+  canFollow: (length: number) => boolean,
 ): Choice | null {
   let choices: readonly Choice[] = [{ lengths: new Map(), missing: [], doubt: 0 }];
   for (const group of groups) {
     choices = extend(choices, (choice) => {
       const known = withGuesses(choice, group, guesses);
       const missing = [...choice.missing, ...group.sides];
-      if (missing.length > 2) return known;
+      if (missing.length > 2 || !canFollow(group.length)) return known;
       return [...known, { ...choice, missing, doubt: choice.doubt + MAX_DOUBT * group.sides.length }];
     });
   }

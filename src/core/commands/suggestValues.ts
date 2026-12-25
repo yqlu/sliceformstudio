@@ -194,11 +194,13 @@ function suggestClosing(
   if (new Set(entries.map(({ value }) => value)).size > MAX_DIFFERENT) return null;
   const context = { order: size.order, others };
 
-  const guesses = (length: number): readonly Guess<ExactLength>[] => {
-    const entry = defined(
+  const entryWith = (length: number): TypedNumber =>
+    defined(
       entries.find(({ value }) => value === length),
       'typed length',
     );
+  const guesses = (length: number): readonly Guess<ExactLength>[] => {
+    const entry = entryWith(length);
     const asTyped = entry.exact && asLength(entry.exact);
     const decimal = asDecimal(typed.lengths, entry);
     const doubtAsTyped = lengthFor(entry, decimal, context) ? DOUBT_IN_ROUNDED : 0;
@@ -213,7 +215,9 @@ function suggestClosing(
   // Angles are typed for the end of each side.
   const corners = angles.map((_, vertex) => defined(angles.at(vertex - 1), 'angle'));
   const lengths = entries.map(({ value }) => value);
-  const sides = findSides({ lengths, headings: headingsOf(corners, size), size }, guesses)?.choices[0];
+  const isRounded = (length: number) => asDecimal(typed.lengths, entryWith(length)) !== null;
+  const outline = { lengths, headings: headingsOf(corners, size), size };
+  const sides = findSides(outline, guesses, isRounded)?.choices[0];
   if (!sides) return null;
   const changed = sides.map((side, i) => (differs(lengthValue(side), lengths[i] ?? 0) ? side : null));
   if (entries.some((entry, i) => changed[i] && !asDecimal(typed.lengths, entry))) return null;

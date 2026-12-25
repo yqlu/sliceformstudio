@@ -166,6 +166,11 @@ describe('an outline that closes only with the exact values', () => {
     expect(closing('[1, 1.41, 1]', '[45, 45, 90]')).toEqual(['length 1: sqrt(2)']);
   });
 
+  test('works out only sides that may be rounded, not the 1', () => {
+    expect(closing('[1, 0.577, 0.577]', '[30, 120, 30]')).toEqual(['length 1, 2: sqrt(3)/3']);
+    expect(closing('[0.577, 1, 0.577]', '[30, 30, 120]')).toEqual(['length 0, 2: sqrt(3)/3']);
+  });
+
   test('makes values likely that would not be suggested otherwise', () => {
     expect(closing('[1.6, 1, 1, 1.6]', '[72, 144, 72, 72]')).toEqual(['length 0, 3: phi']);
     expect(closing('[1, 0.7652, 1]', '[67.5, 67.5, 45]')).toEqual(['length 1: 2*cos(67.5)']);

@@ -9,9 +9,10 @@ import {
   PreventSelection,
 } from '@dnd-kit/dom';
 import { DragDropProvider, DragOverlay, useDragDropManager, useDraggable } from '@dnd-kit/react';
-import { type ReactNode, useEffect, useLayoutEffect, useRef } from 'react';
+import { type ReactNode, useEffect, useEffectEvent, useLayoutEffect, useRef } from 'react';
 import type { PaintPlace } from '../../core/trace/paint.ts';
 import type { StripKey } from '../tracing/stripView.ts';
+import { usePressElsewhere } from '../ui/pressElsewhere.ts';
 
 // The only place that knows the library for dragging.
 
@@ -42,6 +43,9 @@ export interface RowDrag {
   readonly by: 'keyboard' | 'mouse' | 'finger';
 }
 
+/** Someone has let the row go, or put it back with Escape, or has gone on with something else, which puts it back too. */
+export type RowDragEnd = 'dropped' | 'canceled' | 'left';
+
 interface RowDragsProps {
   readonly drag: RowDrag | null;
   readonly onStart: (drag: Omit<RowDrag, 'to'>) => void;
@@ -49,7 +53,7 @@ interface RowDragsProps {
   readonly onPoint: (y: number | null) => void;
   /** An arrow key was pressed: -1 for up and 1 for down. */
   readonly onStep: (by: -1 | 1) => void;
-  readonly onEnd: (isCanceled: boolean) => void;
+  readonly onEnd: (how: RowDragEnd) => void;
   /** The row that follows the pointer. */
   readonly lifted: ReactNode;
   readonly children: ReactNode;
@@ -91,16 +95,36 @@ export function RowDrags({ drag, onStart, onPoint, onStep, onEnd, lifted, childr
     return () => window.removeEventListener('scroll', onScroll, { capture: true });
   }, [isDragged, onPoint]);
 
+  // A space bar that is held would pick the row up and put it down in turn.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const isOnRow = event.target instanceof Element && event.target.matches('[data-handle]');
+      if (!isOnRow || !event.repeat || event.code !== 'Space') return;
+      event.preventDefault();
+      // Before the library, which listens on the document.
+      event.stopPropagation();
+    };
+    window.addEventListener('keydown', onKeyDown, { capture: true });
+    return () => window.removeEventListener('keydown', onKeyDown, { capture: true });
+  }, []);
+
   return (
     <DragDropProvider
       sensors={SENSORS}
       plugins={PLUGINS}
       onDragStart={start}
       onDragMove={move}
-      onDragEnd={({ canceled }) => onEnd(canceled)}
+      onDragEnd={({ canceled, nativeEvent }) =>
+        onEnd(!canceled ? 'dropped' : nativeEvent ? 'canceled' : 'left')
+      }
     >
       {children}
-      {drag?.by === 'keyboard' && <LiftedAtLanding drag={drag} />}
+      {drag?.by === 'keyboard' && (
+        <>
+          <LiftedAtLanding drag={drag} />
+          <EndedElsewhere />
+        </>
+      )}
       <DragOverlay>{lifted}</DragOverlay>
     </DragDropProvider>
   );
@@ -124,8 +148,30 @@ function LiftedAtLanding({ drag }: { readonly drag: RowDrag }) {
   return null;
 }
 
-/** For the part of a row that can be dragged. It needs the ref. */
-export const useRowDrag = (strip: StripKey) => useDraggable({ id: strip }).ref;
+/** Ends the drag when the keyboard goes somewhere else. The library would still take all keys for the row. */
+function EndedElsewhere() {
+  const manager = useDragDropManager();
+  const leave = useEffectEvent(() => {
+    manager?.actions.stop({ canceled: true });
+  });
+  const isPressed = usePressElsewhere(null, leave);
+  useEffect(() => {
+    const onFocus = ({ target }: FocusEvent) => {
+      // It is also brought back to the row, with the whole window.
+      const isElsewhere = target !== manager?.dragOperation.source?.element;
+      if (isElsewhere && !isPressed.current) leave();
+    };
+    window.addEventListener('focusin', onFocus);
+    return () => window.removeEventListener('focusin', onFocus);
+  }, [manager, isPressed]);
+  return null;
+}
+
+/** The props of the part of a row that can be dragged. */
+export const useRowDrag = (strip: StripKey) => ({
+  ref: useDraggable({ id: strip }).ref,
+  'data-handle': true,
+});
 
 function kindOf(event: Event | null): RowDrag['by'] {
   if (event instanceof KeyboardEvent) return 'keyboard';

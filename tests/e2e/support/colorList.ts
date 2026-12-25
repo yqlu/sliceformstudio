@@ -49,6 +49,9 @@ export class ColorList {
   pencil(color: string): Locator {
     return this.region.getByRole('button', { name: `Change ${color}`, exact: true });
   }
+  scissors(color: string): Locator {
+    return this.region.getByRole('button', { name: `Cutting template: ${color}`, exact: true });
+  }
   row(strip: number): Locator {
     return this.region.getByRole('button', { name: new RegExp(`^Strip ${strip} `) });
   }
@@ -142,9 +145,13 @@ export class ColorList {
     // The list moves a little when the row leaves one color for another.
     await expect(async () => {
       const box = await rows.boundingBox();
+      const view = await this.region.boundingBox();
       const { height } = (await this.lifted.boundingBox()) ?? { height: 0 };
-      if (!box) throw new Error(`${color} is closed`);
-      await this.page.mouse.move(box.x + 80, box.y + (place + 0.5) * height, { steps: 4 });
+      if (!box || !view) throw new Error(`${color} is closed`);
+      // If the place is further up or down, the list scrolls there while the row is held at its end.
+      const [top, bottom] = [view.y + height / 2, view.y + view.height - height / 2];
+      const y = Math.min(Math.max(box.y + (place + 0.5) * height, top), bottom);
+      await this.page.mouse.move(box.x + 80, y, { steps: 4 });
       const at = await rows.evaluate((list) =>
         [...list.children]
           .filter(({ clientHeight }) => clientHeight > 0)

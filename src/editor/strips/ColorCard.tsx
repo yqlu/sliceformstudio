@@ -42,8 +42,9 @@ export const ColorCard = memo(function ColorCard(props: ColorCardProps) {
     <li data-color={color ?? ''} className="border-line border-b">
       <div
         ref={header}
+        // The list only scrolls for a row that is held over something that scrolls along with it.
         {...(isLit ? LANDING : {})}
-        className={`flex flex-wrap items-center pr-1 max-column:flex-nowrap ${isOpen ? 'sticky top-0 z-1 bg-table' : 'relative'} ${isLit ? 'outline-2 outline-accent -outline-offset-2' : ''}`}
+        className={`flex flex-wrap items-center pr-1 max-column:flex-nowrap ${isOpen ? 'sticky top-0 z-1 bg-table in-data-dragging:pointer-events-none' : 'relative'} ${isLit ? 'outline-2 outline-accent -outline-offset-2' : ''}`}
       >
         {(isUnderPointer || isLit) && (
           <span className="pointer-events-none absolute inset-y-0 left-0 z-1 w-1 bg-accent" />

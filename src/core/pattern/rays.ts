@@ -58,7 +58,10 @@ const PARALLEL = 1e-6;
  * equal, and then the order of the rays decides which ones are chosen and how the strands are numbered.
  */
 export function pairRays(rays: readonly Ray[]): readonly StrandSpec[] | null {
-  if (rays.length % 2 !== 0) return null;
+  // A pair has one ray that leans to each side, so without as many of both it can't work out. Finding that out by
+  // trying took half a minute for an 18-sided tile.
+  const leaning = (side: 1 | -1) => rays.filter(({ turn }) => turn * side > 0).length;
+  if (leaning(1) * 2 !== rays.length || leaning(-1) * 2 !== rays.length) return null;
   // Shortest first, then the widest angle, then the last ones found.
   const candidates = possiblePairs(rays)
     .reverse()

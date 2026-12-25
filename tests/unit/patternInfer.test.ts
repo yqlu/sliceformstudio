@@ -165,3 +165,14 @@ test('a tile that fails does not keep the ones after it from being inferred', ()
   expect(at(14)).toEqual({ strands: null, joinedEdges: 1 });
   expect(at(15).strands).toHaveLength(at(15).joinedEdges);
 });
+
+test('ends that cannot be paired up are found out quickly on a large tile', () => {
+  // On every edge one strand leans to each side, except on the first, where both lean to the same side.
+  const across = Array.from({ length: 18 }, (_, edge) =>
+    [1, edge === 0 ? 0.8 : 2].map((angle) => ({ proportion: 0.5, angle })),
+  );
+  const start = performance.now();
+  expect(inferStrands({ kind: 'regular', sides: 18 }, across)).toBeNull();
+  // Trying all combinations takes about half a minute.
+  expect(performance.now() - start).toBeLessThan(1000);
+});

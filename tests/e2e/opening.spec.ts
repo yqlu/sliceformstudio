@@ -28,6 +28,25 @@ test('strands and edges have their own colors', async ({ editor }) => {
   expect(new Set(colors).size).toBe(4);
 });
 
+test('nobody is asked to start a design while one is on its way', async ({ editor, page }) => {
+  await page.addInitScript(() => {
+    const texts: string[] = [];
+    Object.assign(window, { texts });
+    new MutationObserver(() => texts.push(document.body?.textContent ?? '')).observe(document, {
+      childList: true,
+      subtree: true,
+    });
+  });
+  await page.route('**/girih_ii.slfm', async (route) => {
+    await expect(page.getByRole('status')).toHaveText('Opening “girih_ii”');
+    await route.continue();
+  });
+  await editor.open('girih_ii');
+  expect(await editor.groups()).toHaveLength(1);
+  const texts: readonly string[] = await page.evaluate(() => Reflect.get(window, 'texts'));
+  expect(texts.filter((text) => text.includes('Start a design'))).toEqual([]);
+});
+
 test('without a design there is a first step', async ({ editor, page }) => {
   await editor.open();
   await expect(page).toHaveTitle('Editor – Sliceform Studio');

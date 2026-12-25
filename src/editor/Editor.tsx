@@ -1,5 +1,5 @@
 import './theme.css';
-import { useEffect, useLayoutEffect } from 'react';
+import { useEffect } from 'react';
 import { ACTIONS } from './actions/all.ts';
 import { listenToKeyboard } from './actions/keyboard.ts';
 import { Canvas } from './canvas/Canvas.tsx';
@@ -14,13 +14,12 @@ import { Palette } from './palette/Palette.tsx';
 import { editorStore } from './store/editorStore.ts';
 import { TooltipProvider } from './ui/tooltip.tsx';
 
+// Before anything is on the screen, so that nobody is asked to start a design that is already on its way.
+const template = templateIn(location.search);
+if (template !== null) void openTemplate(template);
+
 export default function Editor() {
   useEffect(() => listenToKeyboard(ACTIONS, editorStore), []);
-  // Before the first paint, so that nobody is asked to start a design that is already on its way.
-  useLayoutEffect(() => {
-    const template = templateIn(location.search);
-    if (template !== null) void openTemplate(template);
-  }, []);
   return (
     <TooltipProvider>
       <div className="flex h-dvh flex-col">

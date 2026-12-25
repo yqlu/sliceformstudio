@@ -11,12 +11,22 @@ interface TooltipProps {
   /** For example Ctrl+Z. */
   readonly keys?: string | undefined;
   readonly side?: 'top' | 'right' | 'bottom' | 'left' | undefined;
+  /**
+   * For many small things next to each other. The pointer goes through it to the one behind, and Escape doesn't stop at it
+   * but also closes what they are in.
+   */
+  readonly isPassedBy?: boolean;
   /** What it belongs to. It needs a name of its own, because screen readers don't read tooltips. */
   readonly children: ReactElement;
 }
 
-export const Tooltip = ({ text, keys, side = 'bottom', children }: TooltipProps) => (
-  <Base.Root>
+export const Tooltip = ({ text, keys, side = 'bottom', isPassedBy = false, children }: TooltipProps) => (
+  <Base.Root
+    disableHoverablePopup={isPassedBy}
+    onOpenChange={(_, change) => {
+      if (isPassedBy && change.reason === 'escape-key') change.allowPropagation();
+    }}
+  >
     <Base.Trigger render={children} />
     <Base.Portal>
       <Base.Positioner side={side} sideOffset={6} className="z-20">

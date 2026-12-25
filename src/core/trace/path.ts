@@ -33,15 +33,19 @@ export const entryOf = (step: Step): StrandEnd => (step.reversed ? strandOf(step
 export const exitOf = (step: Step): StrandEnd => (step.reversed ? strandOf(step).start : strandOf(step).end);
 export const turnedRound = (step: Step): Step => ({ ...step, reversed: !step.reversed });
 
+/**
+ * Whether a strip turns back at an edge into another strand of the same tile, because neither has a partner across
+ * the edge.
+ */
+export const bouncesBetween = (from: Step, to: Step): boolean =>
+  from.tile === to.tile && exitOf(from).edge === entryOf(to).edge;
+
 /** Whether a strip crosses another one where it goes from one strand into the next. */
 export function crossesBetween(from: Step, to: Step): boolean {
-  const exit = exitOf(from);
-  const entry = entryOf(to);
-  // Two strands without a partner across the edge meet at the same spot in one tile. The strip runs from one
-  // into the other there, so they don't cross.
-  const bounces = from.tile === to.tile && exit.edge === entry.edge;
+  // Two strands that a strip bounces between end at the same spot, but it runs from one into the other there.
+  if (bouncesBetween(from, to)) return false;
   // Only one of the tiles knows about it if the other strip ends at the edge.
-  return !bounces && (exit.crosses || entry.crosses);
+  return exitOf(from).crosses || entryOf(to).crosses;
 }
 
 type AtEnds = Strip['extended'];

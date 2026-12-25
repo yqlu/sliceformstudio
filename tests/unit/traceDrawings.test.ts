@@ -447,6 +447,31 @@ describe('strips that the legacy app cuts wrongly', () => {
     ]);
   });
 
+  test('a strip that bounces into a strand at the same angle folds back on itself', () => {
+    // The last 40 px of both strands lie on each other. Without the crease, the strip would go straight on.
+    const { strips } = trace(
+      drawDesign([
+        square(0, 0, [
+          [
+            [20, 0],
+            [50, 40],
+            [50, 50],
+            [100, 50],
+          ],
+          [
+            [100, 50],
+            [60, 50],
+            [60, 100],
+          ],
+        ]),
+        square(100, 0, []),
+      ]),
+    );
+    expect(strips.map(({ path, lengths }) => ({ path, lengths }))).toEqual([
+      { path: '0:0 0:1', lengths: [[50], [10], [50], [40], [50]] },
+    ]);
+  });
+
   test("a strand that ends at an edge doesn't bounce into one that goes on", () => {
     // 0:1 finds no partner across the edge, because 0:2 goes on in 1:1. The legacy app tries to join 0:1 and 0:2
     // first. That strip would cross nothing that was decided before, so it waits, and then 0:2 does go on in 1:1.

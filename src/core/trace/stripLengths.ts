@@ -2,6 +2,7 @@ import { defined } from '../brand.ts';
 import { near, TOLERANCE } from '../geometry/numeric.ts';
 import { strandLengths } from '../pattern/strand.ts';
 import {
+  bouncesBetween,
   crossesAtEnds,
   crossesBetween,
   entryOf,
@@ -45,6 +46,8 @@ function lengthsOfStep(step: Step): StripLengths {
 
 function jointOf(from: Step, to: Step): Joint {
   if (crossesBetween(from, to)) return 'slit';
+  // Equal angles mean that a strip goes straight on across an edge, but folds back on itself if it bounces.
+  if (bouncesBetween(from, to)) return 'crease';
   return near(exitOf(from).angle, entryOf(to).angle, TOLERANCE.angle) ? 'straight' : 'crease';
 }
 

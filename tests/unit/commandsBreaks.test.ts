@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { defined, type TileId } from '../../src/core/brand.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
 import { edgeAt, groupAt, joinList, mustRun, tileAt } from '../support/commands.ts';
-import { expectPoint, idSource, openCorpus } from '../support/compare.ts';
+import { expectPoint, idSource, openCorpus, openExact } from '../support/compare.ts';
 import { recordedScenario, type XY } from '../support/recordings.ts';
 
 interface RecordedBreak {
@@ -18,47 +18,55 @@ const { sweep } = recordedScenario<{
   sweep: { designs: Readonly<Record<string, readonly RecordedBreak[]>> };
 }>('breaks');
 
-describe('every joined edge, clicked from both sides', () => {
-  test.each(Object.entries(sweep.designs))('%s', (name, breaks) => {
-    const { design } = openCorpus(name);
-    const group = groupAt(design, 0);
-    const before = indexDesign(design).tiles(group);
-    const place = new Map<TileId, number>(before.map((tile) => [tile.id, tile.position]));
-    expect(breaks).toHaveLength(joinList(design, group).length * 2);
+describe.each([
+  { positions: 'measured', open: (name: string) => openCorpus(name).design, tolerance: 1e-5 },
+  // Exact edges point in slightly other directions than the rounded ones in the file.
+  { positions: 'exact', open: openExact, tolerance: 1e-4 },
+])(
+  'every joined edge, clicked from both sides, with $positions positions',
+  ({ positions, open, tolerance }) => {
+    test.each(Object.entries(sweep.designs))('%s', (name, breaks) => {
+      const design = open(name);
+      const group = groupAt(design, 0);
+      const before = indexDesign(design).tiles(group);
+      const place = new Map<TileId, number>(before.map((tile) => [tile.id, tile.position]));
+      expect(breaks).toHaveLength(joinList(design, group).length * 2);
 
-    for (const recorded of breaks) {
-      const where = `edge ${recorded.clicked}`;
-      const edge = edgeAt(design, [0, ...recorded.clicked]);
-      const broken = mustRun(design, { kind: 'breakEdge', edge }, idSource('new'));
-      const index = indexDesign(broken);
-      const parts = broken.groups.map(({ id }) => index.tiles(id));
-      expect(
-        parts.map((tiles) => tiles.map((tile) => place.get(tile.id))),
-        where,
-      ).toEqual([recorded.stays, recorded.leaves]);
+      for (const recorded of breaks) {
+        const where = `edge ${recorded.clicked}`;
+        const edge = edgeAt(design, [0, ...recorded.clicked]);
+        const broken = mustRun(design, { kind: 'breakEdge', edge }, idSource('new'));
+        expect(broken.groups.map(({ kind }) => kind)).toEqual([positions, positions]);
+        const index = indexDesign(broken);
+        const parts = broken.groups.map(({ id }) => index.tiles(id));
+        expect(
+          parts.map((tiles) => tiles.map((tile) => place.get(tile.id))),
+          where,
+        ).toEqual([recorded.stays, recorded.leaves]);
 
-      // Joins as they were called before the break.
-      const kept = broken.groups.flatMap(({ id }) =>
-        index.joins(id).map(({ a, b, planar }) => {
-          const ends = [a, b].map((end): XY => [defined(place.get(end.tile), 'tile'), end.edge]);
-          ends.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
-          return JSON.stringify([...ends, planar]);
-        }),
-      );
-      const removed = recorded.removed.map((join) => JSON.stringify([...join, true]));
-      expect([...kept, ...removed].sort(), where).toEqual(joinList(design, group));
+        // Joins as they were called before the break.
+        const kept = broken.groups.flatMap(({ id }) =>
+          index.joins(id).map(({ a, b, planar }) => {
+            const ends = [a, b].map((end): XY => [defined(place.get(end.tile), 'tile'), end.edge]);
+            ends.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+            return JSON.stringify([...ends, planar]);
+          }),
+        );
+        const removed = recorded.removed.map((join) => JSON.stringify([...join, true]));
+        expect([...kept, ...removed].sort(), where).toEqual(joinList(design, group));
 
-      [recorded.moved.stays, recorded.moved.leaves].forEach((moved, g) => {
-        for (const tile of defined(parts[g], 'group')) {
-          const from = indexDesign(design).toCanvas(indexDesign(design).tile(tile.id));
-          const to = index.toCanvas(tile);
-          expectPoint({ x: to.e - from.e, y: to.f - from.f }, moved, 1e-5, `${where} shift`);
-          expect([to.a, to.b, to.c, to.d], where).toEqual([from.a, from.b, from.c, from.d]);
-        }
-      });
-    }
-  });
-});
+        [recorded.moved.stays, recorded.moved.leaves].forEach((moved, g) => {
+          for (const tile of defined(parts[g], 'group')) {
+            const from = indexDesign(design).toCanvas(indexDesign(design).tile(tile.id));
+            const to = index.toCanvas(tile);
+            expectPoint({ x: to.e - from.e, y: to.f - from.f }, moved, tolerance, `${where} shift`);
+            expect([to.a, to.b, to.c, to.d], where).toEqual([from.a, from.b, from.c, from.d]);
+          }
+        });
+      }
+    });
+  },
+);
 
 test('an edge that is not joined cannot be broken', () => {
   const { design } = openCorpus('starter/squares');

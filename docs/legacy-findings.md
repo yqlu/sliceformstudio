@@ -145,6 +145,7 @@ The new design removes many of them by itself: strips are always computed from t
 - **Ray pairs that were tried and dropped are not offered again** when Hankin and Infer look for another solution (`patternModel.js:434`). Offering them again changes which strands are drawn.
 - **Infer only pairs rays that lean to opposite sides of their edges.** So it never continues a strand straight through a tile, and the tile stays empty. Hankin uses the same rule. Lifting it for Infer would help with asymmetric motifs, but it is a new feature.
 - **Extended Rosette on a triangle** draws strands that return to the edge they started from. Chrome draws them today.
+- **Edges count as touching if their ends are less than 1 px apart along both axes of the group.** Between 1 and 1.4 px it depends on how the group's axes lie, and exact groups have theirs in another direction. Measuring along and across the edge instead would settle it, but `old/irregular_v02` then gets two other joins when it is rebuilt. No other recorded design is affected.
 - **Breaking an edge splits the group in two** and often removes more joins than the clicked one. The rule in the handoff matched all 292 recorded breaks.
 - **Three strands through one point give two slits in the same place.** Paper can't do this, so warn about it later instead of moving slits. The list of over/under conflicts doesn't cover it.
 

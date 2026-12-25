@@ -32,9 +32,8 @@ describe.each([
     const [index, indexAgain] = [indexDesign(design), indexDesign(again)];
     const copyOf = (tile: TileId) => defined(copies.get(tile), 'copy');
 
-    expect(again.groups.map((group) => group.tiles.length)).toEqual(
-      design.groups.map((group) => group.tiles.length),
-    );
+    const summary = ({ groups }: Design) => groups.map(({ kind, tiles }) => [kind, tiles.length]);
+    expect(summary(again)).toEqual(summary(design));
     for (const tile of design.groups.flatMap((group) => index.tiles(group.id))) {
       const copy = indexAgain.tile(copyOf(tile.id));
       for (const vertex of shapeVertices(tile.def.shape)) {

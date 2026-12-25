@@ -15,8 +15,7 @@ import { validateDesign } from '../../src/core/model/validate.ts';
 import { placeStrands } from '../../src/core/pattern/place.ts';
 import { recognizeDesign } from '../../src/core/recognize/design.ts';
 import type { MeasuredReason } from '../../src/core/recognize/group.ts';
-import { groupAt, joinList, mustRun } from '../support/commands.ts';
-import { idSource, openCorpus, openExact } from '../support/compare.ts';
+import { openCorpus, openExact } from '../support/compare.ts';
 import { DESIGNS, recordedDesign } from '../support/recordings.ts';
 
 /**
@@ -170,17 +169,6 @@ describe.each(DESIGNS)('%s', (name) => {
       });
     }
   });
-});
-
-test('commands still write down a group as measured, in the same places and with the same joins', () => {
-  // It has joins of both kinds.
-  const design = openExact('gallery/rampart');
-  const group = groupAt(design, 0);
-  const copied = mustRun(design, { kind: 'copyGroup', group }, idSource('new'));
-  expect(copied.groups.map(({ kind }) => kind)).toEqual(['exact', 'measured']);
-  expect(joinList(copied, groupAt(copied, 1))).toEqual(joinList(design, group));
-  const [before, after] = [indexDesign(design).tiles(group), indexDesign(copied).tiles(groupAt(copied, 1))];
-  expect(after.map(({ toGroup }) => toGroup)).toEqual(before.map(({ toGroup }) => toGroup));
 });
 
 test('all but 5 of 104 groups are exact', () => {

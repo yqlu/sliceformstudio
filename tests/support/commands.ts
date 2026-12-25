@@ -12,7 +12,16 @@ import {
 import type { Command, CommandError } from '../../src/core/commands/command.ts';
 import { execute } from '../../src/core/commands/execute.ts';
 import { typedTileDef } from '../../src/core/commands/newTileDef.ts';
-import { type Affine, apply, compose, invert, rotation, type Space } from '../../src/core/geometry/space.ts';
+import { bestFit } from '../../src/core/geometry/fit.ts';
+import {
+  type Affine,
+  apply,
+  compose,
+  identity,
+  invert,
+  rotation,
+  type Space,
+} from '../../src/core/geometry/space.ts';
 import { distance } from '../../src/core/geometry/vector.ts';
 import { type Design, type EdgeRef, EMPTY_DESIGN, type Join } from '../../src/core/model/design.ts';
 import { type DesignIndex, indexDesign, type PlacedTile } from '../../src/core/model/designIndex.ts';
@@ -21,7 +30,7 @@ import type { Motif } from '../../src/core/model/tile.ts';
 import { validateDesign } from '../../src/core/model/validate.ts';
 import { generateStrands } from '../../src/core/pattern/generate.ts';
 import type { StrandTable } from '../../src/core/trace/traceGroup.ts';
-import { expectAffine, expectPoint, expectSame, idSource, openText } from './compare.ts';
+import { expectAffine, expectPoint, expectSame, idSource, openExactText, openText } from './compare.ts';
 import {
   corpusText,
   type RecordedAffine,
@@ -80,6 +89,16 @@ export const groupScenario = (name: 'joins' | 'breaks' | 'copies' | 'non-planar'
 
 /** px. The legacy app rounds matrices to 6 decimals at every join, which moves far corners by up to 5e-5 px. */
 const POSITION_TOLERANCE = 1e-4;
+/** px. Recognizing the shapes of Rampart moves its corners by up to 0.0096 px. */
+const RECOGNIZED_TOLERANCE = 0.01;
+
+/** For designs with exact shapes. */
+interface Recognized {
+  /** From the frame of the exact shape to that of the shape in the file, for each definition that has another one. */
+  readonly toFile: ReadonlyMap<TileDefId, Affine<'tile', 'tile'>>;
+  /** px */
+  readonly tolerance: number;
+}
 
 const affineFrom = <A extends Space, B extends Space>([a, b, c, d, e, f]: RecordedAffine): Affine<A, B> => ({
   a,
@@ -123,12 +142,19 @@ export function joinList(design: Design, group: GroupId): readonly string[] {
     .sort();
 }
 
+const placeOf = ({ transform, tiles }: RecordedGroup, t: number): Affine<'tile', 'canvas'> =>
+  compose(
+    affineFrom<'group', 'canvas'>(transform),
+    affineFrom<'tile', 'group'>(defined(tiles[t], 'tile').transform),
+  );
+
 /** Same groups, tiles in the same order and place on the canvas, and the same joins. */
 export function expectGroups(
   design: Design,
   wanted: readonly RecordedGroup[],
   polygonIDs: ReadonlyMap<TileDefId, number>,
   where: string,
+  { toFile, tolerance }: Recognized = { toFile: new Map(), tolerance: POSITION_TOLERANCE },
 ): void {
   const index = indexDesign(design);
   expectSame(design.groups.length, wanted.length, `${where} group count`);
@@ -139,16 +165,12 @@ export function expectGroups(
       tiles.map((tile) => polygonIDs.get(tile.def.id)),
       `${where} group ${g} tiles`,
     ).toEqual(group.tiles.map((tile) => tile.polygonID));
-    group.tiles.forEach((tile, t) => {
-      const mine = defined(tiles[t], 'tile');
-      const place = compose(
-        affineFrom<'group', 'canvas'>(group.transform),
-        affineFrom<'tile', 'group'>(tile.transform),
-      );
+    tiles.forEach((mine, t) => {
+      const place = compose(placeOf(group, t), toFile.get(mine.def.id) ?? identity());
       shapeVertices(mine.def.shape).forEach((vertex, v) => {
         const { x, y } = apply(place, vertex);
         const at = `${where} group ${g} tile ${t} vertex ${v}`;
-        expectPoint(apply(index.toCanvas(mine), vertex), [x, y], POSITION_TOLERANCE, at);
+        expectPoint(apply(index.toCanvas(mine), vertex), [x, y], tolerance, at);
       });
     });
     expect(joinList(design, id), `${where} group ${g} joins`).toEqual(
@@ -198,15 +220,19 @@ const isSaved = ({ action }: RecordedStep): boolean => action.kind === 'saveAndO
 export class CaseReplay {
   readonly #files: GroupScenario['files'];
   readonly #spec: RecordedCase;
+  readonly #exact: boolean;
   readonly #newId = idSource('new');
   readonly #defs = new Map<number, TileDefId>();
   #design: Design = EMPTY_DESIGN;
   #stored: StrandTable = new Map();
   #planar = true;
+  #toFile: ReadonlyMap<TileDefId, Affine<'tile', 'tile'>> = new Map();
 
-  constructor(scenario: GroupScenario, spec: RecordedCase) {
+  /** `exact` opens files with exact positions, as the app does. */
+  constructor(scenario: GroupScenario, spec: RecordedCase, exact = false) {
     this.#files = scenario.files;
     this.#spec = spec;
+    this.#exact = exact;
     if (spec.start !== 'empty canvas') this.#open(scenario.files[spec.start] ?? corpusText(spec.start));
   }
 
@@ -226,11 +252,23 @@ export class CaseReplay {
     const { design, storedStrands } = openText(text);
     this.#design = design;
     this.#stored = storedStrands;
+    if (this.#exact) this.#recognize(text);
     this.#defs.clear();
     const { palette }: { palette: { polygonID: number }[] } = JSON.parse(text);
     palette.forEach(({ polygonID }, i) => {
       this.#defs.set(polygonID, defined(this.#design.palette[i], 'definition').id);
     });
+  }
+
+  #recognize(text: string): void {
+    const { palette } = this.#design;
+    this.#design = openExactText(text);
+    this.#toFile = new Map(
+      this.#design.palette.map(({ id, shape }, i) => {
+        const inFile = shapeVertices(defined(palette[i], 'definition').shape);
+        return [id, bestFit<'tile', 'tile'>(shapeVertices(shape), inFile).place];
+      }),
+    );
   }
 
   /** `afterStep` can check more than the groups. */
@@ -278,7 +316,10 @@ export class CaseReplay {
     } else if (step.groups) {
       if (action.kind === 'copyGroup') this.#moveCopy(action.group, step, where);
       const ids = new Map([...this.#defs].map(([polygonID, def]) => [def, polygonID]));
-      expectGroups(this.#design, step.groups, ids, where);
+      expectGroups(this.#design, step.groups, ids, where, {
+        toFile: this.#toFile,
+        tolerance: this.#exact ? RECOGNIZED_TOLERANCE : POSITION_TOLERANCE,
+      });
     } else {
       expect(this.#design.groups, `${where} groups`).toEqual(before.groups);
     }
@@ -287,20 +328,8 @@ export class CaseReplay {
   #command({ action, groups, actedOn }: RecordedStep): Command | null {
     const design = this.#design;
     const defId = (polygonID: number) => defined(this.#defs.get(polygonID), `definition ${polygonID}`);
-    /** Where the mouse left a group. How the mouse moves it is up to the editor. */
-    const dropped = (g: number) => {
-      const group = defined(groups?.at(g), 'moved group');
-      const tile = defined(group.tiles[0], 'tile');
-      return compose(
-        affineFrom<'group', 'canvas'>(group.transform),
-        affineFrom<'tile', 'group'>(tile.transform),
-      );
-    };
-    const moved = (g: number): Command => ({
-      kind: 'transformGroup',
-      group: groupAt(design, g),
-      toCanvas: compose(dropped(g), invert(tileAt(design, g, 0).toGroup)),
-    });
+    /** To where the mouse left the group. How the mouse moves it is up to the editor. */
+    const moved = (g: number) => this.#moveTo(g, defined(groups?.at(g), 'moved group'));
     const joined = (moving: EdgeAt, fixed: EdgeAt): Command => ({
       kind: 'joinEdges',
       moving: edgeAt(design, moving),
@@ -384,16 +413,17 @@ export class CaseReplay {
     expectCopySteps(design, original, last, 1, where);
 
     const wanted = defined(groups?.[last], 'copied group');
-    const place = compose(
-      affineFrom<'group', 'canvas'>(wanted.transform),
-      affineFrom<'tile', 'group'>(defined(wanted.tiles[0], 'tile').transform),
-    );
-    const toCanvas = compose(place, invert(tileAt(design, last, 0).toGroup));
-    this.#design = mustRun(
-      design,
-      { kind: 'transformGroup', group: groupAt(design, last), toCanvas },
-      this.#newId,
-    );
+    this.#design = mustRun(design, this.#moveTo(last, wanted), this.#newId);
+  }
+
+  #moveTo(g: number, recorded: RecordedGroup): Command {
+    const { def, toGroup } = tileAt(this.#design, g, 0);
+    const place = compose(placeOf(recorded, 0), this.#toFile.get(def.id) ?? identity());
+    return {
+      kind: 'transformGroup',
+      group: groupAt(this.#design, g),
+      toCanvas: compose(place, invert(toGroup)),
+    };
   }
 
   /** The legacy app fails halfway through breaking a tile that is joined to itself. */

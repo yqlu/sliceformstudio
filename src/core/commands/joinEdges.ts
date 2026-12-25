@@ -3,12 +3,14 @@ import { near, TOLERANCE } from '../geometry/numeric.ts';
 import { lieOnEachOther, placeLine } from '../geometry/segment.ts';
 import { type Affine, compose, invert } from '../geometry/space.ts';
 import { cross, direction, dot, type Line, midpoint, norm } from '../geometry/vector.ts';
-import type { Design, EdgeRef, Join, MeasuredGroup } from '../model/design.ts';
+import type { Design, EdgeRef, Group, Join, MeasuredGroup } from '../model/design.ts';
 import { type DesignIndex, edgeInGroup, edgeOf, indexDesign } from '../model/designIndex.ts';
 import { edgeLengthOf } from '../model/shape.ts';
+import { measuredGroup, replaceGroup } from './changeGroup.ts';
 import type { Command, CommandError } from './command.ts';
 import { defHasEdge, freeEdges, hasEdge, type PlacedEdge, sameEdge } from './edges.ts';
-import { measuredGroup, replaceGroup, singleTile } from './groups.ts';
+import { mergeExactly } from './exactGroups.ts';
+import { singleTile } from './groups.ts';
 
 type JoinEdges = Extract<Command, { kind: 'joinEdges' }>;
 
@@ -47,26 +49,49 @@ export function joinEdges(
   const length = (edge: EdgeRef) => edgeLengthOf(edgeOf(index, edge));
   if (!near(length(fixed), length(moving), TOLERANCE.position)) return err({ kind: 'edgeLengthMismatch' });
 
-  const joined = isSameGroup
-    ? withJoins(measuredGroup(index, fixedGroup.id), [{ a: fixed, b: moving }], planar)
-    : mergeGroups(index, fixed, moving, planar);
-  const withoutMoving = isSameGroup ? design : replaceGroup(design, movingGroup.id, []);
-  return ok(replaceGroup(withoutMoving, fixedGroup.id, [joined]));
+  const join = { a: fixed, b: moving };
+  if (isSameGroup) {
+    return ok(replaceGroup(design, fixedGroup.id, [joinWithin(index, fixedGroup, join, planar)]));
+  }
+  const merged = planar ? mergePlanar(index, join) : mergeWhereTheyAre(index, join);
+  return ok(replaceGroup(replaceGroup(design, movingGroup.id, []), fixedGroup.id, [merged]));
 }
 
-const withJoins = (group: MeasuredGroup, joins: readonly Join[], planar: boolean): MeasuredGroup =>
-  planar
-    ? { ...group, planarJoins: [...group.planarJoins, ...joins] }
-    : { ...group, nonPlanarJoins: [...group.nonPlanarJoins, ...joins] };
+function joinWithin(index: DesignIndex, group: Group, join: Join, planar: boolean): Group {
+  if (!planar) return { ...group, nonPlanarJoins: [...group.nonPlanarJoins, join] };
+  // In an exact group, edges that aren't joined yet only nearly lie on each other.
+  const { planarJoins, ...measured } = measuredGroup(index, group.id);
+  return { ...measured, planarJoins: [...planarJoins, join] };
+}
 
-/** Tiles of the moving group come last. Strip numbers depend on the order. */
-function mergeGroups(index: DesignIndex, fixed: EdgeRef, moving: EdgeRef, planar: boolean): MeasuredGroup {
-  const stays = measuredGroup(index, index.tile(fixed.tile).group.id);
-  const comes = measuredGroup(index, index.tile(moving.tile).group.id);
-  const place = planar
-    ? ontoEdge(edgeInGroup(index, fixed), edgeInGroup(index, moving))
-    : compose(invert(stays.toCanvas), comes.toCanvas);
-  const merged: MeasuredGroup = {
+/** Moves the group of the edge `b` against the edge `a`. */
+function mergePlanar(index: DesignIndex, join: Join): Group {
+  const place = ontoEdge(edgeInGroup(index, join.a), edgeInGroup(index, join.b));
+  const freeOnSide = (edge: EdgeRef) =>
+    freeEdges(index, index.tiles(index.tile(edge.tile).group.id)).filter(({ ref }) => !sameEdge(ref, edge));
+  // Where tiles overlap, other edges can be in the same place as the two that were chosen.
+  const others = touchingPairs(
+    freeOnSide(join.a),
+    freeOnSide(join.b).map(({ ref, line }) => ({ ref, line: placeLine(place, line) })),
+  );
+  const exact = mergeExactly(index, join, others);
+  if (exact) return exact;
+  const merged = mergeMeasured(index, join, place);
+  return { ...merged, planarJoins: [...merged.planarJoins, join, ...others] };
+}
+
+/** Where two groups are on the canvas is measured, so the result is too. */
+function mergeWhereTheyAre(index: DesignIndex, join: Join): MeasuredGroup {
+  const [stays, comes] = [index.tile(join.a.tile).group, index.tile(join.b.tile).group];
+  const merged = mergeMeasured(index, join, compose(invert(stays.toCanvas), comes.toCanvas));
+  return { ...merged, nonPlanarJoins: [...merged.nonPlanarJoins, join] };
+}
+
+/** Both groups with the joins that they had. Tiles of the moving one come last: strip numbers depend on the order. */
+function mergeMeasured(index: DesignIndex, { a, b }: Join, place: Affine<'group', 'group'>): MeasuredGroup {
+  const stays = measuredGroup(index, index.tile(a.tile).group.id);
+  const comes = measuredGroup(index, index.tile(b.tile).group.id);
+  return {
     ...stays,
     tiles: [
       ...stays.tiles,
@@ -75,16 +100,6 @@ function mergeGroups(index: DesignIndex, fixed: EdgeRef, moving: EdgeRef, planar
     planarJoins: [...stays.planarJoins, ...comes.planarJoins],
     nonPlanarJoins: [...stays.nonPlanarJoins, ...comes.nonPlanarJoins],
   };
-  const chosen: Join = { a: fixed, b: moving };
-  if (!planar) return withJoins(merged, [chosen], planar);
-  // Where tiles overlap, other edges can be in the same place as the two that were chosen.
-  const others = touchingPairs(
-    freeEdges(index, index.tiles(stays.id)).filter(({ ref }) => !sameEdge(ref, fixed)),
-    freeEdges(index, index.tiles(comes.id))
-      .filter(({ ref }) => !sameEdge(ref, moving))
-      .map(({ ref, line }) => ({ ref, line: placeLine(place, line) })),
-  );
-  return withJoins(merged, [chosen, ...others], planar);
 }
 
 /** Each edge gets the first one that lies on it and is still free. */

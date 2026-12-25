@@ -1,7 +1,7 @@
 import { edgeIndex, type TileDefId } from '../brand.ts';
 import { placeLine } from '../geometry/segment.ts';
 import type { Line } from '../geometry/vector.ts';
-import type { EdgeRef, Join, MeasuredGroup } from '../model/design.ts';
+import type { EdgeRef } from '../model/design.ts';
 import type { DesignIndex, PlacedTile } from '../model/designIndex.ts';
 import { shapeEdges } from '../model/shape.ts';
 
@@ -29,13 +29,3 @@ export const freeEdges = (index: DesignIndex, tiles: readonly PlacedTile[]): rea
       return index.partner(ref) ? [] : [{ ref, line: placeLine(tile.toGroup, line) }];
     });
   });
-
-/** The group without the join of this edge. */
-export function withoutJoinOf(group: MeasuredGroup, edge: EdgeRef): MeasuredGroup {
-  const stays = ({ a, b }: Join) => !sameEdge(edge, a) && !sameEdge(edge, b);
-  return {
-    ...group,
-    planarJoins: group.planarJoins.filter(stays),
-    nonPlanarJoins: group.nonPlanarJoins.filter(stays),
-  };
-}

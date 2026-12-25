@@ -20,7 +20,7 @@ import { type Design, EMPTY_DESIGN, type MeasuredGroup } from '../../src/core/mo
 import { edgeKey, indexDesign } from '../../src/core/model/designIndex.ts';
 import { isKnown } from '../../src/core/model/exactShape.ts';
 import { shapeVertices } from '../../src/core/model/shape.ts';
-import type { MeasuredShape, Motif } from '../../src/core/model/tile.ts';
+import type { CustomTemplate, MeasuredShape, Motif } from '../../src/core/model/tile.ts';
 import { validateDesign } from '../../src/core/model/validate.ts';
 import { generateStrands } from '../../src/core/pattern/generate.ts';
 import { recognizeDesign } from '../../src/core/recognize/design.ts';
@@ -380,21 +380,33 @@ describe('a group stays measured, and nothing about it changes,', () => {
   });
 
   test('if strips would go on in other strands', () => {
-    // At 72 degrees, a strand of each kite has its last corner 0.001 px in front of an edge. With φ for 1.618 it is on the
-    // edge, and the strand ends there in the direction that it had before the corner.
-    const kite = typedPalette(['[1,1.618,1.618,1]', '[72,72,72,144]']);
-    const twoKites = join(kite, { to: [0, 1], add: [0, 2] });
-    const hankin = (kites: Design, angle: number): Design => {
-      const motif = { kind: 'hankin' as const, angle: degrees(angle), offset: 0 };
-      return { ...kites, palette: kites.palette.map((def) => ({ ...def, motif })) };
+    // The strips of the rectangle arrive at right angles, and two strands of the triangle start there, at 72 and 108
+    // degrees. Both fit equally well. One of them has a corner 0.001 px behind the edge, and because places are rounded,
+    // it seems to start at 72.06 degrees. So the strip goes on in that one, until φ takes the place of 1.618.
+    const typed = typedPalette(['[1.618,1,1]', '[36,108,36]'], rectangle(1.618));
+    const straight: CustomTemplate = {
+      edges: { kind: 'every', interval: 1, start: 0, span: 2 },
+      startOffset: 0,
+      endOffset: 0,
+      symmetry: 'none',
+      controlPoints: [],
     };
-    const design = hankin(twoKites, 72);
-    const def = kite.palette[0]?.id;
-    expect(reasonOf(design)).toEqual({ kind: 'unknownShape', tiles: [{ def, problem: 'motif' }] });
+    const withMotifs = (design: Design): Design => ({
+      ...design,
+      palette: design.palette.map((def, i) => ({
+        ...def,
+        motif:
+          i === 0
+            ? { kind: 'hankin', angle: degrees(72), offset: 0 }
+            : { kind: 'custom', templates: [straight] },
+      })),
+    });
+    const design = withMotifs(join(typed, { to: [0, 0], add: [1, 0] }));
+    const tiles = design.palette.map(({ id }) => ({ def: id, problem: 'motif' }));
+    expect(reasonOf(design)).toEqual({ kind: 'unknownShape', tiles });
     expect(recognizeDesign(design).design).toEqual(design);
-    expect(reasonOf(hankin(twoKites, 71))).toBeUndefined();
-    // On a single kite, no strip goes on anywhere.
-    expect(reasonOf(hankin(kite, 72))).toBeUndefined();
+    // On its own, the triangle leads no strip anywhere else.
+    expect(reasonOf(withMotifs(typed))).toBeUndefined();
   });
 
   test('if it would take too many numbers', () => {

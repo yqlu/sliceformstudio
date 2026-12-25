@@ -85,7 +85,7 @@ function matchStrands(wanted: TracedWith, actual: TracedWith, tolerance: number)
     const index = indexDesign(design);
     const place = index.toCanvas(index.tile(tile));
     return defined(group.strands.get(tile), 'strands').map(({ vertices }) =>
-      vertices.map((vertex) => apply(place, vertex)),
+      withoutTinyEnds(vertices.map((vertex) => apply(place, vertex))),
     );
   };
   const found = new Map<string, Step>();
@@ -120,6 +120,17 @@ function matchStrands(wanted: TracedWith, actual: TracedWith, tolerance: number)
     return { strand, reversed: reversed !== step.reversed };
   };
 }
+
+/**
+ * px. In a tile that was typed with rounded numbers, a strand can have its last corner this close to its end. With an
+ * exact shape, both are at the same place, and there is only the end.
+ */
+const TINY = 0.1;
+
+const withoutTinyEnds = (line: readonly Point<'canvas'>[]): readonly Point<'canvas'>[] => {
+  const ends = [line[0], line.at(-1)];
+  return line.filter((point) => ends.every((end) => !end || end === point || distance(end, point) > TINY));
+};
 
 const apart = (a: readonly Point<'canvas'>[], b: readonly Point<'canvas'>[]): number =>
   a.length === b.length

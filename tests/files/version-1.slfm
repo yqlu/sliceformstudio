@@ -101,7 +101,7 @@
           "ownStrands": [
             {
               "start": {"edge":0,"proportion":0.5},
-              "end": {"edge":1,"proportion":0.5},
+              "end": {"edge":1,"proportion":0.5,"angle":0.6283185307179586},
               "path": {"kind":"absolute","points":[{"x":5,"y":-3.5}]}
             }
           ]

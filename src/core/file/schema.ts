@@ -83,7 +83,7 @@ const tileDef = z.object({
   turn: number.transform(radians).exactOptional(),
 });
 
-const strandEnd = z.object({ edge, proportion: number });
+const strandEnd = z.object({ edge, proportion: number, angle: number.transform(radians).exactOptional() });
 const strand = z.object({
   start: strandEnd,
   end: strandEnd,

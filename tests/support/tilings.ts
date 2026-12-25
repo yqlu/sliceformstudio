@@ -1,7 +1,7 @@
 // Large tilings, worked out in floating point without the core, and a way to build them like a user does.
 import { defined, edgeIndex, type TileId, tileDefId } from '../../src/core/brand.ts';
 import { execute } from '../../src/core/commands/execute.ts';
-import { exactLength, UNIT } from '../../src/core/exact/length.ts';
+import { exactLength, lengthValue, UNIT } from '../../src/core/exact/length.ts';
 import { type ExactLength, type PiFraction, piFraction } from '../../src/core/exact/ring.ts';
 import { sortedBy } from '../../src/core/geometry/numeric.ts';
 import { translation } from '../../src/core/geometry/space.ts';
@@ -157,6 +157,41 @@ export function kitesAndDarts(count: number): Tiling {
     quadrilateral(fifths(6, 1, 2, 1), [UNIT, PHI, PHI, UNIT]),
   ];
   return { shapes, tiles: nearest(tiles, count) };
+}
+
+/** The two triangles of tilings with ten-fold symmetry: kites and darts, cut in halves. */
+export function goldenTriangles(count: number): Tiling {
+  const fifths = (...nums: readonly number[]) => nums.map((num) => piFraction(num, 5));
+  const shapes: readonly KnownShape[] = [
+    { kind: 'exact', angles: fifths(1, 2, 2), lengths: [PHI, UNIT, PHI] },
+    { kind: 'exact', angles: fifths(3, 1, 1), lengths: [UNIT, PHI, UNIT] },
+  ];
+  const tiles = kitesAndDarts(Math.ceil(count / 2)).tiles.flatMap(({ shape, corners: [a, b, c, d] }) =>
+    a && b && c && d
+      ? [
+          { shape, corners: [a, b, c] },
+          { shape, corners: [a, c, d] },
+        ]
+      : [],
+  );
+  return { shapes, tiles };
+}
+
+/** Rectangles, cut in halves from corner to corner. They are 1 wide and `height` high. */
+export function halfRectangles(height: ExactLength, diagonal: ExactLength, count: number): Tiling {
+  const steep = Math.round((180 * Math.atan(lengthValue(height))) / Math.PI);
+  const angles = [steep, 90, 90 - steep].map((degrees) => piFraction(degrees, 180));
+  const rows = range(Math.ceil(Math.sqrt(count / 2)));
+  const tiles = rows.flatMap((row) =>
+    rows.flatMap((column): readonly DrawnTile[] => {
+      const at = (x: number, y: number): XY => [column + x, (row + y) * lengthValue(height)];
+      return [
+        { shape: 0, corners: [at(0, 0), at(1, 0), at(1, 1)] },
+        { shape: 0, corners: [at(1, 1), at(0, 1), at(0, 0)] },
+      ];
+    }),
+  );
+  return { shapes: [{ kind: 'exact', angles, lengths: [UNIT, height, diagonal] }], tiles };
 }
 
 /** Equal for places that only differ by rounding errors. The shift keeps symmetrical places away from the limits. */

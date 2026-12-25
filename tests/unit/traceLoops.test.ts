@@ -6,7 +6,7 @@ import { outlineStrips } from '../../src/core/trace/outline.ts';
 import type { Strip, TracedGroup } from '../../src/core/trace/strip.ts';
 import { corpusText, recordedScenario } from '../support/recordings.ts';
 import { openStored, traceAll } from '../support/trace.ts';
-import { drawDesign } from '../support/traceDrawing.ts';
+import { type DrawnTile, drawDesign } from '../support/traceDrawing.ts';
 import { expectOutlines } from '../support/traceOutlines.ts';
 
 interface LoopStep {
@@ -144,6 +144,49 @@ describe.each([
     );
   });
 });
+
+test('a loop with a slit right on a crease does not start with it', () => {
+  // The strip starts straight on the first tile and then has a corner on another strand. It runs through the second tile
+  // against the direction of its strand, or not.
+  const level: DrawnTile['strands'][number] = [
+    [0, 50],
+    [100, 50],
+  ];
+  const bent: DrawnTile['strands'][number] = [
+    [100, 50],
+    [140, 50],
+    [150, 20],
+    [160, 50],
+    [200, 50],
+  ];
+  const upright: DrawnTile['strands'][number] = [
+    [140, 0],
+    [140, 100],
+  ];
+  const slope = Number(Math.hypot(10, 30).toFixed(6));
+  for (const strand of [bent, bent.toReversed()]) {
+    const { design, strands } = drawDesign([
+      { corners: rectangle(0, 100), strands: [level] },
+      { corners: rectangle(100, 200), strands: [strand, upright] },
+    ]);
+    const [group] = design.groups;
+    if (group?.kind !== 'measured') throw new Error('Expected a measured group');
+    const [left, right] = group.tiles.map(({ id }) => id);
+    if (!left || !right) throw new Error('Expected two tiles');
+    const ends = { a: { tile: right, edge: edgeIndex(1, 4) }, b: { tile: left, edge: edgeIndex(3, 4) } };
+    const [traced] = traceAll({ ...design, groups: [{ ...group, nonPlanarJoins: [ends] }] }, strands);
+    const [loop] = defined(traced, 'group').strips;
+    expect(loop?.closed).toBe(true);
+    expect(loop?.lengths).toEqual([[slope], [slope], [180, 0], [slope]]);
+  }
+});
+
+const rectangle = (from: number, to: number): DrawnTile['corners'] => [
+  [from, 0],
+  [to, 0],
+  [to, 100],
+  [from, 100],
+];
 
 test('a loop of one strand that runs straight on where it closes', () => {
   // The left edge of the only tile is joined to its right edge.

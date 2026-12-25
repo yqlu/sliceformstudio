@@ -5,7 +5,7 @@ import { unpairedTiles } from '../../src/core/commands/infer.ts';
 import { regularTileDef } from '../../src/core/commands/newTileDef.ts';
 import { contains } from '../../src/core/geometry/polygon.ts';
 import { apply, identity, type Point } from '../../src/core/geometry/space.ts';
-import { cross, distance, dot, subtract } from '../../src/core/geometry/vector.ts';
+import { add, cross, distance, dot, subtract } from '../../src/core/geometry/vector.ts';
 import { type Design, EMPTY_DESIGN } from '../../src/core/model/design.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
 import { shapeEdges, shapeVertices } from '../../src/core/model/shape.ts';
@@ -404,10 +404,13 @@ test('strands that arrive at any place and angle go straight on, and are traced 
       const { strips, strands } = traceGroup(design, groupAt(design, 0), generatedStrands(design));
       /** One end of a strand in the group: where it is and which way the strand goes from there. */
       const endOf = ({ strand: { tile, strand }, reversed }: Strip['path'][number], isEntry: boolean) => {
-        const { vertices } = defined(strands.get(tile)?.[strand], 'strand');
-        const [end, next] = isEntry === reversed ? [vertices.at(-1), vertices.at(-2)] : vertices;
-        const place = (p: Point<'tile'> | undefined) => apply(index.tile(tile).toGroup, defined(p, 'vertex'));
-        return { at: place(end), into: subtract(place(next), place(end)) };
+        const { start, end, vertices } = defined(strands.get(tile)?.[strand], 'strand');
+        const { point, bend } = isEntry === reversed ? end : start;
+        const next = defined(vertices.at(isEntry === reversed ? -2 : 1), 'next vertex');
+        const place = (p: Point<'tile'>) => apply(index.tile(tile).toGroup, p);
+        // If a strand bends right at the edge, that says how it goes on there.
+        const towards = bend ? add(point, bend.heading) : next;
+        return { at: place(point), into: subtract(place(towards), place(point)) };
       };
       for (const { path } of strips) {
         path.forEach((step, i) => {

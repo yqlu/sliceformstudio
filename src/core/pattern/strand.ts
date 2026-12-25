@@ -9,7 +9,7 @@ import {
 } from '../brand.ts';
 import { near, round6, sortedBy, TOLERANCE } from '../geometry/numeric.ts';
 import { intersect, type Meeting } from '../geometry/segment.ts';
-import type { Point } from '../geometry/space.ts';
+import type { Point, Space } from '../geometry/space.ts';
 import { angleBetween, direction, distance, type Line, samePlace, subtract } from '../geometry/vector.ts';
 import type { StrandPart } from '../model/design.ts';
 
@@ -18,14 +18,26 @@ export interface StrandEnd {
   readonly edge: EdgeIndex | null;
   /** 1 is the first end of the edge or crop line, 0 the second. */
   readonly proportion: number;
-  /** Between the strand and the edge or crop line. NaN if the strand has no length there. */
+  /**
+   * Between the strand and the edge or crop line. NaN if the strand has no length there. Across a joined edge, a strip goes
+   * on in the strand with the same angle.
+   */
   readonly angle: Radians;
+  /** Only if the strand bends right at the edge, so that its last piece has another angle. */
+  readonly bend?: Bend;
   readonly point: Point<'tile'>;
   /**
    * Another strand end of this tile is at the same place, which can be the other end of this strand. On a tile
    * edge, this is judged before cropping.
    */
   readonly crosses: boolean;
+}
+
+export interface Bend {
+  /** Which way the strand goes on, seen from its end into the tile. Of any length. */
+  readonly heading: Point<'tile'>;
+  /** Between the last piece of the strand and the edge. */
+  readonly pieceAngle: Radians;
 }
 
 export interface Crossing {
@@ -66,14 +78,25 @@ export interface PathEnd {
   readonly line: number;
   readonly proportion: number;
   readonly point: Point<'tile'>;
+  /** Only if the strand bends right here, as in Bend. */
+  readonly heading?: Point<'tile'>;
 }
 
+/**
+ * px. If the first or last corner of a strand is this close to the edge there, only rounding errors are between them, and
+ * the strand counts as bending right at the edge. Tiles with simple angles have many of those.
+ */
+export const AT_EDGE = 1e-4;
+
 /** The end of a strand that isn't cropped yet, to be given to finishStrands again. */
-export const pathEnd = ({ edge, proportion, point }: StrandEnd): PathEnd => ({
+export const pathEnd = ({ edge, proportion, point, bend }: StrandEnd): PathEnd => ({
   line: defined(edge, 'edge of an uncropped strand'),
   proportion,
   point,
+  ...(bend ? { heading: bend.heading } : {}),
 });
+
+type Angles = Pick<StrandEnd, 'angle' | 'bend'>;
 
 /** One strand end as seen from the line it sits on. */
 export interface EdgeEnd {
@@ -99,26 +122,24 @@ export function finishStrands(
   const vertices = paths.map((path) => [path.start.point, ...path.corners, path.end.point]);
   const angles = paths.map((path, i) => {
     const own = defined(vertices[i], 'strand vertices');
-    const angleAt = (end: PathEnd, neighbour: Point<'tile'> | undefined) =>
-      radians(
-        round6(
-          angleBetween(
-            subtract(defined(neighbour, 'neighbouring vertex'), end.point),
-            direction(defined(lines[end.line], 'line')),
-          ),
-        ),
-      );
-    return { start: angleAt(path.start, own[1]), end: angleAt(path.end, own[own.length - 2]) };
+    const anglesAt = (end: PathEnd, neighbour: Point<'tile'> | undefined): Angles => {
+      const line = defined(lines[end.line], 'line');
+      const angleOf = (heading: Point<'tile'>) => radians(round6(angleBetween(heading, direction(line))));
+      const pieceAngle = angleOf(subtract(defined(neighbour, 'neighbouring vertex'), end.point));
+      const { heading } = end;
+      return heading ? { angle: angleOf(heading), bend: { heading, pieceAngle } } : { angle: pieceAngle };
+    };
+    return { start: anglesAt(path.start, own[1]), end: anglesAt(path.end, own[own.length - 2]) };
   });
 
   const crossesStart = paths.map(() => false);
   const crossesEnd = paths.map(() => false);
   const onLine = endsByLine(
     paths.map(({ start, end }, i) => {
-      const angle = defined(angles[i], 'angles');
+      const own = defined(angles[i], 'angles');
       return [
-        { line: start.line, proportion: start.proportion, angle: angle.start },
-        { line: end.line, proportion: end.proportion, angle: angle.end },
+        { line: start.line, proportion: start.proportion, angle: own.start.angle },
+        { line: end.line, proportion: end.proportion, angle: own.end.angle },
       ];
     }),
     lines.length,
@@ -138,10 +159,10 @@ export function finishStrands(
   });
 
   const crossings = findCrossings(vertices);
-  const finish = (end: PathEnd, angle: Radians, crosses: boolean): StrandEnd => ({
+  const finish = (end: PathEnd, own: Angles, crosses: boolean): StrandEnd => ({
     edge: end.line < edgeCount ? edgeIndex(end.line, edgeCount) : null,
     proportion: end.proportion,
-    angle,
+    ...own,
     point: end.point,
     crosses,
   });
@@ -244,7 +265,7 @@ export function findCrossings(
   );
 }
 
-export const segmentsOf = (vertices: readonly Point<'tile'>[]): readonly Line<'tile'>[] =>
+export const segmentsOf = <S extends Space>(vertices: readonly Point<S>[]): readonly Line<S>[] =>
   vertices.slice(1).map((vertex, i) => [defined(vertices[i], 'vertex'), vertex]);
 
 export interface Stop {

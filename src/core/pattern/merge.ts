@@ -1,10 +1,18 @@
 import { defined } from '../brand.ts';
 import { near } from '../geometry/numeric.ts';
 import type { Point } from '../geometry/space.ts';
-import { cross, direction, dot } from '../geometry/vector.ts';
+import { cross, direction, dot, scale } from '../geometry/vector.ts';
 import { shapeEdges } from '../model/shape.ts';
 import type { TileShape } from '../model/tile.ts';
-import { finishStrands, pathEnd, type Strand, segmentsOf } from './strand.ts';
+import {
+  finishStrands,
+  type PathEnd,
+  pathEnd,
+  type Strand,
+  type StrandEnd,
+  type StrandPath,
+  segmentsOf,
+} from './strand.ts';
 
 /** Radians. A hair over 4 degrees, because starter/18filler has creases of exactly 4 degrees that have to go. */
 const NEARLY_STRAIGHT = (4.0001 * Math.PI) / 180;
@@ -17,21 +25,34 @@ const NEARLY_STRAIGHT = (4.0001 * Math.PI) / 180;
  * before and do now. Returns the same list if there is nothing to remove.
  */
 export function mergeNearParallel(strands: readonly Strand[], shape: TileShape): readonly Strand[] {
-  const corners = strands.map(({ vertices }) =>
-    cornersToKeep(segmentsOf(vertices).map(direction)).map((corner) => defined(vertices[corner], 'corner')),
-  );
-  if (corners.every((kept, i) => kept.length + 2 === strands[i]?.vertices.length)) return strands;
-  return finishStrands(
-    strands.map((strand, i) => ({
-      start: pathEnd(strand.start),
-      end: pathEnd(strand.end),
-      corners: defined(corners[i], 'corners'),
-      source: strand.source,
-      ...(strand.template === undefined ? {} : { template: strand.template }),
-    })),
-    shapeEdges(shape),
-  );
+  const edges = shapeEdges(shape);
+  let isChanged = false;
+  const paths = strands.map((strand): StrandPath => {
+    const { start, end, vertices, source, template } = strand;
+    const last = vertices.length - 1;
+    // A bend right at an edge is a corner like any other, as if the strand had another segment behind the edge.
+    const segments = [
+      ...(start.bend ? [start.bend.heading] : []),
+      ...segmentsOf(vertices).map(direction),
+      ...(end.bend ? [scale(end.bend.heading, -1)] : []),
+    ];
+    const kept = cornersToKeep(segments).map((corner) => (start.bend ? corner - 1 : corner));
+    isChanged ||= kept.length < segments.length - 1;
+    return {
+      start: kept.includes(0) ? pathEnd(start) : straightEnd(start),
+      end: kept.includes(last) ? pathEnd(end) : straightEnd(end),
+      corners: kept.flatMap((corner) => (corner > 0 && corner < last ? (vertices[corner] ?? []) : [])),
+      source,
+      ...(template === undefined ? {} : { template }),
+    };
+  });
+  return isChanged ? finishStrands(paths, edges) : strands;
 }
+
+const straightEnd = (end: StrandEnd): PathEnd => {
+  const { heading: _, ...straight } = pathEnd(end);
+  return straight;
+};
 
 /**
  * Which corners of a line stay, when stretches whose segments are all within 4 degrees of each other become

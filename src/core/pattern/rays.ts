@@ -1,4 +1,4 @@
-import { defined, type EdgeIndex } from '../brand.ts';
+import { defined, type EdgeIndex, radians } from '../brand.ts';
 import { apply, type Point, rotation } from '../geometry/space.ts';
 import {
   add,
@@ -12,7 +12,8 @@ import {
   scale,
   subtract,
 } from '../geometry/vector.ts';
-import type { StrandSpec } from '../model/tile.ts';
+import type { SpecEnd, StrandSpec } from '../model/tile.ts';
+import { AT_EDGE } from './strand.ts';
 
 /** Half a strand: it enters the tile at an edge and goes on until it meets another ray. */
 export interface Ray {
@@ -41,6 +42,8 @@ interface Pair {
   readonly rays: readonly [Ray, Ray];
   /** Where the rays meet. Empty when they lie on one line. */
   readonly corners: readonly Point<'tile'>[];
+  /** The ray that the other one leads to the start of. The strand bends there, right at the edge. */
+  readonly bendsInto?: Ray;
   /** What both rays measure together, in whole px. */
   readonly length: number;
   /** Radians between the rays, to one decimal. */
@@ -49,12 +52,6 @@ interface Pair {
 
 /** Below this, a cross product of unit vectors counts as 0. */
 const PARALLEL = 1e-6;
-
-/**
- * px. Rays that meet closer than this to where one of them starts, or that far behind it, meet at its start. In a tile
- * with simple angles many do, up to rounding: at 36 degrees in a triangle with angles of 72, 72 and 36, for example.
- */
-const AT_START = 1e-4;
 
 /**
  * px. The angles of strands at an edge are rounded, by some 0.0005 radians. So parallel rays from a neighbour's
@@ -68,38 +65,47 @@ const TOO_FAR = 10_000;
  *
  * Symmetric tiles have many pairs of the same length. Lengths and angles are rounded so that these are really
  * equal, and then the order of the rays decides which ones are chosen and how the strands are numbered.
+ *
+ * In tiles with simple angles, a ray often leads exactly to where another one starts, for example at 36 degrees in a
+ * triangle with angles of 72, 72 and 36. `rounding` is how many px it can miss by then.
  */
-export function pairRays(rays: readonly Ray[]): readonly StrandSpec[] | null {
+export function pairRays(rays: readonly Ray[], rounding: number = AT_EDGE): readonly StrandSpec[] | null {
   // A pair has one ray that leans to each side, so without as many of both it can't work out. Finding that out by
   // trying took half a minute for an 18-sided tile.
   const leaning = (side: 1 | -1) => rays.filter(({ turn }) => turn * side > 0).length;
   if (leaning(1) * 2 !== rays.length || leaning(-1) * 2 !== rays.length) return null;
   // Shortest first, then the widest angle, then the last ones found.
-  const candidates = possiblePairs(rays)
+  const candidates = possiblePairs(rays, rounding)
     .reverse()
     .sort((a, b) => a.length - b.length || b.angle - a.angle);
   const chosen = choosePairs(candidates, rays.length / 2);
   return (
-    chosen?.map(({ rays: [first, second], corners }) => ({
-      start: { edge: first.edge, proportion: first.proportion },
-      end: { edge: second.edge, proportion: second.proportion },
+    chosen?.map(({ rays: [first, second], corners, bendsInto }) => ({
+      start: endOn(first, bendsInto),
+      end: endOn(second, bendsInto),
       path: { kind: 'absolute', points: corners },
     })) ?? null
   );
 }
 
-function possiblePairs(rays: readonly Ray[]): Pair[] {
+const endOn = (ray: Ray, bendsInto: Ray | undefined): SpecEnd => ({
+  edge: ray.edge,
+  proportion: ray.proportion,
+  ...(ray === bendsInto ? { angle: radians(Math.PI / 2 - ray.turn) } : {}),
+});
+
+function possiblePairs(rays: readonly Ray[], rounding: number): Pair[] {
   return rays.flatMap((first) =>
     rays.flatMap((second): Pair[] => {
       // Only rays that lean to opposite sides are paired. Rays at right angles to their edge never are.
       if (first.edge >= second.edge || first.turn * second.turn >= 0) return [];
-      const pair = joinRays(first, second);
+      const pair = joinRays(first, second, rounding);
       return pair ? [pair] : [];
     }),
   );
 }
 
-function joinRays(first: Ray, second: Ray): Pair | null {
+function joinRays(first: Ray, second: Ray, rounding: number): Pair | null {
   const rays = [first, second] as const;
   const angle = Number(
     angleBetween(subtract(first.to, first.from), subtract(second.to, second.from)).toFixed(1),
@@ -117,14 +123,12 @@ function joinRays(first: Ray, second: Ray): Pair | null {
   const secondLength = cross(subtract(first.to, first.from), between) / det;
   const [shorter, longer] = [Math.min(firstLength, secondLength), Math.max(firstLength, secondLength)];
   // Written so that NaN is refused as well.
-  if (!(shorter > -AT_START && longer > AT_START) || longer > TOO_FAR) return null;
-  return {
-    rays,
-    // A ray can also lead straight to where the other one starts.
-    corners: shorter < AT_START ? [] : [add(first.from, scale(first.heading, firstLength))],
-    length: Math.round(firstLength + secondLength),
-    angle,
-  };
+  if (!(shorter > -rounding && longer > rounding) || longer > TOO_FAR) return null;
+  const length = Math.round(firstLength + secondLength);
+  if (shorter < rounding) {
+    return { rays, corners: [], bendsInto: shorter === firstLength ? first : second, length, angle };
+  }
+  return { rays, corners: [add(first.from, scale(first.heading, firstLength))], length, angle };
 }
 
 /** Always starts with a pair of the shortest length left, but tries each of those if the rest won't fit. */

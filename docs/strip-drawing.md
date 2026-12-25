@@ -43,7 +43,7 @@ Half a strip is 0.1 px wider than the settings say, so that strips touch those t
 
 - **Loose ends.** At the rim, the end of a strip sticks out into the open. It keeps growing over the strip below, and doesn't stop with it. Above 19 px, a corner of such an end can appear or go at once in a few designs.
 - **Paper on paper.** Strips of tiles that overlap, or ends that stick out at the rim, can lie across each other without a crossing. The later strip is on top.
-- **Pieces drawn alone.** A piece is drawn in its full width if nothing sensible can be said about the gaps beside it: where it jumps at a non-planar join, where more than two strips cross in one place, and where strips lie exactly on each other. Those that pass under it end at its full width.
+- **Pieces drawn alone.** A piece is drawn in its full width if nothing sensible can be said about the gaps beside it: where it jumps at a non-planar join, where more than two strips cross in one place, and where two strips leave a crossing in the same direction, to about a degree, and so lie on each other. Those that pass under it end at its full width.
 - **Touching bends.** Where the bends of two strips touch without crossing, the later strip is on top.
 
 `tests/unit/traceClosedGaps.test.ts` checks the principles as properties, up to a width of 30 px. The recordings of the legacy app are compared with pieces drawn alone, because that is how it draws them.

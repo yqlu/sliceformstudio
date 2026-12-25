@@ -229,7 +229,6 @@ export class Wavefront {
   #look(corner: Corner): void {
     if (!corner.isTip) return;
     const { from, speed } = corner;
-    const cap = from.width > 0 ? null : [corner.before, corner.after].find(({ moves }) => !moves);
     const hits: Hit[] = [];
     for (const on of this.#byEdge.values()) {
       const { edge } = on;
@@ -239,8 +238,6 @@ export class Wavefront {
       if (closing < 1e-9) continue;
       const away = dot(n, from) - dot(n, edge.from) - paceOf(edge) * from.width;
       if (away < -NEAR) continue;
-      // The end of a strip begins as a point, where the other side of the same strip is as well.
-      if (edge.from === cap?.to || edge.to === cap?.from) continue;
       const width = from.width + Math.max(0, away) / closing;
       if (width <= this.#horizon) hits.push({ width, on, missedAt: -1 });
     }
@@ -273,19 +270,35 @@ export class Wavefront {
 
   /** The part of an edge that a tip runs into. */
   #borderAt(tip: Border, { edge, borders }: MovingEdge, width: number): Border | undefined {
-    const { start: corner } = tip;
-    // Where it begins, it runs into those that it would be behind a moment later. That can't be what it has just parted from.
-    const isAtOnce = width - corner.from.width < 1e-6;
-    const [when, room] = isAtOnce ? [width + NEAR, 1e-7] : [width, NEAR];
-    const at = dot(edge.along, corner.place(when));
-    for (const border of borders) {
+    const { before, start: corner } = tip;
+    const at = dot(edge.along, corner.place(width));
+    const reaches = ({ start, end }: Border) =>
+      at >= dot(edge.along, start.place(width)) - NEAR && at <= dot(edge.along, end.place(width)) + NEAR;
+    // Where a tip begins, others can begin as well, such as the ends of strips. It meets one of them there if both fit together,
+    // unless they have just parted.
+    const meetsAtOnce = (border: Border) => {
       const { start, end } = border;
-      if (isAtOnce && (start.from === corner.from || end.from === corner.from)) continue;
-      if (at < dot(edge.along, start.place(when)) - room || at > dot(edge.along, end.place(when)) + room)
-        continue;
+      if (start.from === corner.from || end.from === corner.from) return false;
+      if (!this.#isAt(start, corner)) return !this.#isAt(end, corner);
+      return border !== before && border.before !== tip && this.#fitTogether(border, tip);
+    };
+    const isAtOnce = width - corner.from.width < 1e-6;
+    for (const border of borders) {
+      if (!reaches(border) || (isAtOnce && !meetsAtOnce(border))) continue;
       if (!this.#hasOneRing || ringOf(tip).includes(border)) return border;
     }
     return undefined;
+  }
+
+  /** Whether two corners are in one place now. */
+  #isAt(one: Corner, other: Corner): boolean {
+    const [a, b] = [one.place(this.#now), other.place(this.#now)];
+    return Math.hypot(a.x - b.x, a.y - b.y) < 2 * NEAR;
+  }
+
+  /** Whether the corners at the start of two borders can swap the borders before them. */
+  #fitTogether(one: Border, other: Border): boolean {
+    return this.#fits(one.before, other) && this.#fits(other.before, one);
   }
 
   /** Both ends of a border meet. */
@@ -321,15 +334,11 @@ export class Wavefront {
   #split(border: Border, tip: Border): void {
     const { before, start: corner } = tip;
     const mark = corner.at(this.#now);
-    const isNear = (other: Corner) => {
-      const at = other.place(this.#now);
-      return Math.hypot(at.x - mark.x, at.y - mark.y) < 2 * NEAR;
-    };
     let [one, other] = [border, border];
-    const canStart = isNear(border.start) && border.before !== tip;
-    const canEnd = isNear(border.end) && border.after !== before;
+    const canStart = this.#isAt(border.start, corner) && border.before !== tip;
+    const canEnd = this.#isAt(border.end, corner) && border.after !== before;
     // Where the border is only a point yet, both are possible.
-    if (canStart && (!canEnd || (this.#fits(before, border, mark) && this.#fits(border.before, tip, mark)))) {
+    if (canStart && (!canEnd || this.#fitTogether(border, tip))) {
       one = border.before;
     } else if (canEnd) {
       other = border.after;
@@ -353,9 +362,9 @@ export class Wavefront {
   }
 
   /** Whether two borders still reach a common corner a moment later. */
-  #fits(before: Border, after: Border, mark: Mark): boolean {
+  #fits(before: Border, after: Border): boolean {
     const later = this.#now + NEAR;
-    const at = new Corner(mark, before.edge, after.edge).place(later);
+    const at = new Corner(after.start.at(this.#now), before.edge, after.edge).place(later);
     const [a, b] = [before.edge.along, after.edge.along];
     return (
       dot(a, at) <= dot(a, before.end.place(later)) + 1e-7 &&

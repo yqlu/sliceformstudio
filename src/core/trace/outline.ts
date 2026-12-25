@@ -9,7 +9,7 @@ import { edgeEnds } from '../pattern/strand.ts';
 import { type Polyline, subtract } from './clipper.ts';
 import { Crossings } from './crossings.ts';
 import { FaceOutliner } from './faceOutline.ts';
-import { type Faces, facesOf } from './faces.ts';
+import { type Faces, facesOf, type Place } from './faces.ts';
 import { nonPlanarTest } from './nonPlanar.ts';
 import { pathOf } from './path.ts';
 import { halfWidthFor, type PieceShape, pieceOutliner, thicknessFor, visible } from './pieceOutline.ts';
@@ -60,14 +60,16 @@ export function outlinePieces(
 
 /**
  * The closing width of each gap between strips, the smallest first: the strip width, as in the settings, at which nothing of the
- * gap is left. Openings between strips at the rim aren't gaps, and neither is what is around paper that lies across other paper.
+ * gap is left. Only what has crossings of two strips all around it is a gap here. Openings at the rim aren't.
  */
 export const closingWidths = ({ faces }: StripPieces): readonly number[] =>
   faces.all
-    .filter(({ isGap, rings }) => isGap && rings.flat().every(({ from }) => from.kind !== 'overlap'))
+    .filter(({ isGap, rings }) => isGap && rings.flat().every(({ from }) => !UNSURE.has(from.kind)))
     .flatMap(({ wavefront }) => wavefront.closesAt() ?? [])
     .map(thicknessFor)
     .sort((a, b) => a - b);
+
+const UNSURE: ReadonlySet<Place['kind']> = new Set(['overlap', 'unclear']);
 
 /** The same for every width. */
 export function piecesOf(design: Design, traced: TracedGroup): StripPieces {

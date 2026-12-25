@@ -15,7 +15,7 @@ type At = Point<'group'>;
 export interface Place {
   /**
    * Strips can lie across each other without crossing, as at the rim or where tiles overlap. A strip passes alone where the one
-   * that it would cross is missing.
+   * that it would cross is missing. Unclear is where a strip jumps, more than two cross, or two leave in the same direction.
    */
   readonly kind: 'crossing' | 'overlap' | 'passage' | 'end' | 'unclear';
   readonly at: At;
@@ -50,8 +50,6 @@ export interface Face {
   readonly wavefront: Wavefront;
   /** Strips are all around it, and no loose end is in it. */
   readonly isGap: boolean;
-  /** Nothing is between its strips, because they lie on each other. */
-  readonly isFlat: boolean;
 }
 
 export interface Faces {
@@ -130,6 +128,9 @@ interface Cut {
   readonly along: number;
 }
 
+/** Whether the angle between two lines is less than about a degree. */
+const isParallel = (a: At, b: At): boolean => Math.abs(cross(a, b)) < 0.02 * norm(a) * norm(b);
+
 /** px. Strips that only touch can cross by a little because of rounding. */
 const TOUCH = 0.05;
 
@@ -173,8 +174,7 @@ function cutsOf(parts: readonly Part[]): ReadonlyMap<Part, readonly Cut[]> {
         distance(from, at) < TOUCH || distance(to, at) < TOUCH;
       if (isAtEnd(one) && isAtEnd(other)) continue;
       const [a, b] = [subtract(one.to, one.from), subtract(other.to, other.from)];
-      const isAlongIt = Math.abs(cross(a, b)) < 0.02 * norm(a) * norm(b);
-      const place: Place = { kind: isAlongIt ? 'unclear' : 'overlap', at };
+      const place: Place = { kind: isParallel(a, b) ? 'unclear' : 'overlap', at };
       const isLater =
         one.part.strip - other.part.strip ||
         one.part.section - other.part.section ||
@@ -325,6 +325,13 @@ const straightened = (line: readonly At[]): readonly At[] =>
     return Math.abs(cross(a, b)) > 1e-6 * norm(a) * norm(b) || dot(a, b) < 0;
   });
 
+const angleOf = ({ edges: [first] }: Side): number => (first ? Math.atan2(first.along.y, first.along.x) : 0);
+
+/** Whether two sides leave their place in the same direction, to about a degree. */
+function goAlong({ edges: [a] }: Side, { edges: [b] }: Side): boolean {
+  return a !== undefined && b !== undefined && dot(a.along, b.along) > 0 && isParallel(a.along, b.along);
+}
+
 /** Finds the side that comes after each one around its face. */
 function connect(all: readonly Writable<Side>[]): void {
   const leaving = new Map<Place, Writable<Side>[]>();
@@ -333,15 +340,16 @@ function connect(all: readonly Writable<Side>[]): void {
     if (others) others.push(side);
     else leaving.set(side.from, [side]);
   }
-  const angleOf = ({ edges: [first] }: Side) => (first ? Math.atan2(first.along.y, first.along.x) : 0);
-  const inOrder = (a: Side, b: Side): number => {
-    const [one, other] = [angleOf(a), angleOf(b)];
-    if (Math.abs(one - other) > 1e-6) return one - other;
-    // Two strips lie on each other. From the other end, they have to be in the opposite order.
-    return (a.strip - b.strip || a.section - b.section) * (one > 0 ? 1 : -1);
-  };
-  for (const around of leaving.values()) {
+  for (const [place, around] of leaving) {
+    const angles = new Map(around.map((side) => [side, angleOf(side)]));
+    const inOrder = (a: Side, b: Side) => (angles.get(a) ?? 0) - (angles.get(b) ?? 0);
     around.sort(inOrder);
+    // Two strips lie on each other. What is between them can't be said.
+    const lieOnEachOther = around.some((side, i) => {
+      const other = around.at(i - 1);
+      return other !== undefined && other !== side && goAlong(side, other);
+    });
+    if (lieOnEachOther) (place as Writable<Place>).kind = 'unclear';
     around.forEach((side, i) => {
       // Who comes in along one of them leaves along the one before.
       const arriving = side.twin as Writable<Side>;
@@ -391,12 +399,6 @@ function ringsOf(all: readonly Side[]): readonly (readonly Side[])[] {
   });
 }
 
-const lengthAround = (corners: readonly At[]): number =>
-  corners.reduce(
-    (sum, corner, i) => sum + distance(corner, defined(corners[(i + 1) % corners.length], 'corner')),
-    0,
-  );
-
 /** A ring that goes round the outside of its strips is part of the face that these strips are in. */
 function groupRings(rings: readonly (readonly Side[])[]): readonly Face[] {
   const known = rings.map((sides) => {
@@ -404,11 +406,8 @@ function groupRings(rings: readonly (readonly Side[])[]): readonly Face[] {
     return { sides, corners, area: signedArea(corners), places: new Set(sides.map(({ from }) => from)) };
   });
   type Ring = (typeof known)[number];
-  const isFlat = ({ sides, corners, area }: Ring) =>
-    sides.every(({ end }) => end === null) && 2 * Math.abs(area) < TOUCH * lengthAround(corners);
-  const flat = known.filter(isFlat);
-  const inner = known.filter((ring) => ring.area > 0 && !isFlat(ring));
-  const outer = known.filter((ring) => ring.area <= 0 && !isFlat(ring));
+  const inner = known.filter(({ area }) => area > 0);
+  const outer = known.filter(({ area }) => area <= 0);
   const inside = new Map<Ring | null, Ring[]>();
   for (const ring of outer) {
     const around = inner
@@ -428,16 +427,11 @@ function groupRings(rings: readonly (readonly Side[])[]): readonly Face[] {
     const face: Face = {
       rings: all,
       wavefront: new Wavefront(edges),
-      isFlat: group.some(isFlat),
       isGap: group.some((ring) => inner.includes(ring)) && all.flat().every(({ end }) => end === null),
     };
     for (const side of all.flat()) (side as Writable<Side>).face = face;
     return face;
   };
   const rim = inside.get(null);
-  return [
-    ...inner.map((ring) => faceOf([ring, ...(inside.get(ring) ?? [])])),
-    ...flat.map((ring) => faceOf([ring])),
-    ...(rim ? [faceOf(rim)] : []),
-  ];
+  return [...inner.map((ring) => faceOf([ring, ...(inside.get(ring) ?? [])])), ...(rim ? [faceOf(rim)] : [])];
 }

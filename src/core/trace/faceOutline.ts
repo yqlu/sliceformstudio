@@ -93,9 +93,7 @@ export class FaceOutliner {
 
   #isClear({ face, from, to, end }: Side): boolean {
     const isKnown = (place: Place | null) => place?.kind !== 'unclear';
-    return (
-      isKnown(from) && isKnown(to) && isKnown(end) && !face.isFlat && face.wavefront.reaches(this.#width)
-    );
+    return isKnown(from) && isKnown(to) && isKnown(end) && face.wavefront.reaches(this.#width);
   }
 
   /** The end of a strip that arrives at a crossing under another one: the border of that one, from right to left. */

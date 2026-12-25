@@ -229,20 +229,27 @@ test('there are 6 files saved after painting', () => {
   expect(saved).toHaveLength(6);
 });
 
-test.each(saved)('$about', ({ text, strips, colors }) => {
+/** Here a color was changed to one that another group had already, and the legacy app kept both groups. */
+const SAME_COLOR_TWICE = 'paint sidebar, step 20';
+
+test.each(saved)('$about', ({ about, text, strips, colors }) => {
   const { design } = openText(text);
   const nameOf = namesIn(text, design);
+  const wanted = colors.map(({ hex, name, strips: painted }) => ({
+    color: hex,
+    name,
+    strips: painted.map(([group, strip]) => nameOf(group, defined(strips[group]?.[strip], 'strip'))),
+  }));
+  if (about === SAME_COLOR_TWICE) {
+    const [first, , again] = wanted;
+    expect(again?.color).toBe(first?.color);
+    first?.strips.push(...(wanted.pop()?.strips ?? []));
+  }
   expect(
     design.colors.map((color) => ({
       color: color.color,
       name: color.name,
       strips: stripKeys(design, color),
     })),
-  ).toEqual(
-    colors.map(({ hex, name, strips: painted }) => ({
-      color: hex,
-      name,
-      strips: painted.map(([group, strip]) => nameOf(group, defined(strips[group]?.[strip], 'strip'))),
-    })),
-  );
+  ).toEqual(wanted);
 });

@@ -1,7 +1,7 @@
 import type { ColorGroupId, EdgeIndex, GroupId, HexColor, StrandIndex, TileDefId, TileId } from '../brand.ts';
 import type { RingOrder, RingVector, RotationStep } from '../exact/ring.ts';
 import type { Affine } from '../geometry/space.ts';
-import type { StrandSpec } from '../pattern/strand.ts';
+import type { StrandPart, StrandSpec } from '../pattern/strand.ts';
 import type { TileDef } from './tile.ts';
 
 /** Tiles joined edge to edge that move together. Read placement and joins through DesignIndex. */
@@ -29,7 +29,7 @@ interface TileBase {
   readonly def: TileDefId;
   /**
    * Strands of this copy only, in place of the definition's: the result of the Infer command, or strands a
-   * version 0.2 file stored for one placed tile.
+   * version 0.2 file stored for one placed tile. An empty list says that inferring was tried and gave none.
    */
   readonly ownStrands?: readonly StrandSpec[];
 }
@@ -55,6 +55,14 @@ export interface StrandRef {
   readonly strand: StrandIndex;
 }
 
+/** A strand that a painted strip runs through. */
+export interface PaintedStrand extends StrandRef {
+  /**
+   * Which stretch of it, if not all. A crop line can cut a strand into pieces that belong to different strips.
+   */
+  readonly part?: StrandPart;
+}
+
 export type CropPoint =
   | { readonly kind: 'vertex'; readonly tile: TileId; readonly vertex: number }
   | { readonly kind: 'edgeMidpoint'; readonly edge: EdgeRef }
@@ -72,7 +80,7 @@ export interface ColorGroup {
   readonly color: HexColor;
   readonly name: string;
   /** Each strip is named by the strands it ran through. */
-  readonly strips: readonly (readonly StrandRef[])[];
+  readonly strips: readonly (readonly PaintedStrand[])[];
 }
 
 export interface StripSettings {
@@ -95,6 +103,7 @@ export interface Design {
   /** Array order is paint order. */
   readonly groups: readonly Group[];
   readonly crop: Crop;
+  /** Each color is there once. */
   readonly colors: readonly ColorGroup[];
   readonly settings: StripSettings;
   readonly view: Affine<'canvas', 'screen'>;

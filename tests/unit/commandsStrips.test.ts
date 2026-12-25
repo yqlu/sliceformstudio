@@ -42,11 +42,9 @@ describe.each(['joins', 'breaks', 'copies', 'non-planar'] as const)('%s', (name)
   const scenario = groupScenario(name);
   const traced = scenario.cases.filter(({ steps }) => steps.some((step) => step.strips !== undefined));
   test.each(traced.map((spec) => [spec.name, spec] as const))('%s', (_, spec) => {
-    const replay = new CaseReplay(scenario, spec.start);
-    spec.steps.forEach((step, i) => {
-      const where = `step ${i} (${step.action.kind})`;
-      replay.step(step, where);
-      if (step.strips !== undefined) expectStrips(replay, step.strips, where);
+    const replay = new CaseReplay(scenario, spec);
+    replay.play(({ strips }, where) => {
+      if (strips !== undefined) expectStrips(replay, strips, where);
     });
   });
 });

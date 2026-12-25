@@ -11,11 +11,14 @@ import {
   tileId,
 } from '../../src/core/brand.ts';
 import type { Affine, Space } from '../../src/core/geometry/space.ts';
+import { mergeSameColors } from '../../src/core/model/colors.ts';
 import type { ColorGroup, CropPoint, Design, MeasuredGroup, StrandRef } from '../../src/core/model/design.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
 import { shapeEdges } from '../../src/core/model/shape.ts';
+import { generateStrands } from '../../src/core/pattern/generate.ts';
 import type { StrandSpec } from '../../src/core/pattern/strand.ts';
 import type { ImportedDesign } from '../../src/core/slfm/importSlfm.ts';
+import { findPaintedPieces } from '../../src/core/slfm/paintedPieces.ts';
 import type { CutLine, Strip, StripOutline, TracedGroup } from '../../src/core/trace/strip.ts';
 import { type StrandTable, traceGroup } from '../../src/core/trace/traceGroup.ts';
 import { expectLengths, expectPoint, expectSame, LENGTH_TOLERANCE, openText } from './compare.ts';
@@ -56,11 +59,17 @@ export function openStored(text: string): ImportedDesign {
       strips: strips.map(({ patternList }) => patternList.flatMap(strandRef)),
     }),
   );
-  return { ...opened, design: { ...opened.design, colors } };
+  const traced = traceAll(opened.design, opened.storedStrands);
+  const painted = findPaintedPieces(mergeSameColors(colors), traced);
+  return { ...opened, design: { ...opened.design, colors: painted } };
 }
 
 export const traceAll = (design: Design, strands: StrandTable): readonly TracedGroup[] =>
   design.groups.map((group) => traceGroup(design, group.id, strands));
+
+/** What the app traces with, while recordings are compared through the strands in the file. */
+export const generatedStrands = (design: Design): StrandTable =>
+  new Map(design.palette.map((def) => [def.id, generateStrands(def)]));
 
 /**
  * What the legacy app calls the direction of a strip: whether it goes over at the first point of its first

@@ -47,6 +47,9 @@ export interface Crossing {
   readonly other: number;
 }
 
+/** A stretch of a strand, by length: 0 is the start of the strand and 1 its end. */
+export type StrandPart = readonly [from: number, to: number];
+
 /** One polyline crossing a tile from edge to edge. */
 export interface Strand {
   readonly start: StrandEnd;
@@ -57,6 +60,8 @@ export interface Strand {
   readonly crossings: readonly Crossing[];
   /** Position in the uncropped list. Two pieces of a cropped strand share it. */
   readonly source: StrandIndex;
+  /** What cropping left of the strand. Left out if that is all of it. */
+  readonly part?: StrandPart;
   readonly template?: number;
 }
 

@@ -12,7 +12,7 @@ import {
 } from '../../src/core/brand.ts';
 import type { Command } from '../../src/core/commands/command.ts';
 import { regularTileDef, typedTileDef } from '../../src/core/commands/newTileDef.ts';
-import { identity, translation } from '../../src/core/geometry/space.ts';
+import { identity, scaling, translation } from '../../src/core/geometry/space.ts';
 import {
   type ColorGroup,
   type Crop,
@@ -23,8 +23,10 @@ import {
 } from '../../src/core/model/design.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
 import type { Motif } from '../../src/core/model/tile.ts';
+import { validateDesign } from '../../src/core/model/validate.ts';
 import {
   edgeAt,
+  expectCopySteps,
   expectGroups,
   groupAt,
   groupScenario,
@@ -129,6 +131,36 @@ describe('joining from the palette', () => {
   });
 });
 
+test('edges of different lengths are never joined, but a file with such a join still opens', () => {
+  const { steps } = defined(
+    groupScenario('non-planar').cases.find(({ name }) => name === 'lengths in non-planar mode'),
+    'case',
+  );
+  const { design } = openText(defined(steps.at(-1)?.slfm, 'file'));
+  expect(validateDesign(design)).toEqual([]);
+  expect(joinList(design, groupAt(design, 0))).toEqual(['[[0,1],[1,2],true]', '[[0,4],[1,0],false]']);
+
+  // Edge 0 of the pentagon is 34.8 px long, all others are 50 px.
+  const [group] = design.groups;
+  if (group?.kind !== 'measured') throw new Error('Expected a measured group');
+  const pentagon = defAt(design, 1);
+  const without: Design = { ...design, groups: [{ ...group, nonPlanarJoins: [] }] };
+  const at = translation<'group', 'canvas'>(500, 0);
+  const placed = mustRun(without, { kind: 'placeTile', def: pentagon, at }, newId);
+  const fixed = edgeAt(placed, [0, 0, 4]);
+  const short = edgeAt(placed, [0, 1, 0]);
+  const answer = (moving: Extract<Command, { kind: 'joinEdges' }>['moving'], planar: boolean) =>
+    refused(placed, { kind: 'joinEdges', fixed, moving, planar });
+  expect(answer(short, false)).toBe('edgeLengthMismatch');
+  for (const planar of [true, false]) {
+    expect(answer(edgeAt(placed, [1, 0, 0]), planar)).toBe('edgeLengthMismatch');
+    expect(answer({ def: pentagon, edge: short.edge }, planar)).toBe('edgeLengthMismatch');
+  }
+  // They are in one group, so with planar mode on it never gets to comparing lengths.
+  expect(answer(short, true)).toBe('alreadyConnected');
+  expect(answer(edgeAt(placed, [0, 1, 3]), false)).toBeNull();
+});
+
 test('two edges of one group that already lie on each other can be joined, unlike in the legacy app', () => {
   const { design } = openCorpus('starter/848');
   const group = defined(design.groups[0], 'group');
@@ -139,7 +171,54 @@ test('two edges of one group that already lie on each other can be joined, unlik
     const command = { kind: 'joinEdges', fixed: missed.a, moving: missed.b, planar: true } as const;
     const joined = mustRun(incomplete, command, newId);
     expect(joinList(joined, group.id)).toEqual(joinList(design, group.id));
-    expect(refused(joined, command)).toBe('alreadyConnected');
+    expect(refused(joined, command)).toBe('edgeAlreadyJoined');
+  }
+});
+
+test('the two edges that were chosen are joined, even if others are in the same place', () => {
+  // Two squares exactly on top of each other, in one group.
+  let design = twoTiles();
+  const square = defAt(design, 0);
+  for (let i = 0; i < 2; i++) {
+    design = mustRun(design, { kind: 'placeTile', def: square, at: identity() }, newId);
+  }
+  const stacked = { fixed: edgeAt(design, [2, 0, 0]), moving: edgeAt(design, [3, 0, 0]) };
+  design = mustRun(design, { kind: 'joinEdges', ...stacked, planar: false }, newId);
+  const hexagon = edgeAt(design, [1, 0, 4]);
+  for (const upper of [0, 1]) {
+    const chosen = edgeAt(design, [2, upper, 2]);
+    for (const pair of [
+      { fixed: chosen, moving: hexagon },
+      { fixed: hexagon, moving: chosen },
+    ]) {
+      const joined = mustRun(design, { kind: 'joinEdges', ...pair, planar: true }, newId);
+      expect(indexDesign(joined).partner(chosen)).toEqual({ edge: hexagon, planar: true });
+      expect(indexDesign(joined).partner(edgeAt(design, [2, 1 - upper, 2]))).toBeUndefined();
+    }
+  }
+});
+
+test('an edge that has a partner is not joined to another one', () => {
+  let design = twoTiles();
+  const square = defAt(design, 0);
+  const at = translation<'group', 'canvas'>(-300, 50);
+  design = mustRun(design, { kind: 'placeTile', def: square, at }, newId);
+  const pair = { fixed: edgeAt(design, [1, 0, 0]), moving: edgeAt(design, [0, 0, 1]) };
+  design = mustRun(design, { kind: 'joinEdges', ...pair, planar: true }, newId);
+  const free = edgeAt(design, [1, 0, 2]);
+  const inSameGroup = { ...pair.fixed, edge: edgeIndex(3, 6) };
+  for (const planar of [true, false]) {
+    for (const joined of [pair.fixed, pair.moving]) {
+      for (const other of [free, inSameGroup, { def: square, edge: edgeIndex(0, 4) }]) {
+        expect(refused(design, { kind: 'joinEdges', fixed: joined, moving: other, planar })).toBe(
+          'edgeAlreadyJoined',
+        );
+      }
+      expect(refused(design, { kind: 'joinEdges', fixed: free, moving: joined, planar })).toBe(
+        'edgeAlreadyJoined',
+      );
+    }
+    expect(refused(design, { kind: 'joinEdges', ...pair, planar })).toBe('edgeAlreadyJoined');
   }
 });
 
@@ -176,6 +255,43 @@ test('a tile joined to itself in a row only loses that join, unlike in the legac
   expect(afterBreak?.[1]?.joins).toEqual([]);
 });
 
+describe('a copy', () => {
+  const copyOf = (design: Design, g: number) =>
+    mustRun(design, { kind: 'copyGroup', group: groupAt(design, g) }, newId);
+
+  test('lands further along each time, also when a copy is copied', () => {
+    const { design } = openCorpus('starter/hexagons');
+    const three = copyOf(copyOf(copyOf(design, 0), 0), 1);
+    [1, 2, 3].forEach((copy) => {
+      expectCopySteps(three, 0, copy, copy, `copy ${copy}`);
+    });
+  });
+
+  test('takes a place that is free again', () => {
+    const { design } = openCorpus('starter/hexagons');
+    const two = copyOf(copyOf(design, 0), 0);
+    const left = mustRun(two, { kind: 'deleteGroup', group: groupAt(two, 1) }, newId);
+    expectCopySteps(copyOf(left, 0), 0, 2, 1, 'third copy');
+  });
+
+  test('never has a tile that lies exactly on another tile', () => {
+    // The hexagon is three steps from the square.
+    let design = twoTiles();
+    const toCanvas = translation<'group', 'canvas'>(400 + 3 * 10, 3 * 25);
+    design = mustRun(design, { kind: 'transformGroup', group: groupAt(design, 1), toCanvas }, newId);
+    for (let i = 0; i < 4; i++) design = copyOf(design, 0);
+    [1, 2, 4, 5].forEach((steps, i) => {
+      expectCopySteps(design, 0, i + 2, steps, `copy ${i + 1}`);
+    });
+  });
+
+  test('lands in the same place at every zoom level', () => {
+    const { design } = openCorpus('starter/hexagons');
+    const zoomed = mustRun(design, { kind: 'setView', view: scaling(0.1) }, newId);
+    expectCopySteps(copyOf(zoomed, 0), 0, 1, 1, 'copy');
+  });
+});
+
 describe('colors', () => {
   type SavedColors = { colorMap: { color: { hex: string }; strips: { patternList: unknown[] }[] }[] };
   const summary = (design: Design) =>
@@ -189,7 +305,7 @@ describe('colors', () => {
       ),
     }));
 
-  test('a new motif takes them off the strands of its tiles, and strips without other strands lose theirs', () => {
+  test('a new motif takes them off strands between edges that it does not connect', () => {
     const recorded =
       recordedScenario<Record<string, { steps: { do: { kind: string }; after?: { file?: string } }[] }>>(
         'paint-edit',
@@ -253,20 +369,40 @@ describe('colors', () => {
     expect(summary(left)).toEqual(wanted);
   });
 
+  const colorGroup = (id: string, hex: string, ...strips: readonly StrandRef[]): ColorGroup => ({
+    id: colorGroupId(id),
+    color: defined(hexColor(hex), 'color'),
+    name: hex,
+    strips: strips.map((strand) => [strand]),
+  });
+
   test('are refused on strands of missing tiles, and get different ids', () => {
     const design = twoTiles();
-    const id = colorGroupId('same');
-    const color = defined(hexColor('#f00'), 'color');
-    const red = (tile: StrandRef['tile']): ColorGroup => ({
-      id,
-      color,
-      name: 'Red',
-      strips: [[{ tile, strand: strandIndex(0) }]],
-    });
-    const { id: tile } = tileAt(design, 0, 0);
-    expect(refused(design, { kind: 'setColors', colors: [red(tileId('gone'))] })).toBe('notFound');
-    const twice = mustRun(design, { kind: 'setColors', colors: [red(tile), red(tile)] }, newId);
+    const strand = { tile: tileAt(design, 0, 0).id, strand: strandIndex(0) };
+    const missing = { ...strand, tile: tileId('gone') };
+    expect(refused(design, { kind: 'setColors', colors: [colorGroup('a', '#f00', missing)] })).toBe(
+      'notFound',
+    );
+    const colors = [colorGroup('a', '#f00', strand), colorGroup('a', '#0f0', strand)];
+    const twice = mustRun(design, { kind: 'setColors', colors }, newId);
     expect(new Set(twice.colors.map((group) => group.id)).size).toBe(2);
+  });
+
+  test('that become the same are one group, where the first of them was', () => {
+    const design = twoTiles();
+    const [a, b, c] = [0, 1, 2].map((i) => ({ tile: tileAt(design, 1, 0).id, strand: strandIndex(i) }));
+    if (!a || !b || !c) throw new Error('No strands');
+    const recolored = [
+      colorGroup('red', '#f00', a),
+      colorGroup('green', '#0f0', b),
+      colorGroup('was blue', '#ff0000', c),
+    ];
+    const { colors } = mustRun(design, { kind: 'setColors', colors: recolored }, newId);
+    expect(colors).toEqual([colorGroup('red', '#f00', a, c), colorGroup('green', '#0f0', b)]);
+    // A design never has both, which every command is checked for.
+    expect(validateDesign({ ...design, colors: recolored })).toEqual([
+      'There are several groups with the color #FF0000',
+    ]);
   });
 });
 

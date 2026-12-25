@@ -3,6 +3,7 @@ import {
   defined,
   degrees,
   edgeIndex,
+  err,
   type GroupId,
   type Result,
   type TileDefId,
@@ -20,7 +21,7 @@ import type { Motif } from '../../src/core/model/tile.ts';
 import { validateDesign } from '../../src/core/model/validate.ts';
 import { generateStrands } from '../../src/core/pattern/generate.ts';
 import type { StrandTable } from '../../src/core/trace/traceGroup.ts';
-import { expectNear, expectPoint, expectSame, idSource, openText } from './compare.ts';
+import { expectAffine, expectPoint, expectSame, idSource, openText } from './compare.ts';
 import {
   corpusText,
   type RecordedAffine,
@@ -51,7 +52,7 @@ type Action =
   | { readonly kind: 'clearCanvas' | 'zoom' | 'trace' | 'saveAndOpen' }
   | { readonly kind: 'setSwitch'; readonly name: string; readonly on: boolean };
 
-interface Step {
+export interface RecordedStep {
   readonly action: Action;
   readonly message?: string;
   readonly threw?: string;
@@ -67,7 +68,7 @@ interface Step {
 export interface RecordedCase {
   readonly name: string;
   readonly start: string;
-  readonly steps: readonly Step[];
+  readonly steps: readonly RecordedStep[];
 }
 export interface GroupScenario {
   readonly files: Readonly<Record<string, string>>;
@@ -162,18 +163,51 @@ const REFUSALS: readonly (readonly [part: string, kind: CommandError['kind']])[]
   ['cannot delete a template tile', 'tileDefInUse'],
 ];
 
+/**
+ * Joins that the legacy app makes and that are refused now, by recorded case. Nothing may change then. The rest
+ * of the case goes on from the file that the legacy app saved after it.
+ */
+const NOW_REFUSED: Readonly<
+  Record<string, { readonly step: number; readonly error: CommandError['kind']; readonly why: string }>
+> = {
+  'onto a joined edge': {
+    step: 1,
+    error: 'edgeAlreadyJoined',
+    why: 'It put the third square on top of the second one.',
+  },
+  'onto a joined edge, one group': {
+    step: 5,
+    error: 'edgeAlreadyJoined',
+    why: 'It left the old partner pointing at the edge, so strip view did not open any more.',
+  },
+  'onto a joined edge, two groups': {
+    step: 3,
+    error: 'edgeAlreadyJoined',
+    why: 'As above, with the first edge in another group.',
+  },
+  'lengths in non-planar mode': {
+    step: 9,
+    error: 'edgeLengthMismatch',
+    why: 'It only compared lengths between groups, and these edges of 34.8 and 50 px are in one group.',
+  },
+};
+
+const isSaved = ({ action }: RecordedStep): boolean => action.kind === 'saveAndOpen';
+
 /** Repeats a recorded case, comparing the groups after every step. */
 export class CaseReplay {
   readonly #files: GroupScenario['files'];
+  readonly #spec: RecordedCase;
   readonly #newId = idSource('new');
   readonly #defs = new Map<number, TileDefId>();
   #design: Design = EMPTY_DESIGN;
   #stored: StrandTable = new Map();
   #planar = true;
 
-  constructor(scenario: GroupScenario, start: string) {
+  constructor(scenario: GroupScenario, spec: RecordedCase) {
     this.#files = scenario.files;
-    if (start !== 'empty canvas') this.#open(scenario.files[start] ?? corpusText(start));
+    this.#spec = spec;
+    if (spec.start !== 'empty canvas') this.#open(scenario.files[spec.start] ?? corpusText(spec.start));
   }
 
   get design(): Design {
@@ -199,11 +233,31 @@ export class CaseReplay {
     });
   }
 
-  step(step: Step, where: string): void {
+  /** `afterStep` can check more than the groups. */
+  play(afterStep: (step: RecordedStep, where: string) => void = () => {}): void {
+    this.#spec.steps.forEach((step, i) => {
+      const where = `step ${i} (${step.action.kind})`;
+      const refused = NOW_REFUSED[this.#spec.name];
+      if (refused?.step === i) {
+        const result = run(this.#design, defined(this.#command(step), 'command'), this.#newId);
+        expect(result, `${where}: ${refused.why}`).toEqual(err({ kind: refused.error }));
+        this.#openSaved(defined(this.#spec.steps.slice(i).find(isSaved), 'file saved later'));
+        return;
+      }
+      this.#step(step, where);
+      afterStep(step, where);
+    });
+  }
+
+  #openSaved({ slfm, savedAs }: RecordedStep): void {
+    this.#open(defined(slfm ?? this.#files[savedAs ?? ''], 'saved file'));
+  }
+
+  #step(step: RecordedStep, where: string): void {
     const { action } = step;
-    if (action.kind === 'saveAndOpen') {
+    if (isSaved(step)) {
       // Opening files is tested elsewhere. Here it only matters that the next steps start from the file.
-      this.#open(defined(step.slfm ?? this.#files[step.savedAs ?? ''], 'saved file'));
+      this.#openSaved(step);
       return;
     }
     if (action.kind === 'setSwitch') {
@@ -230,7 +284,7 @@ export class CaseReplay {
     }
   }
 
-  #command({ action, groups, actedOn }: Step): Command | null {
+  #command({ action, groups, actedOn }: RecordedStep): Command | null {
     const design = this.#design;
     const defId = (polygonID: number) => defined(this.#defs.get(polygonID), `definition ${polygonID}`);
     /** Where the mouse left a group. How the mouse moves it is up to the editor. */
@@ -299,7 +353,7 @@ export class CaseReplay {
     }
   }
 
-  #nameNewDefinition({ action, added, palette, message }: Step): void {
+  #nameNewDefinition({ action, added, palette, message }: RecordedStep): void {
     const last = this.#design.palette.at(-1);
     if (added && last) {
       this.#defs.set(added.polygonID, last.id);
@@ -320,19 +374,14 @@ export class CaseReplay {
     );
   }
 
-  /** The legacy shift is random and depends on the zoom, so check ours and then use the recorded one. */
-  #moveCopy(original: number, { groups }: Step, where: string): void {
+  /**
+   * The legacy app moves a copy by 0.2 to 0.3 of its size on the screen, at random. Check our own steps, and
+   * then put the copy where it was in the recording.
+   */
+  #moveCopy(original: number, { groups }: RecordedStep, where: string): void {
     const design = this.#design;
     const last = design.groups.length - 1;
-    const index = indexDesign(design);
-    const corners = index
-      .tiles(groupAt(design, original))
-      .flatMap((tile) => shapeVertices(tile.def.shape).map((v) => apply(index.toCanvas(tile), v)));
-    const size = (values: readonly number[]) => Math.max(...values) - Math.min(...values);
-    const from = index.toCanvas(tileAt(design, original, 0));
-    const to = index.toCanvas(tileAt(design, last, 0));
-    expectNear(to.e - from.e, size(corners.map((p) => p.x)) / 4, 1e-9, `${where} shift to the right`);
-    expectNear(to.f - from.f, size(corners.map((p) => p.y)) / 4, 1e-9, `${where} shift down`);
+    expectCopySteps(design, original, last, 1, where);
 
     const wanted = defined(groups?.[last], 'copied group');
     const place = compose(
@@ -367,6 +416,24 @@ export class CaseReplay {
     expect(places(this.#design), where).toEqual(places(before));
     expect(this.#design.groups.length, where).toBe(before.groups.length);
   }
+}
+
+/** Every step is 10 px to the right and 25 px down. */
+export function expectCopySteps(
+  design: Design,
+  original: number,
+  copy: number,
+  steps: number,
+  where: string,
+): void {
+  const index = indexDesign(design);
+  const copied = index.tiles(groupAt(design, copy));
+  index.tiles(groupAt(design, original)).forEach((tile, t) => {
+    const from = index.toCanvas(tile);
+    const { a, b, c, d, e, f } = index.toCanvas(defined(copied[t], 'copied tile'));
+    const wanted = [from.a, from.b, from.c, from.d, from.e + 10 * steps, from.f + 25 * steps] as const;
+    expectAffine({ a, b, c, d, e, f }, wanted, 1e-9, `${where}, tile ${t}`);
+  });
 }
 
 /** px between the corners of two joined edges. */

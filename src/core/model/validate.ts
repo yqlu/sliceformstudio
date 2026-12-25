@@ -1,3 +1,4 @@
+import { isPart } from './colors.ts';
 import type { Design, EdgeRef } from './design.ts';
 import { shapeVertices } from './shape.ts';
 
@@ -26,6 +27,10 @@ export function validateDesign(design: Design): readonly string[] {
     'Color',
     design.colors.map((color) => color.id),
   );
+  const hexes = design.colors.map(({ color }) => color);
+  for (const hex of new Set(hexes.filter((color, i) => hexes.indexOf(color) < i))) {
+    problems.push(`There are several groups with the color ${hex}`);
+  }
   unique(
     'Tile',
     design.groups.flatMap((group) => group.tiles.map((tile) => tile.id)),
@@ -94,6 +99,8 @@ export function validateDesign(design: Design): readonly string[] {
       if (!groupOf.has(ref.tile)) problems.push(`Color ${color.name} refers to missing tile ${ref.tile}`);
       else if (!Number.isInteger(ref.strand) || ref.strand < 0) {
         problems.push(`Color ${color.name} refers to impossible strand ${ref.strand}`);
+      } else if (ref.part && !isPart(ref.part)) {
+        problems.push(`Color ${color.name} refers to impossible part ${ref.part.join(' to ')} of a strand`);
       }
     }
   }

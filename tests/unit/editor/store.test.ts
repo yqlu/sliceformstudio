@@ -469,6 +469,19 @@ describe('a step with a name', () => {
     expect(now().past).toHaveLength(7);
     expect(now().future).toEqual([]);
   });
+
+  test('begins again after a change to a draft, but not whenever the draft follows the design', () => {
+    const steps = now().past.length;
+    const draft = { commands: [], isUnsaved: true, undo: null, redo: null, apply: () => {} };
+    move(12, 'move');
+    now().setDraft(draft);
+    move(13, 'move');
+    expect(now().past).toHaveLength(steps);
+    now().setDraft({ ...draft, undo: () => {} });
+    move(14, 'move');
+    expect(now().past).toHaveLength(steps + 1);
+    now().setDraft(null);
+  });
 });
 
 describe('a switch', () => {

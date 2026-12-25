@@ -93,7 +93,13 @@ export function createEditorStore(newId: () => string): EditorStore {
         return result;
       },
 
-      setDraft: (draft) => set(({ design }) => ({ draft, preview: withDraft(design, draft) })),
+      setDraft: (draft) =>
+        set(({ design, lastStep }) => ({
+          draft,
+          preview: withDraft(design, draft),
+          // Its undo comes first if it was changed last, so the step of the design before that is over.
+          lastStep: draft?.undo ? null : lastStep,
+        })),
 
       setView: (view) => {
         const result = executeAll(get().design, { kind: 'setView', view });

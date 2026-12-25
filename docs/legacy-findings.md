@@ -102,7 +102,7 @@ The new design removes many of them by itself: strips are always computed from t
 - Opening or selecting a pattern can change it, and closing without Confirm can keep changes (`components.js:85`, `controller.js:678`).
 - Changing the motif can leave the sliders of the old one (`controller.js:675`).
 - Mistakes in a typed edge list are only written to the console.
-- Raising the number of control points by more than one puts the new ones on top of each other.
+- Raising the number of control points by more than one puts the new ones on top of each other. `withControlPointCount` spreads them out.
 - "Add new pattern" labels the new one `mirrorNoCrop` but draws it as `mirrorCrop`, until the first edit (`controller.js:540`).
 
 **Strips and export**

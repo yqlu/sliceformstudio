@@ -77,10 +77,7 @@ export function moveTemplateStart(
   return { ...moved, controlPoints: template.controlPoints.map((p) => apply(after, apply(before, p))) };
 }
 
-/**
- * Drops control points from the end, or adds some 10 px to the left of and below the last one. Points added
- * at the same time all go to the same place.
- */
+/** Drops control points from the end, or adds some, each 10 px to the left of and below the one before it. */
 export function withControlPointCount(
   shape: TileShape,
   template: CustomTemplate,
@@ -90,7 +87,9 @@ export function withControlPointCount(
   if (count <= controlPoints.length) return { ...template, controlPoints: controlPoints.slice(0, count) };
   const frame = templateFrame(shape, template);
   const last = controlPoints.at(-1);
-  const added = add<'tile'>(last ? apply(frame, last) : { x: 0, y: 0 }, { x: -10, y: 10 });
-  const extra = Array.from({ length: count - controlPoints.length }, () => apply(invert(frame), added));
+  const from = last ? apply(frame, last) : { x: 0, y: 0 };
+  const extra = Array.from({ length: count - controlPoints.length }, (_, i) =>
+    apply(invert(frame), add<'tile'>(from, { x: -10 * (i + 1), y: 10 * (i + 1) })),
+  );
   return { ...template, controlPoints: [...controlPoints, ...extra] };
 }

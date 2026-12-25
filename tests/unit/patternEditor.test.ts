@@ -1,7 +1,7 @@
 // Replays what tests/recorder/scenarios/pattern-editor.ts and motifs-custom.ts did in the legacy editor.
 import { describe, expect, test } from 'vitest';
 import { defined, edgeIndex, tileDefId } from '../../src/core/brand.ts';
-import { apply } from '../../src/core/geometry/space.ts';
+import { apply, invert } from '../../src/core/geometry/space.ts';
 import { edgeLengthOf, shapeEdges } from '../../src/core/model/shape.ts';
 import type { CustomTemplate, Motif, TileDef, TileShape } from '../../src/core/model/tile.ts';
 import {
@@ -333,9 +333,21 @@ describe('editing a Custom motif', () => {
   test('changing the number of control points', () => {
     const changes = changesBy('controlPoints');
     expect(changes).toHaveLength(19);
+    let several = 0;
     for (const { action, shape, before, after, where } of changes) {
-      expectTemplate(shape, withControlPointCount(shape, before, Number(action.value)), after, where);
+      const firstAdded = before.controlPoints.length;
+      if (after.controlPoints.length - firstAdded > 1) several++;
+      // The legacy app puts points that are added together on top of each other.
+      const frame = templateFrame(shape, after);
+      const controlPoints = after.controlPoints.map((point, i) => {
+        const steps = Math.max(0, i - firstAdded);
+        const { x, y } = apply(frame, point);
+        return apply(invert(frame), { x: x - 10 * steps, y: y + 10 * steps });
+      });
+      const wanted = { ...after, controlPoints };
+      expectTemplate(shape, withControlPointCount(shape, before, Number(action.value)), wanted, where);
     }
+    expect(several).toBeGreaterThan(0);
   });
 
   test('changing where strands start, which leaves the control points where they are', () => {

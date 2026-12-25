@@ -151,3 +151,33 @@ test.describe('with fingers', () => {
     await undoIsPossible(editor, false);
   });
 });
+
+test('if the strips can’t be worked out, it says so and all else goes on', async ({ editor, page }) => {
+  let broken = 0;
+  await page.route('**/*.js', async (route) => {
+    const response = await route.fetch();
+    const code = await response.text();
+    const sabotaged = code.replace(/(["'`])strands of a tile\1/, () => {
+      broken++;
+      return '(() => { throw new Error("broken on purpose") })()';
+    });
+    await route.fulfill({ response, body: sabotaged });
+  });
+  await editor.open('festival');
+  await switchTo(page, 'Strips');
+  await expect(page.getByText('The strips of this design can’t be worked out.')).toBeVisible();
+  expect(broken).toBe(1);
+  // Whoever looks for the reason finds it there. Otherwise the test would fail at the end.
+  expect(editor.complaints).toHaveLength(1);
+  editor.complaints.length = 0;
+
+  await editor.canvas.focus();
+  for (const key of ['g', 'Enter', 'ArrowLeft', '0']) await page.keyboard.press(key);
+  await editor.button('Show tiles').click();
+  await expect(editor.palette).toBeVisible();
+  const { middle } = await editor.tile(0);
+  await page.mouse.click(middle.x, middle.y);
+  await page.keyboard.press('d');
+  await undoIsPossible(editor, true);
+  editor.complaints.length = 0;
+});

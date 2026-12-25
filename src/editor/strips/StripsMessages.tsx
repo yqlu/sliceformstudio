@@ -1,26 +1,21 @@
 import { shownDesign } from '../store/editorState.ts';
 import { editorStore, useEditor } from '../store/editorStore.ts';
 import { Button } from '../ui/button.tsx';
-import { stripViewOf } from './stripView.ts';
+import { type StripView, stripViewOf } from './stripView.ts';
 
-/** What to do first if there are no strips, and what screen readers say about the drawing and its keys. */
+/** Why there are no strips, and what screen readers say about the drawing and its keys. */
 export function StripsMessages() {
-  const { strips, colors, design } = stripViewOf(useEditor(shownDesign));
-  const left = colors.at(-1)?.strips.length ?? 0;
-  const hasTiles = design.groups.length > 0;
+  const view = stripViewOf(useEditor(shownDesign));
+  const isEmpty = view.strips.length === 0;
   return (
     <>
       <div className="sr-only">
-        <p id="canvas-summary">{`${strips.length} ${strips.length === 1 ? 'strip' : 'strips'}, ${left} not painted`}</p>
+        <p id="canvas-summary">{summaryOf(view)}</p>
         <p id="canvas-help">The arrow keys move the view.</p>
       </div>
-      {strips.length === 0 && (
+      {isEmpty && (
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center text-ink-muted">
-          <p>
-            {hasTiles
-              ? 'None of these tiles has a motif, so there are no strips. Give them one with the pencil in the list of tiles.'
-              : 'There are no strips yet. Put tiles on the canvas first.'}
-          </p>
+          <p className="text-balance">{whyEmpty(view)}</p>
           <Button
             look="main"
             className="pointer-events-auto"
@@ -32,4 +27,19 @@ export function StripsMessages() {
       )}
     </>
   );
+}
+
+function summaryOf(view: StripView): string {
+  const count = (number: number, thing: string) => `${number} ${thing}${number === 1 ? '' : 's'}`;
+  const left = view.colors.at(-1)?.strips.length ?? 0;
+  return `${count(view.strips.length, 'strip')}, ${left} not painted`;
+}
+
+function whyEmpty({ design, hasFailed }: StripView): string {
+  if (hasFailed) {
+    return 'The strips of this design can’t be worked out. Please send the file to info@sliceformstudio.com.';
+  }
+  return design.groups.length > 0
+    ? 'None of these tiles has a motif, so there are no strips. Give them one with the pencil in the list of tiles.'
+    : 'There are no strips yet. Put tiles on the canvas first.';
 }

@@ -18,6 +18,23 @@ test('the editor starts with a choice of tilings, and one click opens one', asyn
   await expect(page.getByRole('textbox', { name: 'Name of the design' })).toHaveValue('Octagons and squares');
 });
 
+test('the start page also opens a file or an empty canvas', async ({ editor, page }) => {
+  const choosing = page.waitForEvent('filechooser');
+  await editor.open();
+  const title = page.getByRole('heading', { name: 'Start a design' });
+  await editor.button('Open a file').click();
+  await (await choosing).setFiles('tests/corpus/starter/hexagons.slfm');
+  await expect(nameField(page)).toHaveValue('hexagons');
+  expect((await editor.groups()).flat()).toHaveLength(7);
+
+  await editor.open();
+  await expect(title).toBeVisible();
+  await editor.button('Empty canvas').click();
+  await expect(title).toBeHidden();
+  await expect(page.getByText('Add a tile, and then drag it onto the canvas.')).toBeVisible();
+  await expect(nameField(page)).toHaveValue('untitled');
+});
+
 test('until the next design is there, the bar and Save are about the one on the canvas', async ({
   editor,
   page,

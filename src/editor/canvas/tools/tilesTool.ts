@@ -6,6 +6,7 @@ import { shownDesign } from '../../store/editorState.ts';
 import { NOTHING, type Selection } from '../../store/mode.ts';
 import { highlight } from '../highlights.ts';
 import { CLICK_REACH, joinableEdges, nearestEdge, type PickedEdge, waitingEdge } from '../joinable.ts';
+import { isJustJoined, setJustJoined } from '../justJoined.ts';
 import type { Precision } from '../precision.ts';
 import { sceneOf } from '../scene.ts';
 import type { CanvasTarget } from '../targets.ts';
@@ -39,7 +40,8 @@ export function tilesTool(store: EditorStore): CanvasTool {
       select(NOTHING);
     } else if (waiting) {
       // Also if it doesn't fit: the message says why, and the edge goes on waiting.
-      run({ kind: 'joinEdges', fixed: edge, moving: waiting, planar: switches.planar }, () => NOTHING);
+      const join = { kind: 'joinEdges', fixed: edge, moving: waiting, planar: switches.planar } as const;
+      if (run(join, () => NOTHING).ok) setJustJoined(edge);
     } else if (!index().partner(edge)) {
       select({ kind: 'edge', edge });
     } else if (precision === 'coarse' && !isTouched(edge, mode.selection)) {
@@ -80,9 +82,17 @@ export function tilesTool(store: EditorStore): CanvasTool {
     }
   }
 
+  function withoutJustJoined(target: CanvasTarget | null, precision: Precision): CanvasTarget | null {
+    if (target?.kind === 'edge' && precision === 'fine' && isJustJoined(index(), target.edge)) {
+      return { kind: 'tile', tile: target.edge.tile };
+    }
+    setJustJoined(null);
+    return target;
+  }
+
   function look(pointer: CanvasPointer): Look {
     const { mode, switches } = store.getState();
-    const target = pointer.target();
+    const target = withoutJustJoined(pointer.target(), pointer.precision);
     const waiting = waitingEdge(mode.selection);
     const isOnWaiting = waiting && target?.kind === 'edge' && isSameEdge(waiting, target.edge);
     if (!waiting || isOnWaiting) return { target, joinTo: null, isMisfit: false };
@@ -96,6 +106,7 @@ export function tilesTool(store: EditorStore): CanvasTool {
     hover: (pointer) => {
       if (!pointer) {
         highlight(null);
+        setJustJoined(null);
         return 'pan';
       }
       const { target, joinTo, isMisfit } = look(pointer);

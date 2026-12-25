@@ -15,6 +15,8 @@ type StrandEnds = Pick<Strand | StrandSpec, 'start' | 'end'>;
  * strands without a successor go away. The strips they were in keep theirs if they run through other strands.
  */
 export function moveColors(before: Design, after: Design, tiles: ReadonlySet<TileId>): Design {
+  // Finding everything in a large design takes a while, and this runs with each step of a slider.
+  if (after.colors.length === 0) return after;
   const [old, now] = [indexDesign(before), indexDesign(after)];
   const known = new Map<TileId, Successors>();
   const successorsOn = (tile: TileId): Successors => {

@@ -129,6 +129,39 @@ describe('changing the design', () => {
   });
 });
 
+describe('a message', () => {
+  const refused = (now: ReturnType<typeof editor>['now']) =>
+    now().run({ kind: 'deleteGroup', group: groupId('gone') });
+
+  test('about something that wasn’t done goes away with the next thing that is', () => {
+    const { now } = editor();
+    const works = [
+      () => now().run(place(SQUARE)),
+      () => now().undo(),
+      () => now().redo(),
+      () => now().select({ kind: 'tileDef', def: SQUARE.id }),
+    ];
+    for (const work of works) {
+      refused(now);
+      expect(now().notice?.tone).toBe('error');
+      now().setView(translation(1, 1));
+      expect(now().notice).not.toBeNull();
+      work();
+      expect(now().notice).toBeNull();
+    }
+  });
+
+  test('about anything else stays, until another design is opened', () => {
+    const { now } = editor();
+    now().say('This can’t be kept', 'error');
+    now().run(place(SQUARE));
+    now().select(NOTHING);
+    expect(now().notice?.text).toBe('This can’t be kept');
+    now().open(WITH_TILES, 'other');
+    expect(now().notice).toBeNull();
+  });
+});
+
 describe('a draft', () => {
   const star: Motif = { kind: 'star', angle: degrees(60), depth: 1 };
   const draftOf = (motif: Motif): Draft => ({

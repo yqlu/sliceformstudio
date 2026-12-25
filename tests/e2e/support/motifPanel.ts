@@ -43,6 +43,13 @@ export class MotifPanel {
   async type(name: string, value: number | string): Promise<void> {
     await this.field(name).fill(String(value));
     await this.field(name).press('Enter');
+    await this.#drawn();
+  }
+  /** The canvas shows a new value in the next frame. */
+  async #drawn(): Promise<void> {
+    await this.page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    );
   }
   /** Opens or closes a part of the settings. */
   section(name: string): Locator {

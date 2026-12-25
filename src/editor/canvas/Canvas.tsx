@@ -71,7 +71,8 @@ export function Canvas() {
       tabIndex={0}
       className="absolute inset-0 touch-none overflow-hidden bg-canvas -outline-offset-2 data-[cursor=move]:cursor-move data-[cursor=pan]:cursor-grab data-[cursor=pointer]:cursor-pointer data-[cursor=rotate]:cursor-(--cursor-rotate) data-[cursor=pan]:active:cursor-grabbing"
     >
-      <div ref={layer} className="absolute inset-0 origin-top-left">
+      {/* Tiles are found by where they are. So nothing in here needs the pointer, or a new style with each cursor. */}
+      <div ref={layer} className="pointer-events-none absolute inset-0 origin-top-left cursor-default">
         <svg aria-hidden className="absolute size-full overflow-visible fill-none [stroke-linejoin:round]">
           <Definitions />
           <g ref={world}>

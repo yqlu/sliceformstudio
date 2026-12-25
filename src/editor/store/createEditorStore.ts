@@ -4,7 +4,14 @@ import type { Command, CommandError } from '../../core/commands/command.ts';
 import { executeAll } from '../../core/commands/execute.ts';
 import { type Design, EMPTY_DESIGN } from '../../core/model/design.ts';
 import { commandMessage, switchMessage } from '../text/messages.ts';
-import { type Draft, type EditorState, type Panel, type Switches, selectionOf } from './editorState.ts';
+import {
+  type Draft,
+  type EditorState,
+  type Notice,
+  type Panel,
+  type Switches,
+  selectionOf,
+} from './editorState.ts';
 import { NOTHING, type Selection, withSelection } from './mode.ts';
 
 /** Steps share what didn't change, but each join in a large design makes new lists of all its tiles. */
@@ -26,6 +33,11 @@ export function createEditorStore(newId: () => string): EditorStore {
       return result.ok && result.value !== design ? result.value : null;
     };
 
+    const refuse = (text: string) =>
+      set(({ notice }) => ({
+        notice: { id: (notice?.id ?? 0) + 1, tone: 'error', text, isRefusal: true },
+      }));
+
     /** What has to follow whenever another design takes the place of this one. */
     const withDesign = (design: Design, selection: Selection = selectionOf(get())) => ({
       design,
@@ -34,6 +46,7 @@ export function createEditorStore(newId: () => string): EditorStore {
       panel: keepPanel(get().panel, design),
       switches: withNeeded(get().switches, design),
       lastStep: null,
+      notice: withoutRefusal(get().notice),
     });
 
     return {
@@ -55,11 +68,11 @@ export function createEditorStore(newId: () => string): EditorStore {
       opening: null,
 
       run: (commands, select, name) => {
-        const { design, past, lastStep, say } = get();
+        const { design, past, lastStep } = get();
         const result = change(design, commands);
         if (!result.ok) {
           set({ preview: withDraft(design) });
-          say(commandMessage(result.error), 'error');
+          refuse(commandMessage(result.error));
           return result;
         }
         const changed = result.value;
@@ -131,20 +144,26 @@ export function createEditorStore(newId: () => string): EditorStore {
           dialog: null,
           panel: null,
           opening: null,
+          // It was about the design before.
+          notice: null,
           switches: withNeeded(DEFAULT_SWITCHES, design),
         })),
       rename: (fileName) => set({ fileName }),
       markSaved: () => set(({ design }) => ({ saved: design })),
       setKeptAs: (keptAs) => set({ keptAs }),
 
-      select: (selection) => set(({ mode, design }) => ({ mode: withSelection(mode, selection, design) })),
+      select: (selection) =>
+        set(({ mode, design, notice }) => ({
+          mode: withSelection(mode, selection, design),
+          notice: withoutRefusal(notice),
+        })),
       showDialog: (dialog) => set({ dialog }),
       showPanel: (panel) => set(({ design }) => ({ panel: keepPanel(panel, design) })),
       setSwitch: (name, isOn) => {
-        const { switches, design, say } = get();
+        const { switches, design } = get();
         const next = withNeeded({ ...switches, [name]: isOn }, design);
         if (next[name] === isOn) set({ switches: next });
-        else say(switchMessage(name), 'error');
+        else refuse(switchMessage(name));
       },
       say: (text, tone = 'info', action) =>
         set(({ notice }) => ({ notice: { id: (notice?.id ?? 0) + 1, tone, text, action } })),
@@ -152,6 +171,8 @@ export function createEditorStore(newId: () => string): EditorStore {
     };
   });
 }
+
+const withoutRefusal = (notice: Notice | null): Notice | null => (notice?.isRefusal ? null : notice);
 
 /** null if what it is about is gone. */
 const keepPanel = (panel: Panel | null, { palette }: Design): Panel | null =>

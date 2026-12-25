@@ -20,11 +20,7 @@ export async function replaceDesign(open: () => void | Promise<void>): Promise<v
   if (!keeper.keepNow()) {
     showDialog(null);
     say(notKeptMessage(fileName), 'error', { label: 'Discard changes', run: replace });
-  } else if (
-    (await replace()) &&
-    hasUnsavedChanges(before) &&
-    editorStore.getState().notice === before.notice
-  ) {
+  } else if ((await replace()) && hasUnsavedChanges(before) && editorStore.getState().notice === null) {
     say(keptMessage(fileName));
   }
 }

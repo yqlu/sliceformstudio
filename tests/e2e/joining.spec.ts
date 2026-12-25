@@ -64,6 +64,29 @@ for (const [name, wheel] of [
   });
 }
 
+test('a new join stays as it is until the mouse has left it once', async ({ editor, page }) => {
+  await editor.openText(APART);
+  const [square, decagon] = [await editor.tile(0), await editor.tile(1)];
+  const target = at(decagon.edges, 5);
+  await page.mouse.click(at(square.edges, 1).x, at(square.edges, 1).y);
+  await page.mouse.click(target.x, target.y);
+  expect(await sizes(editor)).toEqual([2]);
+  const isRed = async () => (await marks(editor)).some(({ color }) => color === RED);
+  expect(await isRed()).toBe(false);
+  // Later than a double click.
+  await page.waitForTimeout(600);
+  await page.mouse.click(target.x, target.y);
+  await page.mouse.move(target.x + 2, target.y);
+  expect(await sizes(editor)).toEqual([2]);
+  expect(await isRed()).toBe(false);
+  await page.mouse.move(decagon.middle.x, decagon.middle.y);
+  await page.mouse.move(target.x, target.y);
+  expect(await isRed()).toBe(true);
+  await page.waitForTimeout(600);
+  await page.mouse.click(target.x, target.y);
+  expect(await sizes(editor)).toEqual([1, 1]);
+});
+
 test('an edge that is let go somewhere else has only moved its group', async ({ editor, page }) => {
   await editor.openText(APART);
   const square = await editor.tile(0);

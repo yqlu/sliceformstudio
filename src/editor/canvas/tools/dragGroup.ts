@@ -7,6 +7,7 @@ import { shownDesign } from '../../store/editorState.ts';
 import { NOTHING } from '../../store/mode.ts';
 import { highlight } from '../highlights.ts';
 import { DROP_REACH, joinableEdges, nearestEdge, waitingEdge } from '../joinable.ts';
+import { setJustJoined } from '../justJoined.ts';
 import { liftGroup } from '../liftGroup.ts';
 import { sceneOf } from '../scene.ts';
 import type { CanvasPointer, Drag } from '../tool.ts';
@@ -64,7 +65,7 @@ export function joinByEdge(store: EditorStore, edge: EdgeRef, from: CanvasPointe
       const join = { kind: 'joinEdges', fixed, moving: edge, planar: switches.planar } as const;
       // If joining doesn't move the group, it stays where it was let go.
       const move = { kind: 'transformGroup', group: group.id, toCanvas: placeAt(pointer) } as const;
-      run(switches.planar ? join : [move, join], () => NOTHING);
+      if (run(switches.planar ? join : [move, join], () => NOTHING).ok) setJustJoined(fixed);
     },
     cancel: moving.cancel,
   };

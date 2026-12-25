@@ -7,6 +7,9 @@ import { matches } from './keys.ts';
 const OWN_KEYS =
   'textarea, select, input:not([type=range], [type=checkbox], [type=radio]), [contenteditable=true], [role=menu], [role=listbox], [role=dialog]';
 
+/** Beside the canvas. Keys without "mod+" are for the canvas, and there they would hit something that nobody looks at. */
+const PANEL = 'aside';
+
 /**
  * The only place that listens for shortcuts. Most do nothing while someone types, and none does while a dialog is open.
  * Returns a function that stops listening.
@@ -14,12 +17,14 @@ const OWN_KEYS =
 export function listenToKeyboard(actions: readonly Action[], store: EditorStore): () => void {
   const onKeyDown = (event: KeyboardEvent) => {
     const state = store.getState();
-    const isTyping = event.target instanceof Element && event.target.closest(OWN_KEYS) !== null;
+    const isIn = (place: string) => event.target instanceof Element && event.target.closest(place) !== null;
+    const isTyping = isIn(OWN_KEYS);
+    const needsMod = isTyping || state.dialog !== null || isIn(PANEL);
     if (event.defaultPrevented) return;
     const isOnCanvas = isKeyboardOnCanvas(event);
     const meant = actions.filter(({ keys, onlyOnCanvas, alsoWhileTyping }) => {
-      const counting =
-        isTyping || state.dialog ? keys.filter((name) => alsoWhileTyping && /^mod\+/.test(name)) : keys;
+      if ((isTyping || state.dialog) && !alsoWhileTyping) return false;
+      const counting = needsMod ? keys.filter((name) => name.startsWith('mod+')) : keys;
       return (isOnCanvas || !onlyOnCanvas) && counting.some((name) => matches(name, event));
     });
     if (meant.length === 0) return;

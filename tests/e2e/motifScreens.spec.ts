@@ -123,3 +123,40 @@ test('the keyboard reaches everything in the panel, and shows where it is', asyn
     'Apply',
   ]);
 });
+
+test('a mouse that lies where the panel opens tries nothing out until it moves', async ({ editor, page }) => {
+  // The panel takes the place of the palette here, so it opens under the mouse that has just clicked there.
+  await page.setViewportSize({ width: 885, height: 970 });
+  await editor.open();
+  await editor.button('Decagons').click();
+  const panel = new MotifPanel(editor);
+  const before = await panel.strands(0);
+  expect(before.length).toBeGreaterThan(0);
+  await panel.open(0);
+  const pencilPlace = await page.evaluate(() => document.querySelectorAll('[role=radio]:hover').length);
+  expect(pencilPlace, 'The mouse has to be on one of the motifs').toBe(1);
+  await page.waitForTimeout(100);
+  expect(await panel.strands(0)).toEqual(before);
+  const box = await panel.motif('No motif').boundingBox();
+  if (!box) throw new Error('There is no such motif');
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await expect.poll(() => panel.strands(0)).toEqual([]);
+});
+
+test('Delete and N in the panel leave the canvas alone, and Ctrl+Z still works', async ({ editor, page }) => {
+  await editor.open('girih_ii');
+  const { middle } = await editor.tile(0);
+  await page.mouse.dblclick(middle.x, middle.y);
+  const panel = new MotifPanel(editor);
+  await panel.drawing.waitFor();
+  const tiles = (await editor.groups()).flat().length;
+  await panel.slider('Angle').focus();
+  for (const key of ['Delete', 'Backspace', 'n', 'd', 'g']) await page.keyboard.press(key);
+  expect((await editor.groups()).map((group) => group.length)).toEqual([tiles]);
+  await expect(editor.button('Undo')).toBeDisabled();
+  const before = await panel.field('Angle').inputValue();
+  await page.keyboard.press('ArrowRight');
+  await expect(panel.field('Angle')).not.toHaveValue(before);
+  await page.keyboard.press('Control+z');
+  await expect(panel.field('Angle')).toHaveValue(before);
+});

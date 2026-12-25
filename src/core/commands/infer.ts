@@ -20,6 +20,7 @@ export function inferMotifs(design: Design): Result<Design, CommandError> {
 
 /** Does the tiles again that were inferred before and are joined to one of the `changed` ones. */
 export function inferAgain(design: Design, changed: ReadonlySet<TileId>): Design {
+  if (!design.palette.some(({ motif }) => motif.kind === 'infer')) return design;
   const index = indexDesign(design);
   const affected = allTiles(index).filter(
     ({ id, tile, def }) =>

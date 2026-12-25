@@ -57,6 +57,8 @@ export interface Notice {
   readonly text: string;
   /** A button next to the text, for something that the editor offers to do. */
   readonly action?: NoticeAction | undefined;
+  /** Why something wasn't done. It goes away with the next thing that is. */
+  readonly isRefusal?: boolean;
 }
 
 export interface NoticeAction {

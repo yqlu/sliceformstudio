@@ -64,7 +64,8 @@ export function MotifChoice({ draft, state: { def, motif, tried } }: MotifChoice
           role="radio"
           aria-checked={kind === motif.kind}
           tabIndex={kind === motif.kind ? 0 : -1}
-          onPointerEnter={({ pointerType }) => pointerType !== 'touch' && draft.tryOut(kind)}
+          // Not on entering: the panel can open right under a mouse that nobody moves.
+          onPointerMove={({ pointerType }) => pointerType !== 'touch' && draft.tryOut(kind)}
           onFocus={() => draft.tryOut(kind)}
           onClick={() => draft.choose(kind)}
           className="flex w-22 shrink-0 flex-col items-center gap-1 rounded-control border border-transparent pt-1.5 pb-1 transition-colors hover:bg-hover aria-checked:border-accent aria-checked:bg-accent-soft data-tried:bg-hover column:w-auto"

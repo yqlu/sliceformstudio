@@ -122,7 +122,7 @@ test.describe('an edge of a card', () => {
 
   test('isn’t in the way of the pencil', async ({ editor, page }) => {
     await editor.openText(ONE);
-    await editor.button('Edit motif').nth(1).click();
+    await editor.pencil(1).click();
     await expect(page.getByRole('region', { name: 'Decagon' })).toBeVisible();
     await expect(bar(editor)).toBeEmpty();
   });
@@ -171,6 +171,14 @@ test.describe('a card', () => {
     // The copy is selected now.
     await expect(squares.first()).toHaveAttribute('aria-pressed', 'false');
     await expect(squares.last()).toHaveAttribute('aria-pressed', 'true');
+    // Everything that is about one of the two says which.
+    await expect(squares.last()).toHaveAccessibleName(/^Square 2, /);
+    await expect(bar(editor)).toContainText('Square 2 in the palette');
+    await expect(editor.pencil(-1)).toHaveAccessibleName('Edit motif of the square 2');
+    await editor.pencil(-1).click();
+    await expect(page.getByRole('region', { name: 'Square 2' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await squares.last().press('Space');
     await page.keyboard.press('Delete');
     await expect(squares).toHaveCount(1);
     await expect(bar(editor)).toBeEmpty();

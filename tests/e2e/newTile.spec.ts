@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { openSaved } from '../support/savedFile.ts';
 import type { EditorPage } from './support/editorPage.ts';
 import { downloadBy } from './support/files.ts';
@@ -34,6 +34,18 @@ test('a regular polygon goes to the palette and is selected', async ({ editor, p
   await expect(editor.palette.getByRole('listitem')).toHaveCount(6);
   await page.keyboard.press('Control+z');
   await expect(editor.palette.getByRole('listitem')).toHaveCount(5);
+});
+
+test('the note in an empty palette is in line with its heading', async ({ editor }) => {
+  await editor.open();
+  const left = (part: Locator) =>
+    part.evaluate((element) => {
+      const text = document.createRange();
+      text.selectNodeContents(element);
+      return text.getBoundingClientRect().left;
+    });
+  const heading = await left(editor.palette.getByRole('heading', { name: 'Tiles' }));
+  expect(await left(editor.palette.getByText('No tiles yet.'))).toBe(heading);
 });
 
 test('a typed tile appears number by number and is as exact as it was typed', async ({ editor, page }) => {

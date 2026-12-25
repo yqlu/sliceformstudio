@@ -97,7 +97,7 @@ test.describe('while a motif is edited', () => {
     await panel.type('Angle', 70);
     await page.keyboard.press('Escape');
     await expect(panel.region).toBeHidden();
-    await expect(editor.button('Edit motif').nth(DECAGON)).toBeFocused();
+    await expect(editor.pencil(DECAGON)).toBeFocused();
     await expect.poll(() => panel.strands(DECAGON)).toEqual(before);
     await expect(editor.notice).toContainText('The new motif of the decagon wasn’t applied.');
     await editor.button('Bring it back').click();
@@ -167,7 +167,7 @@ test.describe('while a motif is edited', () => {
     await expect(panel.region).toHaveAccessibleName('Pentagon');
     await expect(editor.notice).toContainText('The new motif of the decagon was applied.');
     await panel.cancel.click();
-    await expect(editor.button('Edit motif').nth(PENTAGON)).toBeFocused();
+    await expect(editor.pencil(PENTAGON)).toBeFocused();
     expect(await panel.strands(DECAGON)).toEqual(changed);
   });
 

@@ -5,7 +5,7 @@ import type { TileDefId } from '../../core/brand.ts';
 import { generateStrands } from '../../core/pattern/generate.ts';
 import { shownDesign } from '../store/editorState.ts';
 import { editorStore, useEditor } from '../store/editorStore.ts';
-import { tileName } from '../text/names.ts';
+import { tileNameIn } from '../text/names.ts';
 import { Button } from '../ui/button.tsx';
 import { Panel } from '../ui/panel.tsx';
 import { CustomFields, type Section } from './CustomFields.tsx';
@@ -42,6 +42,7 @@ let lastOpenSections: readonly Section[] = [];
 function MotifEditor({ draft }: { readonly draft: MotifDraft }) {
   const state = useStore(draft.state);
   const { def, motif, selected, tried } = state;
+  const name = useEditor(({ design }) => tileNameIn(design, def));
   useEffect(() => watchPointer(draft), [draft]);
   const [openSections, setOpenSections] = useState(lastOpenSections);
   const toggle = (section: Section, isOpen: boolean) => {
@@ -60,7 +61,7 @@ function MotifEditor({ draft }: { readonly draft: MotifDraft }) {
   const close = () => editorStore.getState().showPanel(null);
   return (
     <Panel
-      title={tileName(def.shape)}
+      title={name}
       onClose={close}
       problem={
         problem && (

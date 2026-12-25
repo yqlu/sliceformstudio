@@ -87,7 +87,7 @@ test('without a connection, what isn’t loaded yet is missing, and the rest wor
   context,
 }) => {
   await editor.open('girih_ii');
-  await editor.button('Edit motif').first().click();
+  await editor.pencil(0).click();
   await editor.button('Close').click();
   // Something to say, so that messages are loaded.
   await dropFiles(page, ['README.md']);

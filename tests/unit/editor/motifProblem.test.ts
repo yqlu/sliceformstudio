@@ -140,7 +140,7 @@ test('how many copies stay empty', () => {
 
 test('what became of a draft is said in plain words', () => {
   for (const outcome of ['applied', 'closed', 'leavesTile', 'cannotApply', 'deleted'] as const) {
-    expectPlain(draftMessage(outcome, regular(10)));
-    expect(draftMessage(outcome, regular(10))).toMatch(/the decagon/i);
+    expectPlain(draftMessage(outcome, 'Decagon'));
+    expect(draftMessage(outcome, 'Decagon')).toMatch(/the decagon/i);
   }
 });

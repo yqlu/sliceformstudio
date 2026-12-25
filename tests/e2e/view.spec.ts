@@ -111,7 +111,7 @@ test('after panning and zooming, what was in the middle stays there when a panel
   await editor.open('girih_ii');
   await editor.button('Zoom in').click();
   const before = await editor.bounds();
-  await editor.button('Edit motif').first().click();
+  await editor.pencil(0).click();
   await editor.page.getByRole('heading', { name: 'Decagon' }).waitFor();
   await settled(editor);
   const [after, canvas] = [await editor.bounds(), await editor.canvasBox()];

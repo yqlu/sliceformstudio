@@ -7,6 +7,7 @@ import type { Motif, TileDef } from '../../core/model/tile.ts';
 import { defaultMotif, openingMotif } from '../../core/pattern/parameters.ts';
 import type { EditorStore } from '../store/createEditorStore.ts';
 import { commandMessage } from '../text/messages.ts';
+import { tileNameIn } from '../text/names.ts';
 import { draftMessage } from './messages.ts';
 import { problemOf } from './problem.ts';
 import {
@@ -138,7 +139,7 @@ export class MotifDraft {
       if (!this.#isFollowing) return;
       // Not compared with `before`: if someone who hears of it first changes something, that is already the new design.
       if (state.opened !== opened) this.#end();
-      else if (state.panel?.def !== this.#def.id) this.#left();
+      else if (state.panel?.def !== this.#def.id) this.#left(before.design);
       else if (state.design !== before.design) this.#designChanged(state.design);
     });
     return () => {
@@ -209,9 +210,9 @@ export class MotifDraft {
 
   /** Makes the draft part of the design, as one step for undo. False if a strand leaves the tile. */
   apply(): boolean {
-    const { run, say } = this.#store.getState();
+    const { design, run, say } = this.#store.getState();
     if (this.#leavesTile) {
-      say(draftMessage('cannotApply', this.#def.shape), 'error');
+      say(draftMessage('cannotApply', tileNameIn(design, this.#def)), 'error');
       return false;
     }
     this.#steps = NO_STEPS;
@@ -262,11 +263,12 @@ export class MotifDraft {
     this.#publish();
   }
 
-  /** Another tile was opened, or the panel was closed. The panel also closes if its tile was deleted. */
-  #left(): void {
+  /** Another tile was opened, or the panel was closed. The panel also closes if its tile was deleted from the design `before`. */
+  #left(before: Design): void {
     this.#end();
     const { design, future, panel, run, say } = this.#store.getState();
-    const { id, shape } = this.#def;
+    const { id } = this.#def;
+    const name = tileNameIn(before, this.#def);
     const work: Work = { edited: this.#edited, steps: this.#steps };
     // Whoever goes on to another tile keeps what is on the canvas, also if the tile only started with it.
     if (panel ? !this.#isChanged : !this.#isUnsaved) {
@@ -281,16 +283,16 @@ export class MotifDraft {
         const isThere = defIn(this.#store.getState().design, id) !== undefined;
         run(isThere ? this.#commandsFor(def.motif) : { kind: 'addTileDef', def });
       };
-      say(draftMessage('deleted', shape), 'info', { label: 'Bring it back', run: bringBack });
+      say(draftMessage('deleted', name), 'info', { label: 'Bring it back', run: bringBack });
       return;
     }
     if (panel && !this.#leavesTile) {
       run(this.#commandsFor(work.edited.motif));
-      say(draftMessage('applied', shape));
+      say(draftMessage('applied', name));
       return;
     }
     const bringBack = () => this.#options.bringBack(work);
-    say(draftMessage(panel ? 'leavesTile' : 'closed', shape), 'info', {
+    say(draftMessage(panel ? 'leavesTile' : 'closed', name), 'info', {
       label: 'Bring it back',
       run: bringBack,
     });

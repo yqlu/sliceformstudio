@@ -117,7 +117,7 @@ test.describe('with fingers', () => {
     await editor.open('girih_ii');
     const panel = new MotifPanel(editor);
     const before = await panel.strands(0);
-    await editor.button('Edit motif').first().tap();
+    await editor.pencil(0).tap();
     const middle = async (name: string) => {
       const box = await panel.slider(name).boundingBox();
       if (!box) throw new Error('It isn’t on the screen');

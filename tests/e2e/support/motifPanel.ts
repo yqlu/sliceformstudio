@@ -25,7 +25,7 @@ export class MotifPanel {
 
   /** `tile` is the place of the tile in the palette. */
   async open(tile: number): Promise<void> {
-    await this.editor.button('Edit motif').nth(tile).click();
+    await this.editor.pencil(tile).click();
     await this.drawing.waitFor();
   }
 

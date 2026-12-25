@@ -1,7 +1,5 @@
 import { assertNever } from '../../core/brand.ts';
-import type { TileShape } from '../../core/model/tile.ts';
 import type { TypedPairsError } from '../../core/pattern/typedEdges.ts';
-import { tileName } from '../text/names.ts';
 import type { InferredCopies } from './inferred.ts';
 import type { MotifProblem } from './problem.ts';
 
@@ -9,9 +7,9 @@ import type { MotifProblem } from './problem.ts';
 
 export type DraftOutcome = 'applied' | 'closed' | 'leavesTile' | 'cannotApply' | 'deleted';
 
-/** What became of changes to a motif that nobody applied or cancelled. */
-export function draftMessage(outcome: DraftOutcome, shape: TileShape): string {
-  const tile = tileName(shape).toLowerCase();
+/** What became of changes to a motif that nobody applied or cancelled. `name` is that of the tile. */
+export function draftMessage(outcome: DraftOutcome, name: string): string {
+  const tile = name.toLowerCase();
   switch (outcome) {
     case 'applied':
       return `The new motif of the ${tile} was applied.`;

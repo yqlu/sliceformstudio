@@ -306,6 +306,17 @@ describe('leaving a draft', () => {
     expect(saved()).toEqual(star(60));
   });
 
+  test('of two tiles that are called the same, the message says which one', () => {
+    const other = { ...DECAGON, id: tileDefId('other') };
+    const { now, panel, close } = editor({ ...DESIGN, palette: [DECAGON, other] });
+    panel(other.id).change(star(60), 'angle');
+    close();
+    expect(now().notice?.text).toBe('The new motif of the decagon 2 wasn’t applied.');
+    panel(other.id).change(star(60), 'angle');
+    now().run({ kind: 'deleteTileDef', def: other.id });
+    expect(now().notice?.text).toBe('The decagon 2 was deleted before its new motif was applied.');
+  });
+
   test('bringing back a tile that is there again only changes its motif', () => {
     const { now, panel, saved } = editor();
     panel(DECAGON.id).change(star(60), 'angle');

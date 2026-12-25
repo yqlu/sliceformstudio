@@ -110,7 +110,10 @@ const withGuesses = (
   guesses: (length: number) => readonly Guess<ExactLength>[],
 ): readonly Choice[] => guesses(length).map((guess) => withLength(choice, sides, guess));
 
-/** The most likely lengths that close an outline. Those of one or two sides can follow from the others. */
+/**
+ * The most likely lengths that close an outline. Those of one or two sides can follow from the others, but only if the
+ * outline doesn't close with likely lengths for all sides, which is hardly ever a coincidence.
+ */
 function closeOutline(
   groups: readonly EqualSides[],
   outline: Outline,
@@ -125,6 +128,17 @@ function closeOutline(
       return [...known, { ...choice, missing, doubt: choice.doubt + MAX_DOUBT * group.sides.length }];
     });
   }
+  const isComplete = ({ missing }: Choice) => missing.length === 0;
+  return (
+    bestClosed(choices.filter(isComplete), outline) ??
+    bestClosed(
+      choices.filter((choice) => !isComplete(choice)),
+      outline,
+    )
+  );
+}
+
+function bestClosed(choices: readonly Choice[], outline: Outline): Choice | null {
   let best: Choice | null = null;
   for (const choice of choices) {
     if (best && best.doubt <= choice.doubt) break;

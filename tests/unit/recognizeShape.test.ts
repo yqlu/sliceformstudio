@@ -185,6 +185,12 @@ describe('a shape', () => {
     );
   });
 
+  test('has a side of 1 also if it took up the rounding errors of the others', () => {
+    // It is 1.00122 long, which would follow from sides of exactly 1.62.
+    const triangle = typed('[1.62,1.62,1]', '[36,72,72]');
+    expect(read(triangle).readings.map(({ shape }) => shape)).toMatchObject([{ lengths: [PHI, PHI, UNIT] }]);
+  });
+
   test('that closes with any length can have several readings, and says nothing about the length', () => {
     const { readings, established } = read(typed('[1.62,1,1.62,1]', ''));
     expect(readings.map(({ shape }) => shape)).toMatchObject([

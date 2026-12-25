@@ -1,5 +1,6 @@
 import type { GroupId, StripIndex } from '../brand.ts';
 import { defined } from '../brand.ts';
+import { changeStrips } from '../model/colors.ts';
 import type { ColorGroup, PaintedStrand, StrandRef } from '../model/design.ts';
 import type { StrandPart } from '../pattern/strand.ts';
 import type { Strip, TracedGroup } from './strip.ts';
@@ -49,6 +50,20 @@ export function recolorStrips(
       },
     ];
   });
+}
+
+/**
+ * The painted strips that a crop hides altogether. recolorStrips leaves them out, so they have to be added when
+ * its result is changed and saved, or removing the crop would show that they lost their color.
+ */
+export function hiddenColors(
+  colors: readonly ColorGroup[],
+  traced: readonly TracedGroup[],
+): readonly ColorGroup[] {
+  const shown = traced.flatMap(namedStrips).flatMap(({ strands }) => strands);
+  const shownAt = byStrand(shown.map((strand) => ({ strand, of: strand })));
+  const isShown = (painted: PaintedStrand) => shownAt(painted).some(({ of }) => overlap(of, painted) > 0);
+  return changeStrips(colors, (strip) => (strip.some(isShown) ? [] : strip));
 }
 
 export interface NamedStrip {

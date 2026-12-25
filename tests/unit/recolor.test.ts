@@ -9,7 +9,7 @@ import type { ColorGroup, Design, PaintedStrand } from '../../src/core/model/des
 import { indexDesign } from '../../src/core/model/designIndex.ts';
 import { validateDesign } from '../../src/core/model/validate.ts';
 import { findPaintedPieces } from '../../src/core/slfm/paintedPieces.ts';
-import { recolorStrips, strandsOf } from '../../src/core/trace/recolor.ts';
+import { hiddenColors, recolorStrips, strandsOf } from '../../src/core/trace/recolor.ts';
 import type { Strip, TracedGroup } from '../../src/core/trace/strip.ts';
 import { mustRun, run } from '../support/commands.ts';
 import { idSource, openCorpus } from '../support/compare.ts';
@@ -258,6 +258,37 @@ describe('cropping a painted design', () => {
       }),
       SEED,
     );
+  });
+
+  test('and painting it then keeps the colors of strips that it hides', async () => {
+    let hidden = 0;
+    await fc.assert(
+      fc.property(anyDesign, corners, choices, choices, (name, region, chosen, again) => {
+        const start = uncropped(name);
+        const whole = trace(start);
+        const { design, paint } = painted(start, whole, chosen);
+        const small = cropped(design, region);
+        const pieces = trace(small);
+        // All the strips that can be seen get new colors.
+        const repainted = painted(small, pieces, again);
+        const colors = [...repainted.design.colors, ...hiddenColors(design.colors, pieces)];
+        const saved = mustRun(small, { kind: 'setColors', colors }, idSource('again'));
+        expect(paintOf(saved, pieces)).toEqual(repainted.paint);
+
+        const shown = new Set([...wholes(pieces).keys()]);
+        const after = paintOf({ ...saved, crop: start.crop }, whole);
+        for (const group of whole) {
+          for (const strip of group.strips) {
+            if (strandsOf(strip, group).some(({ tile, strand }) => shown.has(`${tile}/${strand}`))) continue;
+            const key = nameOf(group.group, strip.index);
+            expect(after.get(key), key).toBe(paint.get(key));
+            if (paint.has(key)) hidden++;
+          }
+        }
+      }),
+      SEED,
+    );
+    expect(hidden).toBeGreaterThan(100);
   });
 
   test('and removing the crop gives a strip the color of its larger part', async () => {

@@ -1,7 +1,7 @@
 import { defined, groupId, type TileId } from '../../src/core/brand.ts';
 import { measuredGroup } from '../../src/core/commands/changeGroup.ts';
 import { exactIfPossible } from '../../src/core/commands/exactGroups.ts';
-import { compose, rotation, translation } from '../../src/core/geometry/space.ts';
+import { apply, compose, rotation, translation } from '../../src/core/geometry/space.ts';
 import type { Design, Group, Join } from '../../src/core/model/design.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
 import { changeTiles } from '../../src/core/model/group.ts';
@@ -85,3 +85,24 @@ export function stripsByStrands(design: Design): ReadonlyMap<string, unknown> {
 
 export const conflictCount = (design: Design): number =>
   traceDesign(design).reduce((sum, { conflicts }) => sum + conflicts.length, 0);
+
+/** The strips and their colors by where they are on the canvas, so that designs with other ids can be compared. */
+export function stripsByPlace(design: Design): readonly string[] {
+  const index = indexDesign(design);
+  // Not right between two numbers, where the last bit would decide.
+  const short = (value: number) => (Math.round(10 * value + 0.0123) / 10 + 0).toFixed(1);
+  return shownStrips(design)
+    .map(({ group, strip, color }) => {
+      const corners = strip.path.flatMap(({ strand: { tile, strand }, reversed }) => {
+        const { vertices } = defined(group.strands.get(tile)?.[strand], 'strand');
+        const placed = vertices.map((vertex) => apply(index.toCanvas(index.tile(tile)), vertex));
+        return reversed ? placed.toReversed() : placed;
+      });
+      const line = corners.map(({ x, y }) => `${short(x)},${short(y)}`);
+      const [there, back] = [line.join(' '), line.toReversed().join(' ')];
+      // A loop can be cut open anywhere.
+      const course = strip.closed ? line.toSorted().join(' ') : [there, back].sort()[0];
+      return `${color ?? 'none'}: ${course}`;
+    })
+    .sort();
+}

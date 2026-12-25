@@ -10,13 +10,15 @@ A `.slfm` file is JSON. The new app writes version `"1.0-beta"`: the `Design` ty
 
 The legacy app can't open files of the new one. Its versions are numbers, and those of the new one are strings.
 
-**Beta** means that the format can still change at any time, without a new version and without code that reads what was there before. So a file can stop opening. `openDesign` then says `earlierBeta`, because that is more likely than damage. This ends at the launch, see "Changing the format".
+**Beta** means that the format can still change at any time without a new version, and that a file can stop opening. `openDesign` then says `earlierBeta`, because that is more likely than damage. This ends at the launch, see "Changing the format".
+
+Since 25 December 2026, crops belong to groups, edges that are glued where they are have a list of their own (`links`), and strands are never in a file. Before that, a file had one `crop` with `points` for the whole canvas, `planarJoins` and `nonPlanarJoins` in its groups, and `ownStrands` on single tiles. `src/core/file/olderBeta.ts` still reads those, with all that is in them. `tests/files/older-beta` has such files. That module can go when the format is frozen, unless somebody still has some.
 
 The editor also keeps designs in the storage of the browser. Those are files too, but `compactText` writes them: without layout and without the view, because it runs every few seconds while someone works.
 
 ## What is in a file
 
-- **Everything the user made, and nothing that follows from it.** Strands, crossings, strips, outlines and lengths are computed when they are needed. So are the joins of an exact group. That is why files are much smaller than the legacy ones: about a tenth of the size for most, and far less for version 0.2.
+- **Everything the user made, and nothing that follows from it.** Strands, crossings, strips, outlines and lengths are computed when they are needed. That goes for inferred tiles too, whose strands depend on the tiles next to them. So are the joins of an exact group. That is why files are much smaller than the legacy ones: about a tenth of the size for most, and far less for version 0.2.
 - **The view, which is the zoom and what part of the canvas is on the screen.** It isn't part of the design. `saveDesign` gets it separately, and `openDesign` ignores it, so a file without one opens too. The editor always opens a design with all of it in view, because the view in a file was made for a window of another size. It has a line of its own at the end, so it is easy to skip when comparing files.
 - **Not in a file:** the selection, undo steps, switches for beta features, dialogs.
 
@@ -30,7 +32,9 @@ The types in `design.ts`, `tile.ts` and `exact/ring.ts` say what each field is. 
 - **Tiles.** Vertices are numbered from 0, clockwise, and edge i runs from vertex i to vertex i + 1. The origin of a tile is the mean of its vertices. In a regular tile edge 0 points left, in an exact one right. A place on an edge is a `proportion`, which is 1 at the first vertex of the edge and 0 at the second.
 - **Exact shapes.** An angle is num/den · 180°, inside the tile at the vertex with the same number. A side is (integer + Σ coeff · 2cos(angle)) / denominator edges long.
 - **Exact groups.** With `order` Q and `denominator` D, edge 0 of a tile points in the direction `rotation` · 180°/Q, where 0 is right. Vertex 0 is at 50/D · Σ vₖ · (cos(k · 180°/Q), sin(k · 180°/Q)) px, where vₖ are the numbers in `vertex0`, from k = 0. There are φ(2Q) of them, and no two lists mean the same place. Two edges are joined if each starts where the other ends.
-- **Strands.** `strand` is the place of a strand in the list that the motif of the tile draws, from 0, before anything is cropped. For a tile with `ownStrands` it is the place in that list. The lists come from `generateStrands` in `src/core/pattern`. An end of a strand in `ownStrands` has an `angle` if the strand bends right at the edge, because then nothing else says how it goes on in the next tile.
+- **Strands.** `strand` is the place of a strand in the list that the motif of the tile draws, from 0, before anything is cropped. The lists come from `generateStrands` in `src/core/pattern`. That of an inferred tile comes from `fillTile`, by the tiles that are joined or linked to it. What both give, and in which order, is therefore a part of the format.
+- **Groups, joins and links.** A group is one flat piece: its tiles lie edge to edge and move together. A measured group lists its `joins`. `links` are pairs of edges that are glued although they are apart in the drawing, as in the net of a cube, within a group or between two. An edge has one partner at most. Strips go on over both. The order of the links decides which group of a surface comes first when strips are traced.
+- **Crops.** `crop` has the corners of a convex polygon in the coordinates of its group, or is null. On the screen, the polygon is to the left of the way from one corner to the next. With `isOn: false` it cuts nothing and only keeps its corners. A crop that is on and links exclude each other within a group. No command makes both, but a file that has them opens.
 
 ## Ids
 
@@ -38,7 +42,7 @@ Nothing has an id in a file. Everything is named by its place in its list, from 
 
 `openDesign` gives everything a new id. With the names in the file, a tile that is added later could get one that is already used.
 
-If a tile goes away, the lines of the tiles after it stay as they are. Only what refers to them changes: joins of measured groups, crop points and paint.
+If a tile goes away, the lines of the tiles after it stay as they are. Only what refers to them changes: joins of measured groups, links and paint.
 
 ## Paint
 
@@ -63,7 +67,7 @@ A file is opened completely or not at all. `designSchema` only compiles if it ha
 
 ## Changing the format
 
-**During the beta,** change the `Design` type, `designSchema` and `tests/files/version-1.slfm`, and tell whoever has files.
+**During the beta,** change the `Design` type, `designSchema` and `tests/files/version-1.slfm`. The owner has designs in files and in the browser, so either `olderBeta.ts` learns to read what they have, or they agree that it is lost.
 
 **At the launch,** set `FILE_VERSION` to `"1.0"` and let `openDesign` return a flaw as it is. Count files of the beta as `earlierBeta` for good, like those of version 1. From that day on, `tests/files/version-1.slfm` never changes, and this applies:
 

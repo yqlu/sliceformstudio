@@ -13,6 +13,7 @@ const OpenDesignDialog = whenNeeded(
   async () => (await import('../files/OpenDesignDialog.tsx')).OpenDesignDialog,
   close,
 );
+const SaveAsDialog = whenNeeded(async () => (await import('../files/SaveAsDialog.tsx')).SaveAsDialog, close);
 const NewTileDialog = whenNeeded(
   async () => (await import('../palette/NewTileDialog.tsx')).NewTileDialog,
   close,
@@ -30,6 +31,8 @@ function contentOf(dialog: Dialog) {
       return <NewDesignDialog />;
     case 'openDesign':
       return <OpenDesignDialog />;
+    case 'saveAs':
+      return <SaveAsDialog />;
     case 'newTile':
       return <NewTileDialog />;
     default:

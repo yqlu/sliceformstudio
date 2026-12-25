@@ -1,5 +1,5 @@
 import { cva } from 'class-variance-authority';
-import { memo, type ReactNode } from 'react';
+import { Fragment, memo, type ReactNode } from 'react';
 import { assertNever, type GroupId, type TileDefId } from '../../core/brand.ts';
 import { joinsBrokenAt } from '../../core/commands/breakEdge.ts';
 import { hasEdge } from '../../core/commands/edges.ts';
@@ -123,12 +123,15 @@ const InGroup = ({ group, index, children }: InGroupProps) => (
 
 function GroupMark({ group, index }: Omit<InGroupProps, 'children'>) {
   if (!index.hasGroup(group)) return null;
-  const ids = groupPathIds({ id: group });
   return (
     <InGroup group={group} index={index}>
-      <use href={`#${ids.tiles}`} className={area({ look: 'selected' })} />
-      <use href={`#${ids.freeEdges}`} className={line({ look: 'selected' })} />
-      <Handles dots={<use href={`#${ids.handles}`} />} />
+      {groupPathIds(index, index.group(group)).map((ids) => (
+        <Fragment key={ids.tiles}>
+          <use href={`#${ids.tiles}`} className={area({ look: 'selected' })} />
+          <use href={`#${ids.freeEdges}`} className={line({ look: 'selected' })} />
+          <Handles dots={<use href={`#${ids.handles}`} />} />
+        </Fragment>
+      ))}
     </InGroup>
   );
 }

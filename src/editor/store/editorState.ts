@@ -24,7 +24,10 @@ export interface DocumentState {
 
 /** The dialog in front of the editor. Which component shows it is in frame/Dialogs.tsx. */
 export type Dialog =
-  { readonly kind: 'newDesign' } | { readonly kind: 'openDesign' } | { readonly kind: 'newTile' };
+  | { readonly kind: 'newDesign' }
+  | { readonly kind: 'openDesign' }
+  | { readonly kind: 'saveAs' }
+  | { readonly kind: 'newTile' };
 
 /** What the panel on the right shows. Which component does that is in frame/SidePanel.tsx. */
 export type Panel = { readonly kind: 'motif'; readonly def: TileDefId };
@@ -111,7 +114,8 @@ export interface EditorActions {
   readonly open: (design: Design, fileName: string, copy?: OpenedCopy) => void;
   /** Not an undo step, and no reason to save. */
   readonly rename: (fileName: string) => void;
-  readonly markSaved: () => void;
+  /** `saved` is what the file has, if that isn't the design as it is now. */
+  readonly markSaved: (saved?: Design) => void;
   readonly setKeptAs: (keptAs: string | null) => void;
 
   readonly select: (selection: Selection) => void;

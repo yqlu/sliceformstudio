@@ -31,6 +31,22 @@ export interface Mark {
 }
 export const ACCENT = 'rgb(29, 95, 209)';
 export const RED = 'rgb(217, 45, 32)';
+/** Free edges and their corners. */
+export const GRAY = 'rgb(152, 164, 179)';
+
+/** What the browser draws at a place: a color, however thin the line is there. */
+export async function colorAt(editor: EditorPage, { x, y }: Place): Promise<string> {
+  const png = await editor.page.screenshot({
+    clip: { x: Math.floor(x), y: Math.floor(y), width: 1, height: 1 },
+  });
+  return editor.page.evaluate(async (data) => {
+    const picture = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
+    const context = new OffscreenCanvas(1, 1).getContext('2d');
+    context?.drawImage(picture, 0, 0);
+    const [r, g, b] = context?.getImageData(0, 0, 1, 1).data ?? [];
+    return `rgb(${r}, ${g}, ${b})`;
+  }, png.toString('base64'));
+}
 
 /** What is marked on the canvas with lines. */
 export const marks = (editor: EditorPage): Promise<readonly Mark[]> =>

@@ -1,5 +1,5 @@
 import type { Action } from './action.ts';
-import { newDesign, openFile, save } from './files.ts';
+import { newDesign, openFile, save, saveAs } from './files.ts';
 import { redo, undo } from './history.ts';
 import { JOINING } from './joining.ts';
 import { clearCanvas, copySelection, deleteSelection, MOVING, selectNothing } from './tiles.ts';
@@ -12,6 +12,7 @@ export const ACTIONS: readonly Action[] = [
   newDesign,
   openFile,
   save,
+  saveAs,
   copySelection,
   deleteSelection,
   clearCanvas,

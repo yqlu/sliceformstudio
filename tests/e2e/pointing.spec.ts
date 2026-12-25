@@ -1,23 +1,9 @@
 import { DECAGON, designText, place, SQUARE } from './support/designs.ts';
 import type { EditorPage, Place } from './support/editorPage.ts';
 import { expect, test } from './support/test.ts';
-import { ACCENT, at, beyond, far, marks, RED, shifted } from './support/tileParts.ts';
+import { ACCENT, at, beyond, colorAt, far, GRAY, marks, RED, shifted } from './support/tileParts.ts';
 
-/** What the browser draws at a place: a color, however thin the line is there. */
-async function colorAt(editor: EditorPage, { x, y }: Place): Promise<string> {
-  const png = await editor.page.screenshot({
-    clip: { x: Math.floor(x), y: Math.floor(y), width: 1, height: 1 },
-  });
-  return editor.page.evaluate(async (data) => {
-    const picture = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
-    const context = new OffscreenCanvas(1, 1).getContext('2d');
-    context?.drawImage(picture, 0, 0);
-    const [r, g, b] = context?.getImageData(0, 0, 1, 1).data ?? [];
-    return `rgb(${r}, ${g}, ${b})`;
-  }, png.toString('base64'));
-}
 const pointAt = ({ page }: EditorPage, { x, y }: Place) => page.mouse.move(x, y);
-const GRAY = 'rgb(152, 164, 179)';
 const DESIGN = designText([SQUARE, DECAGON], place(SQUARE, 0, 0), place(DECAGON, 260, 0));
 
 test('corners have handles, and the one under the mouse is larger', async ({ editor }) => {

@@ -60,22 +60,27 @@ export class EditorPage {
 
   /** The tiles of each group, from the one at the bottom to the one on top. */
   async groups(): Promise<readonly (readonly TileOnScreen[])[]> {
-    const groups = await this.canvas.locator('path[id^="tiles-"]').evaluateAll((paths) =>
+    const layers = await this.canvas.locator('path[id^="tiles-"]').evaluateAll((paths) =>
       paths.map((path) => {
         if (!(path instanceof SVGPathElement)) throw new Error('Not a path');
         const toWindow = path.getScreenCTM();
         if (!toWindow) throw new Error('Not in the drawing');
         // The outline of each tile is a closed part of its own, in the order of the group.
         const outlines = (path.getAttribute('d') ?? '').split('Z').filter(Boolean);
-        return outlines.map((outline) =>
+        const tiles = outlines.map((outline) =>
           [...outline.matchAll(/[ML](\S+?) ([^ML]+)/g)].map(([, x, y]) => {
             const place = new DOMPoint(Number(x), Number(y)).matrixTransform(toWindow);
             return { x: place.x, y: place.y };
           }),
         );
+        return { group: path.closest('[data-group]')?.getAttribute('data-group') ?? '', tiles };
       }),
     );
-    return groups.map((tiles) => tiles.map(tileFrom));
+    // A group has more than one layer if some of its tiles overlap.
+    const names = [...new Set(layers.map(({ group }) => group))];
+    return names.map((name) =>
+      layers.filter(({ group }) => group === name).flatMap(({ tiles }) => tiles.map(tileFrom)),
+    );
   }
 
   async tile(group: number, tile = 0): Promise<TileOnScreen> {

@@ -1,4 +1,4 @@
-import { saveFile } from '../files/saveFile.ts';
+import { saveFile, saveFileAs } from '../files/saveFile.ts';
 import { editorStore } from '../store/editorStore.ts';
 import type { Action } from './action.ts';
 
@@ -21,4 +21,12 @@ export const save: Action = {
   alsoWhileTyping: true,
   onlyOnce: true,
   run: () => void saveFile(),
+};
+
+export const saveAs: Action = {
+  label: 'Save as',
+  keys: ['mod+shift+s'],
+  alsoWhileTyping: true,
+  onlyOnce: true,
+  run: () => void saveFileAs(),
 };

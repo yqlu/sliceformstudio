@@ -6,6 +6,7 @@ import { shapeVertices } from '../../core/model/shape.ts';
 import type { TileDef } from '../../core/model/tile.ts';
 import { placeStrands } from '../../core/pattern/place.ts';
 import { boxAround } from '../drawing/box.ts';
+import { layersOf } from '../drawing/layers.ts';
 import { matrix, motifPath, polygonPath, strandsPath } from '../drawing/paths.ts';
 
 /** The same as in theme.css. A picture is a document of its own, which can't use the colors of the page. */
@@ -51,9 +52,14 @@ export function pictureOf(design: Design): string | null {
   };
   const definitions = design.palette.map((def) => `<path id="${idOf(def)}" d="${motifPath(def)}" ${LINE}/>`);
   const { tile, strand, 'edge-free': edge } = PICTURE_COLORS;
+  const layers = layersOf(outlines);
+  const layer = (number: number): string => {
+    const isIn = (_: unknown, i: number) => layers[i] === number;
+    return `<path d="${outlines.filter(isIn).map(polygonPath).join('')}" fill="${tile}" stroke="${edge}" stroke-width="${strandWidth}" ${LINE}/>
+<g stroke="${strand}" stroke-width="${strandWidth}">${tiles.filter(isIn).map(strandsOf).join('')}</g>`;
+  };
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox.join(' ')}" fill="none" stroke-linejoin="round">
 <defs>${definitions.join('')}</defs>
-<path d="${outlines.map(polygonPath).join('')}" fill="${tile}" stroke="${edge}" stroke-width="${strandWidth}" ${LINE}/>
-<g stroke="${strand}" stroke-width="${strandWidth}">${tiles.map(strandsOf).join('')}</g>
+${Array.from({ length: Math.max(...layers) + 1 }, (_, number) => layer(number)).join('\n')}
 </svg>`;
 }

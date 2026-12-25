@@ -149,7 +149,7 @@ export function createEditorStore(newId: () => string): EditorStore {
           switches: withNeeded(DEFAULT_SWITCHES, design),
         })),
       rename: (fileName) => set({ fileName }),
-      markSaved: () => set(({ design }) => ({ saved: design })),
+      markSaved: (saved) => set(({ design }) => ({ saved: saved ?? design })),
       setKeptAs: (keptAs) => set({ keptAs }),
 
       select: (selection) =>

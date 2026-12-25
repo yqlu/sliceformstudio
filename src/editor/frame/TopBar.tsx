@@ -1,7 +1,7 @@
-import { Download, FilePlus, FolderOpen, type LucideIcon, Redo2, Undo2 } from 'lucide-react';
+import { Download, FilePen, FilePlus, FolderOpen, type LucideIcon, Redo2, Undo2 } from 'lucide-react';
 import { ActionButton } from '../actions/ActionButton.tsx';
 import type { Action } from '../actions/action.ts';
-import { newDesign, openFile, save } from '../actions/files.ts';
+import { newDesign, openFile, save, saveAs } from '../actions/files.ts';
 import { redo, undo } from '../actions/history.ts';
 import { keysLabel } from '../actions/keys.ts';
 import { Button, buttonStyle } from '../ui/button.tsx';
@@ -23,6 +23,10 @@ export const TopBar = () => (
     <BarButton action={newDesign} icon={FilePlus} />
     <BarButton action={openFile} icon={FolderOpen} />
     <BarButton action={save} icon={Download} />
+    {/* On a phone it is in the menu. */}
+    <span className="hidden column:contents">
+      <BarButton action={saveAs} icon={FilePen} />
+    </span>
     <Divider />
     <ActionButton action={undo} icon={Undo2} />
     <ActionButton action={redo} icon={Redo2} />

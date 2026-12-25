@@ -1,4 +1,5 @@
-import { EllipsisVertical, Eraser } from 'lucide-react';
+import { EllipsisVertical, Eraser, FilePen } from 'lucide-react';
+import { saveAs } from '../actions/files.ts';
 import { keysLabel } from '../actions/keys.ts';
 import { clearCanvas } from '../actions/tiles.ts';
 import { editorStore, useEditor } from '../store/editorStore.ts';
@@ -20,6 +21,13 @@ export function OptionsMenu() {
         </Button>
       }
     >
+      <div className="column:hidden">
+        <MenuSection title="File">
+          <MenuItem icon={<FilePen className="size-icon" aria-hidden />} onSelect={saveAs.run}>
+            {saveAs.label}
+          </MenuItem>
+        </MenuSection>
+      </div>
       <MenuSection title="Experimental">
         <MenuSwitch isOn={!planar} onChange={(isOn) => setSwitch('planar', !isOn)}>
           Join edges without moving tiles

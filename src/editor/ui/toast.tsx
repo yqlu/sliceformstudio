@@ -6,18 +6,13 @@ import { IconButton } from './icon-button.tsx';
 const manager = Base.createToastManager();
 
 interface ToastsProps {
-  /** The last thing to say. A new `id` says it again. */
-  readonly notice: {
-    readonly id: number;
-    readonly tone: 'info' | 'error';
-    readonly text: string;
-  } | null;
+  /** The last thing to say. Another object says it again. */
+  readonly notice: { readonly tone: 'info' | 'error'; readonly text: string };
 }
 
 /** Short messages below the top bar. Errors stay until someone closes them or something else is said. */
 export function Toasts({ notice }: ToastsProps) {
   useEffect(() => {
-    if (!notice) return;
     const isError = notice.tone === 'error';
     manager.add({
       id: 'notice',

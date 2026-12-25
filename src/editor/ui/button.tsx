@@ -13,8 +13,8 @@ export const buttonStyle = cva(
           'border border-field-line bg-popup px-3 hover:not-data-disabled:bg-hover active:not-data-disabled:bg-pressed',
         /** In bars, where a frame around each button would be too much. */
         quiet:
-          'px-2.5 hover:not-data-disabled:bg-hover active:not-data-disabled:bg-pressed data-popup-open:bg-pressed',
-        icon: 'w-control aria-expanded:bg-pressed hover:not-data-disabled:bg-hover active:not-data-disabled:bg-pressed data-popup-open:bg-pressed',
+          'px-2.5 aria-expanded:bg-pressed hover:not-data-disabled:bg-hover active:not-data-disabled:bg-pressed',
+        icon: 'w-control aria-expanded:bg-pressed hover:not-data-disabled:bg-hover active:not-data-disabled:bg-pressed',
       },
     },
     defaultVariants: { look: 'plain' },

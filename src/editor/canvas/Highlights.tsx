@@ -14,7 +14,7 @@ import { sceneOf } from './scene.ts';
 const area = cva('', {
   variants: { tone: { hover: 'fill-accent/8', selected: 'fill-accent/16', break: '' } },
 });
-const line = cva('stroke-[calc(var(--screen-px)*3)] [stroke-linecap:round]', {
+const line = cva('stroke-[calc(var(--edge-width)+var(--screen-px)*2)] [stroke-linecap:round]', {
   variants: { tone: { hover: 'stroke-accent/60', selected: 'stroke-accent', break: 'stroke-edge-break' } },
 });
 
@@ -63,7 +63,7 @@ function HighlightShape({ highlight, index }: HighlightShapeProps) {
       const corner = shapeVertices(def.shape)[highlight.vertex];
       if (!corner) return null;
       const { x, y } = apply(toGroup, corner);
-      return <circle cx={x} cy={y} className="r-[calc(var(--screen-px)*5)] fill-accent" />;
+      return <circle cx={x} cy={y} className="fill-accent [r:calc(var(--screen-px)*5)]" />;
     }
     default:
       return assertNever(kind);

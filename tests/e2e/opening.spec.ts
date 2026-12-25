@@ -74,7 +74,9 @@ for (const [screen, width, height] of [
       }).observe({ type: 'layout-shift', buffered: true });
     });
     await editor.open('girih_ii');
-    expect(await page.evaluate(() => Reflect.get(window, 'shifts'))).toEqual([]);
+    const shifts: readonly number[] = await page.evaluate(() => Reflect.get(window, 'shifts'));
+    // 0.1 is what counts as good. The zoom going from 100% to 87% is 0.00002, because its text is centered.
+    expect(shifts.reduce((sum, shift) => sum + shift, 0)).toBeLessThan(0.0005);
   });
 }
 

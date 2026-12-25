@@ -1,3 +1,4 @@
+import type { Place } from './support/editorPage.ts';
 import { expect, test } from './support/test.ts';
 
 test('a click selects a group and a click beside it selects nothing', async ({ editor, page }) => {
@@ -10,6 +11,42 @@ test('a click selects a group and a click beside it selects nothing', async ({ e
   const { x, y } = await editor.canvasBox();
   await page.mouse.click(x + 30, y + 30);
   await expect(parts).toHaveCount(1);
+});
+
+test('what the mouse is on is marked: a joined edge in red, all else in blue', async ({ editor, page }) => {
+  await editor.open('girih_ii');
+  const tiles = (await editor.groups())[0] ?? [];
+  const isSame = (a: Place, b: Place) => Math.hypot(a.x - b.x, a.y - b.y) < 0.5;
+  const uses = (edge: Place) =>
+    tiles.filter(({ edges }) => edges.some((other) => isSame(other, edge))).length;
+  const edges = tiles.flatMap((tile) => tile.edges);
+  const mark = editor.canvas.locator('[data-group] > path, [data-group] > circle');
+  const colorAt = async (place: Place | undefined, property: 'fill' | 'stroke') => {
+    if (!place) throw new Error('There is no such place');
+    await page.mouse.move(place.x, place.y);
+    await expect(mark).toHaveCount(1);
+    return mark.evaluate((shape, name) => getComputedStyle(shape)[name], property);
+  };
+  const red = 'rgb(217, 45, 32)';
+  // Solid, or see-through.
+  const blue = /^(rgb\(29, 95, 209\)|oklab\(0\.5)/;
+  expect(
+    await colorAt(
+      edges.find((edge) => uses(edge) === 2),
+      'stroke',
+    ),
+  ).toBe(red);
+  expect(
+    await colorAt(
+      edges.find((edge) => uses(edge) === 1),
+      'stroke',
+    ),
+  ).toMatch(blue);
+  expect(await colorAt(tiles[0]?.vertices[0], 'fill')).toMatch(blue);
+  expect(await colorAt(tiles[0]?.middle, 'fill')).toMatch(blue);
+  const { x, y } = await editor.canvasBox();
+  await page.mouse.move(x + 30, y + 30);
+  await expect(mark).toHaveCount(0);
 });
 
 test('dragging a tile moves its group, in one step', async ({ editor }) => {

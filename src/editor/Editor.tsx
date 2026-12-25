@@ -6,12 +6,12 @@ import { Canvas } from './canvas/Canvas.tsx';
 import { openTemplate, templateIn } from './files/template.ts';
 import { Dialogs } from './frame/Dialogs.tsx';
 import { EmptyCanvas } from './frame/EmptyCanvas.tsx';
+import { Notices } from './frame/Notices.tsx';
 import { SidePanel } from './frame/SidePanel.tsx';
 import { TopBar } from './frame/TopBar.tsx';
 import { ZoomBar } from './frame/ZoomBar.tsx';
 import { Palette } from './palette/Palette.tsx';
-import { editorStore, useEditor } from './store/editorStore.ts';
-import { Toasts } from './ui/toast.tsx';
+import { editorStore } from './store/editorStore.ts';
 import { TooltipProvider } from './ui/tooltip.tsx';
 
 export default function Editor() {
@@ -36,7 +36,7 @@ export default function Editor() {
         </main>
       </div>
       <Dialogs />
-      <Toasts notice={useEditor((state) => state.notice)} />
+      <Notices />
     </TooltipProvider>
   );
 }

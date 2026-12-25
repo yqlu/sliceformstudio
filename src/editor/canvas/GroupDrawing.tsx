@@ -1,13 +1,13 @@
 import { memo } from 'react';
 import { freeEdges } from '../../core/commands/edges.ts';
-import { apply } from '../../core/geometry/space.ts';
+import { apply, type Point } from '../../core/geometry/space.ts';
 import type { Line } from '../../core/geometry/vector.ts';
 import type { Group } from '../../core/model/design.ts';
 import { type DesignIndex, edgeInGroup, type PlacedTile } from '../../core/model/designIndex.ts';
 import { shapeVertices } from '../../core/model/shape.ts';
 import type { TileDef } from '../../core/model/tile.ts';
 import { placeStrands } from '../../core/pattern/place.ts';
-import { matrix, motifPath, polygonPath, segmentsPath, strandsPath } from '../drawing/paths.ts';
+import { dotsPath, matrix, motifPath, polygonPath, segmentsPath, strandsPath } from '../drawing/paths.ts';
 
 interface GroupDrawingProps {
   readonly group: Group;
@@ -45,6 +45,9 @@ const GroupContent = memo(function GroupContent({ group, index }: GroupDrawingPr
           d={segmentsPath(linkedEdges(index, group))}
           className="[stroke-dasharray:calc(var(--edge-width)*5)_calc(var(--edge-width)*4)]"
         />
+      </g>
+      <g className="stroke-(length:--handle-width) stroke-edge-free [stroke-linecap:round]">
+        <path id={ids.handles} d={dotsPath(outerCorners(index, tiles))} />
       </g>
       <g className="stroke-(length:--strand-width) stroke-strand">
         {tiles.map((tile) => (
@@ -96,10 +99,21 @@ const strandsId = ({ id }: TileDef): string => `strands-${id}`;
 export const groupPathIds = ({ id }: Pick<Group, 'id'>) => ({
   tiles: `tiles-${id}`,
   freeEdges: `free-edges-${id}`,
+  handles: `handles-${id}`,
 });
 
-export const outlineInGroup = ({ def, toGroup }: PlacedTile): string =>
-  polygonPath(shapeVertices(def.shape).map((corner) => apply(toGroup, corner)));
+export const cornersInGroup = ({ def, toGroup }: PlacedTile): readonly Point<'group'>[] =>
+  shapeVertices(def.shape).map((corner) => apply(toGroup, corner));
+export const outlineInGroup = (tile: PlacedTile): string => polygonPath(cornersInGroup(tile));
+
+/** Those between free edges. The others only get a handle while the pointer is on their tile, to keep the pattern clear. */
+function outerCorners(index: DesignIndex, tiles: readonly PlacedTile[]): readonly Point<'group'>[] {
+  const corners = freeEdges(index, tiles).flatMap(({ line }) => line);
+  // Tiles side by side have the same corner, but for rounding.
+  return [
+    ...new Map(corners.map((corner) => [`${corner.x.toFixed(1)} ${corner.y.toFixed(1)}`, corner])).values(),
+  ];
+}
 
 /** One line for both. */
 const edgesOnEachOther = (index: DesignIndex, group: Group): readonly Line<'group'>[] =>

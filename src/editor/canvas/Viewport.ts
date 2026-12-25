@@ -201,9 +201,10 @@ export class Viewport {
 }
 
 function setLineWidths({ style }: SVGGElement, zoom: number): void {
-  const { strand, edge } = lineWidths(zoom);
+  const { strand, edge, handle } = lineWidths(zoom);
   style.setProperty('--strand-width', String(strand));
   style.setProperty('--edge-width', String(edge));
+  style.setProperty('--handle-width', String(handle));
   style.setProperty('--screen-px', String(1 / zoom));
 }
 

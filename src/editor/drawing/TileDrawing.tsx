@@ -16,10 +16,10 @@ export interface EdgeMark {
   readonly edge: EdgeIndex;
   readonly look: 'hover' | 'joinable' | 'picked';
 }
-const MARKS: Readonly<Record<EdgeMark['look'], string>> = {
-  hover: 'stroke-accent/60',
-  joinable: 'stroke-accent/40',
-  picked: 'stroke-accent [stroke-linecap:round]',
+const MARKS: Readonly<Record<EdgeMark['look'], { readonly color: string; readonly width: number }>> = {
+  hover: { color: 'stroke-accent', width: 5 },
+  joinable: { color: 'stroke-accent/40', width: 4 },
+  picked: { color: 'stroke-accent', width: 6 },
 };
 
 interface TileDrawingProps {
@@ -58,12 +58,13 @@ export function TileDrawing({ def, size, strands, marks = [], ref }: TileDrawing
         strokeWidth={1.5 / scale}
         strokeLinejoin="round"
       />
-      <g transform={matrix(turn)} strokeWidth={4 / scale}>
+      <g transform={matrix(turn)} strokeLinecap="round">
         {marks.map(({ edge, look }) => (
           <path
             key={edge}
             d={segmentsPath(shapeEdges(def.shape).slice(edge, edge + 1))}
-            className={MARKS[look]}
+            className={MARKS[look].color}
+            strokeWidth={MARKS[look].width / scale}
           />
         ))}
       </g>

@@ -3,7 +3,7 @@ import { placeLine } from '../geometry/segment.ts';
 import type { Point } from '../geometry/space.ts';
 import { direction, scale } from '../geometry/vector.ts';
 import type { Design, EdgeRef, Group } from '../model/design.ts';
-import { type DesignIndex, edgeOf, indexDesign } from '../model/designIndex.ts';
+import { type DesignIndex, edgeOf, indexDesign, type ResolvedJoin } from '../model/designIndex.ts';
 import { changeJoins, changeTiles } from '../model/group.ts';
 import { shapeEdges } from '../model/shape.ts';
 import { measuredGroup, replaceGroup, shifted } from './changeGroup.ts';
@@ -31,7 +31,7 @@ export function breakEdge(design: Design, edge: EdgeRef, newId: () => string): R
     return ok(replaceGroup(design, group.id, [alone]));
   }
 
-  const { reached } = chooseCut(cutAt(index, edge.tile, partner.tile), cutAt(index, partner.tile, edge.tile));
+  const reached = tilesLeaving(index, edge, partner);
   const away = awayFromPartner(index, edge);
   const clickedStays = !reached.has(edge.tile);
   const stays = shifted(
@@ -45,6 +45,23 @@ export function breakEdge(design: Design, edge: EdgeRef, newId: () => string): R
   const split = replaceGroup(design, group.id, [exactIfPossible(stays, design.palette)]);
   return ok({ ...split, groups: [...split.groups, exactIfPossible(leaves, design.palette)] });
 }
+
+/**
+ * All joins that breaking a joined edge takes, which is more than one if the tiles are joined around it too. Empty if the
+ * edge isn't joined.
+ */
+export function joinsBrokenAt(index: DesignIndex, edge: EdgeRef): readonly ResolvedJoin[] {
+  const partner = index.partner(edge)?.edge;
+  if (!partner) return [];
+  const joins = index.joins(index.tile(edge.tile).group.id);
+  if (partner.tile === edge.tile) return joins.filter(({ a, b }) => sameEdge(edge, a) || sameEdge(edge, b));
+  const leaving = tilesLeaving(index, edge, partner);
+  return joins.filter(({ a, b }) => leaving.has(a.tile) !== leaving.has(b.tile));
+}
+
+/** The part of a group that is split off at an edge between two tiles. */
+const tilesLeaving = (index: DesignIndex, edge: EdgeRef, partner: EdgeRef): ReadonlySet<TileId> =>
+  chooseCut(cutAt(index, edge.tile, partner.tile), cutAt(index, partner.tile, edge.tile)).reached;
 
 interface Cut {
   /** The tiles that would leave: all that one tile reaches through the other one. */

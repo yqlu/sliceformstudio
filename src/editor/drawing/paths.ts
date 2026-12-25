@@ -17,6 +17,10 @@ export const segmentsPath = (segments: readonly Line<Space>[]): string => segmen
 export const strandsPath = (strands: readonly Strand[]): string =>
   strands.map(({ vertices }) => line(vertices)).join('');
 
+/** Lines of no length, which round ends turn into dots. */
+export const dotsPath = (points: readonly Point<Space>[]): string =>
+  points.map((point) => `${line([point])}h0`).join('');
+
 export const outlinePath = (shape: TileShape): string => polygonPath(shapeVertices(shape));
 
 const strandPaths = new WeakMap<TileDef, string>();

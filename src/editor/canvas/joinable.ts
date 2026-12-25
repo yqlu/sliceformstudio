@@ -12,12 +12,12 @@ import type { Precision } from './precision.ts';
 export type PickedEdge = EdgeRef | { readonly def: TileDefId; readonly edge: EdgeIndex };
 
 /** px on the screen. How near an edge a click has to be to join the edge that waits to it. */
-export const CLICK_REACH: Readonly<Record<Precision, number>> = { fine: 10, coarse: 22 };
+export const CLICK_REACH: Readonly<Record<Precision, number>> = { fine: 14, coarse: 22 };
 /**
  * The same for the pointer that lets go of an edge. In the legacy app it was 10 at 1:1 and less when zoomed out, so that it
  * was hard to hit in a large design.
  */
-export const DROP_REACH: Readonly<Record<Precision, number>> = { fine: 14, coarse: 28 };
+export const DROP_REACH: Readonly<Record<Precision, number>> = { fine: 18, coarse: 28 };
 
 /** The edge that waits for the one to join it to. */
 export function waitingEdge(selection: Selection): PickedEdge | null {

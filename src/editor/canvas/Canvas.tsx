@@ -69,7 +69,7 @@ export function Canvas() {
       aria-describedby="canvas-summary canvas-help"
       // biome-ignore lint/a11y/noNoninteractiveTabindex: shortcuts work on the selection here
       tabIndex={0}
-      className="absolute inset-0 touch-none overflow-hidden bg-canvas -outline-offset-2 data-[cursor=move]:cursor-move data-[cursor=pan]:cursor-grab data-[cursor=pointer]:cursor-pointer data-[cursor=rotate]:cursor-crosshair data-[cursor=pan]:active:cursor-grabbing"
+      className="absolute inset-0 touch-none overflow-hidden bg-canvas -outline-offset-2 data-[cursor=move]:cursor-move data-[cursor=pan]:cursor-grab data-[cursor=pointer]:cursor-pointer data-[cursor=rotate]:cursor-(--cursor-rotate) data-[cursor=pan]:active:cursor-grabbing"
     >
       <div ref={layer} className="absolute inset-0 origin-top-left">
         <svg aria-hidden className="absolute size-full overflow-visible fill-none [stroke-linejoin:round]">

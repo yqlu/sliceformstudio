@@ -1,6 +1,7 @@
 import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { defined, edgeIndex, type TileId } from '../../src/core/brand.ts';
+import { joinsBrokenAt } from '../../src/core/commands/breakEdge.ts';
 import type { Command } from '../../src/core/commands/command.ts';
 import { type Affine, compose, identity, invert } from '../../src/core/geometry/space.ts';
 import { type Design, EMPTY_DESIGN, type Join } from '../../src/core/model/design.ts';
@@ -84,8 +85,13 @@ describe('joining two groups', () => {
 
         const joinsOf = (d: Design) => d.groups.flatMap((group) => indexDesign(d).joins(group.id));
         const added = joinsOf(joined).length - joinsOf(design).length;
-        const broken = mustRun(joined, { kind: 'breakEdge', edge: breakFixed ? fixed : moving }, newId);
+        const edge = breakFixed ? fixed : moving;
+        const broken = mustRun(joined, { kind: 'breakEdge', edge }, newId);
         expect(broken.groups).toHaveLength(2);
+        // What the editor shows beforehand is exactly what the break takes.
+        expect(joinNames([...joinsBrokenAt(index, edge), ...joinsOf(broken)])).toEqual(
+          joinNames(joinsOf(joined)),
+        );
         expect([...tileIds(broken, 0), ...tileIds(broken, 1)].sort()).toEqual([...tileIds(joined, 0)].sort());
         expect(indexDesign(broken).partner(fixed)).toBeUndefined();
         // Breaking may cut a ring, which splits the tiles differently. With only one join between them, the

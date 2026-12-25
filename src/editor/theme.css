@@ -74,6 +74,14 @@
   --default-transition-duration: 120ms;
 }
 
+:root {
+  /* Browsers have none for turning something. */
+  --cursor-rotate:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath stroke='white' stroke-width='5' d='M20 12a8 8 0 1 1-2.3-5.7L20 8.5M20 4v4.5h-4.5'/%3E%3Cpath stroke='%2318212f' stroke-width='2' d='M20 12a8 8 0 1 1-2.3-5.7L20 8.5M20 4v4.5h-4.5'/%3E%3C/svg%3E")
+    12 12,
+    crosshair;
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root {
     --default-transition-duration: 0s;

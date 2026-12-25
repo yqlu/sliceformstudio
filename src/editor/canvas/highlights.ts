@@ -8,7 +8,7 @@ import type { CanvasTarget } from './targets.ts';
 export type Highlight =
   /** It reacts to a click or a drag. */
   | CanvasTarget
-  /** A click breaks this join. */
+  /** A click breaks this join, and others if it takes more to separate the tiles. */
   | { readonly kind: 'join'; readonly edge: EdgeRef }
   /** A click joins the waiting edge to this one. */
   | { readonly kind: 'joinTo'; readonly edge: EdgeRef }

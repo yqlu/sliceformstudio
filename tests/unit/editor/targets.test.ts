@@ -1,7 +1,9 @@
+import { readdirSync } from 'node:fs';
 import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { defined, edgeIndex, tileDefId } from '../../../src/core/brand.ts';
 import type { Command } from '../../../src/core/commands/command.ts';
+import { contains } from '../../../src/core/geometry/polygon.ts';
 import { apply, compose, type Point, rotation, translation } from '../../../src/core/geometry/space.ts';
 import { distance, midpoint } from '../../../src/core/geometry/vector.ts';
 import { type Design, EMPTY_DESIGN } from '../../../src/core/model/design.ts';
@@ -42,13 +44,14 @@ describe('what is under the pointer', () => {
 
   test('the middle of a tile is the tile', () => {
     expect(targetAt(scene, at(0, 0), REACH)).toEqual({ kind: 'tile', tile: id });
-    expect(targetAt(scene, at(18, 0), REACH)).toEqual({ kind: 'tile', tile: id });
+    expect(targetAt(scene, at(14, 0), REACH)).toEqual({ kind: 'tile', tile: id });
   });
 
   test('close to an edge it is the edge, on either side', () => {
     const { edges, middles } = edgesOnCanvas(one, 0);
     for (const [i, middle] of middles.entries()) {
-      for (const k of [0.85, 1, 1.2]) {
+      // 9 px away from it, which is far more than the line is wide.
+      for (const k of [0.64, 0.85, 1, 1.2, 1.36]) {
         expect(targetAt(scene, at(middle.x * k, middle.y * k), REACH)).toEqual({
           kind: 'edge',
           edge: { tile: id, edge: edgeIndex(i, edges.length) },
@@ -67,7 +70,7 @@ describe('what is under the pointer', () => {
   });
 
   test('further away there is nothing', () => {
-    expect(targetAt(scene, at(33, 0), REACH)).toBeNull();
+    expect(targetAt(scene, at(37, 0), REACH)).toBeNull();
     expect(targetAt(scene, at(33, 33), REACH)).toBeNull();
     expect(targetAt(sceneOf(EMPTY_DESIGN), at(0, 0), REACH)).toBeNull();
   });
@@ -79,7 +82,19 @@ describe('what is under the pointer', () => {
   test('the reach is the same on the screen at every zoom', () => {
     expect(targetAt(scene, at(33, 0), reachAt(0.5, 'fine'))?.kind).toBe('edge');
     expect(targetAt(scene, at(33, 0), reachAt(2, 'fine'))).toBeNull();
-    expect(targetAt(scene, at(21, 0), reachAt(2, 'fine'))?.kind).toBe('tile');
+    expect(targetAt(scene, at(18, 0), reachAt(2, 'fine'))?.kind).toBe('tile');
+  });
+
+  test('most of an edge is the edge and not one of its corners, at every zoom', () => {
+    for (const zoom of [2, 1, 0.5, 0.2]) {
+      for (const precision of ['fine', 'coarse'] as const) {
+        const kinds = Array.from({ length: 100 }, (_, i) => {
+          return targetAt(scene, at(25, i / 2 - 24.75), reachAt(zoom, precision))?.kind;
+        });
+        expect(kinds.filter((kind) => kind === 'edge').length).toBeGreaterThanOrEqual(60);
+        expect(new Set(kinds)).toEqual(new Set(['vertex', 'edge']));
+      }
+    }
   });
 
   test('a corner leaves enough of an edge to hit, however small it is on the screen', () => {
@@ -106,6 +121,22 @@ describe('what is under the pointer', () => {
       }
     }
   });
+});
+
+test('the middle of every tile of the starters is the tile, at every zoom', () => {
+  for (const file of readdirSync('tests/corpus/starter')) {
+    const name = file.replace('.slfm', '');
+    const scene = sceneOf(openExact(`starter/${name}`));
+    for (const { placed, middle } of scene.tiles) {
+      if (!contains(shapeVertices(placed.def.shape), { x: 0, y: 0 })) continue;
+      for (const zoom of [4, 1, 0.5, 0.1]) {
+        for (const pointer of ['fine', 'coarse'] as const) {
+          const target = targetAt(scene, middle, reachAt(zoom, pointer));
+          expect(target, `${name}, ${pointer}, zoom ${zoom}`).toEqual({ kind: 'tile', tile: placed.id });
+        }
+      }
+    }
+  }
 });
 
 describe('the edge of a single tile', () => {

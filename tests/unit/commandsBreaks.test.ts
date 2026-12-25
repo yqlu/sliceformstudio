@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { defined, type TileId } from '../../src/core/brand.ts';
+import { joinsBrokenAt } from '../../src/core/commands/breakEdge.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
 import { edgeAt, groupAt, joinList, mustRun, tileAt } from '../support/commands.ts';
 import { expectPoint, idSource, openCorpus, openExact } from '../support/compare.ts';
@@ -54,6 +55,11 @@ describe.each([
         );
         const removed = recorded.removed.map((join) => JSON.stringify([...join, true]));
         expect([...kept, ...removed].sort(), where).toEqual(joinList(design, group));
+        const announced = joinsBrokenAt(indexDesign(design), edge).map(({ a, b, planar }) => {
+          const ends = [a, b].map((end): XY => [defined(place.get(end.tile), 'tile'), end.edge]);
+          return JSON.stringify([...ends.sort((p, q) => p[0] - q[0] || p[1] - q[1]), planar]);
+        });
+        expect(announced.sort(), where).toEqual(removed.sort());
 
         [recorded.moved.stays, recorded.moved.leaves].forEach((moved, g) => {
           for (const tile of defined(parts[g], 'group')) {
@@ -74,6 +80,7 @@ test('an edge that is not joined cannot be broken', () => {
   const free = [0, 1, 2, 3].map((e) => edgeAt(design, [0, 0, e])).find((edge) => !index.partner(edge));
   const command = { kind: 'breakEdge', edge: defined(free, 'free edge') } as const;
   expect(() => mustRun(design, command, idSource('new'))).toThrow('notJoined');
+  expect(joinsBrokenAt(index, command.edge)).toEqual([]);
 });
 
 test('tiles keep their ids, so crop points and colors stay on them', () => {

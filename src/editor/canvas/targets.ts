@@ -23,13 +23,18 @@ export interface Reach {
 
 /** px on the screen. */
 const REACH: Readonly<Record<Precision, Reach>> = {
-  fine: { vertex: 8, edge: 6 },
+  fine: { vertex: 9, edge: 10 },
   coarse: { vertex: 20, edge: 16 },
 };
 /** Of the way from the border of a tile to its middle. The rest is always the tile itself, however small it is. */
 const PART_INSIDE: Reach = { vertex: 0.5, edge: 0.4 };
+/**
+ * Of the same way, around the middle. That is always the tile itself too, also in the waist of a bow tie, where corners are
+ * much closer to the middle than elsewhere.
+ */
+const PART_MIDDLE = 0.3;
 /** Of the shortest side of a tile. The rest is always the edge itself. */
-const VERTEX_PART = 0.3;
+const VERTEX_PART = 0.2;
 
 /** In px on the canvas, at this zoom. */
 export function reachAt(zoom: number, precision: Precision): Reach {
@@ -76,8 +81,10 @@ export function targetAt(scene: Scene, at: Point<'canvas'>, reach: Reach): Canva
   );
   const tile = near[under];
   if (!tile) return nearestIn(near, at, reach);
-  const inside = reachInside(tile.placed.def.shape, reach);
-  return nearestIn(near.slice(under), at, inside) ?? { kind: 'tile', tile: tile.placed.id };
+  const { shape } = tile.placed.def;
+  const isInMiddle = distance(tile.middle, at) < PART_MIDDLE * sizeOf(shape).depth;
+  const nearest = isInMiddle ? null : nearestIn(near.slice(under), at, reachInside(shape, reach));
+  return nearest ?? { kind: 'tile', tile: tile.placed.id };
 }
 
 /** The edge of a single tile that a point is on, or null. */

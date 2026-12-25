@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { type Ref, useImperativeHandle, useRef, useState } from 'react';
 import { HexColorPicker } from 'react-colorful';
 import { type HexColor, hexColor } from '../../core/brand.ts';
 import { SWATCHES } from '../tracing/swatches.ts';
@@ -9,7 +9,14 @@ import { readColor } from './typedColor.ts';
 
 const ALL_SWATCHES = SWATCHES.flat();
 
+/** For whoever closes the picker. */
+export interface ColorPickerHandle {
+  /** What was typed so far counts now. */
+  readonly finishTyping: () => void;
+}
+
 interface ColorPickerProps {
+  readonly ref: Ref<ColorPickerHandle>;
   /** The present one. null if there is none. */
   readonly color: HexColor | null;
   /**
@@ -30,11 +37,12 @@ interface Typed {
 }
 
 /** All ways to say which color. It stays the same after a choice, so that others can be tried. */
-export function ColorPicker({ color, onTry, onPick }: ColorPickerProps) {
+export function ColorPicker({ ref, color, onTry, onPick }: ColorPickerProps) {
   const [tried, setTried] = useState<HexColor | null>(null);
   /** null while the field shows the code of the color. */
   const [typed, setTyped] = useState<Typed | null>(null);
   const [recent, setRecent] = useState(recentColors);
+  const root = useRef<HTMLDivElement>(null);
   const square = useRef<HTMLFieldSetElement>(null);
 
   const tryOut = (next: HexColor | null) => {
@@ -62,10 +70,14 @@ export function ColorPicker({ color, onTry, onPick }: ColorPickerProps) {
     else setTyped(typed.text.trim() === '' ? null : { ...typed, isFinished: true });
     tryOut(null);
   };
+  useImperativeHandle(ref, () => ({ finishTyping }));
 
   const choice = { color, onTry: tryOut, onPick: pick };
   return (
-    <div className="grid w-114 max-w-full grid-cols-[1fr_9rem] gap-3 pointer-coarse:grid-cols-[1fr_8.5rem] pointer-coarse:column:grid-cols-[1fr_12rem]">
+    <div
+      ref={root}
+      className="grid w-114 max-w-full grid-cols-[1fr_9rem] gap-3 pointer-coarse:grid-cols-[1fr_8.5rem] pointer-coarse:column:grid-cols-[1fr_12rem]"
+    >
       <SwatchChoice
         {...choice}
         label="Colors with a name"
@@ -91,7 +103,13 @@ export function ColorPicker({ color, onTry, onPick }: ColorPickerProps) {
         />
       </fieldset>
       {/* biome-ignore lint/a11y/noStaticElementInteractions: it only hears what happens in the field */}
-      <div onKeyDown={({ key }) => key === 'Enter' && finishTyping()} onBlur={finishTyping}>
+      <div
+        onKeyDown={({ key }) => key === 'Enter' && finishTyping()}
+        onBlur={({ relatedTarget: next }) => {
+          // Otherwise the picker closes, and whoever does that finishes it.
+          if (!next || root.current?.contains(next)) finishTyping();
+        }}
+      >
         <TextField
           label="Code or name"
           value={typed?.text ?? tried ?? color ?? ''}

@@ -574,6 +574,59 @@ test.describe('the picker', () => {
     expect(await colors()).not.toContain('rgb(33, 150, 243)');
   });
 
+  /** Without Enter. */
+  const typeFor = async (list: ColorList, card: string, color: string) => {
+    await list.pencil(card).click();
+    await list.field.fill(color);
+    await expect.poll(async () => (await list.pointedOut()).length).toBe(16);
+  };
+
+  test('what was typed counts when someone goes on elsewhere', async ({ editor, page }) => {
+    const list = new ColorList(editor);
+    await openStrips(editor, PAINTED);
+    const { x, y, width } = await editor.canvasBox();
+    for (const [goOn, brush] of [
+      // There is nothing further in the picker, so this leaves it.
+      [() => page.keyboard.press('Tab'), 'Red'],
+      [() => page.mouse.click(x + width - 20, y + 20), 'Red'],
+      [() => list.brush('Orange').click(), 'Orange'],
+      // The click is for a button that isn't there any more.
+      [() => list.pencil('Yellow').click(), 'Red'],
+    ] as const) {
+      await typeFor(list, 'Yellow', '#123456');
+      await goOn();
+      await expect(list.picker).toHaveCount(0);
+      await expect.poll(async () => (await list.counts())[2]).toBe('#123456, 16 strips');
+      await expect(list.brush(brush)).toHaveAttribute('aria-pressed', 'true');
+      await editor.button('Undo').click();
+      await expect.poll(async () => (await list.counts())[2]).toBe('Yellow, 16 strips');
+      await expect(editor.button('Undo')).toBeDisabled();
+      await list.brush('Red').click();
+    }
+    await typeFor(list, 'Yellow', '#123456');
+    const strips = await stripsOf(editor);
+    const beside = strips.findIndex(({ on, color }) => on.x > 900 && color !== RED) + 1;
+    await list.paint(beside);
+    await expect(list.picker).toHaveCount(0);
+    await expect.poll(() => list.colorOf(beside)).toBe(RED);
+    expect((await list.counts())[2]).toMatch(/^#123456, /);
+  });
+
+  test('a click does the same if what was typed moves its card away', async ({ editor }) => {
+    const list = new ColorList(editor);
+    await openStrips(editor, PAINTED);
+    const after = ['Red, 24 strips', 'Purple, 10 strips', 'Orange, 16 strips', 'Not painted, no strips'];
+    await typeFor(list, 'Yellow', 'red');
+    await list.brush('Orange').click();
+    await expect.poll(() => list.counts()).toEqual(after);
+    await expect(list.brush('Orange')).toHaveAttribute('aria-pressed', 'true');
+    await editor.button('Undo').click();
+    await typeFor(list, 'Yellow', 'red');
+    await list.pencil('Orange').click();
+    await expect(list.swatch('Orange')).toHaveAttribute('aria-checked', 'true');
+    expect(await list.counts()).toEqual(after);
+  });
+
   test('remembers the last other colors for the next time', async ({ editor, page }) => {
     const list = new ColorList(editor);
     await openStrips(editor, PAINTED);
@@ -585,6 +638,12 @@ test.describe('the picker', () => {
     await recent.last().click();
     await expect.poll(async () => (await list.counts())[3]).toBe('#123456, 16 strips');
     await expect(recent.first()).toHaveAccessibleName('#123456');
+    await page.keyboard.press('Escape');
+    await list.otherColor.click();
+    await list.field.fill('#abcdef');
+    await list.brush('Red').click();
+    await list.otherColor.click();
+    await expect(recent.first()).toHaveAccessibleName('#ABCDEF');
     await page.reload();
     await list.otherColor.click();
     await expect(recent).toHaveCount(0);
@@ -615,8 +674,13 @@ test.describe('the picker', () => {
     await list.pencil('Red').click();
     await expect(list.picker).toHaveCount(0);
     await list.pencil('Red').click();
+    // The card is made anew, and so is its button.
+    await list.swatch('Teal').click();
+    await list.pencil('Teal').click();
+    await expect(list.picker).toHaveCount(0);
+    await list.pencil('Teal').click();
     await list.pencil('Orange').click();
     await expect(list.swatch('Orange')).toHaveAttribute('aria-checked', 'true');
-    await expect(list.pencil('Red')).toHaveAttribute('aria-expanded', 'false');
+    await expect(list.pencil('Teal')).toHaveAttribute('aria-expanded', 'false');
   });
 });

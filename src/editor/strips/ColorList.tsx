@@ -9,7 +9,7 @@ import { announce } from '../ui/announcements.tsx';
 import { Button } from '../ui/button.tsx';
 import { Popover } from '../ui/popover.tsx';
 import { ColorCard } from './ColorCard.tsx';
-import { ColorPicker } from './ColorPicker.tsx';
+import { ColorPicker, type ColorPickerHandle } from './ColorPicker.tsx';
 import { useDragging } from './dragging.ts';
 import { usePicking } from './picking.ts';
 import { dragIn, listedColors } from './places.ts';
@@ -28,6 +28,7 @@ export function ColorList({ view }: { readonly view: StripView }) {
   const cards = useMemo(() => listedColors(view, brush), [view, brush]);
   const list = useRef<HTMLUListElement>(null);
   const otherColor = useRef<HTMLButtonElement>(null);
+  const openPicker = useRef<ColorPickerHandle>(null);
   const [opened, setOpened] = useState<ReadonlySet<HexColor | null>>(new Set());
   const { pointed, pointAt, handlers } = usePointing();
   const { drag, ...onDrag } = useDragging({ list, cards, opened, pointAt });
@@ -126,9 +127,10 @@ export function ColorList({ view }: { readonly view: StripView }) {
                 null)
               : otherColor.current
           }
+          onLeave={() => openPicker.current?.finishTyping()}
           onClose={picker.close}
         >
-          <ColorPicker color={picker.color} onTry={picker.onTry} onPick={picker.onPick} />
+          <ColorPicker ref={openPicker} color={picker.color} onTry={picker.onTry} onPick={picker.onPick} />
         </Popover>
       )}
     </>

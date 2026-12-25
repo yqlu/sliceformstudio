@@ -3,7 +3,7 @@ import type { ComponentProps } from 'react';
 import { fieldBox, LABEL } from './field.ts';
 
 interface TextFieldProps
-  extends Pick<ComponentProps<'input'>, 'placeholder' | 'autoFocus' | 'spellCheck' | 'autoComplete'> {
+  extends Pick<ComponentProps<'input'>, 'placeholder' | 'autoFocus' | 'spellCheck' | 'autoComplete' | 'ref'> {
   readonly label: string;
   readonly value: string;
   readonly onChange: (value: string) => void;

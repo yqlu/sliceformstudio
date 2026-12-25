@@ -32,7 +32,7 @@ export function commandMessage(error: CommandError): string {
   }
 }
 
-/** What to say when a file can't be opened. `name` is the name of the file, or of the design if it isn't from a file. */
+/** What to say when a file can't be opened. `name` is the name of the file. */
 export function openMessage(error: OpenError, name: string): string {
   switch (error.kind) {
     case 'notJson':

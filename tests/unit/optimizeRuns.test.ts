@@ -40,7 +40,11 @@ const find = (start: string) =>
 const withoutStrands = find('a Hankin angle that leaves the motif without strands');
 /** The legacy app reads the scale of the motif from a form that belongs to another tile. */
 const wrongScale = find('a template that starts on a 50 px side');
-const comparable = [...runs, ...constructed].filter((run) => run !== withoutStrands && run !== wrongScale);
+/** The legacy app gets NaN as the angle between these segments, and then the search ends at once. */
+const exactlyParallel = find('perpendicular on exactly parallel segments');
+const comparable = [...runs, ...constructed].filter(
+  (run) => run !== withoutStrands && run !== wrongScale && run !== exactlyParallel,
+);
 
 const open = (run: RecordedRun) => new LegacyDesign(run.slfm ?? corpusText(run.design));
 
@@ -62,11 +66,8 @@ const expectVector = (actual: Vector, wanted: Vector, where: string) => {
  * are worth up to 0.000002 degrees.
  */
 const expectValue = (actual: number, wanted: RecordedValue | undefined, where: string) => {
-  if (typeof wanted === 'number') {
-    expectNear(actual, wanted, Math.max(2e-6, PRECISE * Math.abs(wanted)), where);
-  } else {
-    expectSame(Number.isNaN(actual), wanted === 'NaN', `${where} is not a number`);
-  }
+  if (typeof wanted !== 'number') expect.fail(`${where}: recorded ${wanted}`);
+  expectNear(actual, wanted, Math.max(2e-6, PRECISE * Math.abs(wanted)), where);
 };
 
 type Run = Pick<RecordedRun, 'constraints' | 'outcome' | 'before' | 'after' | 'tileDefs'>;
@@ -214,6 +215,13 @@ describe('runs that the legacy app gets wrong', () => {
     expectValue(value(legacy.design), wrongScale.before.each[0], 'before');
     const optimized = withMotifs(legacy.design, unwrap(optimize(legacy.design, constraints)));
     expect(value(optimized)).toBeLessThan(0.001);
+  });
+
+  test('exactly parallel segments are 90 degrees away from perpendicular', () => {
+    expect(exactlyParallel.before.each).toEqual(['NaN']);
+    const legacy = open(exactlyParallel);
+    const [constraint] = exactlyParallel.constraints.map((c) => legacy.constraint(c, 'picked'));
+    expect(unwrap(constraintValue(legacy.design, defined(constraint, 'constraint')))).toBeCloseTo(90, 5);
   });
 
   test('two constraints of one kind can have different targets', () => {

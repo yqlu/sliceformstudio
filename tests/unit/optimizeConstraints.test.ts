@@ -2,12 +2,13 @@ import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { defined, strandIndex, tileDefId, tileId } from '../../src/core/brand.ts';
 import { apply, compose, rotation, translation } from '../../src/core/geometry/space.ts';
+import { add } from '../../src/core/geometry/vector.ts';
 import type { Design } from '../../src/core/model/design.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
 import type { Constraint, SegmentRef } from '../../src/core/optimize/constraint.ts';
 import { constraintValue, DEFAULT_WEIGHTS, originalOf } from '../../src/core/optimize/evaluate.ts';
 import { handlesOf, sameVariable } from '../../src/core/optimize/handles.ts';
-import { collinearity, gradient } from '../../src/core/optimize/measure.ts';
+import { angleBetweenLines, collinearity, gradient } from '../../src/core/optimize/measure.ts';
 import { createObjective, type Objective } from '../../src/core/optimize/objective.ts';
 import { optimize } from '../../src/core/optimize/optimize.ts';
 import type { Vector } from '../../src/core/optimize/search.ts';
@@ -85,9 +86,7 @@ const recordings = recordedScenario<{
 
 /** 1 part in a million. The absolute part covers values that are 0 but for the noise in canvas coordinates. */
 const matches = (actual: number, wanted: RecordedValue): boolean =>
-  typeof wanted === 'string'
-    ? wanted === 'NaN' && Number.isNaN(actual)
-    : Math.abs(actual - wanted) <= Math.max(1e-9, 1e-6 * Math.abs(wanted));
+  typeof wanted === 'number' && Math.abs(actual - wanted) <= Math.max(1e-9, 1e-6 * Math.abs(wanted));
 function expectValue(actual: number, wanted: RecordedValue, where: string): void {
   if (!matches(actual, wanted)) expect.fail(`${where}: got ${actual}, recorded ${wanted}`);
 }
@@ -170,9 +169,9 @@ describe('every kind of constraint on two segments that', () => {
       const wanted = defined(values[type], type);
       if (String(wanted).startsWith('TypeError')) {
         expect(value).toEqual({ ok: false, error: { kind: 'cannotBisect' } });
-      } else if (wanted === 'NaN' && !Number.isNaN(unwrap(value))) {
-        // On exactly parallel segments the last digit of the cosine decides between this and NaN.
-        expectValue(unwrap(value), defined(forParallel, 'value for parallel segments'), type);
+      } else if (wanted === 'NaN') {
+        // In the legacy app the last digit of the cosine decides between NaN and the right value.
+        expect(unwrap(value)).toBeCloseTo(defined(forParallel, 'value for parallel segments'), 5);
       } else {
         expectValue(unwrap(value), wanted, type);
       }
@@ -484,8 +483,6 @@ describe('where the group sits', () => {
           const after = constraintValue(moved(design, x, y, turn), constraint);
           expect(after.ok).toBe(before.ok);
           if (!before.ok || !after.ok) return;
-          // Exactly parallel segments give NaN or not, depending on the last digit.
-          if (Number.isNaN(before.value) || Number.isNaN(after.value)) return;
           // Near 0 the arc cosine turns noise in the 16th digit into 1e-6 degrees.
           expect(Math.abs(after.value - before.value)).toBeLessThan(1e-5);
         },
@@ -498,6 +495,23 @@ describe('where the group sits', () => {
     const origin = { x: 0, y: 0 };
     expect(gradient([origin, { x: Math.sqrt(3), y: 1 }])).toBeCloseTo(30, 10);
     expect(gradient([origin, { x: Math.sqrt(3), y: -1 }])).toBeCloseTo(30, 10);
+  });
+
+  test('parallel segments are 0 degrees apart in every direction', async () => {
+    await fc.assert(
+      fc.property(px, px, px, px, fc.double({ min: 0.01, max: 100, noNaN: true }), (x, y, dx, dy, k) => {
+        fc.pre(Math.hypot(dx, dy) > 1);
+        const [from, along] = [
+          { x, y },
+          { x: dx, y: dy },
+        ];
+        const longer = { x: dx * k, y: dy * k };
+        const angle = angleBetweenLines([from, add(from, along)], [along, add(along, longer)]);
+        // Subtracting the ends of a segment leaves some noise in its direction.
+        expect(angle).toBeLessThan(1e-4);
+      }),
+      { numRuns: 500, seed: 1 },
+    );
   });
 
   test('a quarter turn swaps steep and flat gradients', () => {

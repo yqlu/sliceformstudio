@@ -2,12 +2,12 @@ import { intersect } from '../geometry/segment.ts';
 import type { Point, Space } from '../geometry/space.ts';
 import { cross, direction, distance, dot, type Line, midpoint, norm, subtract } from '../geometry/vector.ts';
 
-/**
- * Degrees, 0 to 90. For exactly parallel vectors rounding can push the cosine past 1, and then the result is
- * NaN. As in the legacy app, a search that starts there ends at once.
- */
-const acuteAngle = <S extends Space>(a: Point<S>, b: Point<S>): number =>
-  (Math.acos(Math.abs(dot(a, b) / (norm(a) * norm(b)))) * 180) / Math.PI;
+/** Degrees, 0 to 90. */
+function acuteAngle<S extends Space>(a: Point<S>, b: Point<S>): number {
+  // For parallel vectors rounding can push the cosine past 1.
+  const cosine = Math.min(1, Math.abs(dot(a, b) / (norm(a) * norm(b))));
+  return (Math.acos(cosine) * 180) / Math.PI;
+}
 
 export const angleBetweenLines = <S extends Space>(a: Line<S>, b: Line<S>): number =>
   acuteAngle(direction(a), direction(b));

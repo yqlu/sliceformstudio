@@ -1,14 +1,15 @@
 // Large tilings, worked out in floating point without the core, and a way to build them like a user does.
 import { defined, edgeIndex, type TileId, tileDefId } from '../../src/core/brand.ts';
 import { execute } from '../../src/core/commands/execute.ts';
-import { exactLength, UNIT } from '../../src/core/exact/length.ts';
+import { exactLength, lengthValue, UNIT } from '../../src/core/exact/length.ts';
 import { type ExactLength, type PiFraction, piFraction } from '../../src/core/exact/ring.ts';
-import { sortedBy } from '../../src/core/geometry/numeric.ts';
+import { roundTo, sortedBy } from '../../src/core/geometry/numeric.ts';
 import { translation } from '../../src/core/geometry/space.ts';
 import { type Design, type EdgeRef, EMPTY_DESIGN } from '../../src/core/model/design.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
 import type { KnownShape } from '../../src/core/model/exactShape.ts';
-import type { TileShape } from '../../src/core/model/tile.ts';
+import { centered, walkPolygon } from '../../src/core/model/shape.ts';
+import type { MeasuredShape, TileShape } from '../../src/core/model/tile.ts';
 import { idSource } from './compare.ts';
 import type { XY } from './recordings.ts';
 
@@ -157,6 +158,70 @@ export function kitesAndDarts(count: number): Tiling {
     quadrilateral(fifths(6, 1, 2, 1), [UNIT, PHI, PHI, UNIT]),
   ];
   return { shapes, tiles: nearest(tiles, count) };
+}
+
+/** The two triangles of tilings with ten-fold symmetry: kites and darts, cut in halves. */
+export function goldenTriangles(count: number): Tiling {
+  const fifths = (...nums: readonly number[]) => nums.map((num) => piFraction(num, 5));
+  const shapes: readonly KnownShape[] = [
+    { kind: 'exact', angles: fifths(1, 2, 2), lengths: [PHI, UNIT, PHI] },
+    { kind: 'exact', angles: fifths(3, 1, 1), lengths: [UNIT, PHI, UNIT] },
+  ];
+  const tiles = kitesAndDarts(Math.ceil(count / 2)).tiles.flatMap(({ shape, corners: [a, b, c, d] }) =>
+    a && b && c && d
+      ? [
+          { shape, corners: [a, b, c] },
+          { shape, corners: [a, c, d] },
+        ]
+      : [],
+  );
+  return { shapes, tiles };
+}
+
+/** Rectangles, cut in halves from corner to corner. They are 1 wide and `height` high. */
+export function halfRectangles(height: ExactLength, diagonal: ExactLength, count: number): Tiling {
+  const steep = Math.round((180 * Math.atan(lengthValue(height))) / Math.PI);
+  const angles = [steep, 90, 90 - steep].map((degrees) => piFraction(degrees, 180));
+  const rows = range(Math.ceil(Math.sqrt(count / 2)));
+  const tiles = rows.flatMap((row) =>
+    rows.flatMap((column): readonly DrawnTile[] => {
+      const at = (x: number, y: number): XY => [column + x, (row + y) * lengthValue(height)];
+      return [
+        { shape: 0, corners: [at(0, 0), at(1, 0), at(1, 1)] },
+        { shape: 0, corners: [at(1, 1), at(0, 1), at(0, 0)] },
+      ];
+    }),
+  );
+  return { shapes: [{ kind: 'exact', angles, lengths: [UNIT, height, diagonal] }], tiles };
+}
+
+/** A list that goes round, from another place on. */
+const from = <T>(list: readonly T[], first: number): readonly T[] => [
+  ...list.slice(first),
+  ...list.slice(0, first),
+];
+
+/** The same tiling, with another side of every tile as the first one. */
+export const beginningWith = ({ shapes, tiles }: Tiling, first: number): Tiling => ({
+  shapes: shapes.map((shape) =>
+    shape.kind === 'exact'
+      ? { ...shape, angles: from(shape.angles, first), lengths: from(shape.lengths, first) }
+      : shape,
+  ),
+  tiles: tiles.map((tile) => ({ ...tile, corners: from(tile.corners, first) })),
+});
+
+/**
+ * The outline that comes out if someone types the sides of a tile with a few decimals, beginning with side `first`. The
+ * last one then takes up what all others are off. The corners keep their numbers.
+ */
+export function typedShape(shape: TileShape, decimals: number, first = 0): MeasuredShape {
+  if (shape.kind !== 'exact') throw new Error('Not exact');
+  const corners = walkPolygon(
+    from(shape.lengths, first).map((length) => roundTo(lengthValue(length), decimals)),
+    from(shape.angles, first).map(({ num, den }) => (Math.PI * num) / den),
+  ).slice(0, -1);
+  return { kind: 'measured', vertices: centered(from(corners, corners.length - first)) };
 }
 
 /** Equal for places that only differ by rounding errors. The shift keeps symmetrical places away from the limits. */

@@ -1,5 +1,13 @@
 import { defined, err, ok, type Result } from '../brand.ts';
-import { commonSize, type ExactLength, ringSize } from '../exact/ring.ts';
+import { stepsOf } from '../exact/length.ts';
+import {
+  commonSize,
+  type ExactLength,
+  type PiFraction,
+  piFraction,
+  type RingSize,
+  ringSize,
+} from '../exact/ring.ts';
 import { bestFit } from '../geometry/fit.ts';
 import { EDGE_UNIT } from '../geometry/numeric.ts';
 import { type Polygon, polygonEdges } from '../geometry/polygon.ts';
@@ -8,14 +16,14 @@ import { cross, direction, dot, type Line, norm } from '../geometry/vector.ts';
 import { headingsOf, isPolygon, isUnitRegular, type KnownShape } from '../model/exactShape.ts';
 import { shapeVertices } from '../model/shape.ts';
 import type { ExactShape } from '../model/tile.ts';
-import { guessAngle, guessLength } from './guess.ts';
+import { guessAngle, guessAnglePair, guessLength } from './guess.ts';
 import { findSides } from './sides.ts';
 
 /**
- * px. How far a vertex may move when a shape is recognized. That is 0.03 mm, less than paper is thick. Someone who typed
- * 1.617 for φ needs 0.04.
+ * px. How far a vertex may move when a shape is recognized. That is 0.07 mm on paper. A rectangle that someone typed with
+ * 1.41 for √2 needs 0.11.
  */
-const SHAPE_TOLERANCE = 0.1;
+const SHAPE_TOLERANCE = 0.25;
 
 /** An exact shape that a measured one can stand for. */
 export interface Reading {
@@ -37,7 +45,8 @@ export const isCorrected = ({ moved }: Reading): boolean => moved > SAME_SHAPE;
 export interface ShapeReadings {
   /**
    * The most likely first. They differ only in lengths that the outline says nothing about, such as the sides of a
-   * rhombus. Whether these are right shows when the tiles are put together.
+   * rhombus, or of a triangle that also closes if it is a little larger. Which ones are right shows when the tiles are
+   * put together.
    */
   readonly readings: readonly [Reading, ...Reading[]];
   /** Lengths that the shape has for certain, because it wouldn't close without them. */
@@ -53,19 +62,52 @@ export function recognizeShape(
   established: readonly ExactLength[],
 ): Result<ShapeReadings, ShapeProblem> {
   const edges = polygonEdges(vertices);
-  const angles = cornersOf(edges).flatMap((degrees) => guessAngle(degrees) ?? []);
-  const size = commonSize(angles.map(({ den }) => ringSize(den, 1)));
-  if (angles.length < edges.length || !size) return err('angles');
+  const known = readAngles(cornersOf(edges));
+  if (!known) return err('angles');
 
-  const lengths = edges.map((edge) => norm(direction(edge)) / EDGE_UNIT);
-  const sides = findSides({ lengths, headings: headingsOf(angles, size), size }, (length) =>
-    guessLength(length, { order: size.order, established }),
-  );
-  const [first, ...others] = (sides?.choices ?? []).flatMap(
+  const { angles, size, needProof } = known;
+  const outline = {
+    lengths: edges.map((edge) => norm(direction(edge)) / EDGE_UNIT),
+    headings: headingsOf(angles, size),
+    size,
+    // Whoever typed a tile gave the sides in order, and the last one closes it, whatever that takes.
+    rest: edges.length - 1,
+  };
+  const sides = findSides(outline, {
+    guesses: (length, isRest) => guessLength(length, { order: size.order, established, isRest }),
+    canFollow: () => !needProof,
+  });
+  if (!sides) return err('sides');
+  const [first, ...others] = sides.choices.flatMap(
     (exact) => readAs(vertices, { kind: 'exact', angles, lengths: exact }) ?? [],
   );
-  if (!sides || !first) return err('sides');
-  return ok({ readings: [first, ...others], established: sides.established });
+  return first ? ok({ readings: [first, ...others], established: sides.established }) : err('sides');
+}
+
+interface Angles {
+  readonly angles: readonly PiFraction[];
+  readonly size: RingSize;
+  /** Two of them are only right if the outline closes with them. */
+  readonly needProof: boolean;
+}
+
+/**
+ * The last side of a tile takes up what the others are off, so the angles at both of its ends can be off as well. But
+ * they have to make up for what all others add up to.
+ */
+function readAngles(corners: readonly number[]): Angles | null {
+  const [first, last] = [defined(corners[0], 'first corner'), defined(corners.at(-1), 'last corner')];
+  const between = corners.slice(1, -1).flatMap((degrees) => guessAngle(degrees) ?? []);
+  const sizeFor = (angles: readonly PiFraction[]) => commonSize(angles.map(({ den }) => ringSize(den, 1)));
+  const size = between.length === corners.length - 2 ? sizeFor(between) : null;
+  if (!size) return null;
+  const steps = between.reduce((total, angle) => total + stepsOf(angle, size), 0);
+  const left = piFraction((corners.length - 2) * size.order - steps, size.order);
+  const ends = guessAnglePair([first, last], left);
+  if (!ends) return null;
+  const angles = [ends.value[0], ...between, ends.value[1]];
+  const all = sizeFor(angles);
+  return all && { angles, size: all, needProof: ends.needsProof === true };
 }
 
 /** Interior angles in degrees. */

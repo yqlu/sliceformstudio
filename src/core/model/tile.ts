@@ -59,13 +59,22 @@ export interface EdgePair {
   readonly flipped: boolean;
 }
 
-/**
- * A strand by where it starts and ends and how it runs, before it is placed on the edges of a tile. `proportion` is 1 at
- * the first vertex of the edge and 0 at the second.
- */
+/** Where a strand starts or ends. */
+export interface SpecEnd {
+  readonly edge: EdgeIndex;
+  /** 1 at the first vertex of the edge and 0 at the second. */
+  readonly proportion: number;
+  /**
+   * Between the strand and the edge. Only there if the strand bends right at the edge, so that its last piece doesn't tell
+   * how it goes on.
+   */
+  readonly angle?: Radians;
+}
+
+/** A strand by where it starts and ends and how it runs, before it is placed on the edges of a tile. */
 export interface StrandSpec {
-  readonly start: { readonly edge: EdgeIndex; readonly proportion: number };
-  readonly end: { readonly edge: EdgeIndex; readonly proportion: number };
+  readonly start: SpecEnd;
+  readonly end: SpecEnd;
   readonly path:
     | {
         readonly kind: 'edgeRelative';

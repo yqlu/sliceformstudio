@@ -20,8 +20,9 @@ import {
   indexDesign,
   type PlacedTile,
 } from '../model/designIndex.ts';
+import { changeJoins, changeTiles } from '../model/group.ts';
 import type { TileDef } from '../model/tile.ts';
-import { changeJoins, changeTiles, measuredGroup, replaceGroup, shifted } from './changeGroup.ts';
+import { measuredGroup, replaceGroup, shifted } from './changeGroup.ts';
 import type { CommandError } from './command.ts';
 import { exactSingle } from './exactGroups.ts';
 import { forgetTiles } from './references.ts';

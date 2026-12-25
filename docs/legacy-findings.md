@@ -21,7 +21,7 @@ Everything in these tables is fixed, one commit each, with a test that names the
 | **New.** Where a strip goes over an edge and another one ends there, only one of the two tiles knows that they cross. Whether there is a slit depends on the order of the tiles. | A crossing counts if either tile sees it. | `traceModel.js:88`, `over-under` |
 | **New.** If a crop line cuts a strand close to its first corner, its angle changes, and the strip ends at the edge of the tile instead of going on. | Match strands as they are before cropping. | `patternModel.js:33` |
 | **New.** Crossings within 1% of a corner or an end of a strand get no slits, so the strips can't be put together there. | Count every crossing when tracing. A corner that only touches a strand still gets none. Motifs and the optimizer keep the old rule, because strands that bend at the same place are no crossing for them. | `2D.js:123` |
-| **New.** If a crop line passes less than 1 px behind a crossing, the slit is at the very end of the paper. On a long crop line, the same crossing can also give two slits. | Extend the strip like at any other crossing, with one slit. | `crop-clicks` |
+| **New.** If a crop line passes less than 1 px behind a crossing, the slit is at the very end of the paper. On a long crop line, the same crossing can also give two slits. | Extend the strip like at any other crossing, with one slit. The same goes for strands that cross right in front of an edge, also if there is a crease in between. | `crop-clicks` |
 | **New.** A strip that bounces into a strand at the same angle folds back on itself, but gets no crease there. | Every bounce is a crease. | `traceModel.js:88` |
 | **New.** If a strip bends within 1 px of the crossing where it goes under, both strips are drawn on top of each other. | Leave the usual gap. | commit `1e067db` |
 | **New.** In the drawing, a strip that jumps at a non-planar join got a line across the design, and a loop that crosses one strip twice went over both times. | Draw them as they are. | commits `4434887`, `ec381ae` |
@@ -33,6 +33,7 @@ Everything in these tables is fixed, one commit each, with a test that names the
 | Outlines are cached by shape rounded to 0.1 px. | No cache. All outlines of Strata take about 55 to 80 ms without it, and a finer key was still off by up to 0.17 px. | `traceModel.js:456` |
 | **New.** What covers the end of a strip on a crop line is the first strand within 0.001 of the line's length, not the nearest one. | The nearest. | `traceModel.js:648` |
 | Index 0 is dropped when looking for crossings along a strip. Never seen to happen. | Keep it. | `traceModel.js:492`, `506` |
+| **New.** If a strip crosses another one exactly in its own corner, the slit is right on the crease, and there is a length of 0 between them. The cutting dialog then says that the shortest segment is 0. | Leave it out of the shortest segment. | `traceModel.js:969` |
 | Nearly parallel segments are compared without wrapping angles, so a nearly straight corner stays if the strand runs towards −x. Several small turns in a row all go, even if they add up to more than 4°. | Wrap the difference. Only drop corners while all segments of the merged piece are within 4° of each other. Also, a real corner within 1 px of a slight one no longer goes with it. | `patternModel.js:480`, `motifs-merge` |
 
 ### Cropping
@@ -61,8 +62,9 @@ Everything in these tables is fixed, one commit each, with a test that names the
 | **New.** If one strand too many leans to one side, Infer tries every combination before it gives up. That takes 8 seconds for a tile with 16 sides and minutes for one with 18, with the page frozen. | Count the strands on either side first. | `patternModel.js:434` |
 | **New.** Angles at an edge are rounded, so parallel strands from two neighbours seem to meet, 100,000 px away or more. Infer pairs them, and the strip gets that long. It happens with the triangles of Royalty and the decagons of `starter/10filler`, for example. | Treat them as not meeting. | `patternModel.js:372` |
 | Extended Rosette throws and Hankin draws nothing at some values their own sliders allow. | Draw nothing. The interface has to say why. | `patternModel.js:377`, `706`, `motifs-regular` |
-| **New.** If a ray of a Hankin motif leads exactly to where another one starts, a rounding error decides whether they meet. If not, the whole tile stays empty. A triangle with sides of 1, φ and φ does that at 36 degrees. | They meet. No saved design changes, but tiles with exact shapes would hit this all the time. | `patternModel.js:372`, `motifs-hankin` |
+| **New.** If a ray of a Hankin motif leads exactly to where another one starts, a rounding error decides whether they meet. If not, the whole tile stays empty. A triangle with sides of 1, φ and φ does that at 36 degrees. | They meet. The strand then bends right at the edge: it ends at the angle of its own ray, so a strip goes on in the same strand of the next tile as if φ had been typed as 1.618, and it has a crease there. The same goes for mirrored strands of Custom motifs and for inferred ones. No recorded design changes, but tiles with exact shapes hit this all the time. | `patternModel.js:372`, `motifs-hankin` |
 | Mirrored rays that are parallel meet about 10^17 px away. | Treat them as not meeting. | `patternModel.js:290` |
+| **New.** Infer goes by rounded angles, so a ray can miss the start of another one, mostly by less than 0.1 px. If it passes behind it, the tile stays empty. | They meet, as in Hankin motifs, if it is less than 0.5 px. No recorded design changes. | `patternModel.js:434` |
 | **New.** With the depth at its limit, the last bit of the browser's sine decides whether a Rosette or Extended Rosette is drawn one step lower. So a design can look different in another browser, and then its colors are lost too. | Draw what Chrome draws, in every browser. The limit has an exact formula, but Chrome's choice at whole numbers follows no rule, so there is a small table (`motifs-depth-limits`). | `patternModel.js:654`, `706` |
 | **New.** After a motif changes, inferred strands on the tiles next to it still continue the old one. | Infer them again, together with the change. | `controller.js:522` |
 | Only corners are checked for leaving the tile, so a straight strand across the notch of a concave tile passes. | Check the segments too. | `patternModel.js:549` |
@@ -118,7 +120,6 @@ The new design removes many of them by itself: strips are always computed from t
 - The outline switch is ignored after a trace (`traceModel.js:1133`).
 - The sizes in the cutting dialog are out of date after moving the extension slider, and cover all strips instead of the color being downloaded.
 - Mistakes in typed JSON strips give no message, and negative lengths are accepted.
-- If a strip crosses another one exactly in its own corner, its lengths contain a 0. The shortest segment in the cutting dialog must not say 0 then.
 - Where cropping removes every other strand at a tile edge, a strip can end with a slit that nothing goes into. Harmless. About half of all random crops have one, no saved design does.
 - Outlines of 1,160 tiles take 0.4 s. A smaller unit for Clipper would help with small designs, not with large ones.
 
@@ -157,5 +158,6 @@ The new design removes many of them by itself: strips are always computed from t
 - `symmetrySpec` can disagree with `isSymmetric` and `isCropped`. The last two decide what is drawn.
 - Motif values can lie outside their slider's range.
 - Crop points can be out of date if the design was moved after cropping. In one real file they are 166 px off.
+- People typed rounded sizes, such as 1.62 for φ. The last side of a tile closes it, so it takes up what all others are off, and so do the angles at both of its ends: with 1.73 for √3 they can be off by 0.6 degrees. All other sides and angles are as they were typed. No design at hand has sizes with only 2 decimals, but `recognize` expects them.
 - A palette tile has its own stored rotation, and new copies start with it. 84 of 807 definitions are turned like this.
 - The color names can differ from the swatches: four gallery files call #9C26B0 "Purple", and today's Purple is #9C27B0.

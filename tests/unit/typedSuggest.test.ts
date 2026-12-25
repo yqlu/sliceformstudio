@@ -1,14 +1,14 @@
 import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { defined } from '../../src/core/brand.ts';
-import { type TypedTile, typedTileDef } from '../../src/core/commands/newTileDef.ts';
-import { applySuggestions, suggestValues } from '../../src/core/commands/suggestValues.ts';
 import { parseList, parseNumber } from '../../src/core/exact/expression.ts';
 import { lengthValue } from '../../src/core/exact/length.ts';
 import { roundTo } from '../../src/core/geometry/numeric.ts';
 import { distance } from '../../src/core/geometry/vector.ts';
 import { shapeVertices } from '../../src/core/model/shape.ts';
 import type { ExactShape, TileDef, TileShape } from '../../src/core/model/tile.ts';
+import { type TypedTile, typedTileDef } from '../../src/core/typed/newTileDef.ts';
+import { applySuggestions, suggestValues } from '../../src/core/typed/suggestValues.ts';
 import { idSource, openExact } from '../support/compare.ts';
 import { DESIGNS } from '../support/recordings.ts';
 

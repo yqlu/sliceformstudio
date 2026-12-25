@@ -1,4 +1,4 @@
-import { defined, strandIndex } from '../brand.ts';
+import { defined, type Radians, strandIndex } from '../brand.ts';
 import { round6, TOLERANCE } from '../geometry/numeric.ts';
 import {
   type Affine,
@@ -9,34 +9,47 @@ import {
   scaling,
   translation,
 } from '../geometry/space.ts';
-import { add, alongEdge, cross, direction, type Line, norm, scale, subtract } from '../geometry/vector.ts';
+import {
+  add,
+  alongEdge,
+  cross,
+  direction,
+  type Line,
+  norm,
+  samePlace,
+  scale,
+  subtract,
+} from '../geometry/vector.ts';
 import { edgeLengthOf, shapeEdges } from '../model/shape.ts';
-import type { StrandSpec, TemplateSymmetry, TileShape } from '../model/tile.ts';
-import { finishStrands, type PathEnd, type Strand, type StrandPath } from './strand.ts';
+import type { SpecEnd, StrandSpec, TemplateSymmetry, TileShape } from '../model/tile.ts';
+import { AT_EDGE, finishStrands, type PathEnd, type Strand, type StrandPath } from './strand.ts';
 
 /** Puts strands on the edges of a tile and works out their angles and crossings. */
 export function placeStrands(shape: TileShape, specs: readonly StrandSpec[]): readonly Strand[] {
   const lines = shapeEdges(shape);
-  const end = (at: StrandSpec['start']): PathEnd => ({
-    line: at.edge,
-    proportion: at.proportion,
-    point: alongEdge(defined(lines[at.edge], 'edge'), at.proportion),
-  });
+  const end = ({ edge, proportion, angle }: SpecEnd): PathEnd => {
+    const line = defined(lines[edge], 'edge');
+    const heading = angle === undefined ? {} : { heading: turnedBy(angle, direction(line)) };
+    return { line: edge, proportion, point: alongEdge(line, proportion), ...heading };
+  };
   const paths = specs.map((spec, i): StrandPath => {
     const start = end(spec.start);
     const finish = end(spec.end);
-    const corners =
-      spec.path.kind === 'absolute'
-        ? spec.path.points
-        : cornersFromEdges(spec.path.points.map(rounded), spec.path.symmetry, {
-            startLine: defined(lines[start.line], 'start edge'),
-            endLine: defined(lines[finish.line], 'end edge'),
-            from: start.point,
-            to: finish.point,
-          });
+    const {
+      corners,
+      fromStart = {},
+      fromEnd = {},
+    } = spec.path.kind === 'absolute'
+      ? { corners: spec.path.points }
+      : cornersFromEdges(spec.path.points.map(rounded), spec.path.symmetry, {
+          startLine: defined(lines[start.line], 'start edge'),
+          endLine: defined(lines[finish.line], 'end edge'),
+          from: start.point,
+          to: finish.point,
+        });
     return {
-      start,
-      end: finish,
+      start: { ...start, ...fromStart },
+      end: { ...finish, ...fromEnd },
       corners: corners.map(rounded),
       source: strandIndex(i),
       ...(spec.template === undefined ? {} : { template: spec.template }),
@@ -44,6 +57,9 @@ export function placeStrands(shape: TileShape, specs: readonly StrandSpec[]): re
   });
   return finishStrands(paths, lines);
 }
+
+const turnedBy = (angle: Radians, heading: Point<'tile'>): Point<'tile'> =>
+  apply(rotation<'tile'>(angle), heading);
 
 const rounded = <P extends Point<'edge'> | Point<'tile'>>({ x, y }: P) => ({ x: round6(x), y: round6(y) });
 
@@ -65,23 +81,41 @@ interface Ends {
   readonly to: Point<'tile'>;
 }
 
+interface Course {
+  readonly corners: readonly Point<'tile'>[];
+  /** Only if the strand bends right at this end. */
+  readonly fromStart?: Pick<PathEnd, 'heading'>;
+  readonly fromEnd?: Pick<PathEnd, 'heading'>;
+}
+
 function cornersFromEdges(
   points: readonly Point<'edge'>[],
   symmetry: TemplateSymmetry,
   { startLine, endLine, from, to }: Ends,
-): readonly Point<'tile'>[] {
+): Course {
   const outward = edgeFrame(startLine, from);
   const first = points.map((p) => apply(outward, p));
-  if (symmetry === 'none') return first;
+  if (symmetry === 'none') return { corners: first };
 
   // The mirrored half is as large as the first one, even if it starts on an edge of another length.
-  const back = edgeFrame(endLine, to, edgeLengthOf(startLine));
-  const second = points.map((p) => apply(back, { x: -p.x, y: p.y }));
-  if (symmetry === 'mirrorTruncate' || points.length === 0) return [...first, ...second.toReversed()];
+  const inward = edgeFrame(endLine, to, edgeLengthOf(startLine));
+  const second = points.map((p) => apply(inward, { x: -p.x, y: p.y }));
+  if (symmetry === 'mirrorTruncate' || points.length === 0) {
+    return { corners: [...first, ...second.toReversed()] };
+  }
 
   // The last control point only gives a direction: both halves go on until they meet.
   const meeting = whereRaysMeet(lastPiece([from, ...first]), lastPiece([to, ...second]));
-  return [...first.slice(0, -1), ...(meeting ? [meeting] : []), ...second.slice(0, -1).toReversed()];
+  const [ahead, back, ...more] = [...first, ...second];
+  if (meeting && ahead && back && more.length === 0) {
+    // With a single control point, each half goes straight on, and one can lead to where the other starts.
+    const [fromStart, fromEnd] = [{ heading: subtract(ahead, from) }, { heading: subtract(back, to) }];
+    if (samePlace(meeting, from, AT_EDGE)) return { corners: [], fromStart };
+    if (samePlace(meeting, to, AT_EDGE)) return { corners: [], fromEnd };
+  }
+  return {
+    corners: [...first.slice(0, -1), ...(meeting ? [meeting] : []), ...second.slice(0, -1).toReversed()],
+  };
 }
 
 const lastPiece = (points: readonly Point<'tile'>[]): Line<'tile'> => [

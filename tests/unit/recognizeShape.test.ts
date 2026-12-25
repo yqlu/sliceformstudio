@@ -1,7 +1,6 @@
 import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { defined, tileDefId } from '../../src/core/brand.ts';
-import { typedTileDef } from '../../src/core/commands/newTileDef.ts';
 import { closingLengths } from '../../src/core/exact/closing.ts';
 import { ringOf } from '../../src/core/exact/cyclotomicRing.ts';
 import { exactLength, lengthValue, lengthVector, UNIT } from '../../src/core/exact/length.ts';
@@ -16,7 +15,8 @@ import { shapeVertices } from '../../src/core/model/shape.ts';
 import type { ExactShape } from '../../src/core/model/tile.ts';
 import { recognizeDesign } from '../../src/core/recognize/design.ts';
 import { guessAngle, guessLength } from '../../src/core/recognize/guess.ts';
-import { recognizeShape } from '../../src/core/recognize/shape.ts';
+import { type Reading, recognizeShape } from '../../src/core/recognize/shape.ts';
+import { typedTileDef } from '../../src/core/typed/newTileDef.ts';
 import { idSource } from '../support/compare.ts';
 import { sizeOf } from '../support/exact.ts';
 
@@ -24,6 +24,7 @@ const cosine = (degrees: number, coeff = 1) => ({ coeff, angle: piFraction(degre
 const PHI = exactLength(0, [cosine(36)]);
 const ROOT2 = exactLength(0, [cosine(45)]);
 const ROOT3 = exactLength(0, [cosine(30)]);
+const half = ({ integer, cosines }: ExactLength) => exactLength(integer, cosines, 2);
 
 describe('an angle', () => {
   test.each([
@@ -65,7 +66,7 @@ describe('an angle', () => {
 });
 
 describe('a length', () => {
-  const context = { order: 1, established: [] };
+  const context = { order: 1, established: [], isRest: false };
   const guesses = (length: number, order = 1) =>
     guessLength(length, { ...context, order }).map(({ value }) => value);
 
@@ -104,6 +105,30 @@ describe('a length', () => {
     expect(guesses(1.25)).toHaveLength(1);
   });
 
+  test('with 2 decimals can be rounded, but whatever is off by a lot needs proof', () => {
+    const doubtful = (length: number, order = 1) =>
+      guessLength(length, { ...context, order }).map(({ value, needsProof = false }) => [value, needsProof]);
+    expect(doubtful(1.41)).toEqual([
+      [exactLength(141, [], 100), false],
+      [ROOT2, true],
+    ]);
+    expect(doubtful(1.73)).toEqual([
+      [exactLength(173, [], 100), false],
+      [ROOT3, true],
+    ]);
+    // 2cos 22.5 and 2cos 18 degrees. That they are round numbers says nothing.
+    expect(doubtful(1.85, 8)).toEqual([
+      [exactLength(37, [], 20), false],
+      [exactLength(0, [cosine(22.5)]), true],
+    ]);
+    expect(doubtful(1.9, 5)).toEqual([
+      [exactLength(19, [], 10), false],
+      [exactLength(0, [cosine(18)]), true],
+    ]);
+    // Nobody rounds √2 like that.
+    expect(doubtful(1.4101)).toEqual([[exactLength(14101, [], 10_000), false]]);
+  });
+
   test('without any pattern is not recognized', () => {
     for (const length of [0.878034, 1.23456, 0.8965261]) expect(guesses(length)).toEqual([]);
   });
@@ -111,8 +136,10 @@ describe('a length', () => {
   test('can be the same as one that another tile needs', () => {
     const side = exactLength(2, [cosine(18), cosine(36, -1), cosine(54, -1)]);
     expect(lengthValue(side)).toBeCloseTo(1.1085085, 6);
-    expect(guessLength(1.1085, { order: 2, established: [side] })[0]?.value).toBe(side);
-    expect(guessLength(1.12, { order: 2, established: [side] })[0]?.value).toEqual(exactLength(28, [], 25));
+    expect(guessLength(1.1085, { ...context, order: 2, established: [side] })[0]?.value).toBe(side);
+    expect(guessLength(1.12, { ...context, order: 2, established: [side] })[0]?.value).toEqual(
+      exactLength(28, [], 25),
+    );
   });
 });
 
@@ -188,17 +215,22 @@ describe('a shape', () => {
   });
 
   test('has a side of 1 also if it took up the rounding errors of the others', () => {
-    // It is 1.00122 long, which would follow from sides of exactly 1.62.
     const triangle = typed('[1.62,1.62,1]', '[36,72,72]');
-    expect(read(triangle).readings.map(({ shape }) => shape)).toMatchObject([{ lengths: [PHI, PHI, UNIT] }]);
+    expect(read(triangle).readings.map(({ shape }) => shape)).toMatchObject([
+      { lengths: [PHI, PHI, UNIT] },
+      // It is 1.00122 long, which follows from sides of exactly 1.62.
+      { lengths: [exactLength(81, [], 50), exactLength(81, [], 50), {}] },
+    ]);
   });
 
   test('says nothing for certain about its lengths if a larger one would close as well', () => {
     const large = typed('[1.62,1.62,1.9]', '[72,54,54]');
     const { readings, established } = read(large);
-    expect(readings[0].shape).toMatchObject({
-      lengths: [exactLength(81, [], 50), exactLength(81, [], 50), {}],
-    });
+    // The first one has simple lengths for all sides.
+    expect(readings.map(({ shape }) => shape)).toMatchObject([
+      { lengths: [PHI, PHI, exactLength(0, [cosine(18)])] },
+      { lengths: [exactLength(81, [], 50), exactLength(81, [], 50), {}] },
+    ]);
     expect(established).toEqual([]);
     // Otherwise the 1.62 of this tile would count as the same, and its side of 1 would be 1.0012 long.
     const small = typed('[1,1.62,1.62]', '[72,36,72]');
@@ -214,6 +246,100 @@ describe('a shape', () => {
       const { design } = recognizeDesign({ ...EMPTY_DESIGN, palette });
       expect(design.palette[vertices.indexOf(small)]?.shape).toMatchObject({ lengths: [UNIT, PHI, PHI] });
     }
+  });
+
+  /** Tiles with simple sides and the angles at their ends. */
+  const SIMPLE: readonly (readonly [lengths: readonly ExactLength[], angles: readonly number[]])[] = [
+    [
+      [ROOT2, UNIT, UNIT],
+      [45, 90, 45],
+    ],
+    [
+      [UNIT, ROOT3, exactLength(2)],
+      [90, 30, 60],
+    ],
+    [
+      [UNIT, UNIT, ROOT3],
+      [120, 30, 30],
+    ],
+    [
+      [PHI, UNIT, UNIT, PHI],
+      [72, 144, 72, 72],
+    ],
+    [
+      [PHI, UNIT, UNIT, UNIT],
+      [72, 108, 108, 72],
+    ],
+    [
+      [exactLength(0, [cosine(22.5)]), UNIT, UNIT],
+      [22.5, 135, 22.5],
+    ],
+    [
+      [exactLength(0, [cosine(18)]), PHI, PHI],
+      [54, 72, 54],
+    ],
+    [
+      [UNIT, UNIT, exactLength(1, [cosine(45)]), UNIT],
+      [135, 45, 45, 135],
+    ],
+    // Typed with 1.73 and 0.87, two angles of this one are off by 0.57 degrees.
+    [
+      [ROOT3, half(ROOT3), half(ROOT3), half(ROOT3)],
+      [60, 120, 120, 60],
+    ],
+  ];
+
+  test('can have been typed with 2 decimals, whichever side came last and had to close it', () => {
+    let farthest = 0;
+    for (const [lengths, angles] of SIMPLE) {
+      lengths.forEach((_, first) => {
+        const from = <T>(list: readonly T[]) => [...list.slice(first), ...list.slice(0, first)];
+        const sizes = from(lengths).map((length) => lengthValue(length).toFixed(2));
+        const outline = typed(`[${sizes}]`, `[${from(angles)}]`);
+        const wanted = from(lengths).map(lengthValue);
+        const isWanted = ({ shape }: Reading) =>
+          shape.kind === 'exact' &&
+          shape.lengths.every((length, side) => Math.abs(lengthValue(length) - (wanted[side] ?? 0)) < 1e-9);
+        // Some of them also close with the sizes that were typed, so there are other readings.
+        const found = read(outline).readings.find(isWanted);
+        const { moved } = defined(found, `reading of ${sizes}`);
+        farthest = Math.max(farthest, moved);
+      });
+    }
+    expect(farthest).toBeGreaterThan(0.2);
+    // This one would have to move by 0.26 px.
+    expect(recognizeShape(typed('[1.18,1.18,1.9,1.9]', '[144,72,72,72]'), []).ok).toBe(false);
+  });
+
+  test('says for certain only what all of its readings have in common', () => {
+    // The long side is as much longer than the short one as the others are long, with 1.62 or with φ.
+    const { readings, established } = read(typed('[1.62,0.62,1,0.62]', '[60,120,120,60]'));
+    expect(readings.length).toBeGreaterThan(1);
+    expect(established).toEqual([]);
+  });
+
+  test('keeps its sizes if they are not simple, and mostly stays measured', async () => {
+    const counts = { all: 0, recognized: 0, otherSizes: 0 };
+    await fc.assert(
+      fc.property(anySizes, ({ lengths, angles }) => {
+        const def = typedTileDef({ lengths: `[${lengths}]`, angles: `[${angles}]` }, idSource());
+        if (!def.ok) return;
+        counts.all++;
+        const result = recognizeShape(shapeVertices(def.value.shape), []);
+        if (!result.ok) return;
+        counts.recognized++;
+        const [{ shape }] = result.value.readings;
+        const found = shape.kind === 'exact' ? shape.lengths.map(lengthValue) : [];
+        // One of the typed sides can follow from the others, as the last one does.
+        const changed = lengths.slice(0, -1).filter((length, i) => Math.abs(length - (found[i] ?? 0)) > 1e-6);
+        if (changed.length > 1) counts.otherSizes++;
+      }),
+      { numRuns: 3000, seed: 1 },
+    );
+    expect(counts.all).toBeGreaterThan(1000);
+    expect(counts.recognized / counts.all).toBeLessThan(0.3);
+    // By chance, one looks like a simple length, and then another one follows from it.
+    expect(counts.otherSizes / counts.all).toBeLessThan(0.012);
   });
 
   test('that closes with any length can have several readings, and says nothing about the length', () => {
@@ -273,7 +399,7 @@ describe('a shape', () => {
     expect(counts.otherLengths / counts.all).toBeLessThan(0.01);
   });
 
-  test('never moves a vertex by more than a tenth of a pixel, and always closes', async () => {
+  test('never moves a vertex by more than a quarter of a pixel, and always closes', async () => {
     const vertices = fc.array(
       fc.record({
         x: fc.double({ min: -60, max: 60, noNaN: true }),
@@ -303,7 +429,7 @@ describe('a shape', () => {
           expect(isPolygon(shape)).toBe(true);
           expect(shapeVertices(shape)).toHaveLength(polygon.length);
           shapeVertices(shape).forEach((vertex, i) => {
-            expect(distance(apply(toMeasured, vertex), defined(polygon[i], 'vertex'))).toBeLessThan(0.1);
+            expect(distance(apply(toMeasured, vertex), defined(polygon[i], 'vertex'))).toBeLessThan(0.25);
           });
         }
       }),
@@ -312,6 +438,38 @@ describe('a shape', () => {
     expect(recognized).toBeGreaterThan(5);
   });
 });
+
+/** Convex, with angles that are multiples of 15 or 18 degrees and arbitrary sides, rounded to 2 decimals. */
+const anySizes = fc
+  .record({
+    order: fc.constantFrom(10, 12),
+    turns: fc.uniqueArray(fc.nat(1000), { minLength: 3, maxLength: 6 }),
+    sizes: fc.array(fc.integer({ min: 400, max: 2500 }), { minLength: 6, maxLength: 6 }),
+  })
+  .map(({ order, turns, sizes }) => {
+    const steps = [...new Set([0, ...turns.map((turn) => turn % (2 * order))])].sort((a, b) => a - b);
+    const headings = steps.map((step) => (Math.PI * step) / order);
+    const known = sizes.slice(0, steps.length - 2).map((size) => size / 1000);
+    const [x, y] = [Math.cos, Math.sin].map((part) =>
+      known.reduce((sum, length, i) => sum + length * part(headings[i] ?? 0), 0),
+    );
+    const [first = 0, second = 0] = headings.slice(-2);
+    // The last two sides lead back to the start.
+    const across = Math.sin(second - first);
+    const rest = [second, first].map(
+      (heading) => ((y ?? 0) * Math.cos(heading) - (x ?? 0) * Math.sin(heading)) / across,
+    );
+    const lengths = [...known, rest[0] ?? 0, -(rest[1] ?? 0)];
+    const angles = steps.map((step, i) => {
+      const turn = (steps[i + 1] ?? 2 * order) - step;
+      return 180 - (180 * turn) / order;
+    });
+    return { lengths: lengths.map((length) => Number(length.toFixed(2))), angles };
+  })
+  .filter(
+    ({ lengths, angles }) =>
+      lengths.length > 2 && lengths.every((length) => length > 0.3) && angles.every((angle) => angle > 0),
+  );
 
 /** Convex, with simple sides except for two that follow from the others. */
 const anyPolygon: fc.Arbitrary<ExactShape> = fc

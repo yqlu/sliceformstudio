@@ -11,7 +11,6 @@ import {
 } from '../../src/core/brand.ts';
 import type { Command, CommandError } from '../../src/core/commands/command.ts';
 import { execute } from '../../src/core/commands/execute.ts';
-import { typedTileDef } from '../../src/core/commands/newTileDef.ts';
 import { bestFit } from '../../src/core/geometry/fit.ts';
 import {
   type Affine,
@@ -30,6 +29,7 @@ import type { Motif } from '../../src/core/model/tile.ts';
 import { validateDesign } from '../../src/core/model/validate.ts';
 import { generateStrands } from '../../src/core/pattern/generate.ts';
 import type { StrandTable } from '../../src/core/trace/traceGroup.ts';
+import { typedTileDef } from '../../src/core/typed/newTileDef.ts';
 import { expectAffine, expectPoint, expectSame, idSource, openExactText, openText } from './compare.ts';
 import {
   corpusText,

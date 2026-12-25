@@ -11,8 +11,7 @@ import {
   strandIndex,
   tileId,
 } from '../../src/core/brand.ts';
-import { typedTileDef } from '../../src/core/commands/newTileDef.ts';
-import { exactLength, lengthValue } from '../../src/core/exact/length.ts';
+import { exactLength, lengthValue, UNIT } from '../../src/core/exact/length.ts';
 import { piFraction } from '../../src/core/exact/ring.ts';
 import { apply, compose, identity, rotation, scaling, translation } from '../../src/core/geometry/space.ts';
 import { distance } from '../../src/core/geometry/vector.ts';
@@ -20,14 +19,24 @@ import { type Design, EMPTY_DESIGN, type MeasuredGroup } from '../../src/core/mo
 import { edgeKey, indexDesign } from '../../src/core/model/designIndex.ts';
 import { isKnown } from '../../src/core/model/exactShape.ts';
 import { shapeVertices } from '../../src/core/model/shape.ts';
-import type { MeasuredShape, Motif } from '../../src/core/model/tile.ts';
+import type { CustomTemplate, MeasuredShape, Motif } from '../../src/core/model/tile.ts';
 import { validateDesign } from '../../src/core/model/validate.ts';
 import { generateStrands } from '../../src/core/pattern/generate.ts';
 import { recognizeDesign } from '../../src/core/recognize/design.ts';
 import { namedStrips, recolorStrips } from '../../src/core/trace/recolor.ts';
+import { typedTileDef } from '../../src/core/typed/newTileDef.ts';
 import { groupAt, mustRun, rebuild, tileAt } from '../support/commands.ts';
 import { idSource, openCorpus, openExact } from '../support/compare.ts';
 import { writtenLike } from '../support/sameStrips.ts';
+import {
+  beginningWith,
+  goldenTriangles,
+  halfRectangles,
+  outwards,
+  type Tiling,
+  TilingBuilder,
+  typedShape,
+} from '../support/tilings.ts';
 import { generatedStrands, traceAll } from '../support/trace.ts';
 
 const SQUARE = ['', '[90,90,90,90]'] as const;
@@ -276,6 +285,48 @@ describe('a group gets exact positions', () => {
     expect(farthestApart(design, recognized)).toBeCloseTo(0.4, 1);
   });
 
+  test('with √2 for 1.41, √3 for 1.73 and φ for 1.62 in whole tilings, whichever side was typed last', () => {
+    const root = (angle: number) => exactLength(0, [{ coeff: 1, angle: piFraction(angle, 180) }]);
+    const tilings: readonly Tiling[] = [
+      halfRectangles(UNIT, root(45), 18),
+      halfRectangles(root(30), exactLength(2), 18),
+      goldenTriangles(20),
+    ];
+    for (const tiling of tilings) {
+      for (const first of [0, 1, 2]) {
+        const { shapes, tiles } = beginningWith(tiling, first);
+        const built = new TilingBuilder(
+          { shapes, tiles },
+          shapes.map((shape) => typedShape(shape, 2)),
+        );
+        built.addPiece([...tiles.keys()], outwards);
+        const { design, measured } = recognizeDesign(built.design);
+        expect(measured.size).toBe(0);
+        expect(design.palette.map(({ shape }) => shape)).toEqual(shapes);
+        expect(joinNames(design)).toEqual(joinNames(built.design));
+        expect(farthestApart(built.design, design)).toBeLessThan(0.6);
+      }
+    }
+  });
+
+  test('with the lengths that fit onto the other tiles, if a tile closes in any size', () => {
+    const triangle = ['[1.62,1.62,1.9]', '[72,54,54]'] as const;
+    const sidesOf = (design: Design) => {
+      const shape = recognizeDesign(design).design.palette[0]?.shape;
+      return shape?.kind === 'exact' ? shape.lengths.map((length) => lengthValue(length).toFixed(4)) : [];
+    };
+    // Three simple sides are the most likely ones: φ, φ and a diagonal of a decagon.
+    expect(sidesOf(typedPalette(triangle))).toEqual(['1.6180', '1.6180', '1.9021']);
+    const onto = (lengths: string, angles: string) => {
+      const design = join(typedPalette(triangle, [lengths, angles]), { to: [0, 0], add: [1, 0] });
+      expect(recognizeDesign(design).measured.size).toBe(0);
+      return sidesOf(design);
+    };
+    expect(onto('[1.62,1,1,1.62]', '[72,144,72,72]')).toEqual(['1.6180', '1.6180', '1.9021']);
+    // This one doesn't close with φ.
+    expect(onto('[1.62,0.5,1.12,0.5]', '[60,120,120,60]')).toEqual(['1.6200', '1.6200', '1.9044']);
+  });
+
   test('if only the far ends of a large one move', () => {
     // 0.2% too large and 0.3% too small. From the middle to the square in the corner it is 283 px.
     for (const [design, by] of [
@@ -347,7 +398,7 @@ describe('a group stays measured, and nothing about it changes,', () => {
     const alone = recognizeDesign(typedPalette(triangle)).design;
     expect(alone.palette[0]?.shape.kind).toBe('exact');
     expect(alone.groups[0]?.kind).toBe('exact');
-    const design = join(typedPalette(triangle, rectangle(0.77)), { to: [0, 1], add: [1, 0] });
+    const design = join(typedPalette(triangle, rectangle(0.78)), { to: [0, 1], add: [1, 0] });
     expect(reasonOf(design)?.kind).toBe('gaps');
     expectUnchanged(design);
     expect(recognizeDesign(design).design.palette.map(({ shape }) => shape.kind)).toEqual([
@@ -380,21 +431,33 @@ describe('a group stays measured, and nothing about it changes,', () => {
   });
 
   test('if strips would go on in other strands', () => {
-    // At 72 degrees, a strand of each kite has its last corner 0.001 px in front of an edge. With φ for 1.618 it is on the
-    // edge, and the strand ends there in the direction that it had before the corner.
-    const kite = typedPalette(['[1,1.618,1.618,1]', '[72,72,72,144]']);
-    const twoKites = join(kite, { to: [0, 1], add: [0, 2] });
-    const hankin = (kites: Design, angle: number): Design => {
-      const motif = { kind: 'hankin' as const, angle: degrees(angle), offset: 0 };
-      return { ...kites, palette: kites.palette.map((def) => ({ ...def, motif })) };
+    // The strips of the rectangle arrive at right angles, and two strands of the triangle start there, at 72 and 108
+    // degrees. Both fit equally well. One of them has a corner 0.001 px behind the edge, and because places are rounded,
+    // it seems to start at 72.06 degrees. So the strip goes on in that one, until φ takes the place of 1.618.
+    const typed = typedPalette(['[1.618,1,1]', '[36,108,36]'], rectangle(1.618));
+    const straight: CustomTemplate = {
+      edges: { kind: 'every', interval: 1, start: 0, span: 2 },
+      startOffset: 0,
+      endOffset: 0,
+      symmetry: 'none',
+      controlPoints: [],
     };
-    const design = hankin(twoKites, 72);
-    const def = kite.palette[0]?.id;
-    expect(reasonOf(design)).toEqual({ kind: 'unknownShape', tiles: [{ def, problem: 'motif' }] });
+    const withMotifs = (design: Design): Design => ({
+      ...design,
+      palette: design.palette.map((def, i) => ({
+        ...def,
+        motif:
+          i === 0
+            ? { kind: 'hankin', angle: degrees(72), offset: 0 }
+            : { kind: 'custom', templates: [straight] },
+      })),
+    });
+    const design = withMotifs(join(typed, { to: [0, 0], add: [1, 0] }));
+    const tiles = design.palette.map(({ id }) => ({ def: id, problem: 'motif' }));
+    expect(reasonOf(design)).toEqual({ kind: 'unknownShape', tiles });
     expect(recognizeDesign(design).design).toEqual(design);
-    expect(reasonOf(hankin(twoKites, 71))).toBeUndefined();
-    // On a single kite, no strip goes on anywhere.
-    expect(reasonOf(hankin(kite, 72))).toBeUndefined();
+    // On its own, the triangle leads no strip anywhere else.
+    expect(reasonOf(withMotifs(typed))).toBeUndefined();
   });
 
   test('if it would take too many numbers', () => {

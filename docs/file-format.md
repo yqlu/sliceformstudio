@@ -25,7 +25,7 @@ The types in `design.ts`, `tile.ts` and `exact/ring.ts` say what each field is. 
 - **Tiles.** Vertices are numbered from 0, clockwise, and edge i runs from vertex i to vertex i + 1. The origin of a tile is the mean of its vertices. In a regular tile edge 0 points left, in an exact one right. A place on an edge is a `proportion`, which is 1 at the first vertex of the edge and 0 at the second.
 - **Exact shapes.** An angle is num/den · 180°, inside the tile at the vertex with the same number. A side is (integer + Σ coeff · 2cos(angle)) / denominator edges long.
 - **Exact groups.** With `order` Q and `denominator` D, edge 0 of a tile points in the direction `rotation` · 180°/Q, where 0 is right. Vertex 0 is at 50/D · Σ vₖ · (cos(k · 180°/Q), sin(k · 180°/Q)) px, where vₖ are the numbers in `vertex0`, from k = 0. There are φ(2Q) of them, and no two lists mean the same place. Two edges are joined if each starts where the other ends.
-- **Strands.** `strand` is the place of a strand in the list that the motif of the tile draws, from 0, before anything is cropped. For a tile with `ownStrands` it is the place in that list. The lists come from `generateStrands` in `src/core/pattern`.
+- **Strands.** `strand` is the place of a strand in the list that the motif of the tile draws, from 0, before anything is cropped. For a tile with `ownStrands` it is the place in that list. The lists come from `generateStrands` in `src/core/pattern`. An end of a strand in `ownStrands` has an `angle` if the strand bends right at the edge, because then nothing else says how it goes on in the next tile.
 
 ## Ids
 

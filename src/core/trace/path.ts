@@ -2,7 +2,7 @@ import type { TileId } from '../brand.ts';
 import { defined } from '../brand.ts';
 import { TOLERANCE } from '../geometry/numeric.ts';
 import { type Strand, type StrandEnd, strandLengths } from '../pattern/strand.ts';
-import type { Strip } from './strip.ts';
+import type { Strip, StripLengths } from './strip.ts';
 import type { TileStrands } from './tileStrands.ts';
 
 /** One strand of a strip, and which way the strip runs through it. */
@@ -31,6 +31,11 @@ export const pathOf = ({ path, closed }: Strip, tiles: ReadonlyMap<TileId, TileS
 export const strandOf = ({ tile, strand }: Step): Strand => defined(tile.strands[strand], 'strand');
 export const entryOf = (step: Step): StrandEnd => (step.reversed ? strandOf(step).end : strandOf(step).start);
 export const exitOf = (step: Step): StrandEnd => (step.reversed ? strandOf(step).start : strandOf(step).end);
+/** The lengths of its strand, in the direction of the strip. */
+export function lengthsOfStep(step: Step): StripLengths {
+  const lengths = strandLengths(strandOf(step));
+  return step.reversed ? lengths.map((segment) => segment.toReversed()).reverse() : lengths;
+}
 export const turnedRound = (step: Step): Step => ({ ...step, reversed: !step.reversed });
 
 /**
@@ -72,8 +77,12 @@ export function extendedEnds(path: Path): AtEnds {
 }
 
 function startsBehindCrossing(step: Step): boolean {
-  const lengths = strandLengths(strandOf(step));
-  const segment = defined(step.reversed ? lengths.at(-1)?.toReversed() : lengths[0], 'segment');
-  // Only slits divide a segment.
-  return segment.length > 1 && defined(segment[0], 'length') < TOLERANCE.position;
+  let away = 0;
+  for (const [length = 0, ...rest] of lengthsOfStep(step)) {
+    away += length;
+    if (away >= TOLERANCE.position) return false;
+    // Only slits divide a segment. There can be a crease before the first one.
+    if (rest.length > 0) return true;
+  }
+  return false;
 }

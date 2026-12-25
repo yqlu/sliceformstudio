@@ -112,17 +112,26 @@ export function extendSections(
 function extendEnd(sections: readonly Section[], extension: number): readonly Section[] {
   const last = defined(sections.at(-1), 'last section');
   const end = defined(last.at(-1), 'end');
+  const along = subtract(end.at, pointBefore(end, sections));
+  const length = norm(along);
+  // Cropping can leave a piece of length 0 at the end, which has no direction.
+  const by = length > 0 ? extension / length : 0;
+  const tip: StripPoint = { kind: 'extension', at: add(end.at, scale(along, by)) };
+  if (end.kind !== 'end' || end.end.crosses) return [...sections, [end, tip]];
+  // The strip crosses nothing at a plain end, which is just behind its last crossing. It only needs the point if it bends.
+  const upToEnd = end.end.bend ? last : last.slice(0, -1);
+  return [...sections.slice(0, -1), [...upToEnd, tip]];
+}
+
+/** A point from which the strip leads straight to its end. */
+function pointBefore(end: StripPoint, sections: readonly Section[]): Point<'group'> {
+  if (end.kind === 'end' && end.end.bend) {
+    return apply(end.tile.placed.toGroup, add(end.end.point, end.end.bend.heading));
+  }
   // Crossings don't tell the direction. One can be right at the end, on either side of it by rounding.
   const before = sections
     .flat()
     .slice(0, -1)
     .findLast(({ kind }) => kind !== 'crossing');
-  const along = subtract(end.at, defined(before, 'point before the end').at);
-  const length = norm(along);
-  // Cropping can leave a piece of length 0 at the end, which has no direction.
-  const by = length > 0 ? extension / length : 0;
-  const tip: StripPoint = { kind: 'extension', at: add(end.at, scale(along, by)) };
-  // The strip crosses nothing at a plain end, which is just behind its last crossing.
-  const isPlain = end.kind === 'end' && !end.end.crosses;
-  return isPlain ? [...sections.slice(0, -1), [...last.slice(0, -1), tip]] : [...sections, [end, tip]];
+  return defined(before, 'point before the end').at;
 }

@@ -13,9 +13,9 @@ type Readings = ReadonlyMap<TileDefId, TileReading>;
 /**
  * Definitions that lead strips through other strands than before, now that their shapes are corrected.
  *
- * In a tile that was typed with rounded numbers, a strand can have its last corner 0.001 px in front of its end. Exactly
- * there, the last piece is gone, and the strand ends in the direction of the piece before. But which strand a strip goes
- * on in depends on the direction.
+ * Across an edge, a strip goes on in the strand with the angle that is the nearest to its own. If it comes in at right
+ * angles and two strands start there that are mirror images of each other, rounding decides. No real design is known that
+ * has this, but its strips would lose their colors.
  */
 export function tilesWithOtherStrips(
   before: Design,

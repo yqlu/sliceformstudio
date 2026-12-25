@@ -2,10 +2,9 @@ import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { colorGroupId, defined, degrees, edgeIndex, hexColor, type TileDefId } from '../../src/core/brand.ts';
 import { unpairedTiles } from '../../src/core/commands/infer.ts';
-import { regularTileDef } from '../../src/core/commands/newTileDef.ts';
 import { contains } from '../../src/core/geometry/polygon.ts';
 import { apply, identity, type Point } from '../../src/core/geometry/space.ts';
-import { cross, distance, dot, subtract } from '../../src/core/geometry/vector.ts';
+import { add, cross, distance, dot, subtract } from '../../src/core/geometry/vector.ts';
 import { type Design, EMPTY_DESIGN } from '../../src/core/model/design.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
 import { shapeEdges, shapeVertices } from '../../src/core/model/shape.ts';
@@ -16,6 +15,7 @@ import { type Strand, strandLengths } from '../../src/core/pattern/strand.ts';
 import { recolorStrips, strandsOf } from '../../src/core/trace/recolor.ts';
 import type { Strip } from '../../src/core/trace/strip.ts';
 import { traceGroup } from '../../src/core/trace/traceGroup.ts';
+import { regularTileDef } from '../../src/core/typed/newTileDef.ts';
 import { type EdgeAt, edgeAt, groupAt, mustRun, tileAt } from '../support/commands.ts';
 import {
   expectLengths,
@@ -404,10 +404,13 @@ test('strands that arrive at any place and angle go straight on, and are traced 
       const { strips, strands } = traceGroup(design, groupAt(design, 0), generatedStrands(design));
       /** One end of a strand in the group: where it is and which way the strand goes from there. */
       const endOf = ({ strand: { tile, strand }, reversed }: Strip['path'][number], isEntry: boolean) => {
-        const { vertices } = defined(strands.get(tile)?.[strand], 'strand');
-        const [end, next] = isEntry === reversed ? [vertices.at(-1), vertices.at(-2)] : vertices;
-        const place = (p: Point<'tile'> | undefined) => apply(index.tile(tile).toGroup, defined(p, 'vertex'));
-        return { at: place(end), into: subtract(place(next), place(end)) };
+        const { start, end, vertices } = defined(strands.get(tile)?.[strand], 'strand');
+        const { point, bend } = isEntry === reversed ? end : start;
+        const next = defined(vertices.at(isEntry === reversed ? -2 : 1), 'next vertex');
+        const place = (p: Point<'tile'>) => apply(index.tile(tile).toGroup, p);
+        // If a strand bends right at the edge, that says how it goes on there.
+        const towards = bend ? add(point, bend.heading) : next;
+        return { at: place(point), into: subtract(place(towards), place(point)) };
       };
       for (const { path } of strips) {
         path.forEach((step, i) => {
@@ -501,6 +504,18 @@ describe('strands from an earlier time', () => {
     const { design, middle, right } = row(true);
     const inferred = mustRun(design, { kind: 'inferMotifs' }, newId);
     expect(strandCounts(inferred, [middle, right])).toEqual([0, 0]);
+  });
+  test('stay after a motif changes, except on the tiles next to it', () => {
+    const { design, middle, right } = row(false);
+    const plain = defined(design.palette[0], 'definition').id;
+    const motif = { kind: 'star', angle: degrees(60), depth: 1 } as const;
+    const edited = mustRun(design, { kind: 'setMotifs', motifs: [{ def: plain, motif }] }, newId);
+    const strands = (of: Design, t: number) => tileAt(of, 0, t).tile.ownStrands;
+    // Two strands arrive from the star now, and the old one from the right. They can't be paired.
+    expect(strands(edited, middle)).toEqual([]);
+    // This tile is only joined to another inferred one. What it would get is out of date, but nobody asked.
+    expect(strands(edited, right)).toEqual(strands(design, right));
+    expect(strandCounts(edited, [right])).toEqual([1]);
   });
   test('are copied with a group', () => {
     const { design } = row(false);

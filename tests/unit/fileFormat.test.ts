@@ -215,6 +215,26 @@ describe('opening', () => {
     expect(error?.kind === 'inconsistent' && error.problems.join('\n')).toMatch(problem);
   });
 
+  test('works with a byte order mark and Windows line endings', () => {
+    const windows = (text: string) => `\uFEFF${text.replaceAll('\n', '\r\n')}`;
+    expect(saveDesign(openSaved(windows(VERSION_1)))).toBe(VERSION_1);
+    const old = corpusText('starter/hexagons');
+    expect(open(windows(old))).toEqual(open(old));
+  });
+
+  describe('a file with very long lists', () => {
+    const MANY = 200_000;
+
+    test('and a mistake in every item is refused', () => {
+      const tile = { id: 'x', def: '0', rotation: 0, vertex0: [0, 0, 0, 0, 0, 0, 0, 0] };
+      const tiles = changed((f) => (f.groups[0].tiles = Array(MANY).fill({ ...tile, def: 5 })));
+      expect(open(tiles)).toEqual({ ok: false, error: at('') });
+      const old = JSON.parse(corpusText('starter/hexagons'));
+      old.polylist[0].tiles = Array(MANY).fill(0);
+      expect(open(JSON.stringify(old))).toEqual({ ok: false, error: at('') });
+    });
+  });
+
   test('ignores fields that it does not know, and saves without them', () => {
     const text = changed((file) => {
       file.author = 'someone';

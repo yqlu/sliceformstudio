@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { err, ok, type Result } from '../brand.ts';
+import { parseJson, readAs } from '../json.ts';
 import type { Design } from '../model/design.ts';
 import { snapSettings } from '../model/settings.ts';
 import { validateDesign } from '../model/validate.ts';
@@ -22,21 +23,15 @@ const versioned = z.object({ version: z.number() });
  * ids in the design come from `newId`, which must return a different string each time.
  */
 export function openDesign(text: string, newId: () => string): Result<Design, OpenError> {
-  let file: unknown;
-  try {
-    file = JSON.parse(text);
-  } catch {
-    return err({ kind: 'notJson' });
-  }
-  const version = versioned.safeParse(file).data?.version;
+  const file = parseJson(text);
+  if (!file.ok) return file;
+  const version = versioned.safeParse(file.value).data?.version;
   if (version === undefined || version < 1) return importSlfm(text, newId);
   if (version > FILE_VERSION) return err({ kind: 'newerVersion', version });
 
-  const read = designSchema.safeParse(file);
-  if (!read.success) {
-    return err({ kind: 'malformed', path: read.error.issues[0]?.path.join('.') ?? '' });
-  }
-  const problems = validateDesign(read.data);
+  const read = readAs(designSchema, file.value);
+  if (!read.ok) return read;
+  const problems = validateDesign(read.value);
   if (problems.length > 0) return err({ kind: 'inconsistent', problems });
-  return ok(withNewIds({ ...read.data, settings: snapSettings(read.data.settings) }, newId));
+  return ok(withNewIds({ ...read.value, settings: snapSettings(read.value.settings) }, newId));
 }

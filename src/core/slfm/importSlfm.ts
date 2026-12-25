@@ -21,6 +21,7 @@ import { TOLERANCE } from '../geometry/numeric.ts';
 import { lieOnEachOther, placeLine } from '../geometry/segment.ts';
 import { type Affine, apply, compose, rotation, type Space } from '../geometry/space.ts';
 import { alongEdge, direction, distance, scale, subtract } from '../geometry/vector.ts';
+import { parseJson, readAs } from '../json.ts';
 import { mergeSameColors } from '../model/colors.ts';
 import {
   type ColorGroup,
@@ -91,21 +92,15 @@ export function importSlfm(text: string, newId: () => string): Result<Design, Im
 
 /** Reads a file literally. */
 export function importMeasured(text: string, newId: () => string): Result<MeasuredImport, ImportError> {
-  let json: unknown;
-  try {
-    json = JSON.parse(text);
-  } catch {
-    return err({ kind: 'notJson' });
-  }
+  const parsed = parseJson(text);
+  if (!parsed.ok) return parsed;
+  const json = parsed.value;
   const version = typeof json === 'object' && json !== null && 'version' in json ? json.version : undefined;
   if (typeof version !== 'number' || version < MIN_VERSION || version >= 1) {
     return err({ kind: 'unsupportedVersion', version });
   }
-  const parsed = (version === 0.2 ? documentV02 : documentV03).safeParse(json);
-  if (!parsed.success) {
-    return err({ kind: 'malformed', path: parsed.error.issues[0]?.path.join('.') ?? '' });
-  }
-  return convert(parsed.data, newId);
+  const file = readAs<LegacyDocument>(version === 0.2 ? documentV02 : documentV03, json);
+  return file.ok ? convert(file.value, newId) : file;
 }
 
 function convert(file: LegacyDocument, newId: () => string): Result<MeasuredImport, ImportError> {

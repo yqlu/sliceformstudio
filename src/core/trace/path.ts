@@ -1,5 +1,7 @@
+import type { TileId } from '../brand.ts';
 import { defined } from '../brand.ts';
 import type { Strand, StrandEnd } from '../pattern/strand.ts';
+import type { Strip } from './strip.ts';
 import type { TileStrands } from './tileStrands.ts';
 
 /** One strand of a strip, and which way the strip runs through it. */
@@ -15,6 +17,15 @@ export interface Path {
   readonly steps: readonly Step[];
   readonly closed: boolean;
 }
+
+export const pathOf = ({ path, closed }: Strip, tiles: ReadonlyMap<TileId, TileStrands>): Path => ({
+  steps: path.map(({ strand, reversed }) => ({
+    tile: defined(tiles.get(strand.tile), 'tile'),
+    strand: strand.strand,
+    reversed,
+  })),
+  closed,
+});
 
 export const strandOf = ({ tile, strand }: Step): Strand => defined(tile.strands[strand], 'strand');
 export const entryOf = (step: Step): StrandEnd => (step.reversed ? strandOf(step).end : strandOf(step).start);

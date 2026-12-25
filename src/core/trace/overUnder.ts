@@ -69,9 +69,8 @@ export function stopsByParity(
  * Decides over and under for one strip and adds it to the levels. With `strict` off, a strip that crosses
  * nothing assigned so far starts over.
  *
- * Like the legacy app, this misses most contradictions: it finds one only if two even stops disagree, or one
- * is already over and under. The caller doesn't report even that. To fix it, check every stop here, and let
- * traceGroup list the conflicts.
+ * This is not where contradictions are found. It only sees one if two even stops disagree, and otherwise goes
+ * by the first stop that settles it. Strip numbers depend on that. See findConflicts.
  */
 export function decideLevels(
   { even, odd }: { readonly even: readonly Point<'group'>[]; readonly odd: readonly Point<'group'>[] },

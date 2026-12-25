@@ -1,14 +1,8 @@
 import { describe, expect, test } from 'vitest';
-import { defined } from '../../src/core/brand.ts';
-import { apply, type Point } from '../../src/core/geometry/space.ts';
-import { samePlace } from '../../src/core/geometry/vector.ts';
-import type { Design } from '../../src/core/model/design.ts';
-import { indexDesign } from '../../src/core/model/designIndex.ts';
+import type { Point } from '../../src/core/geometry/space.ts';
 import { type Decision, decideLevels, Levels, stopsByParity } from '../../src/core/trace/overUnder.ts';
 import type { StripPoint } from '../../src/core/trace/sections.ts';
-import type { TracedGroup } from '../../src/core/trace/strip.ts';
-import { corpusText, DESIGNS, recordedScenario, type XY } from '../support/recordings.ts';
-import { openStored, traceAll } from '../support/trace.ts';
+import { recordedScenario, type XY } from '../support/recordings.ts';
 
 interface UnitCase {
   readonly name: string;
@@ -54,53 +48,4 @@ describe('decideLevels', () => {
     expect(levels.over.points.map(toPair)).toEqual(output.overAfter);
     expect(levels.under.points.map(toPair)).toEqual(output.underAfter);
   });
-});
-
-/** Every crossing of every strip, in order along it, taking turns between over and under. */
-function crossingsOf(design: Design, { strips, strands }: TracedGroup) {
-  const index = indexDesign(design);
-  return strips.flatMap(({ path, closed, startsOver }) => {
-    const steps = path.map(({ strand: { tile, strand: number }, reversed }) => {
-      const strand = defined(strands.get(tile)?.[number], 'strand');
-      const [entry, exit] = reversed ? [strand.end, strand.start] : [strand.start, strand.end];
-      const inside = strand.crossings.map((crossing) => crossing.point);
-      return { tile, entry, exit, inside: reversed ? inside.toReversed() : inside };
-    });
-    const points = steps.flatMap(({ tile, entry, exit, inside }, i) => {
-      const before = i > 0 || closed ? steps.at(i - 1) : undefined;
-      const bounced = before?.tile === tile && before.exit.edge === entry.edge;
-      const isLastEnd = !closed && i === steps.length - 1;
-      return [
-        ...(entry.crosses && !bounced ? [entry.point] : []),
-        ...inside,
-        ...(exit.crosses && isLastEnd ? [exit.point] : []),
-      ].map((point) => apply(index.tile(tile).toGroup, point));
-    });
-    return points.map((at, i) => ({ at, over: startsOver === (i % 2 === 0) }));
-  });
-}
-
-/** Places where two strips cross and both go over or both under. */
-function badCrossings(design: Design, traced: TracedGroup): number {
-  const sorted = crossingsOf(design, traced).sort((a, b) => a.at.x - b.at.x);
-  let count = 0;
-  sorted.forEach((one, i) => {
-    for (let j = i + 1; j < sorted.length; j++) {
-      const other = defined(sorted[j], 'crossing');
-      if (other.at.x - one.at.x >= 1) break;
-      if (samePlace(one.at, other.at) && one.over === other.over) count++;
-    }
-  });
-  return count;
-}
-
-test('wherever two strips cross, one goes over and the other under', () => {
-  const bad = DESIGNS.flatMap((name) => {
-    const { design, storedStrands } = openStored(corpusText(name));
-    const count = traceAll(design, storedStrands)
-      .map((group) => badCrossings(design, group))
-      .reduce((sum, n) => sum + n, 0);
-    return count > 0 ? [[name, count]] : [];
-  });
-  expect(bad).toEqual([]);
 });

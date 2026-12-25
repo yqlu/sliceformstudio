@@ -34,7 +34,7 @@ export interface TracedGroup {
    * strip bounces from one strand into another, both ends still say that they cross.
    */
   readonly strands: ReadonlyMap<TileId, readonly Strand[]>;
-  /** Crossings where both strips are on the same level, so the paper can't be put together there. */
+  /** Places where strips cross that are on the same level, so the paper can't be put together there. */
   readonly conflicts: readonly Point<'group'>[];
 }
 

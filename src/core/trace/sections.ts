@@ -1,9 +1,11 @@
+import type { TileId } from '../brand.ts';
 import { defined } from '../brand.ts';
 import { EDGE_UNIT } from '../geometry/numeric.ts';
 import { apply, type Point } from '../geometry/space.ts';
 import { add, norm, samePlace, scale, subtract } from '../geometry/vector.ts';
 import type { StrandEnd } from '../pattern/strand.ts';
-import { crossesBetween, type Path, type Step, strandOf } from './path.ts';
+import { crossesBetween, type Path, pathOf, type Step, strandOf } from './path.ts';
+import type { Strip } from './strip.ts';
 import type { TileStrands } from './tileStrands.ts';
 
 /** One point on the middle line of a strip. */
@@ -28,6 +30,23 @@ export type StripPoint =
 
 /** The part of a strip from one crossing to the next, including both. */
 export type Section = readonly StripPoint[];
+
+/** A strip that was traced before, in sections. */
+export interface StripSections {
+  readonly strip: Strip;
+  readonly path: Path;
+  readonly sections: readonly Section[];
+}
+
+export function sectionsOfStrips(
+  strips: readonly Strip[],
+  tiles: ReadonlyMap<TileId, TileStrands>,
+): readonly StripSections[] {
+  return strips.map((strip) => {
+    const path = pathOf(strip, tiles);
+    return { strip, path, sections: sectionsOfPath(path) };
+  });
+}
 
 /** In the direction of the strip. */
 function sectionsOfStep(step: Step): readonly Section[] {

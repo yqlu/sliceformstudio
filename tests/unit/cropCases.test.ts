@@ -331,9 +331,6 @@ describe('the crop region', () => {
     for (let angle = 0; angle < 3; angle += 0.1) {
       const design = rowOfSquares(3, compose(translation<'canvas'>(1000, 500), rotation(angle)));
       expect(regionOf(withPoints(design, [center(0), center(1), center(2)]))).toBeNull();
-      expect(
-        regionOf(withPoints(design, [vertex(0, 0), center(2), center(0), center(1)]))?.hull,
-      ).toHaveLength(3);
     }
   });
 
@@ -363,6 +360,22 @@ describe('the crop region', () => {
     const alongSides = [...points, { x: 5, y: -1e-9 }, { x: 10 + 1e-9, y: 5 }, { x: 10, y: 10 - 1e-9 }];
     expect(convexHull(alongSides)).toHaveLength(4);
     expect(convexHull([])).toEqual([]);
+  });
+
+  test('the end of a side stays, however many points there are along it', () => {
+    // The first five are on a line up to rounding. The legacy app left out the one at its end, which here takes
+    // a quarter of the region away.
+    const line: readonly XY[] = [
+      [1000, 500],
+      [1048.4220657931573, 487.5379157311808],
+      [1096.8441315863145, 475.0758314623617],
+      [1145.2661973794718, 462.6137471935425],
+      [1193.688263172629, 450.1516629247234],
+    ];
+    const points = [...line, [987.5379157311809, 451.57793420684277] as const].map(([x, y]) => ({ x, y }));
+    const hull = convexHull(points);
+    expect(hull).toHaveLength(3);
+    expect(hull).toEqual(expect.arrayContaining([points[0], points[4], points[5]]));
   });
 });
 

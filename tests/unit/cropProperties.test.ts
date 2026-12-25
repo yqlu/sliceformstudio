@@ -144,6 +144,18 @@ describe('cropping any tile', () => {
     expect(TILES.length).toBeGreaterThan(100);
   });
 
+  test('the hull has all points in it, also if some are in line', async () => {
+    await fc.assert(
+      fc.property(fc.oneof(anywhere, throughFeatures), (c) => {
+        const { hull } = regionOf(c);
+        for (const corner of c.corners) {
+          expect(depthInside(hull, apply(c.toCanvas, corner)), c.tile.name).toBeGreaterThan(-1e-4);
+        }
+      }),
+      { numRuns: 3000, seed: 7 },
+    );
+  });
+
   test('keeps exactly the parts inside the hull, in order and direction', async () => {
     const seen = { compared: 0, cut: 0, inTwo: 0 };
     await fc.assert(

@@ -1,6 +1,5 @@
 import { expect } from 'vitest';
 import { defined } from '../../src/core/brand.ts';
-import type { Point } from '../../src/core/geometry/space.ts';
 import type { Motif, TileDef } from '../../src/core/model/tile.ts';
 import type { Strand } from '../../src/core/pattern/strand.ts';
 import { stopsOf } from '../../src/core/pattern/strand.ts';
@@ -20,6 +19,32 @@ export function expectStrands(
   });
 }
 
+/** Recorded corners that stay when nearly parallel segments are merged, where the legacy app does otherwise. */
+const CORNERS_NOW_KEPT: Readonly<Record<string, { readonly corners: readonly number[] }>> = {
+  // It compared the headings, 178 and -178 degrees, without wrapping around, and kept the crease.
+  'a turn of 3.9 degrees stays if the strand runs in the direction of -x': { corners: [] },
+  // It compared each segment with the one before, so an arc could become straight.
+  'three turns of 3 degrees the same way all go, although the strand turns by 9 degrees': { corners: [1] },
+  // It removed every corner near a slight one, here one of 31 degrees.
+  'a corner within 1 px of one that goes, goes too, whatever its turn': { corners: [1, 2] },
+};
+
+/**
+ * The strand of a case of the scenario motifs-merge after merging, if it isn't the recorded one. Fails if it is
+ * the same after all.
+ */
+export function cornersNowKept(
+  about: string,
+  before: readonly RecordedStrand[],
+  after: readonly RecordedStrand[],
+): readonly XY[] | null {
+  const now = CORNERS_NOW_KEPT[about];
+  if (!now) return null;
+  const [was, recorded] = [defined(before[0], 'strand'), defined(after[0], 'strand')];
+  expect(now.corners.length, about).not.toBe(recorded.corners.length);
+  return [was.start.point, ...now.corners.map((i) => defined(was.corners[i], 'corner')), was.end.point];
+}
+
 // The shape of what tests/recorder/scenarios/pattern-editor.ts and motifs-*.ts save.
 
 export interface EditorStrand {
@@ -31,16 +56,10 @@ export interface EditorStrand {
 }
 
 /**
- * Rays that are parallel but for rounding meet far outside the tile. The last bit of Math.sin decides where,
- * and Chrome, which made the recordings, rounds it differently than Node does. So more than 10000 px away,
- * compare 8 digits instead of 4 decimals, and from 1e12 px on, where rounding is all there is, nothing but
- * that.
+ * px. The legacy app gave mirrored rays that are parallel a corner where rounding made them meet. In the
+ * recordings that is always farther away than this, and corners that belong there are much closer.
  */
-function expectCorner(actual: Point<'tile'>, wanted: XY, where: string): void {
-  const away = Math.hypot(...wanted);
-  if (away > 1e12) expect(Math.hypot(actual.x, actual.y), where).toBeGreaterThan(1e12);
-  else expectPoint(actual, wanted, Math.max(LENGTH_TOLERANCE, away * 1e-8), where);
-}
+const NO_CORNER = 1e5;
 
 /**
  * The legacy app lists a strand only once on an edge that it starts and ends on. So it doesn't see that a strand
@@ -50,36 +69,48 @@ function expectCorner(actual: Point<'tile'>, wanted: XY, where: string): void {
 const meetsItself = ({ start, end }: EditorStrand): boolean =>
   start[0] === end[0] && Math.abs(start[1] - end[1]) < 0.001;
 
-/** The recorded order and direction count: they decide how strips are numbered. */
+/**
+ * The recorded order and direction count: they decide how strips are numbered. Strands whose mirrored rays
+ * are parallel have to be as recorded except for the corner that they don't have. Returns how many of those
+ * there are.
+ */
 export function expectEditorStrands(
   actual: readonly Strand[],
   wanted: readonly EditorStrand[],
   where: string,
-): void {
+): number {
   expectSame(actual.length, wanted.length, `${where} strand count`);
+  let withoutCorner = 0;
   wanted.forEach((strand, s) => {
     const mine = defined(actual[s], 'strand');
     const at = `${where} strand ${s}`;
+    const corners = strand.corners.filter((corner) => Math.hypot(...corner) < NO_CORNER);
+    const isParallel = corners.length < strand.corners.length;
+    if (isParallel) withoutCorner++;
     for (const which of ['start', 'end'] as const) {
       const [edge, proportion, angle] = strand[which];
       expectSame(mine[which].edge, edge, `${at} ${which} edge`);
       expectNear(mine[which].proportion, proportion, 1e-6, `${at} ${which} proportion`);
-      expectNear(mine[which].angle, angle, 1e-6, `${at} ${which} angle`);
+      // Without any corner, the strand leaves in another direction.
+      if (!isParallel || corners.length > 0) {
+        expectNear(mine[which].angle, angle, 1e-6, `${at} ${which} angle`);
+      }
     }
-    expectSame(mine.vertices.length, strand.corners.length + 2, `${at} vertex count`);
-    strand.corners.forEach((corner, i) => {
-      expectCorner(defined(mine.vertices[i + 1], 'corner'), corner, `${at} corner ${i}`);
+    expectSame(mine.vertices.length, corners.length + 2, `${at} vertex count`);
+    corners.forEach((corner, i) => {
+      expectPoint(defined(mine.vertices[i + 1], 'corner'), corner, LENGTH_TOLERANCE, `${at} corner ${i}`);
     });
-    if (!strand.stops) return;
+    if (!strand.stops || isParallel) return;
     const stops = stopsOf(mine);
     expectSame(stops.length, strand.stops.length, `${at} stop count`);
     strand.stops.forEach(([x, y, crossing], i) => {
       const stop = defined(stops[i], 'stop');
-      expectCorner(stop.point, [x, y], `${at} stop ${i}`);
+      expectPoint(stop.point, [x, y], LENGTH_TOLERANCE, `${at} stop ${i}`);
       const isEnd = i === 0 || i === stops.length - 1;
       expectSame(stop.crossing, crossing === 1 || (isEnd && meetsItself(strand)), `${at} stop ${i} crossing`);
     });
   });
+  return withoutCorner;
 }
 
 export interface EditorTemplate extends RecordedTemplate {

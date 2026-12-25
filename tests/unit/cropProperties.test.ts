@@ -3,14 +3,13 @@ import { describe, expect, test } from 'vitest';
 import { defined } from '../../src/core/brand.ts';
 import { type CropRegion, cropStrands } from '../../src/core/crop/crop.ts';
 import { convexHull } from '../../src/core/crop/hull.ts';
-import { canvasToTile } from '../../src/core/crop/toTile.ts';
-import type { Polygon } from '../../src/core/geometry/polygon.ts';
+import { type Polygon, polygonEdges } from '../../src/core/geometry/polygon.ts';
+import { distanceToSegment } from '../../src/core/geometry/segment.ts';
 import {
   type Affine,
   apply,
   compose,
   identity,
-  invert,
   type Point,
   rotation,
   translation,
@@ -27,7 +26,6 @@ import {
   depthInside,
   pathLength,
   placedTiles,
-  solidSides,
   uncroppedStrands,
 } from '../support/crop.ts';
 import { DESIGNS } from '../support/recordings.ts';
@@ -72,7 +70,7 @@ const cut = (c: Case) => cropStrands(c.tile.strands, c.tile.shape, c.toCanvas, r
 /** Not a sliver, which is all border. Three points in a row can make one when they are rounded. */
 const hasRoom = (hull: Polygon<'tile'>): boolean =>
   hull.length >= 3 &&
-  solidSides(hull).every((side) => Math.max(...hull.map((corner) => depthBehind(side, corner))) > 5);
+  polygonEdges(hull).every((side) => Math.max(...hull.map((corner) => depthBehind(side, corner))) > 5);
 
 // Fractions of whole numbers, because fc.double is fond of numbers like 1e-300, which no design has.
 const share = fc.integer({ min: -14_001, max: 14_001 }).map((n) => n / 10_001);
@@ -109,69 +107,123 @@ const throughFeatures: fc.Arbitrary<Case> = fc
   })
   .filter((c) => regionOf(c).hull.length >= 3);
 
-const longestSide = (hull: Polygon<'tile'>): number =>
-  Math.max(...solidSides(hull).map(([a, b]) => distance(a, b)));
+/** The parts of a strand inside the hull, as lines. With a margin, the hull is that much larger. */
+function partsInside({ vertices }: Strand, hull: Polygon<'tile'>, margin = 0) {
+  const parts: Point<'tile'>[][] = [];
+  for (const segment of segmentsOf(vertices)) {
+    const inside = chord(hull, segment, margin);
+    if (!inside) continue;
+    const before = parts.at(-1);
+    if (before && distance(defined(before.at(-1), 'end'), inside[0]) < 1e-9) before.push(inside[1]);
+    else parts.push([...inside]);
+  }
+  return parts;
+}
 
 /**
- * How far cutting may miss the border, in px. A cut can be up to 1% of a side beyond the end of that side, and
- * the end or a corner of a strand is taken for the cut if it is within a pixel in x and y.
+ * px. An end or a corner of a strand that is within a pixel in x and y of a cut is taken for the cut, and
+ * pieces shorter than that are dropped.
  */
-const slack = (hull: Polygon<'tile'>): number => 1.5 + 0.01 * longestSide(hull);
+const CLOSE = 1.5;
 
-/** Whether the outcome hangs on those tolerances: the strand bends near the border or passes near a corner of it. */
-function isCloseCall(strand: Strand, hull: Polygon<'tile'>): boolean {
-  const margin = slack(hull);
-  return segmentsOf(strand.vertices).some((segment) => {
-    const near = margin + 0.01 * distance(...segment);
-    return (
-      segment.some((p) => solidSides(hull).some((side) => distanceTo(side, p) < near)) ||
-      hull.some((corner) => distanceTo(segment, corner) < near)
-    );
+/** Whether cutting this strand can depend on that. */
+const isCloseCall = (strand: Strand, hull: Polygon<'tile'>): boolean =>
+  strand.vertices.some((vertex) =>
+    polygonEdges(hull).some((side) => distanceToSegment(vertex, side) < CLOSE),
+  ) ||
+  segmentsOf(strand.vertices).some((segment) => {
+    const part = chord(hull, segment);
+    return part !== null && distance(...part) < CLOSE;
   });
-}
 
-function distanceTo([from, to]: readonly [Point<'tile'>, Point<'tile'>], p: Point<'tile'>): number {
-  const length = distance(from, to);
-  const t = ((p.x - from.x) * (to.x - from.x) + (p.y - from.y) * (to.y - from.y)) / length ** 2;
-  const nearest = Math.min(1, Math.max(0, t));
-  return distance(p, { x: from.x + nearest * (to.x - from.x), y: from.y + nearest * (to.y - from.y) });
-}
-
-/** The length inside the hull. A segment with both ends and its middle outside doesn't count: see cutStrand. */
-function lengthInside(strand: Strand, hull: Polygon<'tile'>): number {
-  return segmentsOf(strand.vertices).reduce((sum, segment) => {
-    const inside = chord(hull, segment);
-    const isLost = [...segment, midpoint(segment)].every((p) => depthInside(hull, p) < 0);
-    return sum + (inside && !isLost ? distance(...inside) : 0);
-  }, 0);
-}
-
-const lengthLeft = (left: readonly Strand[], source: number): number =>
-  left
-    .filter((strand) => strand.source === source)
-    .reduce((sum, { vertices }) => sum + pathLength(vertices), 0);
+const total = (lines: readonly (readonly Point<'tile'>[])[]): number =>
+  lines.reduce((sum, line) => sum + pathLength(line), 0);
 
 describe('cropping any tile', () => {
   test('there are tiles to try', () => {
     expect(TILES.length).toBeGreaterThan(100);
   });
 
+  test('the hull has all points in it, also if some are in line', async () => {
+    await fc.assert(
+      fc.property(fc.oneof(anywhere, throughFeatures), (c) => {
+        const { hull } = regionOf(c);
+        for (const corner of c.corners) {
+          expect(depthInside(hull, apply(c.toCanvas, corner)), c.tile.name).toBeGreaterThan(-1e-4);
+        }
+      }),
+      { numRuns: 3000, seed: 7 },
+    );
+  });
+
+  test('keeps exactly the parts inside the hull, in order and direction', async () => {
+    const seen = { compared: 0, cut: 0, inTwo: 0 };
+    await fc.assert(
+      fc.property(fc.oneof(anywhere, throughFeatures), (c) => {
+        const hull = convexHull(c.corners);
+        const left = cut(c);
+        c.tile.strands.forEach((strand, i) => {
+          if (isCloseCall(strand, hull)) return;
+          const wanted = partsInside(strand, hull);
+          const pieces = left.filter(({ source }) => source === i).map(({ vertices }) => vertices);
+          const where = `${c.tile.name} strand ${i}`;
+          expect(
+            pieces.map((piece) => piece.length),
+            where,
+          ).toEqual(wanted.map((part) => part.length));
+          pieces.flat().forEach((vertex, v) => {
+            expectNear(
+              distance(vertex, defined(wanted.flat()[v], 'vertex')),
+              0,
+              1e-6,
+              `${where} vertex ${v}`,
+            );
+          });
+          seen.compared++;
+          if (pieces.length > 0 && total(pieces) < pathLength(strand.vertices) - 1) seen.cut++;
+          if (pieces.length > 1) seen.inTwo++;
+        });
+      }),
+      { numRuns: 1500, seed: 1 },
+    );
+    expect(seen.compared).toBeGreaterThan(2000);
+    expect(seen.cut).toBeGreaterThan(500);
+    expect(seen.inTwo).toBeGreaterThan(20);
+  });
+
+  test('keeps the length inside the hull, also of strands that start, bend or run on its border', async () => {
+    let compared = 0;
+    await fc.assert(
+      fc.property(throughFeatures, (c) => {
+        const hull = convexHull(c.corners);
+        const left = cut(c);
+        c.tile.strands.forEach((strand, i) => {
+          if (!isCloseCall(strand, hull)) return;
+          // A strand on the border is inside, and rounding must not matter.
+          const [least, most] = [partsInside(strand, hull, -0.02), partsInside(strand, hull, 0.02)];
+          const slack = 2 * CLOSE * (strand.vertices.length - 1);
+          const pieces = left.filter(({ source }) => source === i).map(({ vertices }) => vertices);
+          expect(total(pieces), `${c.tile.name} strand ${i}`).toBeGreaterThanOrEqual(total(least) - slack);
+          expect(total(pieces), `${c.tile.name} strand ${i}`).toBeLessThanOrEqual(total(most) + slack);
+          compared++;
+        });
+      }),
+      { numRuns: 1500, seed: 3 },
+    );
+    expect(compared).toBeGreaterThan(2000);
+  });
+
   test('leaves nothing outside the hull', async () => {
     await fc.assert(
       fc.property(fc.oneof(anywhere, throughFeatures), (c) => {
         const hull = convexHull(c.corners);
-        fc.pre(hasRoom(hull));
         for (const { vertices } of cut(c)) {
           for (const vertex of vertices) {
-            if (!(depthInside(hull, vertex) >= -slack(hull))) {
-              expect.fail(
-                `${c.tile.name}: ${JSON.stringify(vertex)} is ${depthInside(hull, vertex)} px inside`,
-              );
-            }
+            expect(depthInside(hull, vertex), c.tile.name).toBeGreaterThan(-CLOSE);
           }
         }
       }),
-      { numRuns: 1500, seed: 1 },
+      { numRuns: 1500, seed: 8 },
     );
   });
 
@@ -189,48 +241,6 @@ describe('cropping any tile', () => {
         },
       ),
       { numRuns: 300, seed: 2 },
-    );
-  });
-
-  test('keeps the length inside the hull, except where the legacy app loses pieces', async () => {
-    let compared = 0;
-    let shortened = 0;
-    await fc.assert(
-      fc.property(anywhere, (c) => {
-        const hull = convexHull(c.corners);
-        const left = cut(c);
-        c.tile.strands.forEach((strand, i) => {
-          if (isCloseCall(strand, hull)) return;
-          const wanted = lengthInside(strand, hull);
-          expectNear(lengthLeft(left, i), wanted, 1e-6, `${c.tile.name} strand ${i}`);
-          compared++;
-          if (wanted > 0 && wanted < pathLength(strand.vertices) - 1) shortened++;
-        });
-      }),
-      { numRuns: 1500, seed: 3 },
-    );
-    expect(compared).toBeGreaterThan(2000);
-    expect(shortened).toBeGreaterThan(500);
-  });
-
-  test('never adds length', async () => {
-    await fc.assert(
-      fc.property(fc.oneof(anywhere, throughFeatures), (c) => {
-        const hull = convexHull(c.corners);
-        const margin = slack(hull);
-        const left = cut(c);
-        c.tile.strands.forEach((strand, i) => {
-          const pieces = left.filter(({ source }) => source === i).length;
-          const nearlyInside = segmentsOf(strand.vertices).reduce((sum, segment) => {
-            const part = chord(hull, segment, margin);
-            return sum + (part ? distance(...part) : 0);
-          }, 0);
-          // Both ends of a piece can be up to the margin away from the strand.
-          const most = nearlyInside + 2 * pieces * margin;
-          expect(lengthLeft(left, i)).toBeLessThanOrEqual(most);
-        });
-      }),
-      { numRuns: 800, seed: 4 },
     );
   });
 
@@ -255,32 +265,21 @@ describe('cropping any tile', () => {
 
   test('does not depend on where the tile is', async () => {
     await fc.assert(
-      fc.property(anywhere, (c) => {
-        const hull = convexHull(c.corners);
-        const clear = ({ source }: Strand) => !isCloseCall(defined(c.tile.strands[source], 'strand'), hull);
-        const placed = cut(c).filter(clear);
-        const unplaced = cut({ ...c, toCanvas: identity() }).filter(clear);
+      fc.property(fc.oneof(anywhere, throughFeatures), (c) => {
+        const placed = cut(c);
+        const unplaced = cut({ ...c, toCanvas: identity() });
         expect(placed.map(({ source }) => source)).toEqual(unplaced.map(({ source }) => source));
-        placed.forEach(({ vertices }, i) => {
-          vertices.forEach((vertex, v) => {
-            const other = defined(unplaced[i]?.vertices[v], 'vertex');
-            expectNear(distance(vertex, other), 0, 1e-6, `${c.tile.name} strand ${i} vertex ${v}`);
+        placed.forEach((strand, i) => {
+          const other = defined(unplaced[i], 'strand');
+          expect([strand.start.edge, strand.end.edge]).toEqual([other.start.edge, other.end.edge]);
+          expect(strand.vertices).toHaveLength(other.vertices.length);
+          strand.vertices.forEach((vertex, v) => {
+            const away = distance(vertex, defined(other.vertices[v], 'vertex'));
+            expectNear(away, 0, 1e-6, `${c.tile.name} strand ${i} vertex ${v}`);
           });
         });
       }),
-      { numRuns: 500, seed: 6 },
-    );
-  });
-
-  test('inverts a placement', async () => {
-    await fc.assert(
-      fc.property(placement, (toCanvas) => {
-        const mine = canvasToTile(toCanvas);
-        const other = invert(toCanvas);
-        for (const key of ['a', 'b', 'c', 'd', 'e', 'f'] as const)
-          expectNear(mine[key], other[key], 1e-9, key);
-      }),
-      { seed: 7 },
+      { numRuns: 1500, seed: 6 },
     );
   });
 });

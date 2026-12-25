@@ -1,5 +1,6 @@
 import type { Degrees } from '../brand.ts';
-import { deepestDepth, polar, strandPerEdge } from './aroundPolygon.ts';
+import { polar, strandPerEdge } from './aroundPolygon.ts';
+import { depthLimit } from './depthLimit.ts';
 import type { StrandSpec } from './strand.ts';
 
 /** Leaves every edge at `angle`, then bends towards the bisector of the tile's corner. */
@@ -7,13 +8,15 @@ export function rosetteStrands(sides: number, angle: Degrees, depth: number): re
   const heading = (angle / 180) * Math.PI;
   const { first, second } = rosetteReach(sides, heading);
   const points = [polar(first, heading), polar(second.radius, second.angle)] as const;
-  return strandPerEdge(sides, Math.min(depth, deepestDepth(sides, points)), points);
+  const limit = depthLimit('rosette', sides, 90 + 180 / sides - angle, points[1]);
+  return strandPerEdge(sides, Math.min(depth, limit), points);
 }
 
 /**
  * How far both corners are from the middle of the edge, in edge lengths. Both follow from a triangle on half
  * an edge. The first corner is on the line that leaves the end of the edge at a quarter of the tile's corner,
- * the second on the bisector of that corner.
+ * the second on the bisector of that corner. The two segments mirror each other in that line, so the second
+ * one has a heading of 90 + 180 / sides degrees minus that of the first.
  */
 export function rosetteReach(sides: number, heading: number) {
   const quarterCorner = (Math.PI * (sides - 2)) / (4 * sides);

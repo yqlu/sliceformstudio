@@ -15,7 +15,8 @@ import { outlineStrips } from '../../src/core/trace/outline.ts';
 import type { StripLengths, StripOutline } from '../../src/core/trace/strip.ts';
 import type { StrandTable } from '../../src/core/trace/traceGroup.ts';
 import { expectLengths, LENGTH_TOLERANCE } from '../support/compare.ts';
-import { type EditorStep, importMotif } from '../support/pattern.ts';
+import { withFoundStrip } from '../support/crop.ts';
+import { cornersNowKept, type EditorStep, importMotif } from '../support/pattern.ts';
 import {
   corpusText,
   type RecordedCrop,
@@ -167,12 +168,38 @@ describe('small designs that show one thing each', () => {
     expectOutlines(drawn, defined(outlines, 'outlines'), 3.3);
   });
 
-  const asRecorded = traceable.filter(({ name }) => !(name in TURNED) && name !== THREE);
+  const asRecorded = traceable.filter(
+    ({ name }) => !(name in TURNED) && name !== THREE && name !== 'nearly straight strands',
+  );
   test.each(asRecorded)('$name', ({ input, traced, outlines }) => {
     const { design, storedStrands } = openStored(input);
     const recorded = defined(traced, 'trace');
     expectRecordedStrips(design, storedStrands, recorded.groups);
     expectOutlines(outlinesOf(design, storedStrands), defined(outlines, 'outlines'), 0.1);
+  });
+
+  test('nearly straight strands, of which one no longer keeps its crease', () => {
+    const { input, traced, outlines } = defined(
+      designs.find(({ name }) => name === 'nearly straight strands'),
+      'design',
+    );
+    const { design, storedStrands } = openStored(input);
+    // Strip 2 runs in the direction of -x, where the legacy app doesn't see that a crease is slight. Strip 1
+    // crosses it.
+    const lengths = new Map([
+      [1, [[7.684, 11.316, 12, 12, 7]]],
+      [2, [[19, 31]]],
+    ]);
+    const [strips = []] = defined(traced, 'trace').groups;
+    expect(() => expectRecordedStrips(design, storedStrands, [strips])).toThrow();
+    expectRecordedStrips(design, storedStrands, [
+      strips.map((strip, s) => ({ ...strip, lengths: lengths.get(s) ?? strip.lengths })),
+    ]);
+    const [drawn = []] = outlinesOf(design, storedStrands);
+    const distances = drawn.map((outline, s) => outlineDistance(outline, outlines?.[0]?.[s] ?? []));
+    // The crease was 0.655 px off the straight line.
+    expect(distances.map((distance) => (distance < 0.1 ? 0 : 1))).toEqual([0, 1, 1, 0, 0]);
+    expect(Math.max(...distances)).toBeLessThan(0.7);
   });
 
   const open = (name: string) => {
@@ -279,7 +306,7 @@ describe('choosing crop points', () => {
       : value.runs.map((run) => ({ part, text: value.input ?? corpusText(value.design ?? ''), ...run })),
   );
 
-  test.each(runs)('$part: $about', ({ text, steps }) => {
+  test.each(runs)('$part: $about', ({ about, text, steps }) => {
     const { design: opened, storedStrands } = openStored(text);
     let design = opened;
     let cached: Design | null = null;
@@ -291,10 +318,11 @@ describe('choosing crop points', () => {
       if (!['trace', 'tileView', 'cropSwitch'].includes(action.do)) cached = null;
       if (!traced) continue;
       cached ??= withCrop(design, crop.enabled, crop.points);
-      expectRecordedStrips(cached, storedStrands, traced.groups);
+      const groups = withFoundStrip(about, traced.groups);
+      expectRecordedStrips(cached, storedStrands, groups);
       // The legacy app can't draw these if every strand that another one crosses at an edge is cropped away.
       expect(outlinesOf(cached, storedStrands).map((group) => group.length)).toEqual(
-        traced.groups.map((group) => group.length),
+        groups.map((group) => group.length),
       );
     }
   });
@@ -413,12 +441,14 @@ interface MergeCase {
   readonly about: string;
   readonly slfm: string;
   readonly steps: readonly EditorStep[];
+  readonly before: readonly RecordedStrand[];
+  readonly after: readonly RecordedStrand[];
   readonly strips: readonly RecordedStrip[];
 }
 
 describe('slight creases on one square', () => {
   const { drawn } = recordedScenario<{ readonly drawn: readonly MergeCase[] }>('motifs-merge');
-  test.each(drawn)('$about', ({ slfm, steps, strips }) => {
+  test.each(drawn)('$about', ({ about, slfm, steps, before, after, strips }) => {
     const def = importMotif(slfm, 0, defined(steps.at(-1)?.palette?.motif, 'motif'));
     const tile: MeasuredTile = { id: tileId('tile'), def: def.id, toGroup: identity() };
     const group: MeasuredGroup = {
@@ -430,7 +460,14 @@ describe('slight creases on one square', () => {
       nonPlanarJoins: [],
     };
     const design: Design = { ...EMPTY_DESIGN, palette: [def], groups: [group] };
-    expectRecordedStrips(design, new Map([[def.id, generateStrands(def)]]), [strips]);
+    // Nothing crosses the strands that now merge otherwise, so their strips have no slits.
+    const line = cornersNowKept(about, before, after);
+    const lengths = line
+      ?.slice(1)
+      .map(([x, y], i) => [Math.hypot(x - defined(line[i], 'point')[0], y - defined(line[i], 'point')[1])]);
+    expectRecordedStrips(design, new Map([[def.id, generateStrands(def)]]), [
+      strips.map((strip) => ({ ...strip, lengths: lengths ?? strip.lengths })),
+    ]);
   });
 });
 

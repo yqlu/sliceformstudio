@@ -12,7 +12,7 @@ import {
   withControlPointCount,
 } from '../../src/core/pattern/customTemplate.ts';
 import { generateStrands } from '../../src/core/pattern/generate.ts';
-import { cornersInside } from '../../src/core/pattern/inside.ts';
+import { strandsInside } from '../../src/core/pattern/inside.ts';
 import {
   defaultMotif,
   MOTIF_PARAMETERS,
@@ -54,6 +54,14 @@ const OUT_OF_STEP: Readonly<Record<string, readonly number[]>> = {
 const STALE_WARNING: Readonly<Record<string, readonly number[]>> = {
   'picking a motif that cannot be drawn with the sliders of the previous one breaks the list of motifs': [11],
   'opening a Custom tile after another can turn Confirm off although nothing shown is outside': [2],
+};
+
+/** Steps after which there is a warning now and wasn't one then, or the other way round. */
+const WARNING_CHANGED: Readonly<Record<string, readonly number[]>> = {
+  // It was about a corner far away. Mirrored rays don't have it any more if they are parallel.
+  'mirrored rays that line up, almost line up, or never meet': [8, 9],
+  // Only the corners were checked.
+  'a strand may leave a concave tile between its corners': [3],
 };
 
 interface Step extends EditorStep {
@@ -129,7 +137,8 @@ describe('the strands in every state', () => {
         const def = importMotif(file, tile, motif);
         compare(def, state.strands);
         if (!differs && !isListed(STALE_WARNING, step)) {
-          expect(cornersInside(def.shape, generateStrands(def)), where).toBe(!state.outsideWarning);
+          const isInside = strandsInside(def.shape, generateStrands(def));
+          expect(isInside === state.outsideWarning, where).toBe(isListed(WARNING_CHANGED, step));
           expect(state.canConfirm, where).toBe(!state.outsideWarning);
         }
       }

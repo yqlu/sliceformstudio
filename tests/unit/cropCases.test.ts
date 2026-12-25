@@ -2,7 +2,15 @@ import { describe, expect, test } from 'vitest';
 import { defined, edgeIndex, groupId, tileDefId, tileId } from '../../src/core/brand.ts';
 import { cropPointPosition, cropRegion, cropSpots, cropStrands } from '../../src/core/crop/crop.ts';
 import { convexHull } from '../../src/core/crop/hull.ts';
-import { type Affine, compose, identity, rotation, translation } from '../../src/core/geometry/space.ts';
+import { round6 } from '../../src/core/geometry/numeric.ts';
+import {
+  type Affine,
+  apply,
+  compose,
+  identity,
+  rotation,
+  translation,
+} from '../../src/core/geometry/space.ts';
 import { samePlace } from '../../src/core/geometry/vector.ts';
 import { type CropPoint, type Design, EMPTY_DESIGN } from '../../src/core/model/design.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
@@ -11,8 +19,14 @@ import { validateDesign } from '../../src/core/model/validate.ts';
 import { placeStrands } from '../../src/core/pattern/place.ts';
 import type { Strand } from '../../src/core/pattern/strand.ts';
 import { openCorpus } from '../support/compare.ts';
-import { expectCut, pathLength, placedTiles, toCropPoint, uncroppedStrands } from '../support/crop.ts';
-import { DESIGNS, type RecordedTrace, recordedDesign, recordedScenario } from '../support/recordings.ts';
+import { expectCut, toCropPoint } from '../support/crop.ts';
+import {
+  DESIGNS,
+  type RecordedCrop,
+  type RecordedTrace,
+  recordedDesign,
+  recordedScenario,
+} from '../support/recordings.ts';
 
 type XY = readonly [number, number];
 
@@ -45,7 +59,8 @@ const box = (left: number, top: number, right: number, bottom: number): readonly
   [right, bottom],
   [left, bottom],
 ];
-const path = (strand: Strand | undefined) => defined(strand, 'strand').vertices.map(({ x, y }) => [x, y]);
+const path = (strand: Strand | undefined) =>
+  defined(strand, 'strand').vertices.map(({ x, y }) => [round6(x), round6(y)]);
 
 const down = strandSpec(TOP, BOTTOM);
 const across = strandSpec(LEFT, RIGHT);
@@ -141,109 +156,122 @@ describe('cropping one tile', () => {
     expect(crop(strands(down), ...box(-60, 49.5, 60, 60))).toEqual([]);
   });
 
-  test('a strand that runs along the crop line does not fail', () => {
-    for (const nudge of [-1e-14, 0, 1e-14]) {
-      for (const [left, right] of [
-        [-60, 60],
-        [-50, 50],
-        [-30, 30],
-      ] as const) {
-        const cut = crop(strands(across), [left, 0], [right, nudge], [right, 60], [left, 60]);
-        expect(cut.length).toBeLessThanOrEqual(1);
-      }
+  test('a strand that runs along the crop line stays, whatever rounding makes of it', () => {
+    for (const nudge of [-1e-13, 0, 1e-13]) {
+      const along = (left: number, right: number) =>
+        crop(strands(across), [left, 0], [right, nudge], [right, 60], [left, 60]).map(path);
+      expect(along(-60, 60)).toEqual([
+        [
+          [-50, 0],
+          [50, 0],
+        ],
+      ]);
+      const [[start, end] = []] = along(-30, 30);
+      expect(start?.[0]).toBeCloseTo(-30);
+      expect(end?.[0]).toBeCloseTo(30);
     }
   });
 });
 
-/** The comment on cutStrand explains these. No bundled design has one, so a fix would only have to change these tests. */
-describe('pieces that get lost, as in the legacy app', () => {
-  test('a segment that is only inside away from its middle', () => {
-    expect(crop(strands(across), ...box(-40, -10, -10, 10))).toEqual([]);
-    expect(crop(strands(across), ...box(-40, -10, 10, 10))).toHaveLength(1);
+describe('pieces that the legacy app lost', () => {
+  const corner: readonly XY[] = [
+    [-20, 0],
+    [40, -40],
+    [40, 40],
+  ];
+  test.each<{ about: string; strand: ReturnType<typeof strandSpec>; hull: readonly XY[]; left: XY[][] }>([
+    {
+      about: 'a segment that is only inside away from its middle',
+      strand: across,
+      hull: box(-40, -10, -10, 10),
+      left: [
+        [
+          [-40, 0],
+          [-10, 0],
+        ],
+      ],
+    },
+    {
+      about: 'a segment that begins on one crop line and leaves through another',
+      strand: down,
+      hull: box(-60, -50, 60, 20),
+      left: [
+        [
+          [0, -50],
+          [0, 20],
+        ],
+      ],
+    },
+    {
+      about: 'a segment that begins on a crop line, after a bend',
+      strand: strandSpec(LEFT, RIGHT, [[0, -30]]),
+      hull: box(-60, -30, 10, 60),
+      left: [
+        [
+          [-50, 0],
+          [0, -30],
+          [10, -24],
+        ],
+      ],
+    },
+    {
+      about: 'a segment that comes in through a corner of the region and leaves again',
+      strand: across,
+      hull: corner,
+      left: [
+        [
+          [-20, 0],
+          [40, 0],
+        ],
+      ],
+    },
+  ])('$about', ({ strand, hull, left }) => {
+    const pieces = crop(strands(strand), ...hull);
+    expect(pieces.map(path)).toEqual(left);
+    expect(pieces.every(({ source }) => source === 0)).toBe(true);
   });
 
-  test('a segment that begins on a crop line and leaves again, if rounding puts its start inside', () => {
-    expect(crop(strands(down), ...box(-60, -50, 60, 20))).toEqual([]);
-    expect(crop(strands(down), ...box(-60, -50 + 1e-9, 60, 20))).toHaveLength(1);
-    // With a corner on the way it stays.
-    expect(crop(strands(strandSpec(TOP, BOTTOM, [[5, 0]])), ...box(-60, -50, 60, 20))).toHaveLength(1);
+  test('a strand that only touches the region still leaves nothing', () => {
+    // At a bend, at a corner of the region, and at its own start.
+    expect(crop(strands(strandSpec(LEFT, RIGHT, [[0, -30]])), ...box(-20, -60, 20, -30))).toEqual([]);
+    expect(crop(strands(across), [0, 0], [-20, 40], [20, 40])).toEqual([]);
+    expect(crop(strands(across), ...box(-60, -60, -50, 60))).toEqual([]);
   });
 
-  test('a segment that comes in through a corner of the region leaves a piece of length 0', () => {
-    const [piece, ...others] = crop(strands(across), [-20, 0], [40, -40], [40, 40]);
-    expect(others).toEqual([]);
-    expect(pathLength(defined(piece, 'piece').vertices)).toBeLessThan(1e-9);
-    expect(piece?.start.edge).toBeNull();
-    expect(piece?.end.edge).toBeNull();
+  test('a strand that touches the border from inside is not cut there', () => {
+    const bent = strands(strandSpec(LEFT, RIGHT, [[0, -30]]));
+    for (const nudge of [-1e-4, 0, 1e-4]) {
+      const [piece, ...others] = crop(bent, ...box(-40, -30 + nudge, 60, 60));
+      expect(others).toEqual([]);
+      expect(path(piece)).toEqual([
+        [-40, -6],
+        [0, -30],
+        [50, 0],
+      ]);
+    }
   });
-});
 
-/**
- * Strands that start or bend exactly on a crop line, where the last bit of the arithmetic decides. No recording
- * has a crop like this. The strands left were worked out by running the legacy app's cropModel.js by itself.
- */
-describe('decides like the legacy app when rounding does', () => {
-  const vertexOf = (tile: number, index: number) => ({ kind: 'vertex' as const, group: 0, tile, index });
-  const midpointOf = (tile: number, index: number) => ({
-    kind: 'edgeMidpoint' as const,
-    group: 0,
-    tile,
-    index,
-  });
-  const centerOf = (tile: number) => ({ kind: 'center' as const, group: 0, tile });
-
-  test.each([
-    {
-      name: 'starter/hexagons',
-      tile: 2,
-      points: [midpointOf(2, 2), midpointOf(3, 0), vertexOf(0, 1)],
-      left: [0, 1, 2, 5],
-    },
-    { name: 'starter/hexagons', tile: 3, points: [vertexOf(4, 1), vertexOf(3, 3), vertexOf(3, 2)], left: [] },
-    {
-      name: 'starter/848',
-      tile: 5,
-      points: [midpointOf(5, 2), midpointOf(5, 4), midpointOf(2, 2)],
-      left: [2],
-    },
-    {
-      name: 'starter/848',
-      tile: 9,
-      points: [midpointOf(9, 7), midpointOf(9, 1), midpointOf(8, 0)],
-      left: [0, 6, 7],
-    },
-    {
-      name: 'starter/31212',
-      tile: 10,
-      points: [midpointOf(10, 8), vertexOf(4, 8), midpointOf(10, 9)],
-      left: [8, 9, 11],
-    },
-    {
-      name: 'starter/10filler',
-      tile: 9,
-      points: [vertexOf(9, 6), midpointOf(2, 5), midpointOf(9, 6)],
-      left: [5, 6, 6, 7],
-    },
-    {
-      name: 'starter/squares',
-      tile: 2,
-      points: [midpointOf(1, 3), midpointOf(9, 2), vertexOf(5, 0)],
-      left: [0],
-    },
-    { name: 'starter/squares', tile: 7, points: [midpointOf(4, 2), midpointOf(3, 2), centerOf(7)], left: [] },
-  ])('$name tile $tile', ({ name, tile, points, left }) => {
-    const { design, storedStrands } = openCorpus(name);
-    const index = indexDesign(
-      withPoints(
-        design,
-        points.map((point) => toCropPoint(indexDesign(design), point)),
-      ),
+  test('strands that enter through the same corner of the region cross there', () => {
+    // Either of two crop lines can cut them, so they have to agree on one.
+    const uncropped = strands(
+      strandSpec(TOP, RIGHT, [
+        [-20, -25],
+        [0, 5],
+      ]),
+      strandSpec(LEFT, RIGHT, [
+        [-25, -20],
+        [5, 0],
+      ]),
     );
-    const placed = defined(placedTiles(index)[tile], 'tile');
-    const region = defined(cropRegion(index), 'region');
-    const uncropped = uncroppedStrands(placed, storedStrands);
-    const cut = cropStrands(uncropped, placed.def.shape, index.toCanvas(placed), region);
-    expect(cut.map(({ source }) => source)).toEqual(left);
+    for (let angle = 0; angle < 6; angle += 0.1) {
+      const toCanvas = rotation<'tile', 'canvas'>(angle);
+      const hull = convexHull(box(-10, -10, 60, 60).map(([x, y]) => apply(toCanvas, { x, y })));
+      const cut = cropStrands(uncropped, SQUARE, toCanvas, { hull });
+      expect(cut.map(({ start }) => [start.edge, start.crosses])).toEqual([
+        [null, true],
+        [null, true],
+      ]);
+    }
   });
 });
 
@@ -299,22 +327,26 @@ describe('the crop region', () => {
     expect(regionOf(withPoints(row, [center(0), center(1), center(2)]))).toBeNull();
   });
 
-  test('points on one line up to rounding still make a region, which has room for nothing', () => {
-    const regions = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6].flatMap((angle) => {
+  test('points on one line make no region, even if rounding puts them next to it', () => {
+    for (let angle = 0; angle < 3; angle += 0.1) {
       const design = rowOfSquares(3, compose(translation<'canvas'>(1000, 500), rotation(angle)));
-      const region = regionOf(withPoints(design, [center(0), center(1), center(2)]));
-      return region ? [{ design, region }] : [];
-    });
-    expect(regions.length).toBeGreaterThan(0);
-    for (const { design, region } of regions) {
-      const index = indexDesign(design);
-      const placed = index.tile(tileId('tile1'));
-      const cut = cropStrands(strands(down), SQUARE, index.toCanvas(placed), region);
-      expect(cut.every(({ vertices }) => pathLength(vertices) < 1)).toBe(true);
+      expect(regionOf(withPoints(design, [center(0), center(1), center(2)]))).toBeNull();
     }
   });
 
-  test('the hull keeps corners only, starting on the left', () => {
+  test('nor if a file has them up to 0.0002 px off', () => {
+    const { design } = openCorpus('old/octamania');
+    // The corners of a square and the middles of its sides, in turn.
+    const at = design.crop.points.map((point) => cropPointPosition(indexDesign(design), point));
+    const around = convexHull(at).map((corner) => defined(design.crop.points[at.indexOf(corner)], 'point'));
+    expect(around).toHaveLength(8);
+    const regions = around.map((_, i) =>
+      regionOf(withPoints(design, [...around, ...around].slice(i, i + 3))),
+    );
+    expect(regions.map((region) => region?.hull.length ?? 0).sort()).toEqual([0, 0, 0, 0, 3, 3, 3, 3]);
+  });
+
+  test('the hull keeps corners only', () => {
     const points = [...box(0, 0, 10, 10), [5, 5], [5, 0], [0, 0], [10, 5]].map(([x = 0, y = 0]) => ({
       x,
       y,
@@ -325,7 +357,25 @@ describe('the crop region', () => {
       { x: 10, y: 10 },
       { x: 10, y: 0 },
     ]);
+    const alongSides = [...points, { x: 5, y: -1e-9 }, { x: 10 + 1e-9, y: 5 }, { x: 10, y: 10 - 1e-9 }];
+    expect(convexHull(alongSides)).toHaveLength(4);
     expect(convexHull([])).toEqual([]);
+  });
+
+  test('the end of a side stays, however many points there are along it', () => {
+    // The first five are on a line up to rounding. The legacy app left out the one at its end, which here takes
+    // a quarter of the region away.
+    const line: readonly XY[] = [
+      [1000, 500],
+      [1048.4220657931573, 487.5379157311808],
+      [1096.8441315863145, 475.0758314623617],
+      [1145.2661973794718, 462.6137471935425],
+      [1193.688263172629, 450.1516629247234],
+    ];
+    const points = [...line, [987.5379157311809, 451.57793420684277] as const].map(([x, y]) => ({ x, y }));
+    const hull = convexHull(points);
+    expect(hull).toHaveLength(3);
+    expect(hull).toEqual(expect.arrayContaining([points[0], points[4], points[5]]));
   });
 });
 
@@ -387,7 +437,7 @@ describe('places to pick crop points', () => {
     const clicks = recordedScenario<{
       oneGroup: {
         design: string;
-        runs: { steps: { action: { do: string }; crop: { points: unknown[] }; traced?: RecordedTrace }[] }[];
+        runs: { steps: { action: { do: string }; crop: RecordedCrop; traced?: RecordedTrace }[] }[];
       };
     }>('crop-clicks').oneGroup;
     const steps = defined(clicks.runs[1], 'run').steps;
@@ -404,6 +454,8 @@ describe('places to pick crop points', () => {
       spots.map(({ points }) => points[0]),
     );
     const region = defined(cropRegion(indexDesign(cropped)), 'region');
-    expectCut(cropped, storedStrands, region, defined(steps[all + 1]?.traced?.cut, 'recorded strands'));
+    const traced = defined(steps[all + 1], 'trace');
+    const cut = defined(traced.traced?.cut, 'recorded strands');
+    expect(expectCut(cropped, storedStrands, region, cut, traced.crop.hull).found).toEqual([]);
   });
 });

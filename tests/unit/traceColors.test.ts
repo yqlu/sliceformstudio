@@ -99,6 +99,34 @@ const CHANGED: Readonly<Record<string, { readonly why: string; readonly now: Col
   'paint-crop halfStrands, step 9': { why: 'As above. Two colors were lost.', now: 'as painted' },
 };
 
+/**
+ * Halves of strands, as [tile, strand], that start on a crop line. The legacy app lost them. They are strips of
+ * their own, and the numbers of the other strips change with them.
+ */
+const NOW_FOUND: Readonly<Record<string, readonly XY[]>> = {
+  'paint-crop halfStrands': [
+    [0, 0],
+    [0, 5],
+    [5, 0],
+    [10, 0],
+    [10, 1],
+  ],
+};
+
+/** For each recorded strip of a group, the number of the strip that now runs through the same strands. */
+function renumber(
+  recorded: readonly (readonly XY[])[],
+  traced: readonly (readonly XY[])[],
+): readonly number[] {
+  const left = traced.map((strip) => JSON.stringify(strip) as string | null);
+  return recorded.map((strip) => {
+    const now = left.indexOf(JSON.stringify(strip));
+    // Two strips can run through parts of the same strand. They keep their order.
+    if (now >= 0) left[now] = null;
+    return now;
+  });
+}
+
 const listOf = (colors: RecordedColors): ColorList =>
   colors.map(({ hex, strips }) => [hex, ...strips.map((strip) => strip.join('.'))].join(' '));
 
@@ -109,6 +137,8 @@ class PaintReplay {
   #design: Design;
   #strands: StrandTable;
   #traced: readonly TracedGroup[] = [];
+  /** [group][recorded strip], its number now. */
+  #numbers: readonly (readonly number[])[] = [];
   /** Strip view only traces again if something changed. */
   #isTraced = false;
   #file = '';
@@ -168,33 +198,48 @@ class PaintReplay {
     }
   }
 
-  #openStripView({ strips, colors = [] }: NonNullable<Step['after']>, where: string): void {
+  #openStripView({ strips = [], colors = [] }: NonNullable<Step['after']>, where: string): void {
     this.#traced = traceAll(this.#design, this.#strands);
     const index = indexDesign(this.#design);
-    expect(
-      this.#traced.map((group) =>
-        group.strips.map((strip) =>
-          strandsOf(strip, group).map(({ tile, strand }) => [index.tile(tile).position, strand]),
-        ),
+    const traced = this.#traced.map((group) =>
+      group.strips.map((strip) =>
+        strandsOf(strip, group).map(({ tile, strand }): XY => [index.tile(tile).position, strand]),
       ),
-      where,
-    ).toEqual(strips);
-    const found = recolorStrips(this.#design.colors, this.#traced);
+    );
+    this.#numbers = traced.map((group, g) => renumber(strips[g] ?? [], group));
+    const found = NOW_FOUND[this.#session];
+    if (found) {
+      const old = new Set(this.#numbers[0]);
+      expect(old, where).not.toContain(-1);
+      const others = traced[0]?.filter((_, s) => !old.has(s)) ?? [];
+      expect(new Set(others), where).toEqual(new Set(found.map((strand) => [strand])));
+      expect(others, where).toHaveLength(found.length);
+    } else {
+      expect(traced, where).toEqual(strips);
+    }
+    const colored = recolorStrips(this.#design.colors, this.#traced);
     if (this.#isEdited) return;
-    const mine = recordedForm(found, this.#traced);
+    const mine = recordedForm(colored, this.#traced);
     const change = CHANGED[`${this.#session}, ${where}`];
     if (change) {
-      const now = change.now === 'as painted' ? listOf(this.#painted) : change.now;
-      expect(listOf(colors), `${where} is recorded as it is now`).not.toEqual(now);
+      const now = change.now === 'as painted' ? listOf(this.#renumbered(this.#painted)) : change.now;
+      expect(listOf(this.#renumbered(colors)), `${where} is recorded as it is now`).not.toEqual(now);
       expect(listOf(mine), `${where}: ${change.why}`).toEqual(now);
     } else {
-      expect(mine, where).toEqual(colors);
+      expect(mine, where).toEqual(this.#renumbered(colors));
     }
-    this.#design = { ...this.#design, colors: found.map(({ color }) => color) };
+    this.#design = { ...this.#design, colors: colored.map(({ color }) => color) };
+  }
+
+  #renumbered(recorded: RecordedColors): RecordedColors {
+    return recorded.map((color) => ({
+      ...color,
+      strips: color.strips.map(([g, s]) => [g, defined(this.#numbers[g]?.[s], 'strip')]),
+    }));
   }
 
   #colorsFrom(recorded: RecordedColors): readonly ColorGroup[] {
-    return recorded.map(({ hex, name, strips }, i) => ({
+    return this.#renumbered(recorded).map(({ hex, name, strips }, i) => ({
       id: colorGroupId(`painted${i}`),
       color: defined(hexColor(hex), 'color'),
       name,

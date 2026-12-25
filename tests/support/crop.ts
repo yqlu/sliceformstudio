@@ -23,7 +23,14 @@ import { placeStrands } from '../../src/core/pattern/place.ts';
 import type { Strand } from '../../src/core/pattern/strand.ts';
 import type { StrandTable } from '../../src/core/trace/traceGroup.ts';
 import { expectNear, expectSame, expectStrand } from './compare.ts';
-import type { RecordedCrop, RecordedEnd, RecordedTrace, XY } from './recordings.ts';
+import type {
+  RecordedCrop,
+  RecordedEnd,
+  RecordedStrand,
+  RecordedStrip,
+  RecordedTrace,
+  XY,
+} from './recordings.ts';
 
 /** The strands of a placed tile as they are just before cropping. */
 export function uncroppedStrands(
@@ -41,8 +48,9 @@ export const placedTiles = (index: DesignIndex): readonly PlacedTile[] =>
   index.design.groups.flatMap((group) => index.tiles(group.id));
 
 /**
- * Every tile's strands in the recorded order and direction. Returns how many there were. `recordedHull` is
- * what the legacy app cropped to.
+ * Every tile's strands in the recorded order and direction. Returns how many there were, and the pieces that
+ * the legacy app lost, as "tile/strand" with their numbers before cropping. The others have to be as recorded
+ * if these are taken away. `recordedHull` is what the legacy app cropped to.
  */
 export function expectCut(
   design: Design,
@@ -50,9 +58,10 @@ export function expectCut(
   region: CropRegion,
   wanted: NonNullable<RecordedTrace['cut']>,
   recordedHull: RecordedCrop['hull'],
-): number {
+): { readonly count: number; readonly found: readonly string[] } {
   const index = indexDesign(design);
   let count = 0;
+  const found: string[] = [];
   expectSame(design.groups.length, wanted.length, 'group count');
   design.groups.forEach((group, g) => {
     const tiles = index.tiles(group.id);
@@ -61,8 +70,11 @@ export function expectCut(
     tiles.forEach((placed, t) => {
       const where = `group ${g} tile ${t}`;
       const before = uncroppedStrands(placed, stored);
-      const cut = cropStrands(before, placed.def.shape, index.toCanvas(placed), region);
+      const all = cropStrands(before, placed.def.shape, index.toCanvas(placed), region);
       const wantedStrands = defined(wantedTiles[t], 'recorded tile');
+      const lost = all.filter((strand) => !wantedStrands.some((other) => isSamePiece(strand, other)));
+      found.push(...lost.map(({ source }) => `${t}/${source}`));
+      const cut = without(all, lost);
       const edgeCount = shapeEdges(placed.def.shape).length;
       const onWholeSide = (end: RecordedEnd): RecordedEnd =>
         end.edge < edgeCount
@@ -85,7 +97,107 @@ export function expectCut(
       });
     });
   });
-  return count;
+  return { count, found };
+}
+
+const isSamePiece = (piece: Strand, { source, start, end }: RecordedStrand & { readonly source: number }) =>
+  piece.source === source &&
+  [[piece.start, start] as const, [piece.end, end] as const].every(
+    ([a, b]) => Math.hypot(a.point.x - b.point[0], a.point.y - b.point[1]) < 1e-3,
+  );
+
+interface FoundStrip {
+  /** Its number, which moves the later ones on. */
+  readonly at: number;
+  readonly strip: RecordedStrip;
+  /** What the piece changes in the recorded strips that it crosses, by their recorded number. */
+  readonly others?: Readonly<Record<number, Partial<RecordedStrip>>>;
+}
+
+/** Sessions of crop-clicks in which the legacy app lost a piece that is a strip of its own. */
+const FOUND_STRIPS: Readonly<Record<string, FoundStrip>> = {
+  'Here a strand still counts as crossing at a tile edge although every other strand there is cropped away. Drawing the outlines fails and strip view does not open.':
+    {
+      at: 5,
+      strip: {
+        path: [{ tile: 2, strand: 0, source: 1, reversed: false }],
+        closed: false,
+        direction: true,
+        extendedStart: false,
+        extendedEnd: true,
+        lengths: [[8.20426, 30.618615, 15]],
+      },
+      others: {
+        3: {
+          lengths: [
+            [8.204231, 30.618615, 30.618614, 8.20424],
+            [8.204249, 30.618605, 15],
+          ],
+        },
+        // These two crossed nothing else. Now they alternate with the strip across the edge.
+        6: { direction: false },
+        7: { direction: true },
+      },
+    },
+  'Saved after choosing points.': {
+    at: 9,
+    strip: {
+      path: [{ tile: 5, strand: 4, source: 5, reversed: false }],
+      closed: false,
+      direction: true,
+      extendedStart: true,
+      extendedEnd: false,
+      lengths: [[15, 26.583722]],
+    },
+  },
+  'Here the vertices of neighbouring tiles have exactly the same position. After opening the file, all of them are selected and not just the one that was clicked.':
+    {
+      at: 5,
+      strip: {
+        path: [{ tile: 9, strand: 1, source: 1, reversed: false }],
+        closed: false,
+        direction: true,
+        extendedStart: false,
+        extendedEnd: false,
+        lengths: [[7.925635]],
+      },
+    },
+};
+
+/** The recorded strips of a session of crop-clicks, with the strip that the legacy app lost. */
+export function withFoundStrip(
+  about: string,
+  groups: readonly (readonly RecordedStrip[])[],
+): readonly (readonly RecordedStrip[])[] {
+  const found = FOUND_STRIPS[about];
+  const place = found?.strip.path[0];
+  if (!found || !place) return groups;
+  return groups.map((strips) =>
+    strips
+      .map((strip, s) => ({
+        ...strip,
+        // Later strands of the tile have moved up by one.
+        path: strip.path.map((step) =>
+          step.tile === place.tile && step.strand >= place.strand
+            ? { ...step, strand: step.strand + 1 }
+            : step,
+        ),
+        ...found.others?.[s],
+      }))
+      .toSpliced(found.at, 0, found.strip),
+  );
+}
+
+/** The other strands of a tile, as if nothing crossed them there. */
+function without(strands: readonly Strand[], taken: readonly Strand[]): readonly Strand[] {
+  const left = strands.filter((strand) => !taken.includes(strand));
+  return left.map((strand) => ({
+    ...strand,
+    crossings: strand.crossings.flatMap((crossing) => {
+      const other = left.indexOf(defined(strands[crossing.other], 'crossed strand'));
+      return other < 0 ? [] : [{ ...crossing, other }];
+    }),
+  }));
 }
 
 /**
@@ -158,10 +270,6 @@ export function toCropPoint(index: DesignIndex, point: RecordedCropPoint): CropP
   }
 }
 
-/** The sides of a hull, without those between two corners that are in the same place up to rounding. */
-export const solidSides = <S extends Space>(hull: Polygon<S>): readonly Line<S>[] =>
-  polygonEdges(hull).filter(([a, b]) => distance(a, b) > 1e-3);
-
 /** px inside the line through a side of a hull, negative outside. */
 export function depthBehind<S extends Space>(side: Line<S>, p: Point<S>): number {
   const along = direction(side);
@@ -170,13 +278,13 @@ export function depthBehind<S extends Space>(side: Line<S>, p: Point<S>): number
 
 /** px inside the nearest side, negative outside. */
 export const depthInside = <S extends Space>(hull: Polygon<S>, p: Point<S>): number =>
-  Math.min(...solidSides(hull).map((side) => depthBehind(side, p)));
+  Math.min(...polygonEdges(hull).map((side) => depthBehind(side, p)));
 
 /** The part of a segment inside a hull, or null. With a margin, the hull is that many px larger on every side. */
 export function chord<S extends Space>(hull: Polygon<S>, segment: Line<S>, margin = 0): Line<S> | null {
   let first = 0;
   let last = 1;
-  for (const side of solidSides(hull)) {
+  for (const side of polygonEdges(hull)) {
     const from = depthBehind(side, segment[0]) + margin;
     const to = depthBehind(side, segment[1]) + margin;
     if (from < 0 && to < 0) return null;

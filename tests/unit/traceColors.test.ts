@@ -79,17 +79,39 @@ interface Step {
   };
 }
 
+/**
+ * Halves of strands, as [tile, strand], that start on a crop line. The legacy app lost them. They are strips of
+ * their own, and the numbers of the other strips change with them.
+ */
+const NOW_FOUND: Readonly<Record<string, readonly XY[]>> = {
+  halfStrands: [
+    [0, 0],
+    [0, 5],
+    [5, 0],
+    [10, 0],
+    [10, 1],
+  ],
+};
+
+/** Strips by the strands they run through, in no particular order. */
+const unnumbered = (strips: readonly (readonly XY[])[]) =>
+  strips.map((strip) => JSON.stringify(strip)).sort();
+
 /** Repeats a recorded session, comparing strips and colors whenever strip view opens. */
 class PaintReplay {
+  readonly #lost: readonly XY[];
   #text: string;
   #design: Design;
   #strands: StrandTable;
   #traced: readonly TracedGroup[] = [];
+  /** What the recording has instead. */
+  #strips: NonNullable<NonNullable<Step['after']>['strips']> = [];
   /** Strip view only traces again if something changed. */
   #isTraced = false;
   #file = '';
 
-  constructor(text: string) {
+  constructor(text: string, lost: readonly XY[]) {
+    this.#lost = lost;
     this.#text = text;
     ({ design: this.#design, storedStrands: this.#strands } = openStored(text));
   }
@@ -139,30 +161,47 @@ class PaintReplay {
     }
   }
 
-  #openStripView({ strips, colors }: NonNullable<Step['after']>, where: string): void {
+  #openStripView({ strips = [], colors = [] }: NonNullable<Step['after']>, where: string): void {
     this.#traced = traceAll(this.#design, this.#strands);
+    this.#strips = strips;
     const index = indexDesign(this.#design);
-    expect(
-      this.#traced.map((group) =>
-        group.strips.map((strip) =>
-          strandsOf(strip, group).map(({ tile, strand }) => [index.tile(tile).position, strand]),
-        ),
+    const traced = this.#traced.map((group) =>
+      group.strips.map((strip) =>
+        strandsOf(strip, group).map(({ tile, strand }): XY => [index.tile(tile).position, strand]),
       ),
-      where,
-    ).toEqual(strips);
+    );
     const found = recolorStrips(this.#design.colors, this.#traced);
-    expect(recordedForm(found, this.#traced), where).toEqual(colors);
+    const colored = recordedForm(found, this.#traced);
     this.#design = { ...this.#design, colors: found.map(({ color }) => color) };
+    if (this.#lost.length === 0) {
+      expect(traced, where).toEqual(strips);
+      expect(colored, where).toEqual(colors);
+      return;
+    }
+    expect(unnumbered(traced.flat()), where).toEqual(
+      unnumbered([...strips.flat(), ...this.#lost.map((strand) => [strand])]),
+    );
+    const byStrands = (listed: RecordedColors, from: typeof strips) =>
+      listed.map(({ hex, name, strips }) => ({
+        hex,
+        name,
+        strips: unnumbered(strips.map(([g, s]) => defined(from[g]?.[s], 'strip'))),
+      }));
+    expect(byStrands(colored, traced), where).toEqual(byStrands(colors, strips));
   }
 
   #colorsFrom(recorded: RecordedColors): readonly ColorGroup[] {
+    const index = indexDesign(this.#design);
     return recorded.map(({ hex, name, strips }, i) => ({
       id: colorGroupId(`painted${i}`),
       color: defined(hexColor(hex), 'color'),
       name,
       strips: strips.map(([g, s]) => {
-        const group = defined(this.#traced[g], 'group');
-        return strandsOf(defined(group.strips[s], 'strip'), group);
+        const tiles = index.tiles(defined(this.#design.groups[g], 'group').id);
+        return defined(this.#strips[g]?.[s], 'strip').map(([tile, strand]) => ({
+          tile: defined(tiles[tile], 'tile').id,
+          strand: strandIndex(strand),
+        }));
       }),
     }));
   }
@@ -243,10 +282,10 @@ class PaintReplay {
 
 describe.each(['paint', 'paint-edit', 'paint-groups', 'paint-crop'])('%s', (file) => {
   const sessions = recordedScenario<Readonly<Record<string, { readonly steps: readonly Step[] }>>>(file);
-  test.each(Object.entries(sessions))('%s', (_, { steps }) => {
+  test.each(Object.entries(sessions))('%s', (name, { steps }) => {
     const [first] = steps;
     const { design } = defined(first, 'first step').do as { readonly design?: string };
-    const replay = new PaintReplay(corpusText(defined(design, 'design')));
+    const replay = new PaintReplay(corpusText(defined(design, 'design')), NOW_FOUND[name] ?? []);
     steps.forEach((step, i) => {
       replay.step(step, `step ${i} (${step.do.kind})`);
     });

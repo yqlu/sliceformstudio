@@ -1,77 +1,113 @@
 import { defined } from '../brand.ts';
-import { sortedBy } from '../geometry/numeric.ts';
-import { contains, type Polygon } from '../geometry/polygon.ts';
-import { intersect } from '../geometry/segment.ts';
+import { distanceToSegment } from '../geometry/segment.ts';
 import type { Point } from '../geometry/space.ts';
-import { type Line, midpoint, samePlace } from '../geometry/vector.ts';
+import {
+  alongEdge,
+  cross,
+  direction,
+  dot,
+  type Line,
+  norm,
+  samePlace,
+  subtract,
+} from '../geometry/vector.ts';
 import { type PathEnd, type Strand, type StrandEnd, type StrandPath, segmentsOf } from '../pattern/strand.ts';
 
 type Piece = Pick<StrandPath, 'start' | 'corners' | 'end'>;
 
 /** The crop region as one tile sees it. */
 export interface TileCrop {
-  readonly hull: Polygon<'tile'>;
-  /** The sides of the hull. Where two of them meet on a strand, the first in this list cuts it. */
+  /** The sides of the hull, with the hull to the left as seen on the screen. The first one cuts at a corner. */
   readonly lines: readonly Line<'tile'>[];
   /** Number of the first crop line, for PathEnd. The tile's edges come before it. */
   readonly firstLine: number;
 }
 
 /**
- * The pieces of an uncropped strand that are inside the crop region, from its start to its end.
- *
- * Goes from corner to corner like the legacy app, which decides by the corners and the middle of each segment
- * and by the first crop line it meets. A piece can therefore get lost, in three cases that no bundled design
- * has:
- * - a segment that cuts across a corner of the region, but whose middle is outside
- * - a segment that begins on one crop line and leaves through another. Rounding decides whether it is lost.
- * - a segment that comes in through a corner of the region and leaves again. It becomes a piece of length 0,
- *   whose angles mean nothing and can be NaN.
+ * px. A point this close to a crop line is on it and counts as inside. Strands often start, bend or run along
+ * a crop line, because crop points are corners, midpoints and centres of tiles, and files are up to 0.0002 px
+ * off.
+ */
+const ON_LINE = 0.01;
+
+/** px inside a crop line, negative outside. */
+function depthBehind(line: Line<'tile'>, point: Point<'tile'>): number {
+  const along = direction(line);
+  return cross(subtract(point, line[0]), along) / norm(along);
+}
+
+export const isInside = (lines: readonly Line<'tile'>[], point: Point<'tile'>): boolean =>
+  lines.every((line) => depthBehind(line, point) >= -ON_LINE);
+
+/**
+ * The pieces of an uncropped strand that are inside the crop region, from its start to its end. A cut within
+ * a pixel of the strand's own start or end leaves that end as it is, and a corner within a pixel of a cut is
+ * left out. Pieces shorter than a pixel are dropped.
  */
 export function cutStrand(strand: Strand, crop: TileCrop): readonly Piece[] {
-  const inside = (p: Point<'tile'>) => contains(crop.hull, p);
-  const strandStart = pathEnd(strand.start);
-  const strandEnd = pathEnd(strand.end);
-  const segments = segmentsOf(strand.vertices);
+  const runs: Part[][] = [];
+  segmentsOf(strand.vertices).forEach((line, segment) => {
+    const part = partInside(line, crop.lines);
+    if (!part) return;
+    const run = runs.at(-1);
+    const goesOn = run?.at(-1)?.segment === segment - 1 && isInside(crop.lines, line[0]);
+    if (run && goesOn) run.push({ ...part, segment });
+    else runs.push([{ ...part, segment }]);
+  });
+  return runs.flatMap((run) => pieceOf(strand, run, crop) ?? []);
+}
 
-  const pieces: Piece[] = [];
-  let open: Omit<Piece, 'end'> | null = inside(strandStart.point)
-    ? { start: strandStart, corners: [] }
-    : null;
-  for (const [i, segment] of segments.entries()) {
-    const [from, to] = segment;
-    const isLast = i === segments.length - 1;
-    // Within a pixel of its own end, a strand keeps that end and doesn't get one on the crop line.
-    const startAt = (cut: PathEnd) => (i === 0 && samePlace(cut.point, from) ? strandStart : cut);
-    const endAt = (cut: PathEnd) => (isLast && samePlace(cut.point, to) ? strandEnd : cut);
+/** The part of a segment that is inside the region, as fractions of its length. */
+interface Part {
+  readonly segment: number;
+  readonly from: number;
+  readonly to: number;
+}
 
-    if (open) {
-      const cut = inside(to) ? undefined : cutsAcross(segment, crop)[0];
-      if (!cut) {
-        // Also when `to` is outside but nothing is in between. Then the segment runs along a crop line.
-        if (isLast) pieces.push({ ...open, end: strandEnd });
-        else open = { ...open, corners: [...open.corners, to] };
-        continue;
-      }
-      if (!samePlace(cut.point, open.corners.at(-1) ?? open.start.point)) {
-        pieces.push({ ...open, end: endAt(cut) });
-      } else if (open.corners.length > 0) {
-        // The last corner is on the crop line, so the piece ends there.
-        pieces.push({ ...open, corners: open.corners.slice(0, -1), end: cut });
-      }
-      open = null;
-    } else if (inside(to)) {
-      const [cut] = cutsAcross(segment, crop);
-      if (!cut) continue;
-      const atCorner = samePlace(cut.point, to);
-      if (!isLast) open = { start: startAt(cut), corners: atCorner ? [] : [to] };
-      else if (!atCorner) pieces.push({ start: startAt(cut), corners: [], end: strandEnd });
-    } else if (inside(midpoint(segment))) {
-      const [cutIn, cutOut] = cutsAcross(segment, crop);
-      if (cutIn && cutOut) pieces.push({ start: startAt(cutIn), corners: [], end: endAt(cutOut) });
-    }
+function partInside([a, b]: Line<'tile'>, lines: readonly Line<'tile'>[]): Omit<Part, 'segment'> | null {
+  let [from, to] = [0, 1];
+  for (const line of lines) {
+    const [start, end] = [depthBehind(line, a), depthBehind(line, b)];
+    const runsAlong = Math.abs(start) <= ON_LINE && Math.abs(end) <= ON_LINE;
+    if (runsAlong || (start >= 0 && end >= 0)) continue;
+    if (start <= 0 && end <= 0) return null;
+    const cut = start / (start - end);
+    if (start < end) from = Math.max(from, cut);
+    else to = Math.min(to, cut);
   }
-  return pieces;
+  return from < to ? { from, to } : null;
+}
+
+/** Makes a piece of parts that follow on from each other. null if it is too short. */
+function pieceOf({ vertices, ...own }: Strand, run: readonly Part[], crop: TileCrop): Piece | null {
+  const [first, last] = [defined(run[0], 'part'), defined(run.at(-1), 'part')];
+  const pointAt = (segment: number, t: number) =>
+    alongEdge([defined(vertices[segment], 'vertex'), defined(vertices[segment + 1], 'vertex')], 1 - t);
+  const [from, to] = [pointAt(first.segment, first.from), pointAt(last.segment, last.to)];
+
+  const keepsStart = first.segment === 0 && samePlace(from, own.start.point);
+  const keepsEnd = last.segment === vertices.length - 2 && samePlace(to, own.end.point);
+  const start = keepsStart ? pathEnd(own.start) : cutAt(from, crop);
+  const end = keepsEnd ? pathEnd(own.end) : cutAt(to, crop);
+
+  const corners = vertices.slice(first.segment + 1, last.segment + 1);
+  if (!keepsStart && corners[0] && samePlace(corners[0], from)) corners.shift();
+  const lastCorner = corners.at(-1);
+  if (!keepsEnd && lastCorner && samePlace(lastCorner, to)) corners.pop();
+
+  const isWhole = keepsStart && keepsEnd;
+  return !isWhole && corners.length === 0 && samePlace(from, to) ? null : { start, corners, end };
+}
+
+/** Strands that are cut at the same corner of the region get the same line, or they wouldn't cross there. */
+function cutAt(point: Point<'tile'>, { lines, firstLine }: TileCrop): PathEnd {
+  const distances = lines.map((line) => distanceToSegment(point, line));
+  const least = Math.min(...distances);
+  const i = distances.findIndex((distance) => distance <= least + ON_LINE);
+  const line = defined(lines[i], 'crop line');
+  const along = direction(line);
+  const proportion = dot(subtract(point, line[0]), along) / dot(along, along);
+  return { line: firstLine + i, proportion, point };
 }
 
 const pathEnd = ({ edge, proportion, point }: StrandEnd): PathEnd => ({
@@ -79,15 +115,3 @@ const pathEnd = ({ edge, proportion, point }: StrandEnd): PathEnd => ({
   proportion,
   point,
 });
-
-/**
- * Where a segment meets the crop lines, in order. Includes points up to 1% beyond the end of either, because
- * strands often start or bend exactly on a crop line.
- */
-function cutsAcross(segment: Line<'tile'>, { lines, firstLine }: TileCrop): readonly PathEnd[] {
-  const meetings = lines.flatMap((line, i) => {
-    const meeting = intersect(segment, line);
-    return meeting ? [{ ...meeting, line: firstLine + i }] : [];
-  });
-  return sortedBy(meetings, ({ t }) => t).map(({ line, u, point }) => ({ line, proportion: u, point }));
-}

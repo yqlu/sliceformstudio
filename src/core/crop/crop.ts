@@ -1,13 +1,12 @@
-import { contains, polygonArea, polygonEdges } from '../geometry/polygon.ts';
-import { type Affine, apply, type Point } from '../geometry/space.ts';
+import { polygonArea, polygonEdges } from '../geometry/polygon.ts';
+import { type Affine, apply, invert, type Point } from '../geometry/space.ts';
 import type { DesignIndex } from '../model/designIndex.ts';
 import { shapeEdges } from '../model/shape.ts';
 import type { TileShape } from '../model/tile.ts';
 import { edgeEnds, finishStrands, type Strand, type StrandPath } from '../pattern/strand.ts';
 import { cropPointPosition } from './cropPoints.ts';
-import { cutStrand } from './cutStrand.ts';
+import { cutStrand, isInside } from './cutStrand.ts';
 import { convexHull } from './hull.ts';
-import { canvasToTile } from './toTile.ts';
 
 export { type CropSpot, cropPointPosition, cropSpots } from './cropPoints.ts';
 
@@ -37,16 +36,15 @@ export function cropStrands(
   toCanvas: Affine<'tile', 'canvas'>,
   region: CropRegion,
 ): readonly Strand[] {
-  const toTile = canvasToTile(toCanvas);
-  const hull = region.hull.map((corner) => apply(toTile, corner));
-  if (strands.every(({ vertices }) => vertices.every((vertex) => contains(hull, vertex)))) return strands;
+  const toTile = invert(toCanvas);
+  const sides = polygonEdges(region.hull.map((corner) => apply(toTile, corner)));
+  // The side that closes the hull comes first. That decides which side cuts a strand at a corner of the hull.
+  const lines = [...sides.slice(-1), ...sides.slice(0, -1)];
+  if (strands.every(({ vertices }) => vertices.every((vertex) => isInside(lines, vertex)))) return strands;
 
   const edges = shapeEdges(shape);
-  // The side that closes the hull comes first. The order matters where a strand meets a corner of the hull.
-  const sides = polygonEdges(hull);
-  const lines = [...sides.slice(-1), ...sides.slice(0, -1)];
   const paths = strands.flatMap((strand) =>
-    cutStrand(strand, { hull, lines, firstLine: edges.length }).map(
+    cutStrand(strand, { lines, firstLine: edges.length }).map(
       (piece): StrandPath => ({
         ...piece,
         source: strand.source,

@@ -15,6 +15,7 @@ import { outlineStrips } from '../../src/core/trace/outline.ts';
 import { OutlineCache } from '../../src/core/trace/outlineCache.ts';
 import type { StrandTable } from '../../src/core/trace/traceGroup.ts';
 import { expectLengths, LENGTH_TOLERANCE } from '../support/compare.ts';
+import { withFoundStrip } from '../support/crop.ts';
 import { cornersNowKept, type EditorStep, importMotif } from '../support/pattern.ts';
 import {
   corpusText,
@@ -188,7 +189,7 @@ describe('choosing crop points', () => {
       : value.runs.map((run) => ({ part, text: value.input ?? corpusText(value.design ?? ''), ...run })),
   );
 
-  test.each(runs)('$part: $about', ({ text, steps }) => {
+  test.each(runs)('$part: $about', ({ about, text, steps }) => {
     const { design: opened, storedStrands } = openStored(text);
     let design = opened;
     let cached: Design | null = null;
@@ -200,10 +201,11 @@ describe('choosing crop points', () => {
       if (!['trace', 'tileView', 'cropSwitch'].includes(action.do)) cached = null;
       if (!traced) continue;
       cached ??= withCrop(design, crop.enabled, crop.points);
-      expectRecordedStrips(cached, storedStrands, traced.groups);
+      const groups = withFoundStrip(about, traced.groups);
+      expectRecordedStrips(cached, storedStrands, groups);
       // The legacy app can't draw these if every strand that another one crosses at an edge is cropped away.
       expect(outlinesOf(cached, storedStrands).map((group) => group.length)).toEqual(
-        traced.groups.map((group) => group.length),
+        groups.map((group) => group.length),
       );
     }
   });

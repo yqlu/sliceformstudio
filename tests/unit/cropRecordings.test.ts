@@ -28,6 +28,18 @@ const FLAT_CORNERS: Readonly<Record<string, number>> = {
   'Points in both groups, then only in the first.': 4,
 };
 
+/**
+ * Pieces that the legacy app lost in these sessions, as "tile/strand". They bend on a crop line, and the
+ * segment that begins there goes missing.
+ */
+const NOW_FOUND: Readonly<Record<string, readonly string[]>> = {
+  'Here a strand still counts as crossing at a tile edge although every other strand there is cropped away. Drawing the outlines fails and strip view does not open.':
+    ['2/1'],
+  'Saved after choosing points.': ['5/5'],
+  'Here the vertices of neighbouring tiles have exactly the same position. After opening the file, all of them are selected and not just the one that was clicked.':
+    ['9/1'],
+};
+
 test('the corpus has cropped designs in it', () => {
   expect(cropped).toHaveLength(20);
 });
@@ -43,8 +55,9 @@ describe.each(cropped)('$name', ({ name, recorded }) => {
 
   test('has the recorded strands left after cropping', () => {
     const cut = defined(recorded.traced.cut, 'cut strands');
-    const count = expectCut(design, storedStrands, region, cut, recorded.crop.hull);
+    const { count, found } = expectCut(design, storedStrands, region, cut, recorded.crop.hull);
     expect(count).toBeGreaterThan(0);
+    expect(found).toEqual([]);
   });
 
   test('puts each recorded crop point where it was', () => {
@@ -117,7 +130,7 @@ function replay(opened: { readonly design: Design; readonly storedStrands: Stran
   // and moves crop points along with their group when crop view or strip view opens.
   let traceIsOld = true;
   let pointsAreOld = false;
-  const seen = { hulls: 0, uncropped: 0, cropped: 0, flatCorners: 0 };
+  const seen = { hulls: 0, uncropped: 0, cropped: 0, flatCorners: 0, found: new Set<string>() };
   run.steps.forEach(({ action, crop, traced }, i) => {
     const where = `step ${i} ${action.do}`;
     if (action.do === 'saveAndOpen') {
@@ -154,7 +167,9 @@ function replay(opened: { readonly design: Design; readonly storedStrands: Stran
     if (!traced || !traceIsOld) return;
     traceIsOld = false;
     if (traced.cut) {
-      expectCut(design, storedStrands, defined(region, `region at ${where}`), traced.cut, crop.hull);
+      const cropTo = defined(region, `region at ${where}`);
+      const { found } = expectCut(design, storedStrands, cropTo, traced.cut, crop.hull);
+      for (const piece of found) seen.found.add(piece);
       seen.cropped++;
     } else {
       expect(region, where).toBeNull();
@@ -199,6 +214,7 @@ describe('clicking crop points', () => {
     const seen = replay(open(), run);
     expect(seen.cropped + seen.uncropped).toBeGreaterThan(0);
     expect(seen.flatCorners).toBe(FLAT_CORNERS[run.about] ?? 0);
+    expect([...seen.found]).toEqual(NOW_FOUND[run.about] ?? []);
   });
 
   test('covers every kind of session', () => {

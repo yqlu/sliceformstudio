@@ -3,8 +3,9 @@ import type { Design } from '../model/design.ts';
 import { breakEdge } from './breakEdge.ts';
 import type { Command, CommandError } from './command.ts';
 import { clearCanvas, copyGroup, deleteGroup, placeTile, transformGroup } from './groups.ts';
+import { inferMotifs } from './infer.ts';
 import { joinEdges } from './joinEdges.ts';
-import { inferMotifs, setMotifs } from './motifs.ts';
+import { setMotifs } from './motifs.ts';
 import { setColors, setCrop, setSettings } from './strips.ts';
 import { addTileDef, deleteTileDef, duplicateTileDef } from './tileDefs.ts';
 

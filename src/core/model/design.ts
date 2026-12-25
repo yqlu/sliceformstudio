@@ -29,7 +29,7 @@ interface TileBase {
   readonly def: TileDefId;
   /**
    * Strands of this copy only, in place of the definition's: the result of the Infer command, or strands a
-   * version 0.2 file stored for one placed tile.
+   * version 0.2 file stored for one placed tile. An empty list says that inferring was tried and gave none.
    */
   readonly ownStrands?: readonly StrandSpec[];
 }

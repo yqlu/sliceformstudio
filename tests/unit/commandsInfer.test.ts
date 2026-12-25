@@ -1,6 +1,7 @@
 import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { defined, degrees, edgeIndex, type TileDefId } from '../../src/core/brand.ts';
+import { unpairedTiles } from '../../src/core/commands/infer.ts';
 import { regularTileDef } from '../../src/core/commands/newTileDef.ts';
 import { apply, identity, type Point } from '../../src/core/geometry/space.ts';
 import { cross, distance, dot, subtract } from '../../src/core/geometry/vector.ts';
@@ -46,9 +47,12 @@ interface Step {
   readonly placed?: readonly Placed[];
   readonly traced?: RecordedTrace;
 }
-interface Once extends Step {
-  readonly input: string;
+interface Result extends Step {
   readonly placed: readonly Placed[];
+  readonly logged: readonly string[];
+}
+interface Once extends Result {
+  readonly input: string;
 }
 const recorded = recordedScenario<{
   journalFigure6: {
@@ -60,7 +64,7 @@ const recorded = recordedScenario<{
       readonly thenInfer: Step;
     };
     readonly changeNeighbours: { readonly steps: readonly Step[] };
-    readonly flatterStars: Step;
+    readonly flatterStars: Result;
   };
   unevenEdges: Once;
   offCentre: Once;
@@ -130,6 +134,11 @@ class Canvas {
     return placeStrands(placed.def.shape, placed.tile.ownStrands ?? []);
   }
 
+  /** By their place in the only group. */
+  unpaired(): readonly number[] {
+    return unpairedTiles(this.design).map((tile) => indexDesign(this.design).tile(tile).position);
+  }
+
   /** With tiles by their place in the group. */
   strips(group: number) {
     const index = indexDesign(this.design);
@@ -161,8 +170,13 @@ describe('squares between octagons, as in Fig. 6 of the journal paper', () => {
   test('changing the neighbours leaves inferred strands as they were', () => {
     new Canvas(input).play(defined(changeNeighbours.steps[0], 'step'));
   });
-  test('squares whose strands do not meet stay empty', () => {
-    new Canvas(input).play(flatterStars);
+  test('squares whose strands do not meet stay empty, and are listed', () => {
+    const canvas = new Canvas(input).play(flatterStars);
+    // The legacy app only mentions them on the console, one message for each.
+    expect(canvas.unpaired()).toHaveLength(flatterStars.logged.length);
+    for (const { group, tile, strands } of flatterStars.placed) {
+      expect(canvas.unpaired().includes(tile), `tile ${tile} of ${group}`).toBe(strands.length === 0);
+    }
   });
 });
 
@@ -239,6 +253,20 @@ test('a tile whose strands cannot be paired does not stop the others', () => {
   expect(placed.at(-1)).toEqual({ group: 0, tile: 15, strands: [] });
   expect(canvas.strands(0, 14)).toHaveLength(0);
   expect(canvas.strands(0, 15)).toHaveLength(2);
+  expect(canvas.unpaired()).toEqual([14]);
+});
+
+test('an inferred tile that no strand arrives at is empty, but not listed', () => {
+  const { input, actions } = recorded.unevenEdges;
+  const [set, ...others] = actions;
+  if (!set) throw new Error('No actions');
+  const canvas = new Canvas(input).play({ actions: [set] });
+  // Nothing was inferred yet.
+  expect(canvas.unpaired()).toEqual([]);
+  canvas.play({ actions: others });
+  for (const tile of [0, 4]) expect(canvas.strands(0, tile)).toHaveLength(0);
+  // One strand arrives at tile 4, and none at tile 0.
+  expect(canvas.unpaired()).toEqual([4]);
 });
 
 test('strands that arrive at any place and angle go straight on, and are traced as one strip', async () => {

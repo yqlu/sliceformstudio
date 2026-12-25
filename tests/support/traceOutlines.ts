@@ -24,17 +24,37 @@ const REDRAWN: Readonly<Record<string, readonly XY[]>> = {
 };
 
 /**
- * Compares a design with its recording, up to a distance in px. Strips that are redrawn on purpose have to
- * differ by more than that.
+ * The legacy app draws a piece like an earlier one if they are the same to 0.1 px. In these recordings, some
+ * outlines are off because of that.
  */
-export function expectRecordedOutlines(
-  name: string,
-  actual: readonly (readonly StripOutline[])[],
-  tolerance: number,
-): void {
-  expectOutlines(actual, recordedOutlines(name), tolerance, REDRAWN[name]);
+const DRAWN_LIKE_ANOTHER: readonly string[] = [
+  'starter/57',
+  'gallery/constellation_i_colored',
+  'gallery/medallion',
+  'gallery/strata',
+  'gallery/strata_colored',
+  'gallery/undergrowth',
+  'gallery/undergrowth_colored',
+  'old/altair_v02',
+  'old/cylinder_v02',
+  'old/fireworks_175_tiles',
+  'old/mandala_cropped',
+  'old/strata_two_groups',
+];
+
+/** px. Recordings have 3 decimals. */
+const ROUNDING = 0.002;
+
+/** Compares a design with its recording. Fails if one that is listed above as different isn't. */
+export function expectRecordedOutlines(name: string, actual: readonly (readonly StripOutline[])[]): void {
+  const recorded = recordedOutlines(name);
+  const redrawn = REDRAWN[name] ?? [];
+  const isOff = DRAWN_LIKE_ANOTHER.includes(name);
+  expectOutlines(actual, recorded, isOff ? 0.1 : ROUNDING, redrawn);
+  if (isOff) expect(differentStrips(actual, recorded, ROUNDING).length).toBeGreaterThan(redrawn.length);
 }
 
+/** `redrawn` lists the strips that are further than the tolerance from the recording. */
 export function expectOutlines(
   actual: readonly (readonly StripOutline[])[],
   recorded: RecordedOutlines,
@@ -42,14 +62,21 @@ export function expectOutlines(
   redrawn: readonly XY[] = [],
 ): void {
   expect(actual.map((strips) => strips.length)).toEqual(recorded.map((strips) => strips.length));
-  const different = recorded.flatMap((strips, g) =>
-    strips.flatMap((polygons, s) => {
-      const distance = outlineDistance(defined(actual[g]?.[s], 'outline'), polygons);
-      return distance < tolerance ? [] : [{ at: [g, s], distance }];
-    }),
-  );
+  const different = differentStrips(actual, recorded, tolerance);
   expect(
     different.map(({ at }) => at),
     `px apart: ${different.map(({ distance }) => distance.toFixed(3)).join(', ')}`,
   ).toEqual(redrawn);
 }
+
+const differentStrips = (
+  actual: readonly (readonly StripOutline[])[],
+  recorded: RecordedOutlines,
+  tolerance: number,
+): readonly { readonly at: XY; readonly distance: number }[] =>
+  recorded.flatMap((strips, g) =>
+    strips.flatMap((polygons, s) => {
+      const distance = outlineDistance(defined(actual[g]?.[s], 'outline'), polygons);
+      return distance < tolerance ? [] : [{ at: [g, s] as const, distance }];
+    }),
+  );

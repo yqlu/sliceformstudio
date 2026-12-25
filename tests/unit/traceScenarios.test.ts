@@ -12,7 +12,6 @@ import { shapeEdges } from '../../src/core/model/shape.ts';
 import { generateStrands } from '../../src/core/pattern/generate.ts';
 import { cutTemplate } from '../../src/core/trace/cutTemplate.ts';
 import { outlineStrips } from '../../src/core/trace/outline.ts';
-import { OutlineCache } from '../../src/core/trace/outlineCache.ts';
 import type { StripLengths, StripOutline } from '../../src/core/trace/strip.ts';
 import type { StrandTable } from '../../src/core/trace/traceGroup.ts';
 import { expectLengths, LENGTH_TOLERANCE } from '../support/compare.ts';
@@ -44,10 +43,8 @@ import { expectOutlines } from '../support/traceOutlines.ts';
 
 type Groups = readonly (readonly RecordedStrip[])[];
 
-const outlinesOf = (design: Design, strands: StrandTable) => {
-  const cache = new OutlineCache();
-  return traceAll(design, strands).map((group) => outlineStrips(design, group, cache));
-};
+const outlinesOf = (design: Design, strands: StrandTable) =>
+  traceAll(design, strands).map((group) => outlineStrips(design, group));
 
 interface TracedDesign {
   readonly name: string;

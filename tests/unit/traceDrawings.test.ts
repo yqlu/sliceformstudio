@@ -178,9 +178,9 @@ describe('what covers the end of a strip', () => {
   });
 
   test('a strip that passes over one point twice', () => {
-    // It starts and ends at (0, 50) and goes over both times, because it crosses one strip in between. Over a
-    // third strand there, the legacy app joins the two parts to one line. Which way round each part is depends
-    // on whether it was drawn already.
+    // It starts and ends at (0, 50) and goes over both times, because it crosses one strip in between. Both parts
+    // are cut out of the third strand there. The legacy app takes them for one line, and also cuts out what is
+    // between the end of one and the start of the other.
     const { strips, outlines } = trace(
       drawDesign([
         square(0, 0, [
@@ -226,14 +226,10 @@ describe('what covers the end of a strip', () => {
       ]),
     );
     expect(strips.map(({ path }) => path)).toEqual(['0:0 1:0 2:0 3:0 0:1', '0:2', '1:1']);
-    const recorded = [
-      [0.047, 53.63, -8.416, 54.739, -12.445, 58.768, -8.768, 62.445],
-      [
-        37.674, -1.163, 27.863, 18.46, -0.281, 46.604, 0.595, 47.23, 7.911, 45.766, 32.137, 21.54, 42.326,
-        1.163,
-      ],
-    ];
-    expect(outlineDistance(defined(outlines[1], 'outline'), recorded)).toBeLessThan(0.002);
+    expect(roundedOutline(outlines[1])).toEqual([
+      [0.3, 53.4, -8.8, 62.4, -12.4, 58.8, -7.9, 54.2, -0.6, 52.8],
+      [42.3, 1.2, 32.1, 21.5, 7.9, 45.8, 0.6, 47.2, -0.3, 46.6, 27.9, 18.5, 37.7, -1.2],
+    ]);
   });
 });
 

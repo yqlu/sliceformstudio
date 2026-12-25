@@ -85,6 +85,7 @@ test('undo goes to strips if it takes paint off', async ({ editor, page }) => {
 test('without tiles or without motifs, it says what to do', async ({ editor, page }) => {
   await editor.open();
   await editor.button('Decagons').click();
+  await expect.poll(async () => (await editor.groups()).length).toBe(1);
   await editor.canvas.focus();
   await page.keyboard.press('n');
   await switchTo(page, 'Strips');

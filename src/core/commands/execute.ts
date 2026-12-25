@@ -10,6 +10,7 @@ import { bringToFront, clearCanvas, copyGroup, deleteGroup, placeTile, transform
 import { inferMotifs } from './infer.ts';
 import { joinEdges } from './joinEdges.ts';
 import { joinTouching } from './joinTouching.ts';
+import { linkEdges } from './linkEdges.ts';
 import { setMotifs } from './motifs.ts';
 import { moveColors } from './moveColors.ts';
 import { setColors, setCrop, setSettings } from './strips.ts';
@@ -52,13 +53,15 @@ const GIVES_STRANDS: ReadonlySet<Command['kind']> = new Set(['setMotifs', 'infer
 const isSame = (a: Design, b: Design): boolean =>
   a.palette === b.palette &&
   a.groups === b.groups &&
+  a.links === b.links &&
   a.crop === b.crop &&
   a.colors === b.colors &&
   a.settings === b.settings;
 
 /** Whether nothing has changed besides the order of the groups and, if there is no crop, their places. */
 function hasSameStrips(a: Design, b: Design): boolean {
-  if (a.palette !== b.palette || a.crop !== b.crop || a.colors !== b.colors) return false;
+  if (a.palette !== b.palette || a.links !== b.links || a.crop !== b.crop || a.colors !== b.colors)
+    return false;
   if (a.groups === b.groups) return true;
   if (a.groups.length !== b.groups.length) return false;
   // Points on a line cut nothing until one of them moves.
@@ -104,6 +107,8 @@ function change(design: Design, command: Command, newId: () => string): Result<D
       return ok(clearCanvas(design));
     case 'joinEdges':
       return joinEdges(design, command, newId);
+    case 'linkEdges':
+      return linkEdges(design, command.link);
     case 'breakEdge':
       return breakEdge(design, command.edge, newId);
     case 'joinTouching':

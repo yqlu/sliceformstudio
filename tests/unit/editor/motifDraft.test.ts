@@ -343,7 +343,7 @@ describe('leaving a draft', () => {
   test('opening another design drops it, whoever hears of that first', () => {
     const { store, now, panel } = editor();
     const stop = store.subscribe(({ opened }, before) => {
-      if (opened !== before.opened) now().setSwitch('planar', false);
+      if (opened !== before.opened) now().setSwitch('linking', true);
     });
     const draft = panel(DECAGON.id);
     draft.change(star(60), null);
@@ -585,7 +585,7 @@ describe('an inferred motif', () => {
       tile: defined(tileId, 'id'),
       edge: edgeIndex(number, 10),
     });
-    made.now().run({ kind: 'joinEdges', fixed: edge(a, 0), moving: edge(b, 5), planar: true });
+    made.now().run({ kind: 'joinEdges', fixed: edge(a, 0), moving: edge(b, 5) });
     return { ...made, other };
   };
   const inferredIn = (design: Design) =>

@@ -3,7 +3,7 @@ import type { Section, StripPoint } from './sections.ts';
 
 /**
  * A part of a strip that can be seen: from one crossing where it goes under, over another strip, to the next
- * one where it goes under. null stands for a jump at a non-planar join. Such an end is not covered by
+ * one where it goes under. null stands for a jump at a link. Such an end is not covered by
  * another strip.
  */
 export type Piece = readonly (StripPoint | null)[];
@@ -37,7 +37,7 @@ function join(pair: readonly Section[], isNonPlanar: (point: StripPoint) => bool
   );
 }
 
-/** The strip jumps where two points in a row are on non-planar joins, unless those are at the ends of a piece. */
+/** The strip jumps where it leaves a tile at a link. It can also run straight from one link to the next within a tile. */
 function splitAtJumps(
   points: readonly StripPoint[],
   isNonPlanar: (point: StripPoint) => boolean,
@@ -47,7 +47,7 @@ function splitAtJumps(
   for (;;) {
     const jump = rest.findIndex((point, i) => {
       const next = rest[i + 1];
-      return i > 0 && i < rest.length - 2 && point && next && isNonPlanar(point) && isNonPlanar(next);
+      return point?.kind === 'end' && point.leaves && next && isNonPlanar(point) && isNonPlanar(next);
     });
     if (jump < 0) return [...pieces, rest];
     pieces.push([...rest.slice(0, jump + 1), null]);

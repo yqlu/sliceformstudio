@@ -262,7 +262,7 @@ function keepPanel(panel: Panel | null, { palette }: Design): Panel | null {
   }
 }
 
-const DEFAULT_SWITCHES: Switches = { planar: true, inferredMotifs: false };
+const DEFAULT_SWITCHES: Switches = { linking: false, inferredMotifs: false };
 
 /** A motif that a design uses has to be offered. */
 function withNeeded(switches: Switches, { palette }: Design): Switches {

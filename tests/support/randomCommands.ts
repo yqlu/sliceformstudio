@@ -82,6 +82,7 @@ export const COMMAND_KINDS = [
   'copyGroup',
   'deleteGroup',
   'joinEdges',
+  'linkEdges',
   'breakEdge',
   'joinTouching',
   'inferMotifs',
@@ -115,7 +116,7 @@ export const choice: fc.Arbitrary<Choice> = fc.record({
 
 /** Mostly things that exist, but one in eleven is made up. */
 export function commandFrom(design: Design, { kind, n, flag, by }: Choice): Command {
-  const [p = 0, q = 0, r = 0, s = 0] = n;
+  const [p = 0, q = 0, r = 0] = n;
   const real = <T>(list: readonly T[], k: number, madeUp: T): T =>
     k % 11 === 0 ? madeUp : (pick(list, k) ?? madeUp);
   const index = indexDesign(design);
@@ -154,8 +155,10 @@ export function commandFrom(design: Design, { kind, n, flag, by }: Choice): Comm
       return { kind, group };
     case 'joinEdges': {
       const moving = flag ? { def, edge: edgeIndex(r, 4) } : real(edges, r, noEdge);
-      return { kind, fixed: real(edges, q, noEdge), moving, planar: s % 3 !== 0 };
+      return { kind, fixed: real(edges, q, noEdge), moving };
     }
+    case 'linkEdges':
+      return { kind, link: { a: real(edges, q, noEdge), b: real(edges, r, noEdge) } };
     case 'breakEdge':
       return { kind, edge: real(flag ? edges : joined, p, noEdge) };
     case 'joinTouching':

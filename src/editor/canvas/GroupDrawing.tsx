@@ -71,13 +71,18 @@ function LayerDrawing({ layer, group, index }: GroupDrawingProps & { readonly la
  * A new index comes with every change, but most changes leave the tiles and joins of a group as they are: moving it, giving
  * its tiles another motif, and all that happens to other groups. The shape of a definition never changes.
  */
-function looksTheSame({ group: a }: GroupDrawingProps, { group: b }: GroupDrawingProps): boolean {
-  const planarJoins = (group: Group) => (group.kind === 'measured' ? group.planarJoins : null);
+function looksTheSame(
+  { group: a, index: before }: GroupDrawingProps,
+  { group: b, index: after }: GroupDrawingProps,
+): boolean {
+  const joinsOf = (group: Group) => (group.kind === 'measured' ? group.joins : null);
+  const [links, others] = [before.links(a.id), after.links(b.id)];
   return (
     a.id === b.id &&
     a.tiles === b.tiles &&
-    a.nonPlanarJoins === b.nonPlanarJoins &&
-    planarJoins(a) === planarJoins(b)
+    joinsOf(a) === joinsOf(b) &&
+    links.length === others.length &&
+    links.every((link, i) => link === others[i])
   );
 }
 

@@ -67,31 +67,31 @@ describe.each([
   });
 
   test('keeps edges as they are that have a partner', () => {
-    const [linked] = missingJoins(design);
-    const group = { ...firstGroup(design), nonPlanarJoins: [defined(linked, 'join')] };
-    const joined = joinTouching({ ...design, groups: [group] });
+    const [link] = missingJoins(design);
+    const links = [defined(link, 'join')];
+    const joined = joinTouching({ ...design, links });
     expect(validateDesign(joined)).toEqual([]);
-    expect(joined.groups[0]?.nonPlanarJoins).toEqual(group.nonPlanarJoins);
+    expect(joined.links).toBe(links);
+    expect(missingJoins(joined)).toEqual([]);
   });
 });
 
 describe('a tiling with shapes that aren’t known exactly', () => {
   const altair = openExact('starter/altair');
-  const { planarJoins } = firstGroup(altair);
+  const { joins } = firstGroup(altair);
   // A tile in the middle keeps its place through its other joins.
-  const [lost, ...others] = planarJoins;
-  const design = { ...altair, groups: [{ ...firstGroup(altair), planarJoins: others }] };
+  const [lost, ...others] = joins;
+  const design = { ...altair, groups: [{ ...firstGroup(altair), joins: others }] };
 
   test('is joined where edges are in the same place, within a pixel', () => {
     expect(joinNames(missingJoins(design))).toEqual(joinNames([defined(lost, 'join')]));
     const joined = joinTouching(design);
     expect(joined.groups.map(({ kind }) => kind)).toEqual(['measured']);
-    expect(joinNames(firstGroup(joined).planarJoins)).toEqual(joinNames(planarJoins));
+    expect(joinNames(firstGroup(joined).joins)).toEqual(joinNames(joins));
   });
 
   test('keeps edges as they are that have a partner', () => {
-    const linked = { ...firstGroup(design), nonPlanarJoins: [defined(lost, 'join')] };
-    expect(missingJoins({ ...design, groups: [linked] })).toEqual([]);
+    expect(missingJoins({ ...design, links: [defined(lost, 'join')] })).toEqual([]);
   });
 });
 
@@ -112,7 +112,7 @@ test('a side that is so short that its ends are in the same place isn’t joined
   const design: Design = {
     ...EMPTY_DESIGN,
     palette: [def],
-    groups: [{ ...alone, planarJoins: [], tiles: [{ ...defined(tile, 'tile'), def: def.id }] }],
+    groups: [{ ...alone, joins: [], tiles: [{ ...defined(tile, 'tile'), def: def.id }] }],
   };
   expect(missingJoins(design)).toEqual([]);
 });

@@ -1,6 +1,8 @@
 import { assertNever, type EdgeIndex, type TileDefId } from '../../core/brand.ts';
+import type { Command } from '../../core/commands/command.ts';
 import { freeEdges, type PlacedEdge } from '../../core/commands/edges.ts';
 import { joinProblem } from '../../core/commands/joinEdges.ts';
+import { linkProblem } from '../../core/commands/linkEdges.ts';
 import { distanceToSegment } from '../../core/geometry/segment.ts';
 import { apply, invert, type Point } from '../../core/geometry/space.ts';
 import type { EdgeRef, Group } from '../../core/model/design.ts';
@@ -36,6 +38,20 @@ export function waitingEdge(selection: Selection): PickedEdge | null {
   }
 }
 
+export type JoinCommand = Extract<Command, { readonly kind: 'joinEdges' | 'linkEdges' }>;
+
+/**
+ * What happens when a picked edge meets another one. `linking` is the switch for joining without moving tiles. A new copy has
+ * no place of its own to be linked from, so it always goes to the edge.
+ */
+export const joinCommand = (fixed: EdgeRef, picked: PickedEdge, linking: boolean): JoinCommand =>
+  linking && 'tile' in picked
+    ? { kind: 'linkEdges', link: { a: fixed, b: picked } }
+    : { kind: 'joinEdges', fixed, moving: picked };
+
+const isPossible = (index: DesignIndex, command: JoinCommand): boolean =>
+  (command.kind === 'linkEdges' ? linkProblem(index, command.link) : joinProblem(index, command)) === null;
+
 /** Edges of one group. */
 export interface JoinableEdges {
   readonly group: Group;
@@ -48,15 +64,15 @@ let last: { readonly key: readonly unknown[]; readonly found: readonly JoinableE
 export function joinableEdges(
   index: DesignIndex,
   picked: PickedEdge,
-  planar: boolean,
+  linking: boolean,
 ): readonly JoinableEdges[] {
-  const key = [index, picked, planar];
+  const key = [index, picked, linking];
   if (last?.key.every((part, i) => part === key[i])) return last.found;
   const found = index.design.groups
     .map((group) => ({
       group,
-      edges: freeEdges(index, index.tiles(group.id)).filter(
-        ({ ref }) => !joinProblem(index, { fixed: ref, moving: picked, planar }),
+      edges: freeEdges(index, index.tiles(group.id)).filter(({ ref }) =>
+        isPossible(index, joinCommand(ref, picked, linking)),
       ),
     }))
     .filter(({ edges }) => edges.length > 0);

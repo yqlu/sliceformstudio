@@ -1,5 +1,6 @@
 import { err, groupId, ok, type Result, type StrandIndex, type TileId, tileId } from '../brand.ts';
-import type { MeasuredGroup, MeasuredTile, StrandRef } from '../model/design.ts';
+import type { Group, Join, MeasuredGroup, MeasuredTile, StrandRef } from '../model/design.ts';
+import { flatPieces } from '../model/flatPieces.ts';
 import type { TileShape } from '../model/tile.ts';
 import type { Definitions } from './definitions.ts';
 import type { ImportError } from './importError.ts';
@@ -12,7 +13,8 @@ import type { LegacyDocument } from './schema.ts';
 export type StrandFinder = (at: readonly [number, number, number]) => StrandRef | null;
 
 export interface ImportedGroups {
-  readonly groups: readonly MeasuredGroup[];
+  readonly groups: readonly Group[];
+  readonly links: readonly Join[];
   readonly findStrand: StrandFinder;
 }
 
@@ -21,7 +23,8 @@ export function importGroups(
   { byId }: Definitions,
   newId: () => string,
 ): Result<ImportedGroups, ImportError> {
-  const groups: MeasuredGroup[] = [];
+  const groups: Group[] = [];
+  const links: Join[] = [];
   const placedAt = new Map<
     string,
     { readonly tile: TileId; readonly newNumber: (old: number) => StrandIndex | null }
@@ -47,15 +50,22 @@ export function importGroups(
     }
     if (placed.length === 0) continue;
     const toCanvas = toAffine<'group', 'canvas'>(transform);
-    const joins = importJoins(joinedEdges ?? [], placed, toCanvas);
-    if (!joins) return err({ kind: 'malformed', path: `polylist.${g}.joinedEdges` });
-    const all = placed.map(({ tile }) => tile);
-    groups.push({ kind: 'measured', id: groupId(newId()), toCanvas, tiles: all, ...joins });
+    const connected = importJoins(joinedEdges ?? [], placed, toCanvas);
+    if (!connected) return err({ kind: 'malformed', path: `polylist.${g}.joinedEdges` });
+    const group: MeasuredGroup = {
+      kind: 'measured',
+      id: groupId(newId()),
+      toCanvas,
+      tiles: placed.map(({ tile }) => tile),
+      joins: connected.joins,
+    };
+    groups.push(...flatPieces(group, connected.joins, connected.links, newId));
+    links.push(...connected.links);
   }
   const findStrand: StrandFinder = ([g, t, old]) => {
     const found = placedAt.get(`${g}/${t}`);
     const strand = found?.newNumber(old) ?? null;
     return found && strand !== null ? { tile: found.tile, strand } : null;
   };
-  return ok({ groups, findStrand });
+  return ok({ groups, links, findStrand });
 }

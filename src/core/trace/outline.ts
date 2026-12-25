@@ -17,6 +17,7 @@ import { halfWidthFor, OVERLAP, type PieceShape, pieceOutliner } from './pieceOu
 import { type Piece, visiblePieces } from './pieces.ts';
 import { extendSections, type StripPoint, sectionsOfPath } from './sections.ts';
 import type { StripOutline, TracedGroup } from './strip.ts';
+import { tilesOn } from './surfaceTiles.ts';
 import type { TileStrands } from './tileStrands.ts';
 
 /** What the strips of a group are drawn from. */
@@ -189,7 +190,7 @@ function middleLine(piece: Piece): Polyline {
 
 function tracedTiles(index: DesignIndex, traced: TracedGroup): ReadonlyMap<TileId, TileStrands> {
   return new Map(
-    index.tiles(traced.group).map((placed) => {
+    tilesOn(index, index.surface(traced.group)).map((placed) => {
       const strands = defined(traced.strands.get(placed.id), 'strands of a tile');
       const ends = edgeEnds(strands, shapeEdges(placed.def.shape).length);
       return [placed.id, { placed, strands, ends, endsBeforeCropping: ends }];

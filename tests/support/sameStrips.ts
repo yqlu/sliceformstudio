@@ -35,7 +35,10 @@ export function writtenLike(wanted: TracedWith, actual: TracedWith, tolerance: n
     group.strips.flatMap((strip) => strip.path.map((step) => [nameOf(step), strip] as const)),
   );
   const tiles = new Map(
-    strandsToTrace(indexDesign(design), group.group, strands).map((tile) => [tile.placed.id, tile]),
+    strandsToTrace(indexDesign(design), indexDesign(design).surface(group.group), strands).map((tile) => [
+      tile.placed.id,
+      tile,
+    ]),
   );
   expect(group.strips.length).toBe(wanted.group.strips.length);
   const originals: Strip[] = [];

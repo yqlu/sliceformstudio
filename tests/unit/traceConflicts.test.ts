@@ -208,12 +208,12 @@ const square = (left: number, top: number, strands: DrawnTile['strands']): Drawn
   strands,
 });
 
-/** The same group with one tile moved, and all of the joins of that tile made non-planar. */
+/** The same group with one tile moved, and links in the place of all joins of that tile. */
 function pulledApart(design: Design, position: number, x: number, y: number): Design {
   const [group] = design.groups;
   if (group?.kind !== 'measured') throw new Error('Expected a measured group');
   const moved = defined(group.tiles[position], 'tile').id;
-  const isMoved = ({ a, b }: MeasuredGroup['planarJoins'][number]) => a.tile === moved || b.tile === moved;
+  const isMoved = ({ a, b }: MeasuredGroup['joins'][number]) => a.tile === moved || b.tile === moved;
   return {
     ...design,
     groups: [
@@ -222,10 +222,10 @@ function pulledApart(design: Design, position: number, x: number, y: number): De
         tiles: group.tiles.map((tile) =>
           tile.id === moved ? { ...tile, toGroup: compose(translation<'group'>(x, y), tile.toGroup) } : tile,
         ),
-        planarJoins: group.planarJoins.filter((join) => !isMoved(join)),
-        nonPlanarJoins: group.planarJoins.filter(isMoved),
+        joins: group.joins.filter((join) => !isMoved(join)),
       },
     ],
+    links: group.joins.filter(isMoved),
   };
 }
 
@@ -332,7 +332,7 @@ describe('at edges', () => {
     expect(conflictsOf(loop.design, loop.strands)).toEqual([[100, 60]]);
   });
 
-  test('a crossing at a non-planar join is in two places and listed at one of them', () => {
+  test('a crossing at a link is in two places and listed at one of them', () => {
     expect(conflictsOf(pulledApart(arch.design, 0, -50, 0), arch.strands)).toEqual([[50, 60]]);
     expect(conflictsOf(pulledApart(loop.design, 1, 0, -50), loop.strands)).toEqual([[100, 60]]);
   });

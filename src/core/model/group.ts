@@ -15,14 +15,13 @@ export function changeTiles(
   }
 }
 
-/** Changes all lists of joins that a group has. The planar joins of an exact one follow from its tiles. */
+/** The joins of an exact group follow from its tiles, so there is nothing to change. */
 export function changeJoins(group: Group, change: (joins: readonly Join[]) => readonly Join[]): Group {
-  const nonPlanarJoins = change(group.nonPlanarJoins);
   switch (group.kind) {
     case 'measured':
-      return { ...group, planarJoins: change(group.planarJoins), nonPlanarJoins };
+      return { ...group, joins: change(group.joins) };
     case 'exact':
-      return { ...group, nonPlanarJoins };
+      return group;
     default:
       return assertNever(group);
   }

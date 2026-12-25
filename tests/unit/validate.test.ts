@@ -6,7 +6,7 @@ import { openSaved } from '../support/savedFile.ts';
 
 // What is wrong with the positions in an exact group is in exactGroup.test.ts.
 
-/** A square, a rectangle, a parallelogram, a hexagon and others. The second group is measured. */
+/** A square, a rectangle, a parallelogram, a hexagon and others. The first group is exact. */
 const SOUND = withIdsByPlace(
   openSaved(readFileSync(new URL('../files/version-1.slfm', import.meta.url), 'utf8')),
 );
@@ -21,52 +21,49 @@ test.each<[string, (design: Broken) => void, readonly string[]]>([
     ({ palette, groups, colors }) => {
       palette[6].id = palette[5].id;
       groups[1].id = groups[0].id = 'group';
-      groups[1].planarJoins = [];
-      groups[1].nonPlanarJoins = [];
+      groups[1].joins = [];
       colors[1].id = colors[0].id;
     },
     ['Tile definition id 5 is used twice', 'Group id group is used twice', 'Color id 0 is used twice'],
   ],
   [
     'a group without tiles',
-    ({ groups }) => groups.push({ ...groups[1], id: 'x', tiles: [], planarJoins: [], nonPlanarJoins: [] }),
+    ({ groups }) => groups.push({ ...groups[1], id: 'x', tiles: [], joins: [] }),
     ['Group x has no tiles'],
   ],
   [
     'a missing definition, once',
     ({ palette }) => palette.splice(3, 1),
-    ['Tile 1.1 uses missing definition 3'],
+    ['Tile 2.0 uses missing definition 3'],
   ],
   [
     'strands of a tile that end on missing edges',
     ({ groups }) =>
-      Object.assign(groups[1].tiles[2].ownStrands[0], { start: { edge: 4 }, end: { edge: -1 } }),
+      Object.assign(groups[1].tiles[1].ownStrands[0], { start: { edge: 4 }, end: { edge: -1 } }),
     [
-      'A strand of tile 1.2 refers to missing edge 4 of tile 1.2',
-      'A strand of tile 1.2 refers to missing edge -1 of tile 1.2',
+      'A strand of tile 1.1 refers to missing edge 4 of tile 1.1',
+      'A strand of tile 1.1 refers to missing edge -1 of tile 1.1',
     ],
   ],
   [
-    'joins of missing tiles and edges',
-    ({ groups }) => {
-      groups[1].planarJoins[0].a.tile = 'gone';
-      groups[1].nonPlanarJoins[0].b.edge = 6;
+    'joins and links of missing tiles and edges',
+    ({ groups, links }) => {
+      groups[1].joins[0].a.tile = 'gone';
+      groups[1].joins[0].b.edge = 4;
+      links[0].b.edge = 6;
     },
     [
       'A join in group 1 refers to missing tile gone',
-      'A join in group 1 refers to missing edge 6 of tile 1.1',
+      'A join in group 1 refers to missing edge 4 of tile 1.1',
+      'A link refers to missing edge 6 of tile 2.0',
     ],
   ],
   [
     'a join with a tile of another group',
-    ({ groups }) => (groups[1].nonPlanarJoins[0].b = { tile: '0.0', edge: 0 }),
+    ({ groups }) => (groups[1].joins[0].b = { tile: '0.0', edge: 0 }),
     ['A join in group 1 refers to tile 0.0 of another group'],
   ],
-  [
-    'an edge with two partners',
-    ({ groups }) => (groups[1].nonPlanarJoins[0].a.edge = 0),
-    ['Edge 1.0/0 is joined twice'],
-  ],
+  ['an edge with two partners', ({ links }) => (links[0].a.edge = 0), ['Edge 1.0/0 is joined twice']],
   [
     'crop points in places that are not there',
     ({ crop }) => {
@@ -76,7 +73,7 @@ test.each<[string, (design: Broken) => void, readonly string[]]>([
     },
     [
       'A crop point refers to missing vertex 4 of tile 0.0',
-      'A crop point refers to missing edge 6 of tile 1.1',
+      'A crop point refers to missing edge 6 of tile 2.0',
       'A crop point refers to missing tile gone',
     ],
   ],

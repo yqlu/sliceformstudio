@@ -57,7 +57,8 @@ describe('a file of the current version', () => {
     const design = openSaved(VERSION_1);
     expect(design.groups.map(({ kind, tiles }) => [kind, tiles.length])).toEqual([
       ['exact', 3],
-      ['measured', 3],
+      ['measured', 2],
+      ['measured', 1],
     ]);
     expect(saveDesign(design, VIEW)).toBe(VERSION_1);
   });
@@ -269,7 +270,8 @@ describe('opening', () => {
     const file = JSON.parse(corpusText('starter/hexagons'));
     file.polylist[0].tiles[2].transform[0][2] = 1e300;
     expect(importSlfm(JSON.stringify(file), idSource()).ok).toBe(true);
-    const path = 'groups.0.tiles.2.toGroup.e';
+    // Its edges are far away from those that they are joined to, so they count as linked and the tile as a group of its own.
+    const path = 'groups.1.toCanvas.e';
     expect(open(JSON.stringify(file))).toEqual({ ok: false, error: { kind: 'malformed', path } });
   });
 
@@ -333,11 +335,7 @@ describe('opening', () => {
     design = mustRun(design, { kind: 'copyGroup', group: groupAt(design, 0) }, newId);
     design = mustRun(design, { kind: 'duplicateTileDef', def }, newId);
     const fixed = { tile: tileAt(design, 2, 0).id, edge: edgeIndex(0, 4) };
-    design = mustRun(
-      design,
-      { kind: 'joinEdges', fixed, moving: { def, edge: edgeIndex(0, 4) }, planar: true },
-      newId,
-    );
+    design = mustRun(design, { kind: 'joinEdges', fixed, moving: { def, edge: edgeIndex(0, 4) } }, newId);
     expectSameAfterSaving(design);
   });
 

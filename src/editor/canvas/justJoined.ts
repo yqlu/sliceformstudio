@@ -16,5 +16,5 @@ export function isJustJoined(index: DesignIndex, other: EdgeRef): boolean {
   if (!edge) return false;
   const partner = index.partner(edge);
   // Both edges are in the same place, unless they were linked where they are.
-  return sameEdge(edge, other) || (partner?.planar === true && sameEdge(partner.edge, other));
+  return sameEdge(edge, other) || (partner?.isLink === false && sameEdge(partner.edge, other));
 }

@@ -2,27 +2,24 @@
 // comparing strips after joining, breaking and copying checks more than the groups themselves can show.
 import { describe, expect, test } from 'vitest';
 import { defined } from '../../src/core/brand.ts';
-import { indexDesign } from '../../src/core/model/designIndex.ts';
-import { traceGroup } from '../../src/core/trace/traceGroup.ts';
 import { CaseReplay, groupScenario } from '../support/commands.ts';
 import { expectLengths, LENGTH_TOLERANCE } from '../support/compare.ts';
 import type { RecordedStrip } from '../support/recordings.ts';
+import { traceAll } from '../support/trace.ts';
 
 function expectStrips(
-  { design, strands }: CaseReplay,
+  { design, strands, tiles }: CaseReplay,
   wanted: readonly (readonly RecordedStrip[])[] | null,
   where: string,
 ): void {
-  const index = indexDesign(design);
-  design.groups.forEach(({ id }, g) => {
-    const { strips } = traceGroup(design, id, strands);
+  traceAll(design, strands).forEach(({ strips }, g) => {
     // Strip view fails here in the legacy app, because it left a join half undone.
     if (!wanted) return;
     const recorded = defined(wanted[g], `${where} group ${g}`);
     expect(
       strips.map(({ closed, path }) => ({
         closed,
-        path: path.map(({ strand, reversed }) => [index.tile(strand.tile).position, strand.strand, reversed]),
+        path: path.map(({ strand, reversed }) => [tiles[g]?.indexOf(strand.tile), strand.strand, reversed]),
       })),
       `${where} group ${g}`,
     ).toEqual(

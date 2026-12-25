@@ -9,7 +9,7 @@ import { indexDesign } from '../../src/core/model/designIndex.ts';
 import { shapeEdges } from '../../src/core/model/shape.ts';
 import type { TileDef } from '../../src/core/model/tile.ts';
 import { mustRun, run } from '../support/commands.ts';
-import { expectAffine, expectNear, idSource, openCorpus, openExact } from '../support/compare.ts';
+import { expectAffine, idSource, openCorpus, openExact } from '../support/compare.ts';
 import {
   allKinds,
   COMMAND_KINDS,
@@ -46,7 +46,7 @@ function addCluster(design: Design, { first, more }: Cluster, newId: () => strin
     const added = defined(pick(next.palette, which), 'definition');
     if (!fixed) break;
     const moving = { def: added.id, edge: edgeIndex(edge, shapeEdges(added.shape).length) };
-    const result = run(next, { kind: 'joinEdges', fixed, moving, planar: true }, newId);
+    const result = run(next, { kind: 'joinEdges', fixed, moving }, newId);
     if (result.ok) next = result.value;
   }
   return next;
@@ -77,7 +77,7 @@ describe('joining two groups', () => {
         const fixed = pick(freeEdges(design, 0), onto);
         const moving = pick(freeEdges(design, 1), from);
         fc.pre(fixed !== undefined && moving !== undefined);
-        const joined = mustRun(design, { kind: 'joinEdges', fixed, moving, planar: true }, newId);
+        const joined = mustRun(design, { kind: 'joinEdges', fixed, moving }, newId);
         const index = indexDesign(joined);
         expect(joined.groups).toHaveLength(1);
         expect(tileIds(joined, 0)).toEqual([...tileIds(design, 0), ...tileIds(design, 1)]);
@@ -125,7 +125,7 @@ describe('joining two groups', () => {
           const fixed = pick(freeEdges(design, 0), onto);
           const moving = pick(freeEdges(design, 1), from);
           fc.pre(fixed !== undefined && moving !== undefined);
-          const command: Command = { kind: 'joinEdges', fixed, moving, planar: true };
+          const command: Command = { kind: 'joinEdges', fixed, moving };
           let elsewhere = design;
           design.groups.forEach((group, g) => {
             const toCanvas = defined(poses[g], 'pose');
@@ -141,7 +141,7 @@ describe('joining two groups', () => {
     );
   });
 
-  test('with planar mode off leaves every tile where it is', async () => {
+  test('linking leaves every tile and every group as it is', async () => {
     await fc.assert(
       fc.property(cluster, cluster, nat, nat, fc.tuple(pose, pose), (a, b, onto, from, poses) => {
         const newId = idSource('new');
@@ -150,17 +150,13 @@ describe('joining two groups', () => {
           const toCanvas = defined(poses[g], 'pose');
           design = mustRun(design, { kind: 'transformGroup', group: group.id, toCanvas }, newId);
         });
-        const fixed = pick(freeEdges(design, 0), onto);
-        const moving = pick(freeEdges(design, 1), from);
-        fc.pre(fixed !== undefined && moving !== undefined);
-        const joined = mustRun(design, { kind: 'joinEdges', fixed, moving, planar: false }, newId);
-        for (const tile of design.groups.flatMap((group) => indexDesign(design).tiles(group.id))) {
-          const wanted = onCanvas(design, tile.id);
-          expectNear(onCanvas(joined, tile.id).e, wanted.e, 1e-6, 'x');
-          expectNear(onCanvas(joined, tile.id).f, wanted.f, 1e-6, 'y');
-          expectNear(onCanvas(joined, tile.id).a, wanted.a, 1e-9, 'turn');
-        }
-        expect(indexDesign(joined).partner(fixed)).toEqual({ edge: moving, planar: false });
+        const one = pick(freeEdges(design, 0), onto);
+        const other = pick(freeEdges(design, 1), from);
+        fc.pre(one !== undefined && other !== undefined);
+        const linked = mustRun(design, { kind: 'linkEdges', link: { a: one, b: other } }, newId);
+        expect(linked.groups).toBe(design.groups);
+        expect(indexDesign(linked).partner(one)).toEqual({ edge: other, isLink: true });
+        expect(mustRun(linked, { kind: 'breakEdge', edge: other }, newId)).toEqual(design);
       }),
       { ...SEED, numRuns: 150 },
     );

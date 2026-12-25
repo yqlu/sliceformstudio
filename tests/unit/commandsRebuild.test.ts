@@ -1,8 +1,9 @@
 import { describe, expect, test } from 'vitest';
 import { defined, type TileId } from '../../src/core/brand.ts';
+import { lieOnEachOther, placeLine } from '../../src/core/geometry/segment.ts';
 import { apply } from '../../src/core/geometry/space.ts';
-import type { Design } from '../../src/core/model/design.ts';
-import { indexDesign } from '../../src/core/model/designIndex.ts';
+import type { Design, EdgeRef, Join } from '../../src/core/model/design.ts';
+import { edgeOf, indexDesign } from '../../src/core/model/designIndex.ts';
 import { shapeVertices } from '../../src/core/model/shape.ts';
 import { rebuild } from '../support/commands.ts';
 import { expectNear, idSource, openCorpus, openExact } from '../support/compare.ts';
@@ -13,12 +14,25 @@ const toleranceFor = (name: string): number =>
   // Typed tiles that don't fit: joined corners in the file are up to 1.2 px apart.
   name === 'old/irregular_v02' ? 0.05 : 0.01;
 
+/** In old/irregular_v02, 8 joins bridge gaps of more than a pixel. Joining its tiles one by one doesn't find them. */
+function withoutGaps(design: Design): Design {
+  const index = indexDesign(design);
+  const lineOf = (edge: EdgeRef) => placeLine(index.toCanvas(index.tile(edge.tile)), edgeOf(index, edge));
+  const touch = ({ a, b }: Join) => lieOnEachOther(lineOf(a), lineOf(b));
+  const groups = design.groups.map((group) =>
+    group.kind === 'measured' ? { ...group, joins: group.joins.filter(touch) } : group,
+  );
+  return { ...design, groups };
+}
+
 const joinsOf = (design: Design, name: (tile: TileId) => TileId): readonly string[] =>
   design.groups
     .flatMap((group) => indexDesign(design).joins(group.id))
-    .map(({ a, b, planar }) => {
+    .concat(design.links)
+    .map(({ a, b }) => {
       const ends = [a, b].map(({ tile, edge }) => `${name(tile)}/${edge}`).sort();
-      return `${ends.join(' ')} ${planar}`;
+      const isLink = indexDesign(design).partner(a)?.isLink;
+      return `${ends.join(' ')} ${isLink ? 'linked' : 'joined'}`;
     })
     .sort();
 
@@ -43,6 +57,6 @@ describe.each([
         expectNear(away, 0, toleranceFor(name), `tile ${tile.position}`);
       }
     }
-    expect(joinsOf(again, (tile) => tile)).toEqual(joinsOf(design, copyOf));
+    expect(joinsOf(again, (tile) => tile)).toEqual(joinsOf(withoutGaps(design), copyOf));
   });
 });

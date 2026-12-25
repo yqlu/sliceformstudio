@@ -10,6 +10,7 @@ import {
   tileDefId,
   tileId,
 } from '../../src/core/brand.ts';
+import { measuredGroup } from '../../src/core/commands/changeGroup.ts';
 import type { Command } from '../../src/core/commands/command.ts';
 import { compose, identity, translation } from '../../src/core/geometry/space.ts';
 import {
@@ -17,7 +18,9 @@ import {
   type Crop,
   DEFAULT_SETTINGS,
   type Design,
+  type EdgeRef,
   EMPTY_DESIGN,
+  type Group,
   type StrandRef,
 } from '../../src/core/model/design.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
@@ -71,7 +74,6 @@ describe('joining from the palette', () => {
           kind: 'joinEdges',
           fixed: edgeAt(design, [1, 0, fixed]),
           moving,
-          planar: true,
         } as const;
         const joined = mustRun(design, command, newId);
         expect(joined.groups.map((group) => group.tiles.length)).toEqual([1, 2]);
@@ -88,17 +90,6 @@ describe('joining from the palette', () => {
     }
   });
 
-  test('works the same with planar mode off, because the copy has no place of its own yet', () => {
-    const design = twoTiles();
-    const command = {
-      kind: 'joinEdges',
-      fixed: edgeAt(design, [1, 0, 2]),
-      moving: { def: defAt(design, 0), edge: edgeIndex(1, 4) },
-    } as const;
-    const joined = mustRun(design, { ...command, planar: false }, newId);
-    expect(joinList(joined, groupAt(joined, 1))).toEqual(['[[0,2],[1,1],true]']);
-  });
-
   test('works for sides that are too short to have a direction', () => {
     // Both ends of the short sides are rounded to the same place.
     const def = typedTileDef({ lengths: '[1,1e-9,1,1e-9]', angles: '[90,90,90,90]' }, newId);
@@ -107,7 +98,7 @@ describe('joining from the palette', () => {
     const design = mustRun(added, { kind: 'placeTile', def: def.value.id, at: identity() }, newId);
     const moving = { def: def.value.id, edge: edgeIndex(3, 4) };
     const fixed = edgeAt(design, [0, 0, 1]);
-    const joined = mustRun(design, { kind: 'joinEdges', fixed, moving, planar: true }, newId);
+    const joined = mustRun(design, { kind: 'joinEdges', fixed, moving }, newId);
     expect(Object.values(tileAt(joined, 0, 1).toGroup).every(Number.isFinite)).toBe(true);
   });
 
@@ -124,7 +115,6 @@ describe('joining from the palette', () => {
           kind: 'joinEdges',
           fixed,
           moving: { def: def.id, edge: edgeIndex(0, 5) },
-          planar: true,
         }),
       ),
     );
@@ -142,49 +132,59 @@ test('edges of different lengths are never joined, but a file with such a join s
   expect(joinList(design, groupAt(design, 0))).toEqual(['[[0,1],[1,2],true]', '[[0,4],[1,0],false]']);
 
   // Edge 0 of the pentagon is 34.8 px long, all others are 50 px.
-  const [group] = design.groups;
-  if (group?.kind !== 'measured') throw new Error('Expected a measured group');
   const pentagon = defAt(design, 1);
-  const without: Design = { ...design, groups: [{ ...group, nonPlanarJoins: [] }] };
+  const without: Design = { ...design, links: [] };
   const at = translation<'group', 'canvas'>(500, 0);
   const placed = mustRun(without, { kind: 'placeTile', def: pentagon, at }, newId);
   const fixed = edgeAt(placed, [0, 0, 4]);
   const short = edgeAt(placed, [0, 1, 0]);
-  const answer = (moving: Extract<Command, { kind: 'joinEdges' }>['moving'], planar: boolean) =>
-    refused(placed, { kind: 'joinEdges', fixed, moving, planar });
-  expect(answer(short, false)).toBe('edgeLengthMismatch');
-  for (const planar of [true, false]) {
-    expect(answer(edgeAt(placed, [1, 0, 0]), planar)).toBe('edgeLengthMismatch');
-    expect(answer({ def: pentagon, edge: short.edge }, planar)).toBe('edgeLengthMismatch');
-  }
-  // They are in one group, so with planar mode on it never gets to comparing lengths.
-  expect(answer(short, true)).toBe('alreadyConnected');
-  expect(answer(edgeAt(placed, [0, 1, 3]), false)).toBeNull();
+  const joining = (moving: Extract<Command, { kind: 'joinEdges' }>['moving']) =>
+    refused(placed, { kind: 'joinEdges', fixed, moving });
+  const linking = (b: EdgeRef) => refused(placed, { kind: 'linkEdges', link: { a: fixed, b } });
+  const elsewhere = edgeAt(placed, [1, 0, 0]);
+  expect([short, elsewhere].map(linking)).toEqual(['edgeLengthMismatch', 'edgeLengthMismatch']);
+  expect(joining(elsewhere)).toBe('edgeLengthMismatch');
+  expect(joining({ def: pentagon, edge: short.edge })).toBe('edgeLengthMismatch');
+  // They are in one group, so joining never gets to comparing lengths.
+  expect(joining(short)).toBe('alreadyConnected');
+  expect(linking(edgeAt(placed, [0, 1, 3]))).toBeNull();
 });
 
 test('two edges of one group that already lie on each other can be joined, unlike in the legacy app', () => {
   const { design } = openCorpus('starter/848');
   const group = defined(design.groups[0], 'group');
   if (group.kind !== 'measured') throw new Error('Expected a measured group');
-  for (const missed of group.planarJoins) {
-    const planarJoins = group.planarJoins.filter((join) => join !== missed);
-    const incomplete: Design = { ...design, groups: [{ ...group, planarJoins }] };
-    const command = { kind: 'joinEdges', fixed: missed.a, moving: missed.b, planar: true } as const;
+  for (const missed of group.joins) {
+    const joins = group.joins.filter((join) => join !== missed);
+    const incomplete: Design = { ...design, groups: [{ ...group, joins }] };
+    const command = { kind: 'joinEdges', fixed: missed.a, moving: missed.b } as const;
     const joined = mustRun(incomplete, command, newId);
     expect(joinList(joined, group.id)).toEqual(joinList(design, group.id));
     expect(refused(joined, command)).toBe('edgeAlreadyJoined');
   }
 });
 
+/** With a second tile exactly on top of the one that an edge is of, joined to it by the same edge of both. */
+function stackedOn(design: Design, edge: EdgeRef): Design {
+  const { tile, group } = indexDesign(design).tile(edge.tile);
+  if (group.kind !== 'exact' || !('vertex0' in tile)) throw new Error('Expected an exact group');
+  const measured = measuredGroup(indexDesign(design), group.id);
+  const id = tileId(newId());
+  const [below] = measured.tiles;
+  const stacked: Group = {
+    ...measured,
+    tiles: [...measured.tiles, { ...defined(below, 'tile'), id }],
+    joins: [{ a: edge, b: { ...edge, tile: id } }],
+  };
+  return { ...design, groups: design.groups.map((one) => (one.id === group.id ? stacked : one)) };
+}
+
 test('the two edges that were chosen are joined, even if others are in the same place', () => {
   // Two squares exactly on top of each other, in one group.
   let design = twoTiles();
   const square = defAt(design, 0);
-  for (let i = 0; i < 2; i++) {
-    design = mustRun(design, { kind: 'placeTile', def: square, at: identity() }, newId);
-  }
-  const stacked = { fixed: edgeAt(design, [2, 0, 0]), moving: edgeAt(design, [3, 0, 0]) };
-  design = mustRun(design, { kind: 'joinEdges', ...stacked, planar: false }, newId);
+  design = mustRun(design, { kind: 'placeTile', def: square, at: identity() }, newId);
+  design = stackedOn(design, edgeAt(design, [2, 0, 0]));
   const hexagon = edgeAt(design, [1, 0, 4]);
   for (const upper of [0, 1]) {
     const chosen = edgeAt(design, [2, upper, 2]);
@@ -192,8 +192,8 @@ test('the two edges that were chosen are joined, even if others are in the same 
       { fixed: chosen, moving: hexagon },
       { fixed: hexagon, moving: chosen },
     ]) {
-      const joined = mustRun(design, { kind: 'joinEdges', ...pair, planar: true }, newId);
-      expect(indexDesign(joined).partner(chosen)).toEqual({ edge: hexagon, planar: true });
+      const joined = mustRun(design, { kind: 'joinEdges', ...pair }, newId);
+      expect(indexDesign(joined).partner(chosen)).toEqual({ edge: hexagon, isLink: false });
       expect(indexDesign(joined).partner(edgeAt(design, [2, 1 - upper, 2]))).toBeUndefined();
     }
   }
@@ -202,18 +202,15 @@ test('the two edges that were chosen are joined, even if others are in the same 
 test('an edge that comes to lie on two others is joined to one of them only', () => {
   // Two squares on top of each other, then one below them and one to the right of that. The last square fits
   // into the corner that is left, where its left side lies on both of the first two.
+  const [below, left, above, right] = [0, 1, 2, 3] as const;
   let design = twoTiles();
   const square = defAt(design, 0);
-  for (let i = 0; i < 2; i++) {
-    design = mustRun(design, { kind: 'placeTile', def: square, at: identity() }, newId);
-  }
-  const [below, left, above, right] = [0, 1, 2, 3] as const;
-  const stacked = { fixed: edgeAt(design, [2, 0, left]), moving: edgeAt(design, [3, 0, left]) };
-  design = mustRun(design, { kind: 'joinEdges', ...stacked, planar: false }, newId);
+  design = mustRun(design, { kind: 'placeTile', def: square, at: identity() }, newId);
+  design = stackedOn(design, edgeAt(design, [2, 0, left]));
   const add = (tile: number, at: number, edge: number) => {
     const moving = { def: square, edge: edgeIndex(edge, 4) };
     const fixed = edgeAt(design, [2, tile, at]);
-    design = mustRun(design, { kind: 'joinEdges', fixed, moving, planar: true }, newId);
+    design = mustRun(design, { kind: 'joinEdges', fixed, moving }, newId);
   };
   add(0, below, above);
   add(2, right, left);
@@ -229,32 +226,29 @@ test('an edge that has a partner is not joined to another one', () => {
   const at = translation<'group', 'canvas'>(-300, 50);
   design = mustRun(design, { kind: 'placeTile', def: square, at }, newId);
   const pair = { fixed: edgeAt(design, [1, 0, 0]), moving: edgeAt(design, [0, 0, 1]) };
-  design = mustRun(design, { kind: 'joinEdges', ...pair, planar: true }, newId);
+  design = mustRun(design, { kind: 'joinEdges', ...pair }, newId);
   const free = edgeAt(design, [1, 0, 2]);
   const inSameGroup = { ...pair.fixed, edge: edgeIndex(3, 6) };
-  for (const planar of [true, false]) {
-    for (const joined of [pair.fixed, pair.moving]) {
-      for (const other of [free, inSameGroup, { def: square, edge: edgeIndex(0, 4) }]) {
-        expect(refused(design, { kind: 'joinEdges', fixed: joined, moving: other, planar })).toBe(
-          'edgeAlreadyJoined',
-        );
-      }
-      expect(refused(design, { kind: 'joinEdges', fixed: free, moving: joined, planar })).toBe(
-        'edgeAlreadyJoined',
-      );
+  for (const joined of [pair.fixed, pair.moving]) {
+    for (const other of [free, inSameGroup, { def: square, edge: edgeIndex(0, 4) }]) {
+      expect(refused(design, { kind: 'joinEdges', fixed: joined, moving: other })).toBe('edgeAlreadyJoined');
     }
-    expect(refused(design, { kind: 'joinEdges', ...pair, planar })).toBe('edgeAlreadyJoined');
+    expect(refused(design, { kind: 'joinEdges', fixed: free, moving: joined })).toBe('edgeAlreadyJoined');
+    for (const link of [
+      { a: joined, b: free },
+      { a: free, b: joined },
+    ]) {
+      expect(refused(design, { kind: 'linkEdges', link })).toBe('edgeAlreadyJoined');
+    }
   }
+  expect(refused(design, { kind: 'joinEdges', ...pair })).toBe('edgeAlreadyJoined');
 });
 
 test('an edge cannot be joined to itself', () => {
   const design = twoTiles();
   const edge = edgeAt(design, [0, 0, 0]);
-  for (const planar of [true, false]) {
-    expect(refused(design, { kind: 'joinEdges', fixed: edge, moving: edge, planar })).toBe(
-      'alreadyConnected',
-    );
-  }
+  expect(refused(design, { kind: 'joinEdges', fixed: edge, moving: edge })).toBe('alreadyConnected');
+  expect(refused(design, { kind: 'linkEdges', link: { a: edge, b: edge } })).toBe('alreadyConnected');
 });
 
 test('a tile joined to itself in a row only loses that join, unlike in the legacy app', () => {
@@ -268,9 +262,12 @@ test('a tile joined to itself in a row only loses that join, unlike in the legac
   let { design } = openText(defined(scenario.files.pieces, 'file'));
   const ids = new Map(design.palette.map((def, i) => [def.id, i + 1]));
   const join = (moving: readonly [number, number, number], fixed: readonly [number, number, number]) => {
-    const planar = moving[0] !== fixed[0];
-    const edges = { moving: edgeAt(design, moving), fixed: edgeAt(design, fixed) };
-    design = mustRun(design, { kind: 'joinEdges', ...edges, planar }, newId);
+    const [a, b] = [edgeAt(design, fixed), edgeAt(design, moving)];
+    const isLink = moving[0] === fixed[0];
+    const command: Command = isLink
+      ? { kind: 'linkEdges', link: { a, b } }
+      : { kind: 'joinEdges', fixed: a, moving: b };
+    design = mustRun(design, command, newId);
   };
   join([2, 0, 1], [1, 0, 3]);
   join([2, 0, 1], [1, 1, 3]);
@@ -314,7 +311,7 @@ describe('a copy', () => {
     const moving = { def: defAt(design, 1), edge: edgeIndex(0, 6) };
     const alone = { ...design, groups: design.groups.slice(0, 1) };
     const fixed = edgeAt(alone, [0, 0, 1]);
-    const pair = mustRun(alone, { kind: 'joinEdges', fixed, moving, planar: true }, newId);
+    const pair = mustRun(alone, { kind: 'joinEdges', fixed, moving }, newId);
     const { e, f } = indexDesign(pair).toCanvas(tileAt(pair, 0, 1));
     const at = translation<'group', 'canvas'>(e + 10, f + 25);
     const three = mustRun(pair, { kind: 'placeTile', def: defAt(design, 0), at }, newId);
@@ -535,14 +532,15 @@ test('says so when something does not exist', () => {
     { kind: 'deleteGroup', group },
     { kind: 'breakEdge', edge },
     { kind: 'breakEdge', edge: missingEdge },
-    { kind: 'joinEdges', fixed: edge, moving: real, planar: true },
-    { kind: 'joinEdges', fixed: real, moving: missingEdge, planar: false },
-    { kind: 'joinEdges', fixed: real, moving: { def, edge: edge.edge }, planar: true },
+    { kind: 'joinEdges', fixed: edge, moving: real },
+    { kind: 'joinEdges', fixed: real, moving: missingEdge },
+    { kind: 'linkEdges', link: { a: edge, b: real } },
+    { kind: 'linkEdges', link: { a: real, b: missingEdge } },
+    { kind: 'joinEdges', fixed: real, moving: { def, edge: edge.edge } },
     {
       kind: 'joinEdges',
       fixed: real,
       moving: { def: defAt(design, 0), edge: missingEdge.edge },
-      planar: true,
     },
   ];
   for (const command of commands) expect(refused(design, command), command.kind).toBe('notFound');

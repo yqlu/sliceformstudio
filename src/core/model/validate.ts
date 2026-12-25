@@ -1,6 +1,6 @@
 import { assertNever, type GroupId, type TileDefId, type TileId } from '../brand.ts';
 import { isPart } from './colors.ts';
-import type { ColorGroup, CropPoint, Design, EdgeRef, Group } from './design.ts';
+import type { ColorGroup, CropPoint, Design, EdgeRef, Group, Join } from './design.ts';
 import { edgeKey } from './designIndex.ts';
 import { exactGroupProblems } from './exactGroupProblems.ts';
 import { isKnown, isPolygon } from './exactShape.ts';
@@ -12,7 +12,7 @@ type Defs = ReadonlyMap<TileDefId, TileDef>;
 type Tiles = ReadonlyMap<TileId, { readonly group: GroupId; readonly sides: number | null }>;
 
 /** Problems that the types can't rule out. An empty list means the design is sound. */
-export function validateDesign({ palette, groups, crop, colors }: Design): Problems {
+export function validateDesign({ palette, groups, links, crop, colors }: Design): Problems {
   const defs: Defs = new Map(palette.map((def) => [def.id, def]));
   const tiles: Tiles = new Map(
     groups.flatMap((group) =>
@@ -22,6 +22,7 @@ export function validateDesign({ palette, groups, crop, colors }: Design): Probl
       }),
     ),
   );
+  const checked = groups.map((group) => ({ group, ...positionsAndJoins(group, defs) }));
   return [
     ...usedTwice('Tile definition', palette.map(idOf)),
     ...usedTwice('Group', groups.map(idOf)),
@@ -31,10 +32,16 @@ export function validateDesign({ palette, groups, crop, colors }: Design): Probl
     ),
     ...usedTwice('Color', colors.map(idOf)),
     ...palette.flatMap(shapeProblems),
-    ...groups.flatMap((group) => [
+    ...checked.flatMap(({ group, problems, joins }) => [
       ...tileProblems(group, defs, tiles),
-      ...positionAndJoinProblems(group, defs, tiles),
+      ...problems,
+      ...joinProblems(group, joins, tiles),
     ]),
+    ...endsOf(links).flatMap((edge) => edgeProblems('A link', edge, tiles)),
+    // An edge has one partner at most, by a join or by a link.
+    ...repeated(endsOf([...checked.flatMap(({ joins }) => joins), ...links]).map(edgeKey)).map(
+      (edge) => `Edge ${edge} is joined twice`,
+    ),
     ...crop.points.flatMap((point) => cropPointProblems(point, tiles)),
     ...repeated(colors.map(({ color }) => color)).map(
       (hex) => `There are several groups with the color ${hex}`,
@@ -79,19 +86,19 @@ function edgeProblems(where: string, { tile, edge }: EdgeRef, tiles: Tiles): Pro
 const isIndex = (index: number, count: number): boolean =>
   Number.isInteger(index) && index >= 0 && index < count;
 
-function positionAndJoinProblems(group: Group, defs: Defs, tiles: Tiles): Problems {
-  const planar =
-    group.kind === 'exact' ? exactGroupProblems(group, defs) : { problems: [], joins: group.planarJoins };
-  const joined = [...planar.joins, ...group.nonPlanarJoins].flatMap(({ a, b }) => [a, b]);
-  const where = `A join in group ${group.id}`;
-  return [
-    ...planar.problems,
-    ...joined.flatMap((edge) => edgeProblems(where, edge, tiles)),
-    ...joined
-      .filter(({ tile }) => (tiles.get(tile)?.group ?? group.id) !== group.id)
-      .map(({ tile }) => `${where} refers to tile ${tile} of another group`),
-    ...repeated(joined.map(edgeKey)).map((edge) => `Edge ${edge} is joined twice`),
-  ];
+const positionsAndJoins = (group: Group, defs: Defs) =>
+  group.kind === 'exact' ? exactGroupProblems(group, defs) : { problems: [], joins: group.joins };
+
+const endsOf = (joins: readonly Join[]): readonly EdgeRef[] => joins.flatMap(({ a, b }) => [a, b]);
+
+function joinProblems({ id }: Group, joins: readonly Join[], tiles: Tiles): Problems {
+  const where = `A join in group ${id}`;
+  return endsOf(joins).flatMap((edge) => [
+    ...edgeProblems(where, edge, tiles),
+    ...((tiles.get(edge.tile)?.group ?? id) === id
+      ? []
+      : [`${where} refers to tile ${edge.tile} of another group`]),
+  ]);
 }
 
 function cropPointProblems(point: CropPoint, tiles: Tiles): Problems {

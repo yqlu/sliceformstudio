@@ -9,21 +9,14 @@ import {
   type TileId,
   tileId,
 } from '../brand.ts';
-import { lieOnEachOther } from '../geometry/segment.ts';
 import { type Affine, apply, compose, type Point, rotation } from '../geometry/space.ts';
 import { add, samePlace, scale } from '../geometry/vector.ts';
 import type { Design, Group, Join } from '../model/design.ts';
-import {
-  allTiles,
-  type DesignIndex,
-  edgeInGroup,
-  indexDesign,
-  type PlacedTile,
-} from '../model/designIndex.ts';
+import { allTiles, type DesignIndex, indexDesign, type PlacedTile } from '../model/designIndex.ts';
 import { changeJoins, changeTiles } from '../model/group.ts';
 import type { TileDef } from '../model/tile.ts';
 import { APART } from '../tolerances.ts';
-import { measuredGroup, replaceGroup, shifted } from './changeGroup.ts';
+import { replaceGroup, shifted } from './changeGroup.ts';
 import type { CommandError } from './command.ts';
 import { exactSingle } from './exactGroups.ts';
 import { forgetTiles } from './references.ts';
@@ -42,8 +35,7 @@ export function singleTile(
     id,
     toCanvas: at,
     tiles: [{ id: tile, def: def.id, toGroup }],
-    planarJoins: [],
-    nonPlanarJoins: [],
+    joins: [],
   };
   return { tile, group: exactSingle(def, { group: id, tile }, compose(at, toGroup)) ?? measured };
 }
@@ -83,13 +75,18 @@ export function bringToFront(design: Design, id: GroupId): Result<Design, Comman
 const COPY_STEP: Point<'canvas'> = { x: 10, y: 25 };
 
 /**
- * The copy goes to the end of the list. It lands a step away from the original, or as many steps as it takes
- * until none of its tiles lies exactly on another one. It is painted like the original, and gets no crop points.
+ * Copies a group with everything that is linked to it, so that a copy has the same strips as its original. It goes to the end
+ * of the list, a step away from the original, or as many steps as it takes until none of its tiles lies exactly on another
+ * one. It is painted like the original, and gets no crop points.
  */
 export function copyGroup(design: Design, id: GroupId, newId: () => string): Result<Design, CommandError> {
   const index = indexDesign(design);
   if (!index.hasGroup(id)) return err({ kind: 'notFound' });
-  const ids = new Map(index.tiles(id).map((tile) => [tile.id, tileId(newId())]));
+  const connected = new Set(index.surface(id).groups);
+  const others = design.groups.filter((group) => connected.has(group.id) && group.id !== id);
+  const originals = [...others, index.group(id)];
+  const tiles = originals.flatMap((group) => index.tiles(group.id));
+  const ids = new Map(tiles.map((tile) => [tile.id, tileId(newId())]));
   const renamed = <T extends { readonly id: TileId }>(tile: T): T => ({
     ...tile,
     id: ids.get(tile.id) ?? tile.id,
@@ -98,11 +95,15 @@ export function copyGroup(design: Design, id: GroupId, newId: () => string): Res
     a: { ...a, tile: ids.get(a.tile) ?? a.tile },
     b: { ...b, tile: ids.get(b.tile) ?? b.tile },
   });
-  const original = shifted(withTouchingPlanar(index, index.group(id)), freeSpotFor(index, id));
-  const copy = changeJoins(
-    changeTiles(original, (tiles) => tiles.map(renamed)),
-    (joins) => joins.map(copyJoin),
-  );
+  const step = freeSpotFor(index, tiles);
+  const copies = originals.map((original): Group => {
+    const copy = changeJoins(
+      changeTiles(shifted(original, step), (all) => all.map(renamed)),
+      (joins) => joins.map(copyJoin),
+    );
+    return { ...copy, id: groupId(newId()) };
+  });
+  const links = design.links.filter(({ a }) => ids.has(a.tile)).map(copyJoin);
   const colors = design.colors.map((color) => ({
     ...color,
     strips: color.strips.flatMap((strip) => {
@@ -113,22 +114,12 @@ export function copyGroup(design: Design, id: GroupId, newId: () => string): Res
       return copied.length > 0 ? [strip, copied] : [strip];
     }),
   }));
-  return ok({ ...design, colors, groups: [...design.groups, { ...copy, id: groupId(newId()) }] });
-}
-
-/**
- * Edges that touch can be joined with planar mode off. In a copy such a join counts as planar again. In an exact group
- * only edges in exactly the same place do, so a copy with others gets measured positions.
- */
-function withTouchingPlanar(index: DesignIndex, group: Group): Group {
-  const touches = ({ a, b }: Join) => lieOnEachOther(edgeInGroup(index, a), edgeInGroup(index, b));
-  if (!group.nonPlanarJoins.some(touches)) return group;
-  const { planarJoins, nonPlanarJoins, ...measured } = measuredGroup(index, group.id);
-  return {
-    ...measured,
-    planarJoins: [...planarJoins, ...nonPlanarJoins.filter(touches)],
-    nonPlanarJoins: nonPlanarJoins.filter((join) => !touches(join)),
-  };
+  return ok({
+    ...design,
+    colors,
+    groups: [...design.groups, ...copies],
+    links: links.length > 0 ? [...design.links, ...links] : design.links,
+  });
 }
 
 export function deleteGroup(design: Design, id: GroupId): Result<Design, CommandError> {
@@ -142,14 +133,15 @@ export function deleteGroup(design: Design, id: GroupId): Result<Design, Command
 export const clearCanvas = (design: Design): Design => ({
   ...design,
   groups: [],
+  links: [],
   crop: { ...design.crop, points: [] },
   colors: [],
 });
 
-/** How far to move a copy of a group. */
-function freeSpotFor(index: DesignIndex, id: GroupId): Point<'canvas'> {
+/** How far to move a copy of some tiles. */
+function freeSpotFor(index: DesignIndex, tiles: readonly PlacedTile[]): Point<'canvas'> {
   const centre = (tile: PlacedTile) => apply(index.toCanvas(tile), { x: 0, y: 0 });
-  const copied = index.tiles(id).map(centre);
+  const copied = tiles.map(centre);
   const taken = allTiles(index).map(centre);
   for (let steps = 1; ; steps++) {
     const by = scale(COPY_STEP, steps);

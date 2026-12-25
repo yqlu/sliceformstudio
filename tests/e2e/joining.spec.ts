@@ -303,22 +303,56 @@ test.describe('joining edges without moving tiles', () => {
     const [one, other] = [at(at(before, 0).edges, 1), at(at(before, 1).edges, 5)];
     await page.mouse.click(one.x, one.y);
     await page.mouse.click(other.x, other.y);
-    expect(await sizes(editor)).toEqual([2]);
-    const after = at(await editor.groups(), 0);
-    // The group of the second click comes first.
-    expect(far(at(after, 1).middle, at(before, 0).middle)).toBeLessThan(0.01);
-    expect(far(at(after, 0).middle, at(before, 1).middle)).toBeLessThan(0.01);
+    // They stay two groups, and both have the edge dashed.
+    expect(await sizes(editor)).toEqual([1, 1]);
+    // Whatever is pressed comes to the front, so the order changes.
+    const middles = async () =>
+      (await editor.groups())
+        .flat()
+        .map(({ middle }) => middle)
+        .sort((p, q) => p.x - q.x);
+    const after = await middles();
+    for (const { middle } of before) expect(Math.min(...after.map((to) => far(to, middle)))).toBe(0);
+    const dashed = editor.canvas.locator('.stroke-edge-joined path:last-child');
+    expect(await dashed.evaluateAll((paths) => paths.map((path) => path.getAttribute('d') !== ''))).toEqual([
+      true,
+      true,
+    ]);
 
-    await page.mouse.move(one.x, one.y);
-    const marked = await marks(editor);
-    expect(marked.map(({ color }) => color)).toEqual([RED, RED]);
-    const pair = at(marked, 1).edges;
-    expect(pair).toHaveLength(2);
-    for (const edge of [one, other])
-      expect(Math.min(...pair.map((mark) => far(mark, edge)))).toBeLessThan(0.01);
-    // A line leads from one to the other.
-    const middle = { x: (one.x + other.x) / 2, y: (one.y + other.y) / 2 };
-    expect(far(at(at(marked, 0).edges, 0), middle)).toBeLessThan(0.01);
+    for (const under of [one, other]) {
+      await page.mouse.move(under.x, under.y);
+      const marked = await marks(editor);
+      expect(marked.map(({ color }) => color)).toEqual([RED, RED, RED]);
+      const drawn = marked.flatMap(({ edges }) => edges);
+      const middle = { x: (one.x + other.x) / 2, y: (one.y + other.y) / 2 };
+      // A line leads from one to the other.
+      for (const wanted of [one, other, middle])
+        expect(Math.min(...drawn.map((mark) => far(mark, wanted)))).toBeLessThan(0.01);
+    }
+    // A click takes the link away, and nothing moves.
+    await page.mouse.click(one.x, one.y);
+    expect(await dashed.evaluateAll((paths) => paths.map((path) => path.getAttribute('d')))).toEqual([
+      '',
+      '',
+    ]);
+    expect(await middles()).toEqual(after);
+  });
+
+  test('a linked group moves alone, and its copy takes the other along', async ({ editor, page }) => {
+    await editor.openText(APART);
+    await flip(editor);
+    await page.keyboard.press('Escape');
+    const [square, decagon] = [await editor.tileWith(4), await editor.tileWith(10)];
+    await page.mouse.click(at(square.edges, 1).x, at(square.edges, 1).y);
+    await page.mouse.click(at(decagon.edges, 5).x, at(decagon.edges, 5).y);
+    await editor.drag(square.middle, shifted(square.middle, { x: -40, y: 30 }));
+    expect(await editor.tileWith(10)).toEqual(decagon);
+    expect(far((await editor.tileWith(4)).middle, shifted(square.middle, { x: -40, y: 30 }))).toBeLessThan(1);
+    await page.keyboard.press('d');
+    expect(await sizes(editor)).toEqual([1, 1, 1, 1]);
+    await expect(bar(editor)).toContainText('1 tile');
+    await editor.button('Undo').click();
+    expect(await sizes(editor)).toEqual([1, 1]);
   });
 
   test('works within a group, and can be turned off whatever is joined like that', async ({
@@ -373,8 +407,8 @@ test.describe('joining edges without moving tiles', () => {
     const target = at((await editor.tile(1)).edges, 5);
     const to = shifted(target, { x: -8 });
     await editor.drag(at(square.edges, 1), to);
-    expect(await sizes(editor)).toEqual([2]);
-    expect(far(at((await editor.tile(0, 1)).edges, 1), to)).toBeLessThan(0.5);
+    expect(await sizes(editor)).toEqual([1, 1]);
+    expect(far(at((await editor.tileWith(4)).edges, 1), to)).toBeLessThan(0.5);
     await editor.button('Undo').click();
     expect(await editor.tileWith(4)).toEqual(square);
     await expect(editor.button('Undo')).toBeDisabled();

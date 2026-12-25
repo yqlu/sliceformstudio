@@ -3,26 +3,24 @@ import type { RingSize, RingVector, RotationStep } from '../exact/ring.ts';
 import type { Affine } from '../geometry/space.ts';
 import type { StrandSpec, TileDef } from './tile.ts';
 
-/** Tiles joined edge to edge that move together. Read placement and joins through DesignIndex. */
+/** A flat piece: tiles joined edge to edge that move together. Read placement and joins through DesignIndex. */
 export type Group = MeasuredGroup | ExactGroup;
 interface GroupBase {
   readonly id: GroupId;
   /** Free placement by mouse, so always floating point. */
   readonly toCanvas: Affine<'group', 'canvas'>;
-  /** Edges linked where they are, without lying on each other. */
-  readonly nonPlanarJoins: readonly Join[];
 }
 export interface MeasuredGroup extends GroupBase {
   readonly kind: 'measured';
   readonly tiles: readonly MeasuredTile[];
-  readonly planarJoins: readonly Join[];
+  readonly joins: readonly Join[];
 }
 export interface ExactGroup extends GroupBase {
   readonly kind: 'exact';
   readonly ring: RingSize;
   /**
-   * Planar joins are derived: two edges are joined if one ends where the other starts and the other way round. So
-   * no two edges may run from the same place to the same place, as they would where tiles are stacked.
+   * Joins are derived: two edges are joined if one ends where the other starts and the other way round. So no two
+   * edges may run from the same place to the same place, as they would where tiles are stacked.
    */
   readonly tiles: readonly ExactTile[];
 }
@@ -107,6 +105,11 @@ export interface Design {
   readonly palette: readonly TileDef[];
   /** Array order is paint order. */
   readonly groups: readonly Group[];
+  /**
+   * Edges that are glued although they are apart in the drawing, as in the net of a cube, of one group or of two. The
+   * order decides which strips are traced first, see Surface.
+   */
+  readonly links: readonly Join[];
   readonly crop: Crop;
   /** Each color is there once. */
   readonly colors: readonly ColorGroup[];
@@ -127,6 +130,7 @@ export const DEFAULT_SETTINGS: StripSettings = {
 export const EMPTY_DESIGN: Design = {
   palette: [],
   groups: [],
+  links: [],
   crop: { enabled: true, points: [] },
   colors: [],
   settings: DEFAULT_SETTINGS,

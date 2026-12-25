@@ -27,8 +27,8 @@ import { IconButton } from '../ui/icon-button.tsx';
 export function SelectionBar() {
   const selection = useEditor(selectionOf);
   const { index } = useEditor(({ design }) => sceneOf(design));
-  const planar = useEditor(({ switches }) => switches.planar);
-  const label = labelFor(selection, index, planar);
+  const linking = useEditor(({ switches }) => switches.linking);
+  const label = labelFor(selection, index, linking);
   const look = 'pointer-events-auto flex min-w-0 items-center border-line bg-popup column:mx-auto';
   return (
     <fieldset
@@ -44,9 +44,9 @@ export function SelectionBar() {
   );
 }
 
-function labelFor(selection: Selection, index: DesignIndex, planar: boolean): string | null {
+function labelFor(selection: Selection, index: DesignIndex, linking: boolean): string | null {
   const nextStep = (picked: PickedEdge) =>
-    joinableEdges(index, picked, planar).length > 0
+    joinableEdges(index, picked, linking).length > 0
       ? 'Pick one of the marked edges'
       : 'No edge on the canvas fits this one';
   switch (selection.kind) {

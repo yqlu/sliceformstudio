@@ -91,6 +91,12 @@ export const TYPED_GAP = 0.05;
 /** px, 0.07 mm on paper. A rectangle that someone typed with 1.41 for √2 needs 0.11. */
 const MOVE = 0.25;
 
+/**
+ * px. In groups of old files, joined edges that are nearer to each other than this were meant to touch. One tiling with rounded
+ * sizes has gaps of 1.2 to 1.6 px. Edges that somebody linked where they were are over 1,100 px apart in all designs here.
+ */
+export const MEANT_TO_TOUCH = 5;
+
 /** How far things may move when a file with rounded positions gets exact ones. */
 export const RECOGNIZE = {
   /** px, for corners of tiles. */

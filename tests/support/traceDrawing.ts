@@ -81,7 +81,7 @@ export function drawDesign(
     });
   });
 
-  const planarJoins = edges.flatMap((one, i): readonly Join[] => {
+  const joins = edges.flatMap((one, i): readonly Join[] => {
     const other = edges
       .slice(i + 1)
       .find(({ from, to }) => samePlace(from, one.to, APART) && samePlace(to, one.from, APART));
@@ -98,8 +98,7 @@ export function drawDesign(
           id: groupId('group'),
           toCanvas: translation<'group', 'canvas'>(0, 0),
           tiles: placed,
-          planarJoins,
-          nonPlanarJoins: [],
+          joins,
         },
       ],
       settings: DEFAULT_SETTINGS,

@@ -463,8 +463,7 @@ describe('slight creases on one square', () => {
       id: groupId('group'),
       toCanvas: identity(),
       tiles: [tile],
-      planarJoins: [],
-      nonPlanarJoins: [],
+      joins: [],
     };
     const design: Design = { ...EMPTY_DESIGN, palette: [def], groups: [group] };
     // Nothing crosses the strands that now merge otherwise, so their strips have no slits.

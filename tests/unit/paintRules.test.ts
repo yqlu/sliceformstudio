@@ -89,7 +89,7 @@ class Tiles {
     const other = { bottom: 'top', top: 'bottom', left: 'right', right: 'left' } as const;
     const fixed = { tile: this.id(to), edge: edge(side) };
     const moving = { def: this.#def(def), edge: edge(other[side]) };
-    return this.#named(name, mustRun(this.design, { kind: 'joinEdges', fixed, moving, planar: true }, newId));
+    return this.#named(name, mustRun(this.design, { kind: 'joinEdges', fixed, moving }, newId));
   }
   #named(name: string, design: Design): Tiles {
     const before = new Set(this.design.groups.flatMap(({ tiles }) => tiles.map(({ id }) => id)));
@@ -103,7 +103,7 @@ class Tiles {
   join(left: string, right: string): Tiles {
     const fixed = { tile: this.id(left), edge: edge('right') };
     const moving = { tile: this.id(right), edge: edge('left') };
-    return this.changed(mustRun(this.design, { kind: 'joinEdges', fixed, moving, planar: true }, newId));
+    return this.changed(mustRun(this.design, { kind: 'joinEdges', fixed, moving }, newId));
   }
   break(left: string): Tiles {
     const at = { tile: this.id(left), edge: edge('right') };

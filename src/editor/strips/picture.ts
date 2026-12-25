@@ -57,7 +57,7 @@ interface PictureOptions {
 
 /** Strips as on the canvas, on white, as an SVG file that any program can read. */
 export function stripPicture(
-  { design, strips }: StripView,
+  { design, surfaces }: StripView,
   part: Box,
   { title, size = sizeOf(part) }: PictureOptions,
 ): string {
@@ -65,10 +65,8 @@ export function stripPicture(
   const [width, height] = [short(sizeOf(part).width), short(sizeOf(part).height)];
   // As on the canvas, see StripsDrawing.
   const line = design.settings.outline ? ' stroke="#000000" stroke-width="0.5"' : '';
-  const groups = design.groups.map(({ id, toCanvas }) => {
-    const paths = strips
-      .filter(({ ref }) => ref.group === id)
-      .map(({ color, drawn }) => `<path fill="${color ?? UNPAINTED}" d="${drawn.path}"/>`);
+  const groups = surfaces.map(({ toCanvas, strips }) => {
+    const paths = strips.map(({ color, drawn }) => `<path fill="${color ?? UNPAINTED}" d="${drawn.path}"/>`);
     return `<g transform="${matrix(toCanvas)}"${line}>\n${paths.join('\n')}\n</g>`;
   });
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${short(size.width)}" height="${short(size.height)}" viewBox="${left} ${top} ${width} ${height}">

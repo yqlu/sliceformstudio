@@ -141,7 +141,7 @@ test('joining a tile to 1,000 others takes a few milliseconds', () => {
   const moving = { def: defined(design.palette[1], 'square').id, edge: edgeIndex(0, 4) };
   const times = Array.from({ length: 21 }, () => {
     const start = performance.now();
-    const joined = execute(design, { kind: 'joinEdges', fixed, moving, planar: true }, idSource('more'));
+    const joined = execute(design, { kind: 'joinEdges', fixed, moving }, idSource('more'));
     // What the editor needs to draw the result.
     if (joined.ok) indexDesign(joined.value);
     return performance.now() - start;

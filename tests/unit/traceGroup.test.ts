@@ -6,18 +6,17 @@ import { corpusText } from '../support/recordings.ts';
 import { openStored, specsFrom, traceAll } from '../support/trace.ts';
 import { drawDesign } from '../support/traceDrawing.ts';
 
-test('edges that touch are not a jump, even if they were joined as non-planar', () => {
+test('edges that touch are not a jump, even if they are linked', () => {
   const { design, storedStrands } = openStored(corpusText('gallery/azura'));
-  const nonPlanar: Design = {
+  const linked: Design = {
     ...design,
-    groups: design.groups.map((group) =>
-      group.kind === 'measured' ? { ...group, planarJoins: [], nonPlanarJoins: group.planarJoins } : group,
-    ),
+    groups: design.groups.map((group) => (group.kind === 'measured' ? { ...group, joins: [] } : group)),
+    links: design.groups.flatMap((group) => (group.kind === 'measured' ? group.joins : [])),
   };
   const [expected] = traceAll(design, storedStrands);
-  const [actual] = traceAll(nonPlanar, storedStrands);
+  const [actual] = traceAll(linked, storedStrands);
   expect(actual).toEqual(expected);
-  expect(outlineStrips(nonPlanar, defined(actual, 'group'))).toEqual(
+  expect(outlineStrips(linked, defined(actual, 'group'))).toEqual(
     outlineStrips(design, defined(expected, 'group')),
   );
 });

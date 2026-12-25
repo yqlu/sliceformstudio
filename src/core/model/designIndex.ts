@@ -7,6 +7,7 @@ import type { Design, EdgeRef, ExactTile, Group, Join, MeasuredTile } from './de
 import { matchGroup, toGroupOf } from './exactGroup.ts';
 import { knownShapeOf } from './exactShape.ts';
 import { shapeEdges } from './shape.ts';
+import { type Surface, surfacesOf } from './surface.ts';
 import type { TileDef } from './tile.ts';
 
 export interface PlacedTile {
@@ -19,8 +20,11 @@ export interface PlacedTile {
   readonly toGroup: Affine<'tile', 'group'>;
 }
 
-export interface ResolvedJoin extends Join {
-  readonly planar: boolean;
+/** What an edge goes on in. */
+export interface Partner {
+  readonly edge: EdgeRef;
+  /** The two are glued where they are. Otherwise they are joined and lie on each other. */
+  readonly isLink: boolean;
 }
 
 /**
@@ -35,8 +39,12 @@ export class DesignIndex {
   readonly #groups: ReadonlyMap<GroupId, Group>;
   readonly #tiles = new Map<TileId, PlacedTile>();
   readonly #tilesByGroup = new Map<GroupId, readonly PlacedTile[]>();
-  readonly #joinsByGroup = new Map<GroupId, readonly ResolvedJoin[]>();
-  readonly #partners = new Map<string, { readonly edge: EdgeRef; readonly planar: boolean }>();
+  readonly #joinsByGroup = new Map<GroupId, readonly Join[]>();
+  readonly #linksByGroup = new Map<GroupId, readonly Join[]>();
+  readonly #partners = new Map<string, Partner>();
+  /** In paint order. */
+  readonly surfaces: readonly Surface[];
+  readonly #surfaceByGroup: ReadonlyMap<GroupId, Surface>;
 
   constructor(design: Design) {
     this.design = design;
@@ -46,13 +54,28 @@ export class DesignIndex {
       const tiles = placeTiles(group, this.#defs);
       this.#tilesByGroup.set(group.id, tiles);
       for (const tile of tiles) this.#tiles.set(tile.id, tile);
-      const joins = resolveJoins(group, this.#defs);
+      const joins = joinsOf(group, this.#defs);
       this.#joinsByGroup.set(group.id, joins);
-      for (const { a, b, planar } of joins) {
-        this.#partners.set(edgeKey(a), { edge: b, planar });
-        this.#partners.set(edgeKey(b), { edge: a, planar });
-      }
+      for (const join of joins) this.#addPartners(join, false);
     }
+    const linked = design.links.map((link) => {
+      this.#addPartners(link, true);
+      const groups = [this.tile(link.a.tile).group.id, this.tile(link.b.tile).group.id] as const;
+      for (const id of new Set(groups)) this.#linksByGroup.set(id, [...this.links(id), link]);
+      return groups;
+    });
+    this.surfaces = surfacesOf(
+      design.groups.map(({ id }) => id),
+      linked,
+    );
+    this.#surfaceByGroup = new Map(
+      this.surfaces.flatMap((surface) => surface.groups.map((id) => [id, surface] as const)),
+    );
+  }
+
+  #addPartners({ a, b }: Join, isLink: boolean): void {
+    this.#partners.set(edgeKey(a), { edge: b, isLink });
+    this.#partners.set(edgeKey(b), { edge: a, isLink });
   }
 
   def(id: TileDefId): TileDef {
@@ -68,12 +91,21 @@ export class DesignIndex {
   tiles(group: GroupId): readonly PlacedTile[] {
     return defined(this.#tilesByGroup.get(group), `group ${group}`);
   }
-  joins(group: GroupId): readonly ResolvedJoin[] {
+  /** The edges of a group that lie on each other, without its links. */
+  joins(group: GroupId): readonly Join[] {
     return defined(this.#joinsByGroup.get(group), `group ${group}`);
   }
-  /** The edge that this one is joined to. */
-  partner(edge: EdgeRef): { readonly edge: EdgeRef; readonly planar: boolean } | undefined {
+  /** Those of which at least one edge is in the group. */
+  links(group: GroupId): readonly Join[] {
+    return this.#linksByGroup.get(group) ?? [];
+  }
+  /** The edge that this one is joined or linked to. */
+  partner(edge: EdgeRef): Partner | undefined {
     return this.#partners.get(edgeKey(edge));
+  }
+  /** The group with everything that is linked to it. */
+  surface(group: GroupId): Surface {
+    return defined(this.#surfaceByGroup.get(group), `group ${group}`);
   }
   hasTile(id: TileId): boolean {
     return this.#tiles.has(id);
@@ -149,17 +181,10 @@ function placeTiles(group: Group, defs: ReadonlyMap<TileDefId, TileDef>): readon
   }
 }
 
-function resolveJoins(group: Group, defs: ReadonlyMap<TileDefId, TileDef>): readonly ResolvedJoin[] {
-  return [
-    ...planarJoinsOf(group, defs).map((join) => ({ ...join, planar: true })),
-    ...group.nonPlanarJoins.map((join) => ({ ...join, planar: false })),
-  ];
-}
-
-function planarJoinsOf(group: Group, defs: ReadonlyMap<TileDefId, TileDef>): readonly Join[] {
+function joinsOf(group: Group, defs: ReadonlyMap<TileDefId, TileDef>): readonly Join[] {
   switch (group.kind) {
     case 'measured':
-      return group.planarJoins;
+      return group.joins;
     case 'exact':
       return matchGroup(group, (id) => defined(defs.get(id), `tile definition ${id}`)).joins;
     default:

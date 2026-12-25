@@ -6,7 +6,14 @@ import { selectionOf, shownDesign } from '../../store/editorState.ts';
 import { NOTHING, type Selection } from '../../store/mode.ts';
 import { highlight } from '../highlights.ts';
 import { breakEdge, joinEdges } from '../joinAndBreak.ts';
-import { CLICK_REACH, joinableEdges, nearestEdge, type PickedEdge, waitingEdge } from '../joinable.ts';
+import {
+  CLICK_REACH,
+  joinableEdges,
+  joinCommand,
+  nearestEdge,
+  type PickedEdge,
+  waitingEdge,
+} from '../joinable.ts';
 import { isJustJoined, setJustJoined } from '../justJoined.ts';
 import type { Precision } from '../precision.ts';
 import { sceneOf } from '../scene.ts';
@@ -43,8 +50,7 @@ export function tilesTool(store: EditorStore): CanvasTool {
       select(NOTHING);
     } else if (waiting) {
       // Also if it doesn't fit: the message says why, and the edge goes on waiting.
-      const join = { kind: 'joinEdges', fixed: edge, moving: waiting, planar: switches.planar } as const;
-      if (joinEdges(store, join)) setJustJoined(edge);
+      if (joinEdges(store, joinCommand(edge, waiting, switches.linking))) setJustJoined(edge);
     } else if (!index().partner(edge)) {
       select({ kind: 'edge', edge });
     } else if (precision === 'coarse' && !isTouched(edge, selection)) {
@@ -100,7 +106,7 @@ export function tilesTool(store: EditorStore): CanvasTool {
     const isOnWaiting = waiting && target?.kind === 'edge' && isSameEdge(waiting, target.edge);
     if (!waiting || isOnWaiting) return { target, joinTo: null, isMisfit: false };
     const reach = CLICK_REACH[pointer.precision] * pointer.screenPx;
-    const joinable = joinableEdges(index(), waiting, switches.planar);
+    const joinable = joinableEdges(index(), waiting, switches.linking);
     const nearest = nearestEdge(joinable, pointer.at, reach);
     const joinTo = nearest && isCovered(scene(), nearest, pointer.at) ? null : nearest;
     return { target, joinTo, isMisfit: joinTo === null && target?.kind === 'edge' };

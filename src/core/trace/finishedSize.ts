@@ -1,9 +1,12 @@
+import { defined, type GroupId } from '../brand.ts';
 import { convexHull } from '../crop/hull.ts';
+import { EDGE_UNIT } from '../geometry/numeric.ts';
 import { type Polygon, polygonEdges } from '../geometry/polygon.ts';
-import type { Point } from '../geometry/space.ts';
-import { cross, direction, distance, dot } from '../geometry/vector.ts';
+import { apply, type Point } from '../geometry/space.ts';
+import { add, cross, direction, distance, dot, norm, scale, subtract } from '../geometry/vector.ts';
 import type { Design } from '../model/design.ts';
-import { piecesOf } from './outline.ts';
+import { indexDesign } from '../model/designIndex.ts';
+import type { Strand } from '../pattern/strand.ts';
 import type { TracedGroup } from './strip.ts';
 
 /** px of the design. */
@@ -13,34 +16,55 @@ export interface FinishedSize {
   readonly width: number;
 }
 
-/**
- * How large the finished piece is. Paper stands on its edge along the middle of each strip, so the width that strips are
- * drawn with doesn't count. null if there are no strips.
- */
-export const finishedSize = (design: Design, traced: readonly TracedGroup[]): FinishedSize | null =>
-  largestBox(
-    traced.map((group) =>
-      piecesOf(design, group)
-        .strips.flat()
-        .flatMap(({ line }) => line),
-    ),
-  );
-
-/**
- * The smallest box around the points of a group, whichever way it is turned. With several groups, it is the largest of
- * these. null if there are no points.
- */
-export function largestBox(groups: readonly (readonly Point<'group'>[])[]): FinishedSize | null {
-  const area = ({ length, width }: FinishedSize) => length * width;
-  return groups
-    .flatMap((points) => smallestBox(points) ?? [])
-    .reduce<FinishedSize | null>(
-      (largest, box) => (largest && area(largest) >= area(box) ? largest : box),
-      null,
-    );
+export interface FinishedPiece extends FinishedSize {
+  /** There are others that are smaller. */
+  readonly isOneOfSeveral: boolean;
+  /** Some of its edges are linked, so it isn't flat any more when it is put together. */
+  readonly isLinked: boolean;
 }
 
-function smallestBox(points: readonly Point<'group'>[]): FinishedSize | null {
+/**
+ * How large the finished piece is, or the largest one of several. Each group lies flat by itself, whatever it is linked to.
+ * Paper stands on its edge along the middle of each strip, so the width that strips are drawn with doesn't count. null if there
+ * are no strips.
+ */
+export function finishedSize(design: Design, traced: readonly TracedGroup[]): FinishedPiece | null {
+  const index = indexDesign(design);
+  const pieces = new Map(design.groups.map(({ id }): [GroupId, Point<'group'>[]] => [id, []]));
+  for (const { strips, strands } of traced) {
+    for (const { path, extended } of strips) {
+      path.forEach(({ strand: { tile, strand: number }, reversed }, i) => {
+        const strand = defined(strands.get(tile)?.[number], 'strand');
+        const isTip = (atStart: boolean) =>
+          atStart !== reversed ? i === 0 && extended.start : i === path.length - 1 && extended.end;
+        const tips = [true, false].filter(isTip).map((atStart) => tipOf(strand, atStart, design));
+        const { group, toGroup } = index.tile(tile);
+        const points = [...strand.vertices, ...tips].map((point) => apply(toGroup, point));
+        pieces.get(group.id)?.push(...points);
+      });
+    }
+  }
+  const boxes = [...pieces].flatMap(([group, points]) => {
+    const box = smallestBox(points);
+    return box ? [{ ...box, group }] : [];
+  });
+  const [largest] = boxes.toSorted((a, b) => b.length * b.width - a.length * a.width);
+  if (!largest) return null;
+  const { group, length, width } = largest;
+  return { length, width, isOneOfSeveral: boxes.length > 1, isLinked: index.links(group).length > 0 };
+}
+
+/** Where the paper ends that sticks out past a slit at the end of a strip. */
+function tipOf({ start, end, vertices }: Strand, atStart: boolean, { settings }: Design): Point<'tile'> {
+  const { point, bend } = atStart ? start : end;
+  const before = defined(vertices.at(atStart ? 1 : -2), 'vertex');
+  const outwards = bend ? scale(bend.heading, -1) : subtract(point, before);
+  const length = norm(outwards);
+  return length > 0 ? add(point, scale(outwards, (settings.extension * EDGE_UNIT) / length)) : point;
+}
+
+/** The smallest box around some points, whichever way it is turned. null if there are none. */
+export function smallestBox(points: readonly Point<'group'>[]): FinishedSize | null {
   const hull = convexHull(points);
   return hull.length > 0 ? boxAround(hull) : boxAlong(points);
 }

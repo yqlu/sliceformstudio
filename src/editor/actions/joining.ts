@@ -6,7 +6,7 @@ import { distance, midpoint } from '../../core/geometry/vector.ts';
 import type { EdgeRef } from '../../core/model/design.ts';
 import { type DesignIndex, edgeInGroup, indexDesign } from '../../core/model/designIndex.ts';
 import { joinEdges } from '../canvas/joinAndBreak.ts';
-import { joinableEdges } from '../canvas/joinable.ts';
+import { joinableEdges, joinCommand } from '../canvas/joinable.ts';
 import { currentViewport } from '../canvas/Viewport.ts';
 import { boxAround } from '../drawing/box.ts';
 import { byAge } from '../store/byAge.ts';
@@ -80,7 +80,7 @@ const goToEdge = (direction: string, step: Step): Action => ({
     const { edge, onto } = selection;
     const index = indexDesign(design);
     const middleOf = (ref: EdgeRef) => midpoint(edgeOnCanvas(index, ref));
-    const fitting = joinableEdges(index, edge, switches.planar).flatMap(({ edges }) => edges);
+    const fitting = joinableEdges(index, edge, switches.linking).flatMap(({ edges }) => edges);
     const byDistance = sortedBy(fitting, ({ ref }) => distance(middleOf(ref), middleOf(edge)));
     const place = nextPlace(byDistance, ({ ref }) => onto !== undefined && sameEdge(ref, onto), step);
     const next = byDistance[place]?.ref;
@@ -107,8 +107,9 @@ const joinPicked: Action = {
     const { edge: moving, onto: fixed } = selection;
     // The next edge can be picked right away.
     const { group } = indexDesign(design).tile(fixed.tile);
-    const join = { kind: 'joinEdges', fixed, moving, planar: switches.planar } as const;
-    joinEdges(editorStore, join, { select: () => ({ kind: 'group', group: group.id }) });
+    joinEdges(editorStore, joinCommand(fixed, moving, switches.linking), {
+      select: () => ({ kind: 'group', group: group.id }),
+    });
   },
 };
 

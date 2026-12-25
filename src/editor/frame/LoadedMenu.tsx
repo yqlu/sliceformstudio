@@ -10,7 +10,7 @@ import { PAGES } from './pages.ts';
 
 /** What nobody should hit by accident, switches for what few designs need, and on small screens what has no room in the bar. */
 export function LoadedMenu({ trigger }: { readonly trigger: ReactElement }) {
-  const { planar, inferredMotifs } = useEditor((state) => state.switches);
+  const { linking, inferredMotifs } = useEditor((state) => state.switches);
   const canClear = useEditor((state) => isPossible(clearCanvas, state));
   const { setSwitch } = editorStore.getState();
   return (
@@ -24,7 +24,7 @@ export function LoadedMenu({ trigger }: { readonly trigger: ReactElement }) {
       </div>
       <div>
         <MenuSection title="Experimental">
-          <MenuSwitch isOn={!planar} onChange={(isOn) => setSwitch('planar', !isOn)}>
+          <MenuSwitch isOn={linking} onChange={(isOn) => setSwitch('linking', isOn)}>
             Join edges without moving tiles
           </MenuSwitch>
           <MenuSwitch isOn={inferredMotifs} onChange={(isOn) => setSwitch('inferredMotifs', isOn)}>

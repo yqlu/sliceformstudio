@@ -1,13 +1,8 @@
 import type { GroupId, TileId } from '../../core/brand.ts';
 import { apply, type Point } from '../../core/geometry/space.ts';
 import type { Line } from '../../core/geometry/vector.ts';
-import type { Group } from '../../core/model/design.ts';
-import {
-  type DesignIndex,
-  edgeInGroup,
-  type PlacedTile,
-  type ResolvedJoin,
-} from '../../core/model/designIndex.ts';
+import type { Group, Join } from '../../core/model/design.ts';
+import { type DesignIndex, edgeInGroup, type PlacedTile } from '../../core/model/designIndex.ts';
 import { shapeVertices } from '../../core/model/shape.ts';
 import { layersOf } from '../drawing/layers.ts';
 import { polygonPath } from '../drawing/paths.ts';
@@ -19,7 +14,7 @@ export interface Layer {
   readonly tiles: readonly PlacedTile[];
   /** Edges that lie on each other, one line for both. */
   readonly joins: readonly Line<'group'>[];
-  /** Edges that were joined where they are. Dashes tell that the partner is somewhere else. */
+  /** Edges that are glued where they are. Dashes tell that the partner is somewhere else, perhaps in another group. */
   readonly linked: readonly Line<'group'>[];
 }
 
@@ -30,12 +25,11 @@ export function groupLayers(index: DesignIndex, group: Group): readonly Layer[] 
   return Array.from({ length: Math.max(0, ...numbers) + 1 }, (_, number) => ({
     number,
     tiles: tiles.filter((_, i) => numbers[i] === number),
-    joins: joins.flatMap(({ a, planar, layer }) =>
-      planar && layer === number ? [edgeInGroup(index, a)] : [],
-    ),
-    linked: joins
-      .flatMap(({ a, b, planar }) => (planar ? [] : [a, b]))
-      .filter(({ tile }) => layerOfTile(index, tile) === number)
+    joins: joins.flatMap(({ a, layer }) => (layer === number ? [edgeInGroup(index, a)] : [])),
+    linked: index
+      .links(group.id)
+      .flatMap(({ a, b }) => [a, b])
+      .filter(({ tile }) => isInLayer(index, tile, group.id, number))
       .map((edge) => edgeInGroup(index, edge)),
   }));
 }
@@ -54,8 +48,10 @@ export function layerOfTile(index: DesignIndex, id: TileId): number {
   const { group, position } = index.tile(id);
   return layerNumbers(index, group)[position] ?? 0;
 }
+export const isInLayer = (index: DesignIndex, tile: TileId, group: GroupId, layer: number): boolean =>
+  index.hasTile(tile) && index.tile(tile).group.id === group && layerOfTile(index, tile) === layer;
 /** The one line for two edges is drawn with the tile in front. */
-export const layerOfJoin = (index: DesignIndex, { a, b }: Pick<ResolvedJoin, 'a' | 'b'>): number =>
+export const layerOfJoin = (index: DesignIndex, { a, b }: Join): number =>
   Math.max(layerOfTile(index, a.tile), layerOfTile(index, b.tile));
 
 /** For <use>, in the group's own coordinates. */

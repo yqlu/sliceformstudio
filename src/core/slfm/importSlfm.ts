@@ -51,11 +51,12 @@ function convert(file: LegacyDocument, newId: () => string): Result<MeasuredImpo
   const placed = importGroups(file, definitions.value, newId);
   if (!placed.ok) return placed;
   const { all } = definitions.value;
-  const { groups, findStrand } = placed.value;
+  const { groups, links, findStrand } = placed.value;
 
   const uncropped: Design = {
     palette: all.map(({ def }) => def),
     groups,
+    links,
     crop: { enabled: file.cropData?.cropMode ?? true, points: [] },
     colors: importColors(file, findStrand, newId),
     settings: importSettings(file),

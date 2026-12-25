@@ -9,6 +9,7 @@ import { settleColors } from '../trace/settleColors.ts';
 import { FILE_VERSION } from './compactText.ts';
 import { designInFile } from './designInFile.ts';
 import { withNewIds } from './ids.ts';
+import { isOlderBeta, readOlderBeta } from './olderBeta.ts';
 import { designSchema } from './schema.ts';
 
 export type OpenError =
@@ -51,7 +52,7 @@ export function openDesign(text: string, newId: () => string): Result<Design, Op
   }
   if (version === FIRST_TEST_VERSION) return err({ kind: 'earlierBeta', flaw: null });
   if (version !== FILE_VERSION) return err({ kind: 'newerVersion', version: version ?? '' });
-  const design = checked(file.value);
+  const design = isOlderBeta(file.value) ? readOlderBeta(file.value, checked) : checked(file.value);
   if (!design.ok) return err({ kind: 'earlierBeta', flaw: design.error });
   const opened = withNewIds({ ...design.value, settings: snapSettings(design.value.settings) }, newId);
   return ok(settleColors(opened));

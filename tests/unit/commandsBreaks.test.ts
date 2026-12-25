@@ -49,17 +49,17 @@ describe.each([
 
         // Joins as they were called before the break.
         const kept = broken.groups.flatMap(({ id }) =>
-          index.joins(id).map(({ a, b, planar }) => {
+          index.joins(id).map(({ a, b }) => {
             const ends = [a, b].map((end): XY => [defined(place.get(end.tile), 'tile'), end.edge]);
             ends.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
-            return JSON.stringify([...ends, planar]);
+            return JSON.stringify([...ends, true]);
           }),
         );
         const removed = recorded.removed.map((join) => JSON.stringify([...join, true]));
         expect([...kept, ...removed].sort(), where).toEqual(joinList(design, group));
-        const announced = joinsBrokenAt(indexDesign(design), edge).map(({ a, b, planar }) => {
+        const announced = joinsBrokenAt(indexDesign(design), edge).map(({ a, b }) => {
           const ends = [a, b].map((end): XY => [defined(place.get(end.tile), 'tile'), end.edge]);
-          return JSON.stringify([...ends.sort((p, q) => p[0] - q[0] || p[1] - q[1]), planar]);
+          return JSON.stringify([...ends.sort((p, q) => p[0] - q[0] || p[1] - q[1]), true]);
         });
         expect(announced.sort(), where).toEqual(removed.sort());
 

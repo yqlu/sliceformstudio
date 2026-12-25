@@ -16,7 +16,7 @@ export interface CutStrandRef {
 
 /** A chain of strands across joined tiles, which is one piece of paper. */
 export interface Strip {
-  /** Restarts at 0 in each group. */
+  /** Restarts at 0 on each surface. */
   readonly index: StripIndex;
   readonly path: readonly { readonly strand: CutStrandRef; readonly reversed: boolean }[];
   readonly closed: boolean;
@@ -27,7 +27,9 @@ export interface Strip {
   readonly lengths: StripLengths;
 }
 
+/** The strips of a group and of everything that is linked to it. */
 export interface TracedGroup {
+  /** The first group of the surface. It names all of it, and places on it are in the coordinates of this group. */
   readonly group: GroupId;
   readonly strips: readonly Strip[];
   /**

@@ -96,7 +96,7 @@ class Session {
           other,
         );
         if (!join) return null;
-        this.#broken = { kind: 'joinEdges', fixed: join.a, moving: join.b, planar: true };
+        this.#broken = { kind: 'joinEdges', fixed: join.a, moving: join.b };
         return { kind: 'breakEdge', edge: join.a };
       }
       case 'rejoin':
@@ -137,7 +137,7 @@ const reordered = (design: Design): Design => ({
       : {
           ...group,
           tiles: group.tiles.toReversed(),
-          planarJoins: group.planarJoins.map(({ a, b }) => ({ a: b, b: a })).toReversed(),
+          joins: group.joins.map(({ a, b }) => ({ a: b, b: a })).toReversed(),
         },
   ),
 });

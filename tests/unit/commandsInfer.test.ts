@@ -357,7 +357,7 @@ test('an inferred tile that was joined later is not listed, because it can be in
   for (const edge of [1, 3]) {
     const moving = { def: star, edge: edgeIndex(1, 4) };
     const fixed = edgeAt(design, [0, 0, edge]);
-    design = mustRun(design, { kind: 'joinEdges', fixed, moving, planar: true }, newId);
+    design = mustRun(design, { kind: 'joinEdges', fixed, moving }, newId);
   }
   const strands = (from: Design) => tileAt(from, 0, 0).tile.ownStrands;
   expect(strands(design)).toEqual([]);
@@ -464,7 +464,7 @@ describe('strands from an earlier time', () => {
     const add = (at: EdgeAt, def: TileDefId, edge: number) => {
       const moving = { def, edge: edgeIndex(edge, 4) };
       const fixed = edgeAt(design, at);
-      design = mustRun(design, { kind: 'joinEdges', fixed, moving, planar: true }, newId);
+      design = mustRun(design, { kind: 'joinEdges', fixed, moving }, newId);
     };
     const infer = defined(inferred, 'definition');
     // Edge 3 is on the right and edge 1 on the left.

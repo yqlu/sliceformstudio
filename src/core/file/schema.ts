@@ -98,14 +98,13 @@ const placedTile = z.object({ def: definition });
 const ownStrands = z.array(strand).exactOptional();
 
 const edgeRef = z.object({ tile, edge });
-const join = z.object({ a: edgeRef, b: edgeRef });
+export const join = z.object({ a: edgeRef, b: edgeRef });
 
 const measuredGroup = z.object({
   kind: z.literal('measured'),
   toCanvas: affine,
   tiles: z.array(placedTile.extend({ toGroup: affine, ownStrands })),
-  planarJoins: z.array(join),
-  nonPlanarJoins: z.array(join),
+  joins: z.array(join),
 });
 
 const exactGroup = z
@@ -114,9 +113,8 @@ const exactGroup = z
     toCanvas: affine,
     ring: z.object({ order: z.int(), denominator: z.int() }),
     tiles: z.array(placedTile.extend({ rotation: z.int(), vertex0: z.array(z.int()), ownStrands })),
-    nonPlanarJoins: z.array(join),
   })
-  .transform(({ kind, toCanvas, ring, tiles, nonPlanarJoins }, { issues }) => {
+  .transform(({ kind, toCanvas, ring, tiles }, { issues }) => {
     const size = ringSize(ring.order, ring.denominator);
     if (!size) {
       issues.push(impossible(ring, 'No such ring', ['ring']));
@@ -129,7 +127,7 @@ const exactGroup = z
       issues.push(impossible(vertex0, 'Not a place in the ring', ['tiles', i, 'vertex0']));
       return [];
     });
-    return { kind, toCanvas, ring: size, tiles: placed, nonPlanarJoins };
+    return { kind, toCanvas, ring: size, tiles: placed };
   });
 
 const cropPoint = z.discriminatedUnion('kind', [
@@ -189,6 +187,7 @@ const colors = z
 const design = z.object({
   palette,
   groups,
+  links: z.array(join),
   crop: z.object({ enabled: z.boolean(), points: z.array(cropPoint) }),
   colors,
   settings,

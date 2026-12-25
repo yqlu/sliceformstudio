@@ -15,6 +15,7 @@ import { validateDesign } from '../../src/core/model/validate.ts';
 import { placeStrands } from '../../src/core/pattern/place.ts';
 import { recognizeDesign } from '../../src/core/recognize/design.ts';
 import type { MeasuredReason } from '../../src/core/recognize/group.ts';
+import { joinList } from '../support/commands.ts';
 import { openCorpus, openExact } from '../support/compare.ts';
 import { DESIGNS, recordedDesign } from '../support/recordings.ts';
 
@@ -76,12 +77,10 @@ describe.each(DESIGNS)('%s', (name) => {
     design.groups.forEach((group, g) => {
       const tiles = index.tiles(group.id);
       const wanted = defined(recorded.groups[g], 'group').joins;
-      const joins = index.joins(group.id).map(({ a, b, planar }) => {
-        const ends = [a, b].map(({ tile, edge }) => [index.tile(tile).position, edge]);
-        ends.sort(([t = 0, e = 0], [u = 0, f = 0]) => t - u || e - f);
-        return JSON.stringify([ends, planar]);
-      });
-      expect(joins.sort()).toEqual(wanted.map(({ a, b, planar }) => JSON.stringify([[a, b], planar])).sort());
+      const isMeantToTouch = name === 'old/irregular_v02';
+      expect(joinList(design, group.id)).toEqual(
+        wanted.map(({ a, b, planar }) => JSON.stringify([a, b, planar || isMeantToTouch])).sort(),
+      );
 
       if (group.kind !== 'exact') return;
       const ring = ringOf(group.ring.order);

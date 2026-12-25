@@ -1,7 +1,8 @@
-import type { GroupId, TileDefId } from '../brand.ts';
+import type { TileDefId } from '../brand.ts';
 import { cropRegion } from '../crop/crop.ts';
 import type { Design } from '../model/design.ts';
 import { indexDesign } from '../model/designIndex.ts';
+import type { Surface } from '../model/surface.ts';
 import { generateStrands } from '../pattern/generate.ts';
 import { namedStrips, strandKey } from '../trace/recolor.ts';
 import { traceGroup } from '../trace/traceGroup.ts';
@@ -26,14 +27,14 @@ export function tilesWithOtherStrips(
   const uncropped = (design: Design): Design => ({ ...design, crop: { enabled: false, points: [] } });
   const [then, now] = [uncropped(before), uncropped(after)];
   return new Set(
-    before.groups.flatMap(({ id, tiles }) => {
-      const corrected = tiles
+    indexDesign(before).surfaces.flatMap((surface) => {
+      const corrected = tilesOf(before, surface)
         .map(({ def }) => def)
         .filter((def) => {
           const reading = readings.get(def);
           return reading && isCorrected(reading);
         });
-      return corrected.length === 0 || hasSameStrips(then, now, id, readings) ? [] : corrected;
+      return corrected.length === 0 || hasSameStrips(then, now, surface, readings) ? [] : corrected;
     }),
   );
 }
@@ -41,26 +42,31 @@ export function tilesWithOtherStrips(
 /** Whether a crop leaves the same strands of every strip. */
 export const cropsTheSame = (before: Design, after: Design, readings: Readings): boolean =>
   !cropRegion(indexDesign(before)) ||
-  before.groups.every(({ id }) => hasSameStrips(before, after, id, readings));
+  indexDesign(before).surfaces.every((surface) => hasSameStrips(before, after, surface, readings));
 
-function hasSameStrips(before: Design, after: Design, group: GroupId, readings: Readings): boolean {
-  const { tiles } = indexDesign(before).group(group);
+const tilesOf = (design: Design, { groups }: Surface) =>
+  groups.flatMap((id) => indexDesign(design).tiles(id)).map(({ tile }) => tile);
+
+function hasSameStrips(before: Design, after: Design, surface: Surface, readings: Readings): boolean {
   const successorsOn = new Map(
-    tiles.map(({ id, def, ownStrands }) => [id, ownStrands ? null : readings.get(def)?.successors]),
+    tilesOf(before, surface).map(({ id, def, ownStrands }) => [
+      id,
+      ownStrands ? null : readings.get(def)?.successors,
+    ]),
   );
   const nameBefore: NameStrand = (painted) => {
     const next = successorsOn.get(painted.tile)?.[painted.strand];
     return strandKey(next ? { ...painted, strand: next.strand } : painted);
   };
-  return stripNames(before, group, nameBefore).join() === stripNames(after, group, strandKey).join();
+  return stripNames(before, surface, nameBefore).join() === stripNames(after, surface, strandKey).join();
 }
 
 type NameStrand = typeof strandKey;
 
 /** Each strip by the strands it runs through, whatever the order. */
-function stripNames(design: Design, group: GroupId, nameOf: NameStrand): readonly string[] {
+function stripNames(design: Design, { groups: [first] }: Surface, nameOf: NameStrand): readonly string[] {
   const strands = new Map(design.palette.map((def) => [def.id, generateStrands(def)]));
-  return namedStrips(traceGroup(design, group, strands))
+  return namedStrips(traceGroup(design, first, strands))
     .map((strip) => strip.strands.map(nameOf).sort().join(' '))
     .sort();
 }

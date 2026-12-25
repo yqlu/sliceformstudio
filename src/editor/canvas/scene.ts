@@ -36,8 +36,8 @@ export function sceneOf(design: Design): Scene {
   return scene;
 }
 
-const hasTilesOf = ({ palette, groups }: Design, { index }: Scene): boolean =>
-  index.design.palette === palette && index.design.groups === groups;
+const hasTilesOf = ({ palette, groups, links }: Design, { index: { design } }: Scene): boolean =>
+  design.palette === palette && design.groups === groups && design.links === links;
 
 function makeScene(design: Design): Scene {
   const index = indexDesign(design);

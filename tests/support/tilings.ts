@@ -331,7 +331,7 @@ export class TilingBuilder {
     for (const [a, b] of this.#joins) {
       const index = indexDesign(this.#design);
       if (index.tile(this.tile(a[0])).group.id === index.tile(this.tile(b[0])).group.id) continue;
-      this.#run({ kind: 'joinEdges', fixed: this.edge(a), moving: this.edge(b), planar: true });
+      this.#run({ kind: 'joinEdges', fixed: this.edge(a), moving: this.edge(b) });
     }
   }
 
@@ -349,7 +349,7 @@ export class TilingBuilder {
   #join(fixed: DrawnEdge, [tile, edge]: DrawnEdge): void {
     const moving = { def: this.#def(tile), edge: edgeIndex(edge, this.#drawn(tile).corners.length) };
     const onto = this.edge(fixed);
-    this.#run({ kind: 'joinEdges', fixed: onto, moving, planar: true });
+    this.#run({ kind: 'joinEdges', fixed: onto, moving });
     const { group } = indexDesign(this.#design).tile(onto.tile);
     this.#copies.set(tile, defined(group.tiles.at(-1), 'tile').id);
   }

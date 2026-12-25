@@ -1,6 +1,6 @@
-import type { GroupId } from '../brand.ts';
 import { cutStrandIndex, defined, stripIndex } from '../brand.ts';
 import { EDGE_UNIT } from '../geometry/numeric.ts';
+import type { Join } from '../model/design.ts';
 import type { DesignIndex } from '../model/designIndex.ts';
 import { Crossings } from './crossings.ts';
 import { followStrands } from './followStrand.ts';
@@ -13,16 +13,16 @@ import { lengthsOfPath } from './stripLengths.ts';
 import type { TileStrands } from './tileStrands.ts';
 
 /**
- * Traces every strip of a group. They are numbered in the order in which over and under are decided, and that
+ * Traces every strip of a surface. They are numbered in the order in which over and under are decided, and that
  * goes by the first strand of each. See decideOverUnder.
  */
 export function traceStrips(
   index: DesignIndex,
-  group: GroupId,
+  joined: readonly Join[],
   tiles: readonly TileStrands[],
   extension: number,
 ): Pick<TracedGroup, 'strips' | 'conflicts'> {
-  const paths = followStrands(tiles, pairStrandEnds(index.joins(group), tiles));
+  const paths = followStrands(tiles, pairStrandEnds(joined, tiles));
   const byId = new Map(tiles.map((tile) => [tile.placed.id, tile]));
   const inSections = paths.map((path) => ({ path, sections: sectionsOfPath(path) }));
   const crossings = new Crossings(index, byId, inSections);

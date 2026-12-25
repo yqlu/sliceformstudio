@@ -24,7 +24,7 @@ export function dragFromCard(def: TileDef, edge: EdgeIndex | null, viewport: Vie
       ? { x: 0, y: 0 }
       : apply(turnOf(def), midpoint(defined(shapeEdges(def.shape)[edge], 'edge')));
   const picked = edge === null ? null : { def: def.id, edge };
-  const joinable = picked ? joinableEdges(indexDesign(design), picked, switches.planar) : [];
+  const joinable = picked ? joinableEdges(indexDesign(design), picked, switches.linking) : [];
 
   const edgeNear = (event: PointerEvent) =>
     viewport.isInside(event)
@@ -56,7 +56,7 @@ export function dragFromCard(def: TileDef, edge: EdgeIndex | null, viewport: Vie
       } as const;
       const fixed = edgeNear(event);
       if (picked && fixed) {
-        const join = { kind: 'joinEdges', fixed, moving: picked, planar: true } as const;
+        const join = { kind: 'joinEdges', fixed, moving: picked } as const;
         if (joinEdges(editorStore, join, { start: place })) setJustJoined(fixed);
         return;
       }

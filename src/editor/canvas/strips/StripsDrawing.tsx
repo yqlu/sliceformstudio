@@ -3,7 +3,6 @@ import type { HexColor } from '../../../core/brand.ts';
 import { matrix } from '../../drawing/paths.ts';
 import { shownDesign } from '../../store/editorState.ts';
 import { editorStore, useEditor } from '../../store/editorStore.ts';
-import { conflictsIn } from '../../tracing/conflicts.ts';
 import { paint } from '../../tracing/painting.ts';
 import { setShownStrips } from '../../tracing/shownStrips.ts';
 import { type StripKey, stripAt, stripViewOf } from '../../tracing/stripView.ts';
@@ -14,10 +13,9 @@ import { PickedStrip, stripPathId } from './PickedStrip.tsx';
 
 const viewNow = () => stripViewOf(shownDesign(editorStore.getState()));
 
-/** The strips of all groups, where the canvas has their tiles otherwise. */
+/** All strips, where the canvas has their tiles otherwise. */
 export function StripsDrawing() {
-  const view = stripViewOf(useEditor(shownDesign));
-  const { design, strips } = view;
+  const { design, surfaces } = stripViewOf(useEditor(shownDesign));
   useLayoutEffect(() => {
     setShownStrips({
       view: viewNow,
@@ -28,24 +26,21 @@ export function StripsDrawing() {
   }, []);
   return (
     <g className="[--strip-line-width:0.5px] [stroke-linejoin:miter] [stroke-width:var(--strip-line-width)]">
-      {design.groups.map(({ id, toCanvas }) => {
-        const own = strips.filter(({ ref }) => ref.group === id);
-        return (
-          <g key={id} transform={matrix(toCanvas)}>
-            {own.map(({ key, drawn, color }) => (
-              <StripPath
-                key={key}
-                strip={key}
-                path={drawn.path}
-                color={color}
-                hasOutline={design.settings.outline}
-              />
-            ))}
-            <PickedStrip strips={own} />
-            <ConflictMarks places={conflictsIn(view, id)} />
-          </g>
-        );
-      })}
+      {surfaces.map(({ group, toCanvas, strips, conflicts }) => (
+        <g key={group} transform={matrix(toCanvas)}>
+          {strips.map(({ key, drawn, color }) => (
+            <StripPath
+              key={key}
+              strip={key}
+              path={drawn.path}
+              color={color}
+              hasOutline={design.settings.outline}
+            />
+          ))}
+          <PickedStrip strips={strips} />
+          <ConflictMarks places={conflicts} />
+        </g>
+      ))}
     </g>
   );
 }

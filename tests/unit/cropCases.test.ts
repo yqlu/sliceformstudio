@@ -300,7 +300,7 @@ function rowOfSquares(count: number, toCanvas: Affine<'group', 'canvas'>): Desig
     toGroup: translation<'tile', 'group'>(100 * i, 0),
   }));
   const group = { kind: 'measured' as const, id: groupId('row'), toCanvas, tiles };
-  return { ...EMPTY_DESIGN, palette: [def], groups: [{ ...group, planarJoins: [], nonPlanarJoins: [] }] };
+  return { ...EMPTY_DESIGN, palette: [def], groups: [{ ...group, joins: [] }] };
 }
 
 const withPoints = (design: Design, points: readonly CropPoint[], enabled = true): Design => ({

@@ -93,7 +93,7 @@ const joinsOf = (design: Design): ReadonlyMap<string, Join> =>
   new Map(
     design.groups
       .flatMap(({ id }) => indexDesign(design).joins(id))
-      .map((join) => [`${[edgeKey(join.a), edgeKey(join.b)].sort().join(' ')} ${join.planar}`, join]),
+      .map((join) => [[edgeKey(join.a), edgeKey(join.b)].sort().join(' '), join]),
   );
 
 /** The joins that only one of the two designs has now. If only one was changed at all, that is the join asked for. */
@@ -145,15 +145,16 @@ function expectSamePlaces(exact: Design, other: Design, where: string): void {
 /** What became of the group that a join was made in. */
 function describeResult(before: Design, command: Command, after: Design): string {
   if (command.kind !== 'joinEdges') return command.kind;
-  const { fixed, moving, planar } = command;
+  const { fixed, moving } = command;
   const [was, is] = [before, after].map((design) => indexDesign(design).tile(fixed.tile).group);
   const within = 'tile' in moving && was?.tiles.some(({ id }) => id === moving.tile) ? ' within' : '';
-  return `${planar || 'def' in moving ? 'planar' : 'non-planar'}${within}: ${was?.kind} to ${is?.kind}`;
+  return `joined${within}: ${was?.kind} to ${is?.kind}`;
 }
 
 /** Mostly joins, so that groups get large. */
 const step = fc.oneof(
   { arbitrary: choice, weight: 1 },
+  { arbitrary: choice.map((next): Choice => ({ ...next, kind: 'linkEdges' })), weight: 1 },
   { arbitrary: choice.map((next): Choice => ({ ...next, kind: 'joinEdges' })), weight: 2 },
 );
 
@@ -187,14 +188,13 @@ test('any commands give the same groups, joins and refusals', async () => {
         }
       },
     ),
-    { seed: 20150729, numRuns: 500 },
+    { seed: 7, numRuns: 500, endOnFailure: true },
   );
   for (const what of [
-    'planar: exact to exact',
-    'planar: exact to measured',
-    'planar: measured to measured',
-    'non-planar: exact to measured',
-    'non-planar within: exact to exact',
+    'joined: exact to exact',
+    'joined: exact to measured',
+    'joined: measured to measured',
+    'linkEdges',
     'copyGroup',
     'breakEdge',
   ]) {

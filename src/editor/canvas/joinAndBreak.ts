@@ -10,6 +10,7 @@ import { type DesignIndex, edgeOf, indexDesign } from '../../core/model/designIn
 import type { EditorStore } from '../store/createEditorStore.ts';
 import { shownDesign } from '../store/editorState.ts';
 import { NOTHING, type Selection } from '../store/mode.ts';
+import type { JoinCommand } from './joinable.ts';
 import { type GroupPath, pathTo, startMotion } from './motion.ts';
 
 type Join = Extract<Command, { kind: 'joinEdges' }>;
@@ -23,19 +24,20 @@ interface JoinOptions {
   readonly select?: (joined: Design) => Selection;
 }
 
-/** The new group is in front. False if the edges can't be joined, after saying why. */
+/** The new group is in front. Linking only glues the edges. False if that can't be, after saying why. */
 export function joinEdges(
   store: EditorStore,
-  join: Join,
+  join: JoinCommand,
   { after, start, select = () => NOTHING }: JoinOptions = {},
 ): boolean {
   const { run, raise } = store.getState();
   const before = shownDesign(store.getState());
   const joined = run(after ? [after, join] : join, select);
   if (!joined.ok) return false;
-  raise(indexDesign(joined.value).tile(join.fixed.tile).group.id);
-  // Without planar mode, nothing moves.
-  if (join.planar) bringTogether(store, before, join, start);
+  if (join.kind === 'joinEdges') {
+    raise(indexDesign(joined.value).tile(join.fixed.tile).group.id);
+    bringTogether(store, before, join, start);
+  }
   return true;
 }
 
@@ -43,6 +45,11 @@ export function joinEdges(
 export function breakEdge(store: EditorStore, edge: EdgeRef): void {
   const { design, run, raise } = store.getState();
   const before = indexDesign(shownDesign(store.getState()));
+  if (before.partner(edge)?.isLink) {
+    // Nothing moves.
+    run({ kind: 'breakEdge', edge }, () => NOTHING);
+    return;
+  }
   const { group } = before.tile(edge.tile);
   const others = new Set(design.groups.map(({ id }) => id).filter((id) => id !== group.id));
   const broken = run({ kind: 'breakEdge', edge }, () => NOTHING);

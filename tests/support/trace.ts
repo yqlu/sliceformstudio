@@ -13,7 +13,14 @@ import {
 import { signedArea } from '../../src/core/geometry/polygon.ts';
 import type { Affine, Space } from '../../src/core/geometry/space.ts';
 import { mergeSameColors } from '../../src/core/model/colors.ts';
-import type { ColorGroup, CropPoint, Design, MeasuredGroup, StrandRef } from '../../src/core/model/design.ts';
+import type {
+  ColorGroup,
+  CropPoint,
+  Design,
+  Join,
+  MeasuredGroup,
+  StrandRef,
+} from '../../src/core/model/design.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
 import { shapeEdges } from '../../src/core/model/shape.ts';
 import type { StrandSpec } from '../../src/core/model/tile.ts';
@@ -21,7 +28,9 @@ import { generateStrands } from '../../src/core/pattern/generate.ts';
 import type { MeasuredImport } from '../../src/core/slfm/importSlfm.ts';
 import { findPaintedPieces } from '../../src/core/slfm/paintedPieces.ts';
 import type { CutLine, Strip, StripOutline, TracedGroup } from '../../src/core/trace/strip.ts';
+import { tilesOn } from '../../src/core/trace/surfaceTiles.ts';
 import { type StrandTable, traceGroup } from '../../src/core/trace/traceGroup.ts';
+import { surfacesInOrder } from './commands.ts';
 import { expectLengths, expectPoint, expectSame, LENGTH_TOLERANCE, openText } from './compare.ts';
 import type {
   RecordedAffine,
@@ -64,8 +73,9 @@ export function openStored(text: string): MeasuredImport {
   return { ...opened, design: { ...opened.design, colors: painted } };
 }
 
+/** In the order in which the legacy app has them. */
 export const traceAll = (design: Design, strands: StrandTable): readonly TracedGroup[] =>
-  design.groups.map((group) => traceGroup(design, group.id, strands));
+  surfacesInOrder(design).map(({ groups: [first] }) => traceGroup(design, first, strands));
 
 /** What the app traces with, while recordings are compared through the strands in the file. */
 export const generatedStrands = (design: Design): StrandTable =>
@@ -101,13 +111,14 @@ export function expectRecordedStrips(
 ): void {
   const index = indexDesign(design);
   const groups = traceAll(design, strands);
+  const places = groups.map(({ group }) => tilesOn(index, index.surface(group)).map(({ id }) => id));
   expect(groups.map((group) => group.strips.length)).toEqual(recorded.map((strips) => strips.length));
   recorded.forEach((strips, g) => {
     const traced = defined(groups[g], 'group');
     expect(
       traced.strips.map(({ path }) =>
         path.map(({ strand: { tile, strand }, reversed }) => ({
-          tile: index.tile(tile).position,
+          tile: places[g]?.indexOf(tile),
           strand,
           source: traced.strands.get(tile)?.[strand]?.source,
           reversed,
@@ -220,8 +231,10 @@ export function withGroups(
     e,
     f,
   });
+  const links: Join[] = [];
   return {
     ...base,
+    links,
     groups: groups.map(({ transform, tiles, joins }, g): MeasuredGroup => {
       const placed = tiles.map((tile, t) => ({
         id: ids[g]?.[t] ?? tileId(`${g}/${t}`),
@@ -238,13 +251,13 @@ export function withGroups(
       };
       const joinsThatAre = (planar: boolean) =>
         joins.filter((join) => join.planar === planar).map(({ a, b }) => ({ a: edge(a), b: edge(b) }));
+      links.push(...joinsThatAre(false));
       return {
         kind: 'measured',
         id: groupId(`group${g}`),
         toCanvas: affine<'group', 'canvas'>(transform),
         tiles: placed,
-        planarJoins: joinsThatAre(true),
-        nonPlanarJoins: joinsThatAre(false),
+        joins: joinsThatAre(true),
       };
     }),
   };

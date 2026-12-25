@@ -46,11 +46,11 @@ export class Recoloring {
 
   /** Returns whether other strips have this color as well. */
   choose(to: HexColor): boolean {
-    const { run, setBrush } = this.#store.getState();
-    const result = run({ kind: 'setColors', colors: changeColor(this.#before, this.#from, to) });
+    const { run } = this.#store.getState();
+    const colors = changeColor(this.#before, this.#from, to);
+    const result = run({ kind: 'setColors', colors }, undefined, undefined, this.#isBrush ? to : undefined);
     if (!result.ok) return false;
     this.#made.set(result.value.colors, to);
-    if (this.#isBrush) setBrush(to);
     return to !== this.#from && this.#before.some(({ color }) => color === to);
   }
 }

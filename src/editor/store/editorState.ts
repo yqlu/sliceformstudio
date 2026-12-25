@@ -115,12 +115,14 @@ export interface EditorActions {
   /**
    * Changes the design. Several commands at once are one undo step. If one of them is refused, none counts and the user
    * is told why. What is selected stays selected if it is still there, unless `select` says otherwise. Changes with the
-   * same `step` that follow each other quickly are one undo step, for keys that repeat.
+   * same `step` that follow each other quickly are one undo step, for keys that repeat. `brush` is the one that it is
+   * changed to along with the design, and then undo takes that back as well.
    */
   readonly run: (
     command: Command | readonly Command[],
     select?: (changed: Design) => Selection,
     step?: string,
+    brush?: HexColor,
   ) => Result<Design, CommandError>;
   readonly setDraft: (draft: Draft | null) => void;
   /** Puts a group in front of the others. Not an undo step, and nothing that has to be saved. */

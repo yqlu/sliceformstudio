@@ -371,7 +371,7 @@ test.describe('the color of a card', () => {
   }) => {
     const list = new ColorList(editor);
     await openStrips(editor, PAINTED);
-    const before = await stripsOf(editor);
+    const [before, counts] = [await stripsOf(editor), await list.counts()];
     const red = before.flatMap(({ color }, i) => (color === RED ? [i + 1] : []));
     await list.pencil('Red').click();
     await expect(list.swatch('Red')).toHaveAttribute('aria-checked', 'true');
@@ -394,8 +394,12 @@ test.describe('the color of a card', () => {
     await expect(list.picker).toHaveCount(0);
     await expect(list.pencil('Teal')).toBeFocused();
     await editor.button('Undo').click();
-    await expect.poll(async () => (await list.counts())[0]).toBe('Red, 8 strips');
+    // The brush too, or there would be a card for a color that nobody wants.
+    await expect.poll(() => list.counts()).toEqual(counts);
+    await expect(list.brush('Red')).toHaveAttribute('aria-pressed', 'true');
     await expect(editor.button('Undo')).toBeDisabled();
+    await editor.button('Redo').click();
+    await expect(list.brush('Teal')).toHaveAttribute('aria-pressed', 'true');
   });
 
   test('can be one that other strips have, and the next choice is still about the same strips', async ({

@@ -77,6 +77,40 @@ describe('giving the strips of a color another one', () => {
     expect(store.getState().brush).toBe(RED);
   });
 
+  test('undo and redo take the brush along too, also once nobody is recoloring any more', () => {
+    const store = painted();
+    const brush = () => store.getState().brush;
+    store.getState().setBrush(GREEN);
+    const recoloring = new Recoloring(store, GREEN);
+    recoloring.choose(BLUE);
+    recoloring.choose(RED);
+    store.getState().undo();
+    expect(brush()).toBe(BLUE);
+    store.getState().undo();
+    expect(brush()).toBe(GREEN);
+    store.getState().redo();
+    expect(brush()).toBe(BLUE);
+    // Another step in between has nothing to do with it.
+    store.getState().run({ kind: 'setSettings', settings: { thickness: 9 } });
+    store.getState().undo();
+    expect(brush()).toBe(BLUE);
+    // The tiles in front aren't a step.
+    store.getState().raise(defined(store.getState().design.groups[0], 'group').id);
+    store.getState().undo();
+    expect(brush()).toBe(GREEN);
+  });
+
+  test('undo leaves a brush alone that someone has taken since', () => {
+    const store = painted();
+    store.getState().setBrush(GREEN);
+    new Recoloring(store, GREEN).choose(BLUE);
+    store.getState().setBrush(null);
+    store.getState().undo();
+    expect(store.getState().brush).toBeNull();
+    store.getState().redo();
+    expect(store.getState().brush).toBeNull();
+  });
+
   test('knows the color after undo, and that something else has changed the colors', () => {
     const store = painted();
     const recoloring = new Recoloring(store, GREEN);

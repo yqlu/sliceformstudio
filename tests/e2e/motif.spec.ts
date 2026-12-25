@@ -46,12 +46,37 @@ test.describe('while a motif is edited', () => {
     );
     await expect(panel.field('Angle')).not.toHaveValue('55');
     expect(await changes.evaluate((records) => records.length)).toBe(0);
+    await panel.drawn();
     const changed = await panel.strands(DECAGON);
     await panel.apply.click();
     await expect(panel.region).toBeHidden();
     expect(await panel.strands(DECAGON)).toEqual(changed);
     await editor.button('Undo').click();
     expect(await panel.strands(DECAGON)).toEqual(before[0]);
+    await expect(editor.button('Undo')).toBeDisabled();
+  });
+
+  test('dragging a slider is one step, however long the hand rests', async ({ editor, page }) => {
+    await page.clock.install();
+    await editor.open('girih_ii');
+    const panel = new MotifPanel(editor);
+    await panel.open(DECAGON);
+    const thumb = await middleOf(panel.slider('Angle'));
+    await editor.drag(
+      thumb,
+      { x: thumb.x + 30, y: thumb.y },
+      {
+        meanwhile: async () => {
+          await expect(panel.field('Angle')).not.toHaveValue('55');
+          const value = await panel.field('Angle').inputValue();
+          await page.clock.fastForward(5000);
+          await page.mouse.move(thumb.x + 60, thumb.y);
+          await expect(panel.field('Angle')).not.toHaveValue(value);
+        },
+      },
+    );
+    await editor.button('Undo').click();
+    await expect(panel.field('Angle')).toHaveValue('55');
     await expect(editor.button('Undo')).toBeDisabled();
   });
 
@@ -73,7 +98,7 @@ test.describe('while a motif is edited', () => {
     await panel.type('Angle', 70);
     await page.keyboard.press('Escape');
     await expect(panel.region).toBeHidden();
-    await expect(editor.button('Edit motif').nth(DECAGON)).toBeFocused();
+    await expect(editor.pencil(DECAGON)).toBeFocused();
     await expect.poll(() => panel.strands(DECAGON)).toEqual(before);
     await expect(editor.notice).toContainText('The new motif of the decagon wasn’t applied.');
     await editor.button('Bring it back').click();
@@ -111,6 +136,28 @@ test.describe('while a motif is edited', () => {
     await expect.poll(isMoved).toBe(-60);
   });
 
+  test('undoing everything and redoing it brings back a new tile and what was done to it', async ({
+    editor,
+    page,
+  }) => {
+    await editor.open();
+    await editor.palette.getByRole('button', { name: 'Add tile' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Add tile' }).click();
+    const panel = new MotifPanel(editor);
+    await panel.open(0);
+    await panel.motif('Rosette').click();
+    await panel.type('Angle', 31);
+    const [undo, redo] = [editor.button('Undo'), editor.button('Redo')];
+    for (let step = 0; step < 3; step++) await undo.click();
+    await expect(undo).toBeDisabled();
+    await expect(editor.palette).toContainText('No tiles yet.');
+    await expect(panel.region).toBeHidden();
+    for (let step = 0; step < 3; step++) await redo.click();
+    await expect(redo).toBeDisabled();
+    await expect(panel.motif('Rosette')).toBeChecked();
+    await expect(panel.field('Angle')).toHaveValue('31');
+  });
+
   test('opening another tile applies the changes and says so', async ({ editor }) => {
     await editor.open('girih_ii');
     const panel = new MotifPanel(editor);
@@ -121,7 +168,7 @@ test.describe('while a motif is edited', () => {
     await expect(panel.region).toHaveAccessibleName('Pentagon');
     await expect(editor.notice).toContainText('The new motif of the decagon was applied.');
     await panel.cancel.click();
-    await expect(editor.button('Edit motif').nth(PENTAGON)).toBeFocused();
+    await expect(editor.pencil(PENTAGON)).toBeFocused();
     expect(await panel.strands(DECAGON)).toEqual(changed);
   });
 
@@ -166,6 +213,7 @@ test.describe('the choice of motifs', () => {
     await expect(panel.motif('Rosette')).toBeChecked();
     await expect(panel.field('Angle')).toHaveValue('18');
     await expect.poll(() => panel.strands(DECAGON)).toEqual(rosette);
+    await expect(editor.button('Undo')).toBeEnabled();
     await page.keyboard.press('Control+z');
     await expect(panel.motif('Star')).toBeChecked();
   });

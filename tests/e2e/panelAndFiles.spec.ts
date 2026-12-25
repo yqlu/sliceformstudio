@@ -46,6 +46,35 @@ test('saving applies a motif, also one whose value was only typed', async ({ edi
   await expect(editor.notice).toContainText('Saved as “girih_ii.slfm”.');
 });
 
+test('saving applies the motif that a tile starts with, or says that it is left out', async ({
+  editor,
+  page,
+}) => {
+  await editor.open();
+  await editor.palette.getByRole('button', { name: 'Add tile' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Add tile' });
+  await dialog.getByRole('button', { name: 'Add tile' }).click();
+  const panel = new MotifPanel(editor);
+  await panel.open(0);
+  await expect(editor.palette.getByRole('button', { name: 'Hexagon, Star' })).toBeVisible();
+  const { text } = await save(page);
+  expect(openSaved(text).palette[0]?.motif.kind).toBe('star');
+  await expect(editor.notice).toContainText('Saved as “untitled.slfm”.');
+  await page.keyboard.press('Escape');
+  await expect(panel.region).toBeHidden();
+  await expect(editor.palette.getByRole('button', { name: 'Hexagon, Star' })).toBeVisible();
+
+  await editor.palette.getByRole('button', { name: 'Add tile' }).click();
+  await dialog.getByRole('tab', { name: 'Sides and angles' }).click();
+  await dialog.getByRole('button', { name: 'Arrow' }).click();
+  await dialog.getByRole('button', { name: 'Add tile' }).click();
+  await panel.open(1);
+  await expect(panel.apply).toBeDisabled();
+  const again = await save(page);
+  expect(openSaved(again.text).palette[1]?.motif.kind).toBe('none');
+  await expect(editor.notice).toContainText('but without the motif you are changing');
+});
+
 test('saving leaves out a motif that can’t be applied, and says so', async ({ editor, page }) => {
   await editor.open('girih_ii');
   const panel = new MotifPanel(editor);

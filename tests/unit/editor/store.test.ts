@@ -169,7 +169,7 @@ describe('a draft', () => {
     unsaved: [{ kind: 'setMotifs', motifs: [{ def: SQUARE.id, motif }] }],
     undo: null,
     redo: null,
-    apply: () => {},
+    apply: () => true,
   });
   const shown = (state: EditorState) => shownDesign(state).palette[0]?.motif;
 
@@ -246,7 +246,7 @@ describe('bringing a group to the front', () => {
     now().run([place(SQUARE), place(TRIANGLE, 100)]);
     const motif: Motif = { kind: 'star', angle: degrees(60), depth: 1 };
     const commands: readonly Command[] = [{ kind: 'setMotifs', motifs: [{ def: SQUARE.id, motif }] }];
-    now().setDraft({ commands, unsaved: commands, undo: null, redo: null, apply: () => {} });
+    now().setDraft({ commands, unsaved: commands, undo: null, redo: null, apply: () => true });
     const { id } = group(now().design, 0);
     now().raise(id);
     expect(shownDesign(now()).groups.at(-1)?.id).toBe(id);
@@ -491,7 +491,7 @@ describe('a step with a name', () => {
 
   test('begins again after a change to a draft, but not whenever the draft follows the design', () => {
     const steps = now().past.length;
-    const draft = { commands: [], unsaved: [], undo: null, redo: null, apply: () => {} };
+    const draft = { commands: [], unsaved: [], undo: null, redo: null, apply: () => true };
     move(12, 'move');
     now().setDraft(draft);
     move(13, 'move');

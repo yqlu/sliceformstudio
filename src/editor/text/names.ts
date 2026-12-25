@@ -1,5 +1,7 @@
+import type { TileDefId } from '../../core/brand.ts';
+import type { Design } from '../../core/model/design.ts';
 import { isRegular, shapeEdges } from '../../core/model/shape.ts';
-import type { Motif, TileShape } from '../../core/model/tile.ts';
+import type { Motif, TileDef, TileShape } from '../../core/model/tile.ts';
 
 const REGULAR_NAMES: Readonly<Record<number, string>> = {
   3: 'Triangle',
@@ -13,11 +15,29 @@ const REGULAR_NAMES: Readonly<Record<number, string>> = {
   12: 'Dodecagon',
 };
 
-/** What to call a tile, which has no name of its own. */
+/** What to call a tile of this shape. */
 export function tileName(shape: TileShape): string {
   const sides = shapeEdges(shape).length;
   return isRegular(shape) ? (REGULAR_NAMES[sides] ?? `${sides}-gon`) : `${sides}-sided tile`;
 }
+
+/** What to call the tiles of a design, which have no names of their own. Those that would be called the same are numbered. */
+export function tileNames({ palette }: Pick<Design, 'palette'>): ReadonlyMap<TileDefId, string> {
+  const named = palette.map(({ id, shape }) => ({ id, name: tileName(shape) }));
+  return new Map(
+    named.map(({ id, name }): [TileDefId, string] => {
+      const same = named.filter((other) => other.name === name).map((other) => other.id);
+      return [id, same.length > 1 ? `${name} ${same.indexOf(id) + 1}` : name];
+    }),
+  );
+}
+
+/** What to call one of them. Without a number if it isn't in the design any more. */
+export const tileNameIn = (design: Pick<Design, 'palette'>, { id, shape }: TileDef): string =>
+  tileNames(design).get(id) ?? tileName(shape);
+
+/** For the pencils. */
+export const editMotifLabel = (name: string): string => `Edit motif of the ${name.toLowerCase()}`;
 
 export const MOTIF_NAMES: Readonly<Record<Motif['kind'], string>> = {
   none: 'No motif',

@@ -3,8 +3,9 @@ import { describe, expect, test } from 'vitest';
 import { defined, edgeIndex, tileDefId } from '../../../src/core/brand.ts';
 import { apply, invert } from '../../../src/core/geometry/space.ts';
 import type { CustomTemplate, TileShape } from '../../../src/core/model/tile.ts';
-import { addedTemplate, edgePairs, firstTemplate } from '../../../src/core/pattern/customTemplate.ts';
+import { edgePairs } from '../../../src/core/pattern/customTemplate.ts';
 import { generateStrands } from '../../../src/core/pattern/generate.ts';
+import { addedTemplate, firstTemplate } from '../../../src/core/pattern/newTemplate.ts';
 import { edgesSummary, offsetsSummary } from '../../../src/editor/motif/summaries.ts';
 import {
   changeRule,

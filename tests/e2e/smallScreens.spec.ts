@@ -1,3 +1,4 @@
+import { MotifPanel } from './support/motifPanel.ts';
 import { expect, test } from './support/test.ts';
 
 for (const [name, width, height] of [
@@ -25,7 +26,7 @@ for (const [name, width, height] of [
 
     test('the panel leaves part of the canvas in view', async ({ editor, page }) => {
       await editor.open('girih_ii');
-      await editor.button('Edit motif').first().tap();
+      await editor.pencil(0).tap();
       const panel = page.getByRole('region', { name: 'Decagon' });
       await expect(panel).toBeInViewport({ ratio: 1 });
       const { x, y } = await editor.canvasBox();
@@ -37,6 +38,20 @@ for (const [name, width, height] of [
         [x + 20, y + 20],
       );
       expect(isCanvas).toBe(true);
+    });
+
+    test('the pencil of a tile is beside the name of its motif', async ({ editor }) => {
+      await editor.open('girih_ii');
+      const panel = new MotifPanel(editor);
+      await panel.open(0);
+      await panel.motif('Extended rosette').click();
+      await panel.apply.click();
+      const right = await editor.palette.getByText('Extended rosette').evaluate((name) => {
+        const text = document.createRange();
+        text.selectNodeContents(name);
+        return text.getBoundingClientRect().right;
+      });
+      expect(right).toBeLessThanOrEqual((await editor.pencil(0).boundingBox())?.x ?? 0);
     });
 
     test('the pages of the site are in the menu', async ({ editor, page }) => {

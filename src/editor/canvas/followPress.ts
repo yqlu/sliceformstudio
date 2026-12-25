@@ -7,11 +7,20 @@ export interface Follower {
   readonly cancel: () => void;
 }
 
+interface FollowOptions {
+  /** px that the pointer may move and still be where it was. Normally as many as on the canvas. */
+  readonly stillness?: number;
+}
+
 /**
- * For a press outside of the canvas that can become a drag onto it. `start` is called once, as soon as the pointer has moved
- * a few pixels. Escape cancels, and so does the browser when a finger scrolls.
+ * For a press outside of the canvas that can become a drag. `start` is called once, as soon as the pointer has moved a few
+ * pixels. Escape cancels, and so does the browser when a finger scrolls.
  */
-export function followPress(press: PointerEvent, start: () => Follower): void {
+export function followPress(
+  press: PointerEvent,
+  start: () => Follower,
+  { stillness }: FollowOptions = {},
+): void {
   const listening = new AbortController();
   const { signal } = listening;
   let follower: Follower | null = null;
@@ -22,7 +31,7 @@ export function followPress(press: PointerEvent, start: () => Follower): void {
     follower?.cancel();
   };
   listen('pointermove', (event) => {
-    if (!follower && isSamePlace(press, event)) return;
+    if (!follower && isSamePlace(press, event, stillness)) return;
     follower ??= start();
     follower.move(event);
   });

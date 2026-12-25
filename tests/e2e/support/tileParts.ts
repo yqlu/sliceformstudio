@@ -74,9 +74,9 @@ export const marks = (editor: EditorPage): Promise<readonly Mark[]> =>
 export const middlesOf = async (paths: Locator): Promise<readonly Place[]> =>
   (await linesOf(paths)).flatMap(({ edges }) => edges);
 
-/** The cards in the palette with this name, such as "Square". */
+/** The cards in the palette with this name, such as "Square". If there are several, they are numbered. */
 export const card = (editor: EditorPage, name: string): Locator =>
-  editor.palette.getByRole('button', { name: new RegExp(`^${name}, `) });
+  editor.palette.getByRole('button', { name: new RegExp(`^${name}( \\d+)?, `) });
 
 /** The tile that is drawn on a card. */
 export async function drawnOn(cardButton: Locator): Promise<TileOnScreen> {

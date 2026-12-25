@@ -2,9 +2,9 @@ import { Slider } from '@base-ui/react/slider';
 import { useId } from 'react';
 import { type ParameterRange, snapToRange } from '../../core/model/parameterRange.ts';
 import { HELP, LABEL } from './field.ts';
-import { NumberInput } from './number-input.tsx';
+import { NumberInput, type NumberInputProps } from './number-input.tsx';
 
-interface SliderFieldProps {
+interface SliderFieldProps extends Pick<NumberInputProps, 'refusal'> {
   readonly label: string;
   readonly unit?: string;
   /** null if it stands for several things that have different values. */
@@ -24,6 +24,7 @@ export function SliderField({
   range,
   onChange,
   help,
+  refusal,
   disabled = false,
 }: SliderFieldProps) {
   const id = useId();
@@ -44,6 +45,7 @@ export function SliderField({
             value={value}
             range={range}
             onChange={onChange}
+            refusal={refusal}
             disabled={isDisabled}
           />
         </div>
@@ -63,7 +65,7 @@ export function SliderField({
           }}
         >
           <Slider.Control className="flex h-6 touch-none items-center px-2 pointer-coarse:h-control">
-            <Slider.Track className="h-1 w-full rounded-full bg-pressed">
+            <Slider.Track className="h-1 w-full rounded-full bg-pressed forced-colors:border">
               {!isMixed && (
                 <Slider.Indicator className="rounded-full bg-accent data-disabled:bg-ink-disabled" />
               )}

@@ -49,7 +49,7 @@ test('once the page is quiet, all of the editor works without a connection', asy
   await editor.button('More options').click();
   await expect(page.getByRole('menuitem', { name: 'Clear the canvas' })).toBeVisible();
   await page.keyboard.press('Escape');
-  await editor.button('Edit motif').first().click();
+  await editor.pencil(0).click();
   await expect(page.getByRole('region', { name: 'Decagon' })).toBeVisible();
   const { name } = await downloadBy(page, () => page.keyboard.press('Control+s'));
   expect(name).toBe('girih_ii.slfm');

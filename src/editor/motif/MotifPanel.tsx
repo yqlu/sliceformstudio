@@ -1,11 +1,11 @@
 import { CircleAlert } from 'lucide-react';
-import { useLayoutEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { useStore } from 'zustand/react';
 import type { TileDefId } from '../../core/brand.ts';
 import { generateStrands } from '../../core/pattern/generate.ts';
 import { shownDesign } from '../store/editorState.ts';
 import { editorStore, useEditor } from '../store/editorStore.ts';
-import { tileName } from '../text/names.ts';
+import { tileNameIn } from '../text/names.ts';
 import { Button } from '../ui/button.tsx';
 import { Panel } from '../ui/panel.tsx';
 import { CustomFields, type Section } from './CustomFields.tsx';
@@ -32,9 +32,9 @@ export function MotifPanel({ def }: { readonly def: TileDefId }) {
   return draft && <MotifEditor draft={draft} />;
 }
 
-const LARGE = 'column:h-[clamp(11rem,33dvh,18rem)]';
+const LARGE = 'column:[--drawing-height:clamp(11rem,33dvh,18rem)]';
 /** So that both sliders are in view below it, also on a small laptop. */
-const LEAVES_ROOM = 'column:h-[clamp(11rem,calc(100dvh-36.5rem),18rem)]';
+const LEAVES_ROOM = 'column:[--drawing-height:clamp(11rem,calc(100dvh-36.5rem),18rem)]';
 
 /** They stay open for the next tile too. */
 let lastOpenSections: readonly Section[] = [];
@@ -42,6 +42,8 @@ let lastOpenSections: readonly Section[] = [];
 function MotifEditor({ draft }: { readonly draft: MotifDraft }) {
   const state = useStore(draft.state);
   const { def, motif, selected, tried } = state;
+  const name = useEditor(({ design }) => tileNameIn(design, def));
+  useEffect(() => watchPointer(draft), [draft]);
   const [openSections, setOpenSections] = useState(lastOpenSections);
   const toggle = (section: Section, isOpen: boolean) => {
     const others = openSections.filter((other) => other !== section);
@@ -53,12 +55,13 @@ function MotifEditor({ draft }: { readonly draft: MotifDraft }) {
   const problem = useMemo(() => problemOf(drafted), [drafted]);
   const shown = useMemo(() => (tried ? { ...def, motif: tried } : drafted), [def, tried, drafted]);
   const copies = useInferredCopies(def.id, shown.motif.kind === 'infer');
-  const templates = motif.kind === 'custom' ? motif.templates : [];
+  const isCustom = motif.kind === 'custom';
+  const templates = isCustom ? motif.templates : [];
 
   const close = () => editorStore.getState().showPanel(null);
   return (
     <Panel
-      title={tileName(def.shape)}
+      title={name}
       onClose={close}
       problem={
         problem && (
@@ -91,20 +94,21 @@ function MotifEditor({ draft }: { readonly draft: MotifDraft }) {
         </>
       }
     >
-      <div className="flex flex-col gap-4">
+      <div className={`flex flex-col gap-4 [--drawing-height:11rem] ${isCustom ? LARGE : LEAVES_ROOM}`}>
         <MotifChoice draft={draft} state={state} />
-        {/* It stays in view while its settings are scrolled. On a phone, sliders come first, as the canvas is close by. */}
+        {/*
+          It stays in view while its settings are scrolled, if that leaves room for them. On a phone, sliders come first, as the
+          canvas is close by.
+        */}
         <div
-          className={`sticky -top-4 z-1 -mx-4 -my-2 bg-table px-4 py-2 ${motif.kind === 'custom' ? '' : 'max-column:order-last'}`}
+          className={`-top-4 z-1 roomy:sticky -mx-4 -my-2 bg-table px-4 py-2 ${isCustom ? '' : 'max-column:order-last'}`}
         >
-          <div
-            className={`h-44 rounded-control border border-line bg-canvas ${motif.kind === 'custom' ? LARGE : LEAVES_ROOM}`}
-          >
+          <div className="h-(--drawing-height) rounded-control border border-line bg-canvas">
             <MotifDrawing
               def={shown}
               strands={copies?.example ?? generateStrands(shown)}
               selected={tried ? [] : selected}
-              hasNumbers={!tried && motif.kind === 'custom' && openSections.includes('edges')}
+              hasNumbers={!tried && isCustom && openSections.includes('edges')}
               onPick={(template, isAdded) => draft.pick(template, isAdded)}
               onMovePoint={(template, point, to) =>
                 draft.change(
@@ -118,34 +122,48 @@ function MotifEditor({ draft }: { readonly draft: MotifDraft }) {
                   selected,
                 )
               }
+              onHold={() => draft.remember()}
             />
           </div>
         </div>
-        {motif.kind === 'custom' ? (
-          <CustomFields
-            shape={def.shape}
-            templates={templates}
-            selected={selected}
-            openSections={openSections}
-            onToggle={toggle}
-            onSelect={(next) => draft.select(next)}
-            onChange={(...change) => draft.change(...change)}
-          />
-        ) : motif.kind === 'infer' ? (
-          <div className="flex flex-col gap-2">
-            <p>Each copy on the canvas continues the strands of the tiles that it is joined to.</p>
-            {copies && inferredMessages(copies).map((message) => <p key={message}>{message}</p>)}
-          </div>
-        ) : motif.kind === 'none' ? null : (
-          <ParameterFields
-            def={def}
-            motif={motif}
-            onChange={(next, setting) => draft.change(next, setting)}
-          />
-        )}
+        {/* What gets the keyboard is never scrolled behind the drawing. */}
+        <div className="flex flex-col gap-4 empty:hidden roomy:**:scroll-mt-[calc(var(--drawing-height)+1.5rem)]">
+          {isCustom ? (
+            <CustomFields
+              shape={def.shape}
+              templates={templates}
+              selected={selected}
+              openSections={openSections}
+              onToggle={toggle}
+              onSelect={(next) => draft.select(next)}
+              onChange={(...change) => draft.change(...change)}
+            />
+          ) : motif.kind === 'infer' ? (
+            <div className="flex flex-col gap-2">
+              <p>Each copy on the canvas continues the strands of the tiles that it is joined to.</p>
+              {copies && inferredMessages(copies).map((message) => <p key={message}>{message}</p>)}
+            </div>
+          ) : motif.kind === 'none' ? null : (
+            <ParameterFields
+              def={def}
+              motif={motif}
+              onChange={(next, setting) => draft.change(next, setting)}
+            />
+          )}
+        </div>
       </div>
     </Panel>
   );
+}
+
+/** Tells a draft when a pointer goes down and up, wherever that is. Returns a function that stops it. */
+function watchPointer(draft: MotifDraft): () => void {
+  const listening = new AbortController();
+  const options = { signal: listening.signal, capture: true };
+  window.addEventListener('pointerdown', () => draft.press(), options);
+  window.addEventListener('pointerup', () => draft.release(), options);
+  window.addEventListener('pointercancel', () => draft.release(), options);
+  return () => listening.abort();
 }
 
 /** Otherwise, what was typed there would be lost without a word. False if there is no mistake. */

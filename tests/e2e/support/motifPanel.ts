@@ -25,7 +25,7 @@ export class MotifPanel {
 
   /** `tile` is the place of the tile in the palette. */
   async open(tile: number): Promise<void> {
-    await this.editor.button('Edit motif').nth(tile).click();
+    await this.editor.pencil(tile).click();
     await this.drawing.waitFor();
   }
 
@@ -43,10 +43,10 @@ export class MotifPanel {
   async type(name: string, value: number | string): Promise<void> {
     await this.field(name).fill(String(value));
     await this.field(name).press('Enter');
-    await this.#drawn();
+    await this.drawn();
   }
-  /** The canvas shows a new value in the next frame. */
-  async #drawn(): Promise<void> {
+  /** The canvas shows a change in the next frame. The editor doesn't know before that there is something to undo. */
+  async drawn(): Promise<void> {
     await this.page.evaluate(
       () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
     );
@@ -68,6 +68,7 @@ export class MotifPanel {
       for (let i = 0; i < Math.floor(steps / 10); i++) await this.page.keyboard.press(`Shift+${key}`);
       for (let i = 0; i < steps % 10; i++) await this.page.keyboard.press(key);
     }
+    await this.drawn();
   }
 
   /** What the canvas draws in every copy of a tile that has no strands of its own. */

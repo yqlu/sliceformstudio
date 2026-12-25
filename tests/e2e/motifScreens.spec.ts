@@ -1,3 +1,4 @@
+import type { Locator } from '@playwright/test';
 import { MotifPanel } from './support/motifPanel.ts';
 import { expect, test } from './support/test.ts';
 
@@ -33,6 +34,82 @@ for (const [name, width, height] of [
   });
 }
 
+/** Everything that can be set for a Custom motif, with both parts of the settings open. */
+async function customSettings(panel: MotifPanel) {
+  await panel.open(3);
+  await expect(panel.motif('Custom')).toBeChecked();
+  for (const name of ['Edges', 'Offsets']) await panel.section(name).click();
+  await expect(panel.field('End offset')).toBeAttached();
+  const { region } = panel;
+  return region
+    .locator('summary, input:not([type=range], [type=radio]), [role=radio], button')
+    .and(region.locator(':not([role=radiogroup][aria-label=Motif] *, footer *, [aria-label=Close])'));
+}
+
+/** Scrolls to something. True if nothing lies on top of it then. */
+const fitsIntoView = (setting: Locator): Promise<boolean> =>
+  setting.evaluate((element) => {
+    element.scrollIntoView({ block: 'center' });
+    const { left, width, top, bottom } = element.getBoundingClientRect();
+    return [top + 2, bottom - 2].every((y) =>
+      element.contains(document.elementFromPoint(left + width / 2, y)),
+    );
+  });
+
+for (const [name, width, height] of [
+  ['a phone with the bars of its browser', 375, 553],
+  ['a phone on its side', 844, 390],
+  ['a laptop at 200%', 720, 450],
+  ['a laptop with a low window at 200%', 768, 365],
+] as const) {
+  test(`on ${name}, all settings can be brought into view`, async ({ editor, page }) => {
+    await page.setViewportSize({ width, height });
+    await editor.open('kaleidoscope');
+    const panel = new MotifPanel(editor);
+    const settings = await (await customSettings(panel)).all();
+    expect(settings).toHaveLength(19);
+    for (const setting of settings) expect(await fitsIntoView(setting), String(setting)).toBe(true);
+    await panel.motif('Star').click();
+    for (const slider of ['Angle', 'Depth']) expect(await fitsIntoView(panel.field(slider))).toBe(true);
+  });
+}
+
+for (const [width, height] of [
+  [1440, 900],
+  [1024, 768],
+  [885, 970],
+  [390, 844],
+] as const) {
+  test(`going backwards, the keyboard never hides behind the drawing at ${width}x${height}`, async ({
+    editor,
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await editor.open('kaleidoscope');
+    const panel = new MotifPanel(editor);
+    await customSettings(panel);
+    await panel.cancel.focus();
+    const visited: string[] = [];
+    for (;;) {
+      await page.keyboard.press('Shift+Tab');
+      const { isInDrawing, name, top, bottom } = await panel.drawing.evaluate((drawing) => {
+        const element = document.activeElement;
+        const box = element?.closest('label') ?? element;
+        return {
+          isInDrawing: drawing.contains(element),
+          name: element?.getAttribute('aria-label') ?? element?.textContent ?? '',
+          top: box?.getBoundingClientRect().top ?? 0,
+          bottom: drawing.getBoundingClientRect().bottom,
+        };
+      });
+      if (isInDrawing) break;
+      expect(top, `${name}, stop ${visited.length}`).toBeGreaterThanOrEqual(bottom);
+      visited.push(name);
+    }
+    expect(visited.length).toBeGreaterThan(15);
+  });
+}
+
 test.describe('with fingers', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
@@ -40,7 +117,7 @@ test.describe('with fingers', () => {
     await editor.open('girih_ii');
     const panel = new MotifPanel(editor);
     const before = await panel.strands(0);
-    await editor.button('Edit motif').first().tap();
+    await editor.pencil(0).tap();
     const middle = async (name: string) => {
       const box = await panel.slider(name).boundingBox();
       if (!box) throw new Error('It isn’t on the screen');

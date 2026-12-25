@@ -57,6 +57,20 @@ function editor(design = DESIGN) {
   const shown = (def: TileDef = DECAGON) => shownDesign(now()).palette.find(({ id }) => id === def.id)?.motif;
   return { store, now, panel, close, saved, shown };
 }
+/** Longer than it is high, so the motif that it starts with leaves it. */
+const LONG: TileDef = {
+  id: tileDefId('long'),
+  shape: {
+    kind: 'measured',
+    vertices: [
+      { x: 50, y: 25 },
+      { x: -50, y: 25 },
+      { x: -50, y: -25 },
+      { x: 50, y: -25 },
+    ],
+  },
+  motif: { kind: 'none' },
+};
 const place = (def: TileDef, x = 0): Command => ({ kind: 'placeTile', def: def.id, at: translation(x, 0) });
 
 beforeEach(() => void vi.useFakeTimers());
@@ -139,26 +153,35 @@ describe('a draft', () => {
     close();
     expect(now().notice).toBeNull();
     expect(shown(SQUARE)).toEqual({ kind: 'none' });
-    const long: TileDef = {
-      ...SQUARE,
-      id: tileDefId('long'),
-      shape: {
-        kind: 'measured',
-        vertices: [
-          { x: 50, y: 25 },
-          { x: -50, y: 25 },
-          { x: -50, y: -25 },
-          { x: 50, y: -25 },
-        ],
-      },
-    };
-    const other = editor({ ...EMPTY_DESIGN, palette: [long] });
-    other.panel(long.id);
-    expect(other.shown(long)?.kind).toBe('hankin');
+    const other = editor({ ...EMPTY_DESIGN, palette: [LONG] });
+    other.panel(LONG.id);
+    expect(other.shown(LONG)?.kind).toBe('hankin');
+  });
+
+  test('is applied by saving, also if it is only what the tile started with', () => {
+    const { now, panel, saved } = editor();
+    panel(SQUARE.id);
+    expect(now().draft?.apply()).toBe(true);
+    expect(saved(SQUARE)).toEqual(defaultMotif('star', SQUARE.shape));
+    expect(now().past).toHaveLength(1);
+    expect(now().draft?.apply()).toBe(true);
+    expect(now().past).toHaveLength(1);
+
+    const other = editor({ ...EMPTY_DESIGN, palette: [LONG] });
+    other.panel(LONG.id);
+    expect(other.now().draft?.apply()).toBe(false);
+    expect(other.saved(LONG)).toEqual({ kind: 'none' });
   });
 });
 
 describe('choosing a motif', () => {
+  test('what is offered for a kind is worked out once', () => {
+    const { panel, close } = editor();
+    const offered = panel(DECAGON.id).motifOf('custom');
+    close();
+    expect(panel(DECAGON.id).motifOf('custom')).toBe(offered);
+  });
+
   test('pointing at one shows it and leaves no trace', () => {
     const { panel, shown } = editor();
     const draft = panel(DECAGON.id);
@@ -237,6 +260,17 @@ describe('leaving a draft', () => {
     expect(shown(SQUARE)?.kind).toBe('star');
   });
 
+  test('opening another tile also keeps the motif that a tile started with, or says that it is gone', () => {
+    const { now, panel, saved } = editor({ ...DESIGN, palette: [...DESIGN.palette, LONG] });
+    panel(SQUARE.id);
+    panel(LONG.id);
+    expect(saved(SQUARE)).toEqual(defaultMotif('star', SQUARE.shape));
+    expect(now().notice?.text).toBe('The new motif of the square was applied.');
+    panel(DECAGON.id);
+    expect(saved(LONG)).toEqual({ kind: 'none' });
+    expect(now().notice?.text).toMatch(/wasn’t applied, because some of its strands leave/);
+  });
+
   test('opening another tile offers it back if it can’t be applied', () => {
     const { now, panel, saved } = editor();
     panel(DECAGON.id).change(outside(DECAGON.shape), null);
@@ -265,6 +299,17 @@ describe('leaving a draft', () => {
     expect(now().notice?.text).toBe('The decagon was deleted before its new motif was applied.');
     now().notice?.action?.run();
     expect(saved()).toEqual(star(60));
+  });
+
+  test('of two tiles that are called the same, the message says which one', () => {
+    const other = { ...DECAGON, id: tileDefId('other') };
+    const { now, panel, close } = editor({ ...DESIGN, palette: [DECAGON, other] });
+    panel(other.id).change(star(60), 'angle');
+    close();
+    expect(now().notice?.text).toBe('The new motif of the decagon 2 wasn’t applied.');
+    panel(other.id).change(star(60), 'angle');
+    now().run({ kind: 'deleteTileDef', def: other.id });
+    expect(now().notice?.text).toBe('The decagon 2 was deleted before its new motif was applied.');
   });
 
   test('bringing back a tile that is there again only changes its motif', () => {
@@ -343,6 +388,47 @@ describe('undo and redo', () => {
     expect(now().draft?.redo).toBeNull();
   });
 
+  test('one drag is one step, however long the pointer rests, and the next one is another', () => {
+    const { now, panel, shown } = editor();
+    const draft = panel(DECAGON.id);
+    const drag = (...angles: readonly number[]) => {
+      draft.press();
+      for (const angle of angles) {
+        vi.advanceTimersByTime(5000);
+        draft.change(star(angle), 'angle');
+      }
+      draft.release();
+      vi.advanceTimersByTime(100);
+    };
+    drag(51, 52, 53);
+    drag(54, 55);
+    draft.change(star(56), 'angle');
+    now().undo();
+    expect(shown()).toEqual(star(53));
+    now().undo();
+    expect(shown()).toEqual(star(50));
+    expect(now().draft?.undo).toBeNull();
+  });
+
+  test('a drag that is cancelled leaves no trace', () => {
+    const { now, panel, close, shown } = editor();
+    const draft = panel(DECAGON.id);
+    draft.change(star(60), 'angle');
+    now().undo();
+    const putBack = draft.remember();
+    draft.change(star(70), 'angle');
+    draft.change(star(50.000001), 'angle');
+    putBack();
+    expect(shown()).toEqual(star(50));
+    expect(hasUnsavedChanges(now())).toBe(false);
+    expect(now().draft?.undo).toBeNull();
+    now().redo();
+    expect(shown()).toEqual(star(60));
+    now().undo();
+    close();
+    expect(now().notice).toBeNull();
+  });
+
   test('take turns with the steps of the design, in the order in which things were done', () => {
     const { now, panel, shown } = editor();
     now().run(place(DECAGON));
@@ -373,6 +459,69 @@ describe('undo and redo', () => {
     expect(now().design.groups).toHaveLength(0);
     now().undo();
     expect(shown()).toEqual(star(50));
+  });
+
+  describe('of a tile that was added while the design was open', () => {
+    const PENTAGON = tile('pentagon', 5, { kind: 'none' });
+    /** Everything is undone: two changes to its motif, and then the tile itself. */
+    const undone = () => {
+      const made = editor();
+      made.now().run({ kind: 'addTileDef', def: PENTAGON });
+      const draft = made.panel(PENTAGON.id);
+      draft.choose('rosette');
+      draft.change({ kind: 'rosette', angle: degrees(30.05), depth: 3 }, 'angle');
+      while (made.now().past.length > 0) made.now().undo();
+      expect(made.shown(PENTAGON)).toBeUndefined();
+      expect(made.now()).toMatchObject({ panel: null, notice: null });
+      return made;
+    };
+
+    test('redo brings back the tile, its panel and all that was done there', () => {
+      const { now, panel, shown } = undone();
+      now().redo();
+      expect(now().panel?.def).toBe(PENTAGON.id);
+      panel(PENTAGON.id, false);
+      now().redo();
+      expect(shown(PENTAGON)).toEqual(defaultMotif('rosette', PENTAGON.shape));
+      now().redo();
+      expect(shown(PENTAGON)).toEqual({ kind: 'rosette', angle: 30.05, depth: 3 });
+      expect(now().draft?.redo).toBeNull();
+      now().undo();
+      now().undo();
+      now().undo();
+      expect(shown(PENTAGON)).toBeUndefined();
+    });
+
+    test('its steps wait while another tile is open, and the design may change in between', () => {
+      const { now, panel, close, shown } = undone();
+      panel(DECAGON.id);
+      now().redo();
+      expect(now().panel?.def).toBe(DECAGON.id);
+      close();
+      now().run(place(DECAGON));
+      panel(PENTAGON.id);
+      expect(shown(PENTAGON)).toEqual(defaultMotif('star', PENTAGON.shape));
+      now().redo();
+      now().redo();
+      expect(shown(PENTAGON)).toEqual({ kind: 'rosette', angle: 30.05, depth: 3 });
+      expect(now().design.groups).toHaveLength(1);
+    });
+
+    test('nothing opens by itself once redo can’t bring the tile back any more', () => {
+      const { now } = undone();
+      now().run(place(DECAGON));
+      now().run({ kind: 'addTileDef', def: PENTAGON });
+      expect(now().panel).toBeNull();
+    });
+
+    test('nothing opens by itself after deleting the tile and undoing that', () => {
+      const { now, panel } = editor();
+      panel(DECAGON.id).change(star(60), 'angle');
+      now().undo();
+      now().run({ kind: 'deleteTileDef', def: DECAGON.id });
+      now().undo();
+      expect(now().panel).toBeNull();
+    });
   });
 
   test('undoing an earlier change of the same tile shows it in the open panel', () => {

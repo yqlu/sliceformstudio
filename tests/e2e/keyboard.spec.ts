@@ -36,7 +36,13 @@ test('the keyboard reaches everything, and shows where it is', async ({ editor, 
     'More options',
     'Add tile',
   ]);
-  expect(reached.filter((name) => name === 'Edit motif')).toHaveLength(5);
+  expect(reached.filter((name) => name.startsWith('Edit motif'))).toEqual([
+    'Edit motif of the decagon',
+    'Edit motif of the pentagon',
+    'Edit motif of the 4-sided tile',
+    'Edit motif of the 6-sided tile 1',
+    'Edit motif of the 6-sided tile 2',
+  ]);
   expect(reached.slice(-5)).toEqual([
     'Canvas',
     'Zoom out',
@@ -82,7 +88,7 @@ test('Escape closes a dialog at once', async ({ editor, page }) => {
 
 test('a panel takes the keyboard and gives it back', async ({ editor, page }) => {
   await editor.open('girih_ii');
-  const edit = editor.button('Edit motif').nth(1);
+  const edit = editor.pencil(1);
   await edit.focus();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('region', { name: 'Pentagon' })).toBeFocused();

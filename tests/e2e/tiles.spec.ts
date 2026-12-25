@@ -110,6 +110,9 @@ test('a group stays marked while it is dragged, and then shows whose motif can b
   expect(box && Math.abs(box.x + box.width / 2 - held.middle.x)).toBeLessThan(box?.width ?? 0);
   const { def } = await own.evaluate((path) => ({ def: path.getAttribute('d') }));
   expect(def).toBeTruthy();
-  await page.getByRole('group', { name: 'Selection' }).getByRole('button', { name: 'Edit motif' }).click();
+  await page
+    .getByRole('group', { name: 'Selection' })
+    .getByRole('button', { name: /^Edit motif/ })
+    .click();
   await expect(page.locator('aside').getByRole('region').first()).toBeVisible();
 });

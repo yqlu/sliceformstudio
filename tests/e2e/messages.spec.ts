@@ -24,7 +24,7 @@ for (const [width, height] of [
     await expect(message).toContainText('Saved as');
     expect(await overlap(message, editor.palette)).toBe(false);
 
-    await editor.button('Edit motif').first().click();
+    await editor.pencil(0).click();
     const panel = page.getByRole('region', { name: 'Decagon' });
     await expect(panel).toBeVisible();
     await page.keyboard.press('Control+s');

@@ -4,7 +4,7 @@ import { rotation } from '../../../src/core/geometry/space.ts';
 import type { TileDef } from '../../../src/core/model/tile.ts';
 import { boxAround } from '../../../src/editor/drawing/box.ts';
 import { matrix, motifPath, polygonPath, segmentsPath } from '../../../src/editor/drawing/paths.ts';
-import { tileName } from '../../../src/editor/text/names.ts';
+import { tileName, tileNameIn, tileNames } from '../../../src/editor/text/names.ts';
 import { openExact } from '../../support/compare.ts';
 
 describe('paths', () => {
@@ -65,4 +65,19 @@ test('tiles are called what people call them', () => {
       'irregular tile',
     ),
   ).toMatch(/^\d-sided tile$/);
+});
+
+test('tiles that would be called the same are numbered', () => {
+  const design = openExact('starter/girih');
+  expect([...tileNames(design).values()]).toEqual([
+    'Decagon',
+    'Pentagon',
+    '4-sided tile',
+    '6-sided tile 1',
+    '6-sided tile 2',
+  ]);
+  const last = defined(design.palette.at(-1), 'tile');
+  expect(tileNameIn(design, last)).toBe('6-sided tile 2');
+  expect(tileNameIn({ palette: [last] }, last)).toBe('6-sided tile');
+  expect(tileNameIn({ palette: [] }, last)).toBe('6-sided tile');
 });

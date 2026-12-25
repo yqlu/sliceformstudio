@@ -11,7 +11,7 @@ import { currentViewport } from '../canvas/Viewport.ts';
 import { boxAround } from '../drawing/box.ts';
 import { selectionOf } from '../store/editorState.ts';
 import { editorStore } from '../store/editorStore.ts';
-import { tileName } from '../text/names.ts';
+import { tileNameIn } from '../text/names.ts';
 import { announce } from '../ui/announcements.tsx';
 import type { Action } from './action.ts';
 
@@ -35,7 +35,7 @@ const selectGroup: Action = {
     select({ kind: 'group', group: next.id });
     const tiles = indexDesign(design).tiles(next.id);
     const [first] = tiles;
-    const name = first && tiles.length === 1 ? tileName(first.def.shape) : `${tiles.length} tiles`;
+    const name = first && tiles.length === 1 ? tileNameIn(design, first.def) : `${tiles.length} tiles`;
     announce(`${name}, group ${place + 1} of ${groups.length}`);
   },
 };
@@ -127,7 +127,8 @@ function nextPlace<T>(list: readonly T[], isCurrent: (item: T) => boolean, step:
 }
 
 /** Of the tile that an edge belongs to. */
-const nameOf = (index: DesignIndex, { tile }: EdgeRef): string => tileName(index.tile(tile).def.shape);
+const nameOf = (index: DesignIndex, { tile }: EdgeRef): string =>
+  tileNameIn(index.design, index.tile(tile).def);
 
 const edgeOnCanvas = (index: DesignIndex, edge: EdgeRef) =>
   placeLine(index.tile(edge.tile).group.toCanvas, edgeInGroup(index, edge));

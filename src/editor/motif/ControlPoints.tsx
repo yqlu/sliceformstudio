@@ -1,13 +1,16 @@
-import { type KeyboardEvent, type PointerEvent, useEffect, useId, useRef } from 'react';
+import { type KeyboardEvent, type PointerEvent as ReactPointerEvent, useEffect, useId, useRef } from 'react';
 import { type Affine, apply, invert, type Point } from '../../core/geometry/space.ts';
-import { add, distance, subtract } from '../../core/geometry/vector.ts';
+import { add, subtract } from '../../core/geometry/vector.ts';
 import type { CustomTemplate, TileShape } from '../../core/model/tile.ts';
+import { followPress } from '../canvas/followPress.ts';
 import { segmentsPath } from '../drawing/paths.ts';
 import { type DrawingSize, keptInView } from './drawingFrame.ts';
 import { handleFrame } from './templates.ts';
 
 /** px on the tile, where a normal edge has 50. */
 const KEY_STEP = 0.5;
+/** px in the window. Small corrections count, but not that a hand trembles during a click. */
+const STILLNESS = 0.5;
 
 const ARROWS: Readonly<Record<string, Point<'screen'>>> = {
   ArrowLeft: { x: -1, y: 0 },
@@ -23,13 +26,14 @@ interface ControlPointsProps {
   readonly frame: Affine<'tile', 'screen'>;
   readonly size: DrawingSize;
   readonly onMove: (template: number, point: number, to: Point<'tile'>) => void;
-  /** Between the start and the end of a drag, the drawing has to stay as it is. */
-  readonly onHold: (isHeld: boolean) => void;
+  /** A drag starts, and until it ends, the drawing has to stay as it is. Returns a function that puts everything back. */
+  readonly onHold: () => () => void;
+  readonly onRelease: () => void;
 }
 
 /** The control points of the selected patterns, on the first strand of each. */
 export function ControlPoints(props: ControlPointsProps) {
-  const { shape, templates, selected, frame, size, onMove, onHold } = props;
+  const { shape, templates, selected, frame, size, onMove, onHold, onRelease } = props;
   const helpId = useId();
   return (
     <>
@@ -56,6 +60,7 @@ export function ControlPoints(props: ControlPointsProps) {
                 size={size}
                 onMove={(to) => onMove(number, i, apply(invert(frame), to))}
                 onHold={onHold}
+                onRelease={onRelease}
               />
             ))}
           </g>
@@ -65,25 +70,18 @@ export function ControlPoints(props: ControlPointsProps) {
   );
 }
 
-interface ControlPointProps {
+interface ControlPointProps extends Pick<ControlPointsProps, 'size' | 'onHold' | 'onRelease'> {
   readonly at: Point<'screen'>;
   readonly label: string;
   readonly position: Point<'edge'>;
   readonly helpId: string;
   /** px in the drawing for an arrow key. */
   readonly step: number;
-  readonly size: DrawingSize;
   readonly onMove: (to: Point<'screen'>) => void;
-  readonly onHold: (isHeld: boolean) => void;
 }
 
 function ControlPoint(props: ControlPointProps) {
-  const { at, label, position, helpId, step, size, onMove, onHold } = props;
-  const held = useRef<{
-    readonly from: Point<'screen'>;
-    /** From the pointer to the middle of the control point, which stays the same during a drag. */
-    readonly grip: Point<'screen'>;
-  } | null>(null);
+  const { at, label, position, helpId, step, size, onMove, onHold, onRelease } = props;
   const element = useRef<SVGGElement>(null);
   useEffect(() => {
     const point = element.current;
@@ -92,30 +90,26 @@ function ControlPoint(props: ControlPointProps) {
     point?.addEventListener('touchstart', keepFromScrolling, { passive: false });
     return () => point?.removeEventListener('touchstart', keepFromScrolling);
   }, []);
-  const press = (event: PointerEvent<SVGGElement>) => {
-    if (event.button !== 0) return;
-    event.currentTarget.setPointerCapture(event.pointerId);
-    held.current = { from: at, grip: subtract(at, pointerAt(event)) };
-    onHold(true);
-  };
-  const drag = (event: PointerEvent<SVGGElement>) => {
-    if (!held.current) return;
-    const to = keptInView(add(pointerAt(event), held.current.grip), size);
-    // A click is no change, even if the mouse trembles.
-    if (distance(to, at) >= 0.5) onMove(to);
-  };
-  const release = () => {
-    if (!held.current) return;
-    held.current = null;
-    onHold(false);
+  const press = ({ currentTarget: point, nativeEvent, button }: ReactPointerEvent<SVGGElement>) => {
+    if (button !== 0) return;
+    // Otherwise the motifs above the drawing are tried out when the pointer gets there.
+    point.setPointerCapture(nativeEvent.pointerId);
+    /** From the pointer to the middle of the control point, which stays the same during a drag. */
+    const grip = subtract(at, pointerAt(point, nativeEvent));
+    const start = () => {
+      const putBack = onHold();
+      return {
+        move: (event: PointerEvent) => onMove(keptInView(add(pointerAt(point, event), grip), size)),
+        drop: onRelease,
+        cancel: () => {
+          putBack();
+          onRelease();
+        },
+      };
+    };
+    followPress(nativeEvent, start, { stillness: STILLNESS });
   };
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key === 'Escape' && held.current) {
-      // It is for the drag, and not for the panel.
-      event.stopPropagation();
-      onMove(held.current.from);
-      release();
-    }
     const arrow = ARROWS[event.key];
     if (!arrow || event.ctrlKey || event.metaKey || event.altKey) return;
     event.preventDefault();
@@ -134,9 +128,6 @@ function ControlPoint(props: ControlPointProps) {
       aria-valuetext={`${across} along the edge, ${position.y.toFixed(2)} into the tile`}
       transform={`translate(${at.x} ${at.y})`}
       onPointerDown={press}
-      onPointerMove={drag}
-      onPointerUp={release}
-      onLostPointerCapture={release}
       onKeyDown={onKeyDown}
       className="group cursor-move outline-none"
     >
@@ -148,8 +139,8 @@ function ControlPoint(props: ControlPointProps) {
 }
 
 /** In the coordinates of the drawing. */
-function pointerAt({ currentTarget, clientX, clientY }: PointerEvent<SVGGElement>): Point<'screen'> {
-  const toWindow = currentTarget.ownerSVGElement?.getScreenCTM();
+function pointerAt(point: SVGGElement, { clientX, clientY }: PointerEvent): Point<'screen'> {
+  const toWindow = point.ownerSVGElement?.getScreenCTM();
   const { x, y } = new DOMPoint(clientX, clientY).matrixTransform(toWindow?.inverse());
   return { x, y };
 }

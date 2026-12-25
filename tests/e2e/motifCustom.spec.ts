@@ -7,6 +7,7 @@ import { expect, test } from './support/test.ts';
 const KALEIDOSCOPE_DODECAGON = 3;
 const BRIMSTONE_TRIANGLE = 2;
 const STRATA_DODECAGON = 2;
+const GIRIH_RHOMBUS = 2;
 
 const middleOf = async (locator: Locator): Promise<Place> => {
   const box = await locator.boundingBox();
@@ -44,10 +45,13 @@ test('dragging a control point moves all its copies on the canvas while it is dr
 });
 
 test('Escape puts a control point back that is being dragged, and nothing else', async ({ editor, page }) => {
-  await editor.open('strata');
+  // Its places aren't round numbers, so putting it back by hand wouldn't be exact.
+  await editor.open('fireworks');
   const panel = new MotifPanel(editor);
-  await panel.open(STRATA_DODECAGON);
-  const point = panel.slider('Control point 2');
+  const tile = 0;
+  const before = await panel.strands(tile);
+  await panel.open(tile);
+  const point = panel.slider('Control point 1');
   const from = await middleOf(point);
   await editor.drag(
     from,
@@ -55,12 +59,46 @@ test('Escape puts a control point back that is being dragged, and nothing else',
     {
       meanwhile: async () => {
         expect(near(await middleOf(point), from)).toBe(false);
+        // Only Escape works during a drag.
+        await page.keyboard.press('Shift+ArrowUp');
         await page.keyboard.press('Escape');
       },
     },
   );
   expect(near(await middleOf(point), from)).toBe(true);
+  await expect.poll(() => panel.strands(tile)).toEqual(before);
   await expect(panel.region).toBeVisible();
+  await expect(editor.button('Undo')).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await expect(panel.region).toBeHidden();
+  await expect(editor.notice).toBeHidden();
+});
+
+test('a control point follows the smallest move, and a drag is one step even if the hand rests', async ({
+  editor,
+  page,
+}) => {
+  await page.clock.install();
+  await editor.open('strata');
+  const panel = new MotifPanel(editor);
+  await panel.open(STRATA_DODECAGON);
+  const point = panel.slider('Control point 1');
+  const from = await middleOf(point);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 1, from.y);
+  await expect.poll(async () => (await middleOf(point)).x - from.x).toBeCloseTo(1, 1);
+  await page.clock.fastForward(5000);
+  await page.mouse.move(from.x + 20, from.y);
+  await page.clock.fastForward(5000);
+  // Over the motifs, of which none is tried out meanwhile.
+  await page.mouse.move(from.x + 20, (await middleOf(panel.motif('Hankin'))).y);
+  await expect(panel.region.locator('[data-tried]')).toHaveCount(0);
+  await page.mouse.up();
+  expect(near(await middleOf(point), from)).toBe(false);
+  await editor.button('Undo').click();
+  await expect.poll(async () => near(await middleOf(point), from)).toBe(true);
+  await expect(editor.button('Undo')).toBeDisabled();
 });
 
 test('a control point can’t be dragged out of sight', async ({ editor }) => {
@@ -127,6 +165,19 @@ test('symmetry decides how a strand goes on after its control points', async ({ 
   await expect.poll(corners).toBe(6);
   await panel.region.getByRole('radio', { name: 'Not mirrored' }).click();
   await expect.poll(corners).toBe(4);
+});
+
+test('Custom and a pattern that is added start inside a tile that isn’t regular too', async ({ editor }) => {
+  await editor.open('girih_ii');
+  const panel = new MotifPanel(editor);
+  await panel.open(GIRIH_RHOMBUS);
+  await panel.motif('Custom').click();
+  await expect.poll(async () => (await panel.strands(GIRIH_RHOMBUS)).length).toBe(4);
+  await expect(panel.apply).toBeEnabled();
+  await panel.region.getByRole('button', { name: 'Add' }).click();
+  await expect.poll(async () => (await panel.strands(GIRIH_RHOMBUS)).length).toBe(5);
+  await expect(panel.apply).toBeEnabled();
+  await expect(panel.region).not.toContainText('red strands');
 });
 
 test.describe('several patterns', () => {
@@ -259,6 +310,31 @@ test.describe('the edges that a pattern connects', () => {
     await panel.type('First edge', 1);
     await panel.section('Edges').click();
     await expect(panel.section('Edges')).toContainText('every 3rd edge, span 2');
+  });
+
+  test('follow a rule with any numbers that make sense for the tile, and no others', async ({ editor }) => {
+    await editor.open('strata');
+    const panel = new MotifPanel(editor);
+    await panel.open(STRATA_DODECAGON);
+    await panel.section('Edges').click();
+    for (const [name, lowest, highest] of [
+      ['Span', 1, 11],
+      ['Interval', 1, 12],
+      ['First edge', 0, 11],
+    ] as const) {
+      const field = panel.field(name);
+      for (const [typed, taken] of [
+        [lowest - 1, lowest],
+        [highest, highest],
+        [highest + 1, highest],
+        [lowest, lowest],
+      ] as const) {
+        await panel.type(name, typed);
+        await expect(field, `${typed} as ${name}`).toHaveValue(String(taken));
+      }
+      await panel.slider(name).press('End');
+      await expect(field).toHaveValue(String(highest));
+    }
   });
 
   test('a mistake in the list is explained at the field, and the drawing waits', async ({ editor }) => {

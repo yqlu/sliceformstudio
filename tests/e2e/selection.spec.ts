@@ -38,7 +38,9 @@ test('the pencil opens the motif of the tile that was clicked', async ({ editor,
   await editor.openText(TWO);
   const { middle } = await editor.tileWith(10);
   await page.mouse.click(middle.x, middle.y);
-  await bar(editor).getByRole('button', { name: 'Edit motif' }).click();
+  await bar(editor)
+    .getByRole('button', { name: /^Edit motif/ })
+    .click();
   await expect(page.getByRole('region', { name: 'Decagon' })).toBeVisible();
 });
 
@@ -149,7 +151,7 @@ test('the bar for the selection is complete beside an open panel, however wide t
 }) => {
   await editor.open('girih_ii');
   await card(editor, 'Decagon').press('Space');
-  await editor.button('Edit motif').first().click();
+  await editor.pencil(0).click();
   const label = bar(editor).getByText('Decagon in the palette');
   for (const width of [768, 840, 1023, 1100]) {
     await page.setViewportSize({ width, height: 800 });

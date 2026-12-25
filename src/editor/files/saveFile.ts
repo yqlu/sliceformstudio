@@ -88,8 +88,8 @@ interface Written {
  */
 async function write(): Promise<Written | null> {
   const writer = await loadWriter();
-  editorStore.getState().draft?.apply();
-  const { design, view, draft, fileName, say } = editorStore.getState();
+  const isWithoutDraft = editorStore.getState().draft?.apply() === false;
+  const { design, view, fileName, say } = editorStore.getState();
   if (!writer) {
     say(savedMessage('notLoaded', fileName), 'error');
     return null;
@@ -101,7 +101,7 @@ async function write(): Promise<Written | null> {
     say(savedMessage('broken', file), 'error');
     return null;
   }
-  return { design, text, isWithoutDraft: draft?.unsaved != null };
+  return { design, text, isWithoutDraft };
 }
 
 function finish(name: string, { design, isWithoutDraft }: Written): void {

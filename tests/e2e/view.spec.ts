@@ -113,7 +113,7 @@ test('1:1 keeps what is in the middle, and brings a design back that is out of s
 
 test('the keys for the zoom work in the panel too, but not while someone types', async ({ editor, page }) => {
   await editor.open('girih_ii');
-  await editor.button('Edit motif').first().click();
+  await editor.pencil(0).click();
   await expect(page.getByRole('region', { name: 'Decagon' })).toBeFocused();
   const fitted = await editor.zoom();
   await page.keyboard.press('1');
@@ -172,7 +172,7 @@ test('after panning and zooming, what was in the middle stays there when a panel
   await editor.open('girih_ii');
   await editor.button('Zoom in').click();
   const before = await editor.bounds();
-  await editor.button('Edit motif').first().click();
+  await editor.pencil(0).click();
   await editor.page.getByRole('heading', { name: 'Decagon' }).waitFor();
   await settled(editor);
   const [after, canvas] = [await editor.bounds(), await editor.canvasBox()];

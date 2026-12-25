@@ -1,6 +1,7 @@
 import { Copy, Pencil, RotateCw, SquarePlus, Trash2, Unlink, X } from 'lucide-react';
-import { assertNever, type TileDefId } from '../../core/brand.ts';
+import { assertNever } from '../../core/brand.ts';
 import type { DesignIndex } from '../../core/model/designIndex.ts';
+import type { TileDef } from '../../core/model/tile.ts';
 import { ActionButton } from '../actions/ActionButton.tsx';
 import {
   addToCanvas,
@@ -15,7 +16,7 @@ import { sceneOf } from '../canvas/scene.ts';
 import { selectionOf } from '../store/editorState.ts';
 import { editorStore, useEditor } from '../store/editorStore.ts';
 import type { Selection } from '../store/mode.ts';
-import { tileName } from '../text/names.ts';
+import { editMotifLabel, tileNameIn } from '../text/names.ts';
 import { Button } from '../ui/button.tsx';
 import { IconButton } from '../ui/icon-button.tsx';
 
@@ -52,7 +53,7 @@ function labelFor(selection: Selection, index: DesignIndex, planar: boolean): st
     case 'none':
       return null;
     case 'tileDef':
-      return `${tileName(index.def(selection.def).shape)} in the palette`;
+      return `${tileNameIn(index.design, index.def(selection.def))} in the palette`;
     case 'group': {
       const { length } = index.tiles(selection.group);
       return length === 1 ? '1 tile' : `Group of ${length} tiles`;
@@ -91,7 +92,7 @@ function Buttons({ selection, index }: ButtonsProps) {
     case 'group':
       return (
         <>
-          {selection.tile && <EditMotif def={index.tile(selection.tile).def.id} />}
+          {selection.tile && <EditMotif def={index.tile(selection.tile).def} index={index} />}
           <ActionButton action={turnRight} icon={RotateCw} side="top" />
           <CopyAndDelete />
           <Cancel />
@@ -125,11 +126,11 @@ const CopyAndDelete = () => (
 /** Escape does the same, but fingers have none. */
 const Cancel = () => <ActionButton action={selectNothing} icon={X} side="top" />;
 
-const EditMotif = ({ def }: { readonly def: TileDefId }) => (
+const EditMotif = ({ def, index }: { readonly def: TileDef; readonly index: DesignIndex }) => (
   <IconButton
     icon={Pencil}
-    label="Edit motif"
+    label={editMotifLabel(tileNameIn(index.design, def))}
     side="top"
-    onClick={() => editorStore.getState().showPanel({ kind: 'motif', def })}
+    onClick={() => editorStore.getState().showPanel({ kind: 'motif', def: def.id })}
   />
 );

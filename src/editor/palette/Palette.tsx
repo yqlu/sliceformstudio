@@ -1,5 +1,6 @@
 import { Plus } from 'lucide-react';
-import { type EdgeIndex, edgeIndex, type TileDefId, type TileId } from '../../core/brand.ts';
+import { useMemo } from 'react';
+import { defined, type EdgeIndex, edgeIndex, type TileDefId, type TileId } from '../../core/brand.ts';
 import { joinProblem } from '../../core/commands/joinEdges.ts';
 import type { EdgeRef } from '../../core/model/design.ts';
 import type { DesignIndex } from '../../core/model/designIndex.ts';
@@ -9,6 +10,7 @@ import { type Highlight, useHighlight } from '../canvas/highlights.ts';
 import { sceneOf } from '../canvas/scene.ts';
 import { selectionOf, shownDesign } from '../store/editorState.ts';
 import { editorStore, useEditor } from '../store/editorStore.ts';
+import { tileNames } from '../text/names.ts';
 import { Button } from '../ui/button.tsx';
 import { DraggedTile } from './DraggedTile.tsx';
 import { CARD_HELP, TileCard } from './TileCard.tsx';
@@ -17,6 +19,7 @@ import { CARD_HELP, TileCard } from './TileCard.tsx';
 export function Palette() {
   const { index } = useEditor((state) => sceneOf(shownDesign(state)));
   const { palette } = index.design;
+  const names = useMemo(() => tileNames({ palette }), [palette]);
   const isEmpty = useEditor((state) => state.opening === null) && palette.length === 0;
   const selection = useEditor(selectionOf);
   const clicked = defOf(selection.kind === 'group' ? selection.tile : undefined, index);
@@ -26,7 +29,7 @@ export function Palette() {
       aria-label="Tiles"
       className="flex h-palette-strip shrink-0 border-line border-t bg-table column:h-auto column:w-palette column:flex-col column:border-t-0 column:border-r"
     >
-      {/* It leaves the same space for a scrollbar as the list, so that everything is in line. */}
+      {/* This and the text below leave the same space for a scrollbar as the list, so that everything is in line. */}
       <header className="scrollbar-thin scrollbar-gutter-both flex shrink-0 items-center justify-between overflow-hidden border-line p-2 column:border-b column:pl-3">
         <h2 className="hidden font-semibold column:block">Tiles</h2>
         <Button look="quiet" onClick={() => editorStore.getState().showDialog({ kind: 'newTile' })}>
@@ -35,13 +38,16 @@ export function Palette() {
         </Button>
       </header>
       {isEmpty ? (
-        <p className="self-center p-3 text-ink-muted column:self-start">No tiles yet.</p>
+        <p className="scrollbar-thin scrollbar-gutter-both self-center overflow-hidden p-3 text-ink-muted column:self-start">
+          No tiles yet.
+        </p>
       ) : (
         <ul className="scrollbar-thin scrollbar-gutter-both flex min-h-0 flex-1 overflow-x-auto overflow-y-hidden column:flex-col column:overflow-y-auto column:overflow-x-hidden">
           {palette.map((def) => (
             <TileCard
               key={def.id}
               def={def}
+              name={defined(names.get(def.id), 'name')}
               isCopyClicked={def.id === clicked}
               isCopyUnderPointer={def.id === underPointer}
               fitting={selection.kind === 'edge' ? edgesThatFit(selection.edge, def, index) : NONE}

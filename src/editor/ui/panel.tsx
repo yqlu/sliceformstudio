@@ -44,7 +44,8 @@ export function Panel({ title, onClose, children, problem, actions }: PanelProps
         </h2>
         <IconButton icon={X} label="Close" onClick={onClose} />
       </header>
-      <div className="min-h-0 flex-1 overflow-y-auto p-4">{children}</div>
+      {/* A container for the variant `roomy`. */}
+      <div className="@container-size min-h-0 flex-1 overflow-y-auto p-4">{children}</div>
       {actions && (
         <footer className="border-line border-t px-4 py-3">
           <div aria-live="polite">{problem && <div className="pb-3">{problem}</div>}</div>

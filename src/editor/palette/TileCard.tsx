@@ -6,7 +6,7 @@ import { addToCanvas } from '../actions/tiles.ts';
 import { type EdgeMark, TileDrawing } from '../drawing/TileDrawing.tsx';
 import { selectionOf } from '../store/editorState.ts';
 import { editorStore, useEditor } from '../store/editorStore.ts';
-import { MOTIF_NAMES, tileName } from '../text/names.ts';
+import { editMotifLabel, MOTIF_NAMES } from '../text/names.ts';
 import { IconButton } from '../ui/icon-button.tsx';
 import { useCardPointer } from './useCardPointer.ts';
 
@@ -18,6 +18,7 @@ export const CARD_HELP = 'card-help';
 
 interface TileCardProps {
   readonly def: TileDef;
+  readonly name: string;
   /** One of its copies on the canvas was clicked. */
   readonly isCopyClicked: boolean;
   readonly isCopyUnderPointer: boolean;
@@ -27,14 +28,13 @@ interface TileCardProps {
 
 /** A tile definition in the palette. */
 export const TileCard = memo(function TileCard(props: TileCardProps) {
-  const { def, isCopyClicked, isCopyUnderPointer, fitting } = props;
+  const { def, name, isCopyClicked, isCopyUnderPointer, fitting } = props;
   const card = useRef<HTMLLIElement>(null);
   const { drawing, hovered, handlers } = useCardPointer(def);
   const isEdited = useEditor(({ panel }) => panel?.kind === 'motif' && panel.def === def.id);
   const selection = useEditor(selectionOf);
   const isSelected = selection.kind === 'tileDef' && selection.def === def.id;
   const picked = selection.kind === 'paletteEdge' && selection.def === def.id ? selection.edge : null;
-  const name = tileName(def.shape);
 
   useEffect(() => {
     if (isSelected || isCopyClicked) card.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -70,13 +70,16 @@ export const TileCard = memo(function TileCard(props: TileCardProps) {
         </span>
         <span className="w-full text-left leading-tight">
           <span className="block font-medium">{name}</span>
-          <span className="block text-ink-muted text-small">{MOTIF_NAMES[def.motif.kind]}</span>
+          {/* In the strip, the pencil is next to it, and in the column there is enough room beside it. */}
+          <span className="block pr-control text-ink-muted text-small column:pr-0">
+            {MOTIF_NAMES[def.motif.kind]}
+          </span>
         </span>
       </button>
       <div className="absolute right-1.5 bottom-1.5">
         <IconButton
           icon={Pencil}
-          label="Edit motif"
+          label={editMotifLabel(name)}
           side="right"
           aria-expanded={isEdited}
           onClick={() => editorStore.getState().showPanel({ kind: 'motif', def: def.id })}

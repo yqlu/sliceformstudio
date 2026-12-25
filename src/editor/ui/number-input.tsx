@@ -1,4 +1,4 @@
-import { type KeyboardEvent, useId, useState } from 'react';
+import { type FormEvent, type KeyboardEvent, useId, useState } from 'react';
 import { type ParameterRange, snapToRange } from '../../core/model/parameterRange.ts';
 import { fieldBox } from './field.ts';
 import { readNumber } from './readNumber.ts';
@@ -9,6 +9,11 @@ export interface NumberInputProps {
   /** Called with values in the range only. */
   readonly onChange: (value: number) => void;
   readonly range: ParameterRange;
+  /**
+   * What to say if someone goes on with anything else than a number that the range has. It then stays as it is, and the
+   * form that the field is in can't be submitted. Without this, the nearest value in the range takes its place.
+   */
+  readonly refusal?: string | undefined;
   /** Shown after the number, for example ° or px. */
   readonly unit?: string | undefined;
   readonly id?: string;
@@ -16,30 +21,48 @@ export interface NumberInputProps {
   readonly disabled?: boolean;
 }
 
+interface Typed {
+  readonly text: string;
+  /** The one that the text led to. If there is another one by now, the text is out of date. */
+  readonly value: number | null;
+  /** Someone has left the field or wants to go on. */
+  readonly isFinished?: boolean;
+}
+
 /**
  * While someone types, the text is left alone, and numbers outside the range don't count yet: on the way to 45, there is a 4.
  * Enter and leaving the field take the nearest value in the range. The arrow keys go by the step of the range. A value from
  * outside the range is shown as it is.
  */
-export function NumberInput({ value, onChange, range, unit, id, label, disabled = false }: NumberInputProps) {
+export function NumberInput(props: NumberInputProps) {
+  const { value, onChange, range, refusal, unit, id, label, disabled = false } = props;
   const errorId = useId();
-  /** `value` is the one that the text led to. If there is another one by now, the text is out of date. */
-  const [typed, setTyped] = useState<{ readonly text: string; readonly value: number | null } | null>(null);
+  const [typed, setTyped] = useState<Typed | null>(null);
   const text = typed && typed.value === value ? typed.text : null;
   const number = text === null ? value : readNumber(text);
-  const isWrong = text !== null && text.trim() !== '' && number === null;
+  const isNoNumber = text !== null && text.trim() !== '' && number === null;
+  const isRefused =
+    refusal !== undefined && text !== null && (number === null || snapToRange(range, number) !== number);
+  const isWrong = isNoNumber || (isRefused && typed?.isFinished === true);
 
   const change = (next: number) => next !== value && onChange(next);
   const type = (next: string) => {
     const read = readNumber(next);
-    const counts = read !== null && read >= range.min && read <= range.max;
+    const isInside = read !== null && read >= range.min && read <= range.max;
+    const counts = isInside && (refusal === undefined || snapToRange(range, read) === read);
     setTyped({ text: next, value: counts ? snapToRange(range, read) : value });
     if (counts) change(snapToRange(range, read));
   };
   const finish = () => {
-    if (text === null || isWrong) return;
-    setTyped(null);
-    if (number !== null) change(snapToRange(range, number));
+    if (text === null || isNoNumber) return;
+    setTyped(isRefused ? { text, value, isFinished: true } : null);
+    if (!isRefused && number !== null) change(snapToRange(range, number));
+  };
+  const onInvalid = (event: FormEvent<HTMLInputElement>) => {
+    // Instead of what the browser would say.
+    event.preventDefault();
+    finish();
+    event.currentTarget.focus();
   };
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     const { key, shiftKey, currentTarget } = event;
@@ -60,6 +83,7 @@ export function NumberInput({ value, onChange, range, unit, id, label, disabled 
   return (
     <div className="relative">
       <input
+        ref={(input) => input?.setCustomValidity(isRefused ? refusal : '')}
         type="text"
         inputMode="decimal"
         autoComplete="off"
@@ -74,6 +98,7 @@ export function NumberInput({ value, onChange, range, unit, id, label, disabled 
         onChange={({ currentTarget }) => type(currentTarget.value)}
         onBlur={finish}
         onKeyDown={onKeyDown}
+        onInvalid={onInvalid}
         className={fieldBox({ className: unit ? 'pr-7 text-right' : 'text-right' })}
       />
       {unit && (
@@ -86,7 +111,7 @@ export function NumberInput({ value, onChange, range, unit, id, label, disabled 
         aria-live="polite"
         className="absolute top-full right-0 z-10 mt-1 whitespace-nowrap rounded-control bg-danger text-on-accent text-small"
       >
-        {isWrong && <span className="block px-2 py-1">Type a number like 0.5 or 12.</span>}
+        {isWrong && <span className="block px-2 py-1">{refusal ?? 'Type a number like 0.5 or 12.'}</span>}
       </p>
     </div>
   );

@@ -46,8 +46,8 @@ export interface Draft {
   /** Goes one step back within the draft. null if the last thing that was changed is the design. */
   readonly undo: (() => void) | null;
   readonly redo: (() => void) | null;
-  /** Makes them part of the design, or says why that can't be. */
-  readonly apply: () => void;
+  /** Makes them part of the design. False after saying why that can't be. */
+  readonly apply: () => boolean;
 }
 
 export interface Switches {

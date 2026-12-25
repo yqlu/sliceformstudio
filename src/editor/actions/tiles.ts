@@ -13,7 +13,7 @@ import { type EditorState, selectionOf } from '../store/editorState.ts';
 import { editorStore } from '../store/editorStore.ts';
 import { NOTHING, type Selection } from '../store/mode.ts';
 import { commandMessage } from '../text/messages.ts';
-import { tileName } from '../text/names.ts';
+import { tileNameIn } from '../text/names.ts';
 import { announce } from '../ui/announcements.tsx';
 import type { Action } from './action.ts';
 
@@ -171,13 +171,13 @@ export function addToCanvas(def: TileDefId): void {
   const viewport = currentViewport();
   const { design, run } = editorStore.getState();
   if (!viewport) return;
-  const { shape } = indexDesign(design).def(def);
-  const radius = Math.max(...shapeVertices(shape).map(norm));
+  const tile = indexDesign(design).def(def);
+  const radius = Math.max(...shapeVertices(tile.shape).map(norm));
   const { x, y } = freePlace(sceneOf(design), viewport.middle, radius);
   // The tile stays selected in the palette, where the next copy comes from. That marks the new one too.
   run({ kind: 'placeTile', def, at: translation(x, y) }, () => ({ kind: 'tileDef', def }));
   viewport.reveal({ left: x - radius, right: x + radius, top: y - radius, bottom: y + radius });
-  announce(`${tileName(shape)} added`);
+  announce(`${tileNameIn(design, tile)} added`);
 }
 
 const copiesOf = (design: Design, def: TileDefId) =>

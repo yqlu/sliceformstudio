@@ -14,6 +14,8 @@ export interface NumberInputProps {
    * form that the field is in can't be submitted. Without this, the nearest value in the range takes its place.
    */
   readonly refusal?: string | undefined;
+  /** Called after `onChange` if the nearest value in the range has taken the place of a number outside of it. */
+  readonly onCorrected?: ((value: number) => void) | undefined;
   /** Shown after the number, for example ° or px. */
   readonly unit?: string | undefined;
   readonly id?: string;
@@ -35,7 +37,7 @@ interface Typed {
  * outside the range is shown as it is.
  */
 export function NumberInput(props: NumberInputProps) {
-  const { value, onChange, range, refusal, unit, id, label, disabled = false } = props;
+  const { value, onChange, range, refusal, onCorrected, unit, id, label, disabled = false } = props;
   const errorId = useId();
   const [typed, setTyped] = useState<Typed | null>(null);
   const text = typed && typed.value === value ? typed.text : null;
@@ -48,15 +50,18 @@ export function NumberInput(props: NumberInputProps) {
   const change = (next: number) => next !== value && onChange(next);
   const type = (next: string) => {
     const read = readNumber(next);
-    const isInside = read !== null && read >= range.min && read <= range.max;
-    const counts = isInside && (refusal === undefined || snapToRange(range, read) === read);
+    const counts =
+      read !== null && isInside(range, read) && (refusal === undefined || snapToRange(range, read) === read);
     setTyped({ text: next, value: counts ? snapToRange(range, read) : value });
     if (counts) change(snapToRange(range, read));
   };
   const finish = () => {
     if (text === null || isNoNumber) return;
     setTyped(isRefused ? { text, value, isFinished: true } : null);
-    if (!isRefused && number !== null) change(snapToRange(range, number));
+    if (isRefused || number === null) return;
+    const nearest = snapToRange(range, number);
+    change(nearest);
+    if (!isInside(range, number)) onCorrected?.(nearest);
   };
   const onInvalid = (event: FormEvent<HTMLInputElement>) => {
     // Instead of what the browser would say.
@@ -116,6 +121,8 @@ export function NumberInput(props: NumberInputProps) {
     </div>
   );
 }
+
+const isInside = ({ min, max }: ParameterRange, value: number): boolean => value >= min && value <= max;
 
 /** With all the decimals that make a difference, which can be more than the range has steps for. */
 const format = (value: number): string => String(Number(value.toFixed(4)));

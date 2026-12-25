@@ -5,6 +5,7 @@ import { snapSettings } from '../../../src/core/model/settings.ts';
 import { layOutStrips } from '../../../src/core/trace/cutTemplate.ts';
 import { fromMm } from '../../../src/core/trace/paper.ts';
 import type { StripLengths } from '../../../src/core/trace/strip.ts';
+import { fileNameFrom } from '../../../src/editor/files/fileName.ts';
 import { fittingMessage, problemMessage, problemsOf } from '../../../src/editor/strips/template/problems.ts';
 import { rulerTicks } from '../../../src/editor/strips/template/rulerTicks.ts';
 import { COMMON_SHEETS, commonSheet, lyingLike } from '../../../src/editor/strips/template/sheets.ts';
@@ -19,6 +20,24 @@ test.each([
   [null, 'festival_not_painted'],
 ])('the file for strips in %s is called %s', (color, name) => {
   expect(templateName('festival', color === null ? null : hexColor(color))).toBe(name);
+});
+
+test.each([
+  ['Latin', 'a'.repeat(250)],
+  ['Cyrillic', 'ж'.repeat(100)],
+  ['Japanese', '星'.repeat(66)],
+])('the color is still in the name of the file if the design has a very long %s one', (_, design) => {
+  for (const [color, ending] of [
+    ['#F44336', '_red'],
+    ['#673AB7', '_deep_purple'],
+  ] as const) {
+    const name = templateName(design, hexColor(color));
+    expect(name.endsWith(ending)).toBe(true);
+    expect(design).toContain(name.slice(0, -ending.length));
+    expect(name.length).toBeGreaterThan(60);
+    // Nothing is cut off anymore when it is saved.
+    expect(fileNameFrom(name)).toBe(name);
+  }
 });
 
 describe('the ruler', () => {
@@ -153,6 +172,37 @@ describe('problems', () => {
       `None of the 4 strips fits on the sheet. The longest is 100 mm long. ${help}`,
     ]);
     expect(said([short, short], { ...settings, printHeight: 10 })).toHaveLength(1);
+  });
+
+  test('strips that are cut in two', () => {
+    const crossed: StripLengths = [[20, 0, 30]];
+    const what = 'would fall apart, because two of';
+    const help =
+      'That happens where three strips cross at one point. Move one of them a little in the motif.';
+    expect(said([crossed])).toEqual([`The strip ${what} its slits are at the same place. ${help}`]);
+    expect(said([crossed, short])).toEqual([
+      `1 of 2 strips ${what} its slits are at the same place. ${help}`,
+    ]);
+    expect(said([crossed, crossed, short])).toEqual([
+      `2 of 3 strips ${what} their slits are at the same place. ${help}`,
+    ]);
+    // It is what matters most.
+    expect(said([crossed, long])).toEqual([
+      expect.stringContaining('fall apart'),
+      expect.stringContaining('too long'),
+    ]);
+  });
+
+  test('strips that are only cut in two because the scale is small', () => {
+    const near: StripLengths = [[20, 5, 30]];
+    expect(said([near], { ...settings, widthFactor: 0.3 })).toEqual([
+      'The strip would fall apart, because two of its slits are less than 0.5 mm apart. Make the scale larger, or move one of the strips that cross there a little in the motif.',
+    ]);
+    expect(said([near], { ...settings, widthFactor: 0.4 })).toEqual([]);
+    // No scale is large enough for all of them.
+    expect(said([near, [[20, 0.3, 30]]], { ...settings, widthFactor: 0.3 })).toEqual([
+      expect.stringContaining('three strips cross at one point'),
+    ]);
   });
 
   test('slits at the very end of the paper', () => {

@@ -12,13 +12,18 @@ export const fileNameFrom = (name: string): string =>
     .replace(/^[. ]+|[. ]+$/g, '')
     .replace(DEVICE, '$1-');
 
-function shortened(name: string): string {
-  const size = (text: string) => new TextEncoder().encode(text).length;
-  if (size(name) <= MAX_BYTES) return name;
+/** `name` and then `ending`, which is still there if the name is so long that it has to be cut. */
+export const withEnding = (name: string, ending: string): string =>
+  shortened(name, MAX_BYTES - size(ending)) + ending;
+
+const size = (text: string): number => new TextEncoder().encode(text).length;
+
+function shortened(name: string, bytes = MAX_BYTES): string {
+  if (size(name) <= bytes) return name;
   let short = '';
   // Not in the middle of what people see as one character.
   for (const { segment } of new Intl.Segmenter().segment(name)) {
-    if (size(short + segment) > MAX_BYTES) break;
+    if (size(short + segment) > bytes) break;
     short += segment;
   }
   return short;

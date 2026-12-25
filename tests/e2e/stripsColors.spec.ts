@@ -18,7 +18,7 @@ test.describe('the list', () => {
     await openStrips(editor, PAINTED);
     expect(await list.counts()).toEqual([
       'Red, 8 strips',
-      '#9C26B0, 10 strips',
+      'Purple, 10 strips',
       'Yellow, 16 strips',
       'Orange, 16 strips',
       'Not painted, no strips',
@@ -288,7 +288,7 @@ test.describe('dragging a row', () => {
     }
     expect(await list.counts()).toEqual([
       'Red, 5 strips',
-      '#9C26B0, 10 strips',
+      'Purple, 10 strips',
       'Yellow, 17 strips',
       'Orange, 16 strips',
       'Green, 1 strip',
@@ -358,7 +358,7 @@ test.describe('dragging a row', () => {
     await expect(list.brush('Yellow')).toBeFocused();
     expect((await list.counts()).slice(0, 3)).toEqual([
       'Red, 7 strips',
-      '#9C26B0, 10 strips',
+      'Purple, 10 strips',
       'Yellow, 17 strips',
     ]);
   });
@@ -408,14 +408,14 @@ test.describe('the color of a card', () => {
     await list.swatch('Yellow').click();
     await expect
       .poll(() => list.counts())
-      .toEqual(['Yellow, 24 strips', '#9C26B0, 10 strips', 'Orange, 16 strips', 'Not painted, no strips']);
+      .toEqual(['Yellow, 24 strips', 'Purple, 10 strips', 'Orange, 16 strips', 'Not painted, no strips']);
     await expect(page.getByText(/^Red is part of Yellow now/)).toBeAttached();
     await list.swatch('Green').click();
     await expect
       .poll(() => list.counts())
       .toEqual([
         'Green, 8 strips',
-        '#9C26B0, 10 strips',
+        'Purple, 10 strips',
         'Yellow, 16 strips',
         'Orange, 16 strips',
         'Not painted, no strips',
@@ -564,7 +564,7 @@ test.describe('the picker', () => {
     await page.keyboard.press('Enter');
     await expect
       .poll(async () => (await list.counts()).slice(0, 3))
-      .toEqual(['Red, 8 strips', '#9C26B0, 10 strips', 'Red 100, 16 strips']);
+      .toEqual(['Red, 8 strips', 'Purple, 10 strips', 'Red 100, 16 strips']);
     await list.field.fill('blue');
     await page.keyboard.press('Escape');
     await expect(list.picker).toHaveCount(0);

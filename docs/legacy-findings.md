@@ -150,7 +150,7 @@ The new design removes many of them by itself: strips are always computed from t
 - **Extended Rosette on a triangle** draws strands that return to the edge they started from. Chrome draws them today.
 - **Edges count as touching if their ends are less than 1 px apart along both axes of the group.** Between 1 and 1.4 px it depends on how the group's axes lie, and exact groups have theirs in another direction. Measuring along and across the edge instead would settle it, but `old/irregular_v02` then gets two other joins when it is rebuilt. No other recorded design is affected.
 - **Breaking an edge splits the group in two** and often removes more joins than the clicked one. The rule in `breakEdge.ts` matched all 292 recorded breaks. New in phase 3: a half with exact shapes gets exact positions again if it fits together, even if the whole group was measured. That can move its tiles against each other by a quarter of a pixel at most, as when opening an old file.
-- **Three strands through one point give two slits in the same place.** Paper can't do this, so warn about it later instead of moving slits. The list of over/under conflicts doesn't cover it.
+- **Three strands through one point give two slits in the same place.** Paper can't do this: the strip falls apart. The slits stay where they are, and the cutting template warns and marks them if there is less than 0.5 mm between them. A loop never starts between two such slits. The list of over/under conflicts doesn't cover it.
 
 ## What files can contain
 

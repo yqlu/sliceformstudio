@@ -4,7 +4,7 @@ import { type ParameterRange, snapToRange } from '../../core/model/parameterRang
 import { HELP, LABEL } from './field.ts';
 import { NumberInput, type NumberInputProps } from './number-input.tsx';
 
-interface SliderFieldProps extends Pick<NumberInputProps, 'refusal'> {
+interface SliderFieldProps extends Pick<NumberInputProps, 'refusal' | 'onCorrected'> {
   readonly label: string;
   readonly unit?: string;
   /** null if it stands for several things that have different values. */
@@ -25,6 +25,7 @@ export function SliderField({
   onChange,
   help,
   refusal,
+  onCorrected,
   disabled = false,
 }: SliderFieldProps) {
   const id = useId();
@@ -46,6 +47,7 @@ export function SliderField({
             range={range}
             onChange={onChange}
             refusal={refusal}
+            onCorrected={onCorrected}
             disabled={isDisabled}
           />
         </div>

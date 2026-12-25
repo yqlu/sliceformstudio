@@ -1,9 +1,10 @@
 import type { Locator } from '@playwright/test';
 import { defined } from '../../src/core/brand.ts';
 import { type ReadTemplate, readTemplate } from '../support/readTemplate.ts';
+import { recordedScenario } from '../support/recordings.ts';
 import type { EditorPage, Place } from './support/editorPage.ts';
 import { downloadBy } from './support/files.ts';
-import { colorsOf, openStrips } from './support/strips.ts';
+import { colorsOf, openStrips, switchTo } from './support/strips.ts';
 import { expect, test } from './support/test.ts';
 import { far } from './support/tileParts.ts';
 
@@ -60,7 +61,7 @@ test('the template of a color has its strips, says what they need, and becomes a
   await expect(numberFor(dialog, 'Strips')).toHaveText('16');
   await expect(numberFor(dialog, 'Longest strip')).toHaveText('378.5 mm');
   await expect(numberFor(dialog, 'Shortest distance between cuts')).toHaveText('3.1 mm');
-  await expect(numberFor(dialog, 'Finished piece')).toHaveText('218.3 × 218.3 mm, 4.2 mm high');
+  await expect(numberFor(dialog, 'Finished piece')).toHaveText('217.6 × 217.6 mm, 4.2 mm high');
   await expect(dialog.getByText('All 16 strips fit on the sheet.')).toBeVisible();
 
   await expect(field(dialog, 'File name')).toHaveValue('festival_colored_yellow');
@@ -91,9 +92,9 @@ test('the browser can read the file', async ({ editor, page }) => {
 
 test('Enter in the name saves the file under that name', async ({ editor, page }) => {
   await openStrips(editor, 'festival_colored');
-  const dialog = await openTemplate(editor, '#9C26B0');
+  const dialog = await openTemplate(editor, 'Purple');
   const name = field(dialog, 'File name');
-  await expect(name).toHaveValue('festival_colored_9C26B0');
+  await expect(name).toHaveValue('festival_colored_purple');
   await name.fill('');
   await name.press('Enter');
   await expect(dialog.getByText('Type a name for the file.')).toBeVisible();
@@ -107,6 +108,20 @@ test('Enter in the name saves the file under that name', async ({ editor, page }
   // The design is still there, and has its own name.
   await expect(editor.canvas.locator('path[data-strip]')).toHaveCount(50);
   await expect(page.getByRole('banner').getByRole('textbox')).toHaveValue('festival_colored');
+});
+
+test('the finished piece is as large with every width that strips are drawn with', async ({
+  editor,
+  page,
+}) => {
+  await openStrips(editor, 'medallion');
+  for (const width of ['0', '15']) {
+    await page.getByRole('textbox', { name: 'Strip width', exact: true }).fill(width);
+    const dialog = await openTemplate(editor, 'Not painted');
+    await expect(numberFor(dialog, 'Finished piece')).toHaveText('69.8 × 69.8 mm, 4.2 mm high');
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+  }
 });
 
 test('strips that aren’t painted have a template too', async ({ editor }) => {
@@ -154,9 +169,112 @@ test('sizes in mm stay as they were typed, in the design and in the file', async
 test('a number that was typed right before the download counts', async ({ editor }) => {
   await openStrips(editor, 'festival_colored');
   const dialog = await openTemplate(editor, 'Red');
-  // More than there can be, so that it only counts when someone goes on.
-  await field(dialog, 'Width of the sheet').fill('900');
-  expect(readTemplate((await download(dialog)).text).width).toBeCloseTo(846.7, 1);
+  await field(dialog, 'Width of the sheet').fill('300');
+  expect(readTemplate((await download(dialog)).text).width).toBe(300);
+});
+
+test.describe('a number that a field can’t have', () => {
+  const press = (dialog: Locator) => dialog.getByRole('button', { name: 'Download' }).click();
+  const heightOf = (file: ReadTemplate) => {
+    const [{ from, to } = { from: { y: 0 }, to: { y: 0 } }] = linesOf(file, 'creases').flat();
+    return (Math.abs(to.y - from.y) / 90) * 25.4;
+  };
+
+  test('is shown before it gets into a file', async ({ editor, page }) => {
+    await openStrips(editor, 'festival_colored');
+    const dialog = await openTemplate(editor, 'Yellow');
+    const downloads: string[] = [];
+    page.on('download', (file) => downloads.push(file.suggestedFilename()));
+    const tries = [
+      ['Scale', '6', '5', 'Scale can be 0.1 to 5 ×, so it is 5 × now.'],
+      ['Strip height', '2', '2.8', 'Strip height can be 2.8 to 14.1 mm, so it is 2.8 mm now.'],
+      ['Strip height', '20', '14.1', 'Strip height can be 2.8 to 14.1 mm, so it is 14.1 mm now.'],
+      // It is that already, but the field says something else.
+      ['Strip height', '20', '14.1', 'Strip height can be 2.8 to 14.1 mm, so it is 14.1 mm now.'],
+      ['Width of the sheet', '1200', '846.7', 'can be 10 to 846.7 mm, so it is 846.7 mm now.'],
+      ['Height of the sheet', '5', '10', 'can be 10 to 846.7 mm, so it is 10 mm now.'],
+      ['Height of the sheet', '900', '846.7', 'can be 10 to 846.7 mm, so it is 846.7 mm now.'],
+    ] as const;
+    for (const [name, typed, taken, message] of tries) {
+      await field(dialog, name).fill(typed);
+      await press(dialog);
+      await expect(dialog.getByText(message)).toBeVisible();
+      await expect(field(dialog, name)).toHaveValue(taken);
+    }
+    // What the file will be like can be seen now.
+    await expect(numberFor(dialog, 'Finished piece')).toContainText('14.1 mm high');
+    await expect(dialog.getByText('strips are too long for the sheet')).toBeVisible();
+    expect(downloads).toEqual([]);
+
+    const file = readTemplate((await download(dialog)).text);
+    expect([file.width, file.height]).toEqual([846.667, 846.667]);
+    expect(heightOf(file)).toBeCloseTo(14.1, 1);
+    await expect(dialog).toBeHidden();
+  });
+
+  test('holds up nobody who has seen what it is now', async ({ editor, page }) => {
+    await openStrips(editor, 'festival_colored');
+    const dialog = await openTemplate(editor, 'Yellow');
+    await enter(dialog, 'Strip height', '20');
+    await expect(field(dialog, 'Strip height')).toHaveValue('14.1');
+    expect(heightOf(readTemplate((await download(dialog)).text))).toBeCloseTo(14.1, 1);
+
+    const again = await openTemplate(editor, 'Yellow');
+    await field(again, 'Strip height').fill('2');
+    await field(again, 'File name').click();
+    await expect(field(again, 'Strip height')).toHaveValue('2.8');
+    const { text } = await downloadBy(page, () => page.keyboard.press('Enter'));
+    expect(heightOf(readTemplate(text))).toBeCloseTo(2.8, 1);
+  });
+
+  test('is no longer talked about once something else has changed', async ({ editor }) => {
+    await openStrips(editor, 'festival_colored');
+    const dialog = await openTemplate(editor, 'Yellow');
+    await field(dialog, 'Strip height').fill('20');
+    await press(dialog);
+    const message = dialog.getByText('so it is 14.1 mm now');
+    await expect(message).toBeVisible();
+    await field(dialog, 'Strip height').fill('10');
+    await expect(message).toBeHidden();
+    expect(heightOf(readTemplate((await download(dialog)).text))).toBeCloseTo(10, 1);
+  });
+});
+
+test('undo in the dialog doesn’t change what someone typed behind it', async ({ editor, page }) => {
+  await openStrips(editor, 'festival_colored');
+  // Nothing behind a dialog has a role.
+  const extension = page.getByRole('textbox', { name: 'Extension', exact: true, includeHidden: true });
+  await extension.click();
+  await page.keyboard.press('Control+a');
+  await page.keyboard.type('60');
+  await page.keyboard.press('Enter');
+  const dialog = await openTemplate(editor, 'Yellow');
+  const longest = numberFor(dialog, 'Longest strip');
+  await expect(longest).toHaveText('388.6 mm');
+  const places = {
+    'the dialog': dialog,
+    'a button': dialog.getByRole('button', { name: 'Zoom to fit' }),
+    'a slider': dialog.getByRole('slider', { name: 'Scale' }),
+    'a field without changes': field(dialog, 'File name'),
+  };
+  for (const [name, place] of Object.entries(places)) {
+    await place.focus();
+    for (const keys of ['Control+z', 'Control+Shift+z', 'Control+y']) {
+      await page.keyboard.press(keys);
+      await expect(extension, `${keys} on ${name}`).toHaveValue('60');
+      await expect(longest).toHaveText('388.6 mm');
+    }
+  }
+  // What was typed in the dialog can still be undone where it was typed.
+  await field(dialog, 'File name').press('End');
+  await page.keyboard.type('_2');
+  await page.keyboard.press('Control+z');
+  await expect(field(dialog, 'File name')).toHaveValue('festival_colored_yellow');
+
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await page.keyboard.press('Control+z');
+  await expect(extension).toHaveValue('30');
 });
 
 test('a slider changes the sheet while someone drags it, in one step', async ({ editor, page }) => {
@@ -334,6 +452,28 @@ test('without an extension, it warns of slits at the ends of the paper and marks
   // Two for each strip.
   const marks = await preview(dialog).locator('[data-mark="open"]').getAttribute('d');
   expect(marks?.match(/M/g)).toHaveLength(32);
+});
+
+test('it warns of strips that fall apart, because three cross at one point', async ({ editor }) => {
+  const { designs } = recordedScenario<{
+    readonly designs: readonly { readonly name: string; readonly input: string }[];
+  }>('over-under');
+  const { input } = defined(
+    designs.find(({ name }) => name === 'threeThroughOnePoint'),
+    'design',
+  );
+  await editor.openText(input);
+  await switchTo(editor.page, 'Strips');
+  const dialog = await openTemplate(editor, 'Not painted');
+  await expect(dialog.getByText('3 of 3 strips would fall apart')).toBeVisible();
+  await expect(dialog.getByText('All 3 strips fit')).toBeHidden();
+  // Two slits in the middle of each strip.
+  const marks = preview(dialog).locator('[data-mark="through"]');
+  expect((await marks.getAttribute('d'))?.match(/M/g)).toHaveLength(6);
+  const [mark, sheet] = [await middleOf(marks), await sheetCorner(dialog, 'start')];
+  const { x, width } = defined(await preview(dialog).locator('[data-cut="outline"]').boundingBox(), 'strips');
+  expect(mark.x).toBeCloseTo(x + width / 2, 0);
+  expect(mark.x).toBeGreaterThan(sheet.x);
 });
 
 for (const [name, width, height] of [

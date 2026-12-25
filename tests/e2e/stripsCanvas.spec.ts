@@ -4,6 +4,7 @@ import {
   chooseBrush,
   colorOf,
   conflictsOn,
+  cornersOf,
   openStrips,
   pickedOn,
   RED,
@@ -262,21 +263,12 @@ test.describe('with the keyboard', () => {
     await openStrips(editor, 'festival');
     await editor.canvas.focus();
     for (let i = 0; i < 7; i++) await page.keyboard.press('+');
-    const canvas = await editor.canvasBox();
+    const { x: left, y: top, width, height } = await editor.canvasBox();
     for (let i = 0; i < 12; i++) {
       await page.keyboard.press('g');
-      const picked = await pickedOn(editor);
+      const corners = await cornersOf(editor, (await pickedOn(editor)) ?? '');
       // At this zoom most strips are larger than the view, and then a part of them has to be in it.
-      const isSeen = await editor.canvas
-        .locator(`path[data-strip="${picked}"]`)
-        .evaluate((path, { left, right, top, bottom }) => {
-          if (!(path instanceof SVGPathElement)) return false;
-          const toWindow = path.getScreenCTM() ?? new DOMMatrix();
-          const corners = [...(path.getAttribute('d') ?? '').matchAll(/[ML](\S+?) ([^MLZ]+)/g)];
-          return corners
-            .map(([, x, y]) => new DOMPoint(Number(x), Number(y)).matrixTransform(toWindow))
-            .some(({ x, y }) => x > left && x < right && y > top && y < bottom);
-        }, sidesOf(canvas));
+      const isSeen = corners.some(({ x, y }) => x > left && x < left + width && y > top && y < top + height);
       expect(isSeen, `strip ${i + 1}`).toBe(true);
     }
   });
@@ -315,13 +307,6 @@ test.describe('with the keyboard', () => {
   });
 });
 
-const sidesOf = ({ x, y, width, height }: { x: number; y: number; width: number; height: number }) => ({
-  left: x,
-  right: x + width,
-  top: y,
-  bottom: y + height,
-});
-
 test('hints say how to paint, until something is painted, and which keys there are', async ({
   editor,
   page,
@@ -344,6 +329,21 @@ test('hints say how to paint, until something is painted, and which keys there a
   await page.keyboard.press('g');
   await expect(keys('Enter paints this strip, Backspace takes its color off')).toBeVisible();
   await expect(page.getByText('Pick a color in the list, and then the strips to paint.')).toBeHidden();
+});
+
+test('the line with the keys doesn’t cover the strip that it is about', async ({ editor, page }) => {
+  await openStrips(editor, 'festival');
+  await editor.canvas.focus();
+  const keys = page.locator('p[aria-hidden]').getByText('Enter paints this strip');
+  // Small enough that all of each strip fits into the view.
+  await page.keyboard.press('-');
+  for (let i = 0; i < 10; i++) {
+    for (let up = 0; up < 3; up++) await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('g');
+    const corners = await cornersOf(editor, (await pickedOn(editor)) ?? '');
+    const lowest = Math.max(...corners.map(({ y }) => y));
+    expect(lowest, `strip ${i + 1}`).toBeLessThan((await keys.boundingBox())?.y ?? 0);
+  }
 });
 
 test('once a strip is painted, the hint is gone', async ({ editor, page }) => {

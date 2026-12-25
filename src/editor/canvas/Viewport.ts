@@ -10,8 +10,8 @@ const MIN_ZOOM = 0.02;
 const MAX_ZOOM = 20;
 /** What zoom to fit leaves free on each side, as a part of the width or height. */
 const FIT_MARGIN = 0.05;
-/** px on the screen that `reveal` leaves free, so that nothing ends up behind the bars at the bottom. */
-const REVEAL_MARGIN = 60;
+/** px on the screen that `reveal` leaves free: as high as the bars at the bottom with the line of keys above them. */
+const REVEAL_MARGIN = 80;
 /** Zoom to fit doesn't blow up a design of a few tiles more than this. */
 const MAX_FIT_ZOOM = 1.5;
 /** While zooming a layer further than this, it is drawn again, so that it never gets too coarse. */

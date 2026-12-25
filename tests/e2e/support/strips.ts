@@ -40,6 +40,17 @@ export async function openStrips(editor: EditorPage, name: string): Promise<void
 export const colorOf = ({ canvas }: EditorPage, key: string): Promise<string> =>
   canvas.locator(`path[data-strip="${key}"]`).evaluate((path) => getComputedStyle(path).fill);
 
+/** Of the outline of a strip, where the screen has them. The browser's own box around a turned drawing is too large. */
+export const cornersOf = ({ canvas }: EditorPage, key: string): Promise<readonly Place[]> =>
+  canvas.locator(`path[data-strip="${key}"]`).evaluate((path) => {
+    if (!(path instanceof SVGPathElement)) throw new Error('Not a path');
+    const toWindow = path.getScreenCTM() ?? new DOMMatrix();
+    return [...(path.getAttribute('d') ?? '').matchAll(/[ML](\S+?) ([^MLZ]+)/g)].map(([, left, top]) => {
+      const { x, y } = new DOMPoint(Number(left), Number(top)).matrixTransform(toWindow);
+      return { x, y };
+    });
+  });
+
 /** The strip with the thick line around it, which is the one that the keyboard went to. null if there is none. */
 export async function pickedOn({ canvas }: EditorPage): Promise<string | null> {
   const drawings = canvas.locator('use[href^="#strip-"]');

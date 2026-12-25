@@ -15,7 +15,7 @@ export function PickedStrip({ strips }: { readonly strips: readonly ShownStrip[]
 
 function PickedMark({ strip: { key, drawn } }: { readonly strip: ShownStrip }) {
   const brush = useEditor((state) => state.brush);
-  // As if the mouse was there. Not again when the strip gets another color, because that is what has to be seen then.
+  // As if the mouse were there. Not again when the strip gets another color, because that is what has to be seen then.
   useLayoutEffect(() => {
     highlight({ kind: 'paint', strip: key, color: brush });
     return () => endHighlight('paint');

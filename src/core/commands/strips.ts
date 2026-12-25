@@ -44,7 +44,7 @@ export function setColors(
   return ok(sameData(distinct, design.colors) ? design : { ...design, colors: distinct });
 }
 
-/** Values are rounded and kept within the ranges of the sliders. */
+/** Values are kept within the ranges of the sliders, but can lie between their steps. */
 export function setSettings(design: Design, changes: Partial<StripSettings>): Design {
   const settings = snapSettings({ ...design.settings, ...changes });
   return sameData(settings, design.settings) ? design : { ...design, settings };

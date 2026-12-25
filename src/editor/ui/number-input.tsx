@@ -99,7 +99,7 @@ export function NumberInput(props: NumberInputProps) {
         onBlur={finish}
         onKeyDown={onKeyDown}
         onInvalid={onInvalid}
-        className={fieldBox({ className: `text-right ${unit ? (unit.length > 1 ? 'pr-8' : 'pr-7') : ''}` })}
+        className={fieldBox({ className: `text-right ${unit ? (unit.length > 1 ? 'pr-9' : 'pr-7') : ''}` })}
       />
       {unit && (
         <span className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-ink-muted">

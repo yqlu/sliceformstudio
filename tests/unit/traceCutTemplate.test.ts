@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { defined } from '../../src/core/brand.ts';
 import { DEFAULT_SETTINGS } from '../../src/core/model/design.ts';
-import { cutTemplate, stripsOffSheet } from '../../src/core/trace/cutTemplate.ts';
+import { cutTemplate, layOutStrips, slitsAtEnds, stripsOffSheet } from '../../src/core/trace/cutTemplate.ts';
 import type { StripLengths } from '../../src/core/trace/strip.ts';
 import { parseStripInput } from '../../src/core/trace/stripInput.ts';
 import {
@@ -11,7 +10,7 @@ import {
   recordedDesign,
   recordedScenario,
 } from '../support/recordings.ts';
-import { expectCutTemplate, openStored } from '../support/trace.ts';
+import { expectCutTemplate, openStored, traceAll } from '../support/trace.ts';
 
 test.each(DESIGNS)('%s has the recorded cutting template', (name) => {
   const { traced } = recordedDesign(name);
@@ -59,19 +58,44 @@ describe('typed strips', () => {
   });
 });
 
-test('says which strips are off the sheet', () => {
+test('says which strips are off the sheet, and on which side', () => {
   const settings = { ...DEFAULT_SETTINGS, widthFactor: 2, printWidth: 105, printHeight: 100 };
-  const [fits, tooLong]: readonly StripLengths[] = [[[20], [30]], [[20, 30.1]]];
-  const strips = [defined(fits, 'strip'), defined(tooLong, 'strip'), defined(fits, 'strip')];
-  expect(stripsOffSheet(strips, settings)).toEqual([1]);
+  const fits: StripLengths = [[20], [30]];
+  const tooLong: StripLengths = [[20, 30.1]];
+  const off = (...strips: StripLengths[]) => stripsOffSheet(layOutStrips(strips, settings), settings);
+  expect(off(fits, tooLong, fits)).toEqual({ tooLong: [1], tooLow: [] });
   // The fourth strip would end at 5 + 3 * 30 + 15 = 110 px.
-  expect(stripsOffSheet([...strips, defined(fits, 'strip')], settings)).toEqual([1, 3]);
+  expect(off(fits, tooLong, fits, fits)).toEqual({ tooLong: [1], tooLow: [3] });
+  expect(off(fits, fits, fits, tooLong)).toEqual({ tooLong: [3], tooLow: [3] });
+  expect(off()).toEqual({ tooLong: [], tooLow: [] });
 });
 
-test('the longest strip of Strata runs off the sheet', () => {
+test('the longest strips of Strata run off the sheet', () => {
   const { settings } = openStored(corpusText('gallery/strata')).design;
   const strips = recordedDesign('gallery/strata')
     .traced.groups.flat()
     .map((strip) => strip.lengths);
-  expect(stripsOffSheet(strips, settings)).not.toEqual([]);
+  const { tooLong, tooLow } = stripsOffSheet(layOutStrips(strips, settings), settings);
+  expect(tooLong.length).toBeGreaterThan(0);
+  // 5 px of margin, and then a strip each 30 px on a sheet of 1620 px.
+  expect(tooLow).toEqual(strips.map((_, i) => i).slice(54));
+});
+
+test('without an extension, the last slits are at the very ends of the strips', () => {
+  const atEnds = (extension: number) => {
+    const { design, storedStrands } = openStored(corpusText('starter/4612'));
+    const settings = { ...design.settings, extension };
+    const strips = traceAll({ ...design, settings }, storedStrands).flatMap((group) => group.strips);
+    const placed = layOutStrips(
+      strips.map(({ lengths }) => lengths),
+      settings,
+    );
+    return placed.map((strip, i) => ({ slits: slitsAtEnds(strip).length, strip: strips[i] }));
+  };
+  expect(atEnds(0.3).filter(({ slits }) => slits > 0)).toEqual([]);
+  const without = atEnds(0);
+  expect(without.some(({ slits }) => slits === 2)).toBe(true);
+  for (const { slits, strip } of without) {
+    expect(slits).toBe(Number(strip?.extended.start) + Number(strip?.extended.end));
+  }
 });

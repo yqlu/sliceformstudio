@@ -1,7 +1,7 @@
 import { err, ok, type Result } from '../brand.ts';
 import { parseJson, readAs } from '../json.ts';
 import { DEFAULT_SETTINGS, type Design, type StripSettings } from '../model/design.ts';
-import { snapSettings } from '../model/settings.ts';
+import { snapToSliders } from '../model/settings.ts';
 import { recognizeDesign } from '../recognize/design.ts';
 import type { StrandTable } from '../trace/traceGroup.ts';
 import { colorsWithParts, importColors } from './colors.ts';
@@ -71,7 +71,7 @@ function convert(file: LegacyDocument, newId: () => string): Result<MeasuredImpo
 function importSettings({ stripViewParams }: LegacyDocument): StripSettings {
   const saved = stripViewParams ?? {};
   // The legacy app skips a saved 0 and keeps whatever was on the slider. Here 0 means 0.
-  return snapSettings({
+  return snapToSliders({
     thickness: saved.thickness ?? DEFAULT_SETTINGS.thickness,
     extension: saved.extension ?? DEFAULT_SETTINGS.extension,
     outline: saved.outline ?? DEFAULT_SETTINGS.outline,

@@ -1,0 +1,62 @@
+import type { StripSettings } from '../../../core/model/design.ts';
+import { type StripOnSheet, slitsAtEnds, stripsOffSheet } from '../../../core/trace/cutTemplate.ts';
+import { cutPaths } from '../../../core/trace/templateSvg.ts';
+import { polygonPath, segmentsPath } from '../../drawing/paths.ts';
+
+interface SheetDrawingProps {
+  readonly strips: readonly StripOnSheet[];
+  readonly settings: StripSettings;
+}
+
+/**
+ * The paper and the lines of the file, in px of the sheet. What the problems are about has a red glow, which can also be seen
+ * when the strips are tiny.
+ */
+export function SheetDrawing({ strips, settings }: SheetDrawingProps) {
+  const { printWidth, printHeight } = settings;
+  const { tooLong, tooLow } = stripsOffSheet(strips, settings);
+  const isOff = new Set([...tooLong, ...tooLow]);
+  const openSlits = strips.flatMap(slitsAtEnds).map(({ from, to }) => [from, to] as const);
+  return (
+    <>
+      <rect
+        width={printWidth}
+        height={printHeight}
+        className="fill-canvas stroke-field-line [stroke-width:var(--screen-px)]"
+      />
+      <path
+        data-mark="off"
+        d={strips
+          .filter((_, i) => isOff.has(i))
+          .map(outlineOf)
+          .join('')}
+        className="fill-danger stroke-danger opacity-25 [stroke-width:calc(var(--screen-px)*6)]"
+      />
+      <path
+        data-mark="open"
+        d={segmentsPath(openSlits)}
+        className="stroke-danger opacity-25 [stroke-linecap:round] [stroke-width:calc(var(--screen-px)*8)]"
+      />
+      {/* What is cut last is at the bottom, because otherwise nothing but outlines could be seen from far away. */}
+      {cutPaths(strips)
+        .toReversed()
+        .map(({ kind, color, paths }) => (
+          <path
+            key={kind}
+            data-cut={kind}
+            d={paths.join('')}
+            stroke={color}
+            className="[stroke-width:var(--strand-width)]"
+          />
+        ))}
+    </>
+  );
+}
+
+const outlineOf = ({ left, right, top, bottom }: StripOnSheet): string =>
+  polygonPath([
+    { x: left, y: top },
+    { x: right, y: top },
+    { x: right, y: bottom },
+    { x: left, y: bottom },
+  ]);

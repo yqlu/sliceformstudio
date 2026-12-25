@@ -346,7 +346,6 @@ describe('the part of a strand that a crop leaves', () => {
   test('is all of a strand without length, which can be painted like any other', () => {
     expect(partOf([at(3, 3), at(3, 3)], [at(3, 3), at(3, 3)])).toBeUndefined();
 
-
     // At less than 30 degrees, no strand of this star gets away from the edge where it starts.
     const start = uncropped('starter/hexagons');
     const flat = { kind: 'star', angle: degrees(25), depth: 1 } as const;

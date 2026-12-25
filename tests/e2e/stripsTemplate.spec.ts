@@ -253,6 +253,9 @@ test('the preview pans and zooms without moving the canvas behind it', async ({ 
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
   expect(await editor.zoom()).toBe(canvasZoom);
+  // The buttons of the canvas are for the canvas again.
+  await editor.button('Zoom in').click();
+  await expect.poll(() => editor.zoom()).toBeGreaterThan(canvasZoom);
 });
 
 test('the buttons and the keyboard move the preview too', async ({ editor, page }) => {

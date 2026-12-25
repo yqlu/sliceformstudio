@@ -25,15 +25,10 @@ export function TemplateDialog({ color }: { readonly color: HexColor | null }) {
   // Nothing in here changes what strips look like.
   const [finished] = useState(() => finishedSize(outlinesOf(view)));
   const strips = stripsOf(view, color);
-  const placed = layOutStrips(
-    strips.map(({ lengths }) => lengths),
-    settings,
-  );
+  const lengths = strips.map((strip) => strip.lengths);
+  const placed = layOutStrips(lengths, settings);
   const save = (fileName: string) => {
-    // A number may have been typed right before this, and isn't on the screen yet.
-    const now = stripViewOf(shownDesign(editorStore.getState()));
-    const lengths = stripsOf(now, color).map((strip) => strip.lengths);
-    download(fileName, templateSvg(lengths, now.design.settings));
+    download(fileName, templateSvg(lengths, settings));
     close();
     editorStore.getState().say(savedMessage('saved', fileName));
   };

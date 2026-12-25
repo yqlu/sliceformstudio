@@ -1,0 +1,67 @@
+import { type FocusEvent, type PointerEvent, useLayoutEffect, useRef, useState } from 'react';
+import { type HexColor, hexColor } from '../../core/brand.ts';
+import { type Highlight, highlight } from '../canvas/highlights.ts';
+import type { ColorOfStrips, StripKey } from './stripView.ts';
+
+/** What the mouse or the keyboard is on in the list. Elements name it with `data-color` and `data-row`. */
+export type Pointed =
+  | { readonly kind: 'color'; readonly color: HexColor | null }
+  /** A row, which is gone once the strip has another color. */
+  | { readonly kind: 'strip'; readonly strip: StripKey; readonly color: HexColor | null };
+
+/** The strips that it is about. None if it isn't in the list any more. */
+export function stripsPointedAt(
+  cards: readonly ColorOfStrips[],
+  pointed: Pointed | null,
+): readonly StripKey[] {
+  const card = pointed && cards.find(({ color }) => color === pointed.color);
+  const strips = card?.strips.map(({ key }) => key) ?? [];
+  return pointed?.kind === 'strip' ? strips.filter((key) => key === pointed.strip) : strips;
+}
+
+/** What is pointed at, a way to say so, and handlers for the list that find it out. Fingers point at nothing. */
+export function usePointing() {
+  const [underMouse, setUnderMouse] = useState<Pointed | null>(null);
+  const [focused, setFocused] = useState<Pointed | null>(null);
+  return {
+    pointed: underMouse ?? focused,
+    pointAt: setUnderMouse,
+    handlers: {
+      // Not on entering: rows can move under a mouse that nobody moves.
+      onPointerMove: ({ target, pointerType }: PointerEvent) => {
+        if (pointerType === 'touch') return;
+        const next = pointedIn(target);
+        setUnderMouse((now) => (JSON.stringify(now) === JSON.stringify(next) ? now : next));
+      },
+      onPointerLeave: () => setUnderMouse(null),
+      onFocus: ({ target }: FocusEvent) =>
+        setFocused(target.matches(':focus-visible') ? pointedIn(target) : null),
+      onBlur: () => setFocused(null),
+    },
+  };
+}
+
+function pointedIn(target: EventTarget): Pointed | null {
+  if (!(target instanceof Element)) return null;
+  const card = target.closest<HTMLElement>('[data-color]')?.dataset.color;
+  const strip = target.closest<HTMLElement>('[data-row]')?.dataset.row;
+  if (card === undefined) return null;
+  // Nothing stands for no color.
+  const color = hexColor(card);
+  return strip === undefined ? { kind: 'color', color } : { kind: 'strip', strip, color };
+}
+
+/** Shows something on the canvas for as long as it isn't null. In between, others can use the highlight. */
+export function usePointOut(next: Highlight | null): void {
+  const isOurs = useRef(false);
+  useLayoutEffect(() => {
+    if (next || isOurs.current) highlight(next);
+    isOurs.current = next !== null;
+  }, [next]);
+  useLayoutEffect(
+    () => () => {
+      if (isOurs.current) highlight(null);
+    },
+    [],
+  );
+}

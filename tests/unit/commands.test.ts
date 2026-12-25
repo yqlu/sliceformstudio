@@ -23,6 +23,7 @@ import {
 } from '../../src/core/model/design.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
 import type { Motif } from '../../src/core/model/tile.ts';
+import { validateDesign } from '../../src/core/model/validate.ts';
 import {
   edgeAt,
   expectGroups,
@@ -127,6 +128,36 @@ describe('joining from the palette', () => {
     );
     expect(new Set(answers)).toEqual(new Set([null, 'edgeLengthMismatch']));
   });
+});
+
+test('edges of different lengths are never joined, but a file with such a join still opens', () => {
+  const { steps } = defined(
+    groupScenario('non-planar').cases.find(({ name }) => name === 'lengths in non-planar mode'),
+    'case',
+  );
+  const { design } = openText(defined(steps.at(-1)?.slfm, 'file'));
+  expect(validateDesign(design)).toEqual([]);
+  expect(joinList(design, groupAt(design, 0))).toEqual(['[[0,1],[1,2],true]', '[[0,4],[1,0],false]']);
+
+  // Edge 0 of the pentagon is 34.8 px long, all others are 50 px.
+  const [group] = design.groups;
+  if (group?.kind !== 'measured') throw new Error('Expected a measured group');
+  const pentagon = defAt(design, 1);
+  const without: Design = { ...design, groups: [{ ...group, nonPlanarJoins: [] }] };
+  const at = translation<'group', 'canvas'>(500, 0);
+  const placed = mustRun(without, { kind: 'placeTile', def: pentagon, at }, newId);
+  const fixed = edgeAt(placed, [0, 0, 4]);
+  const short = edgeAt(placed, [0, 1, 0]);
+  const answer = (moving: Extract<Command, { kind: 'joinEdges' }>['moving'], planar: boolean) =>
+    refused(placed, { kind: 'joinEdges', fixed, moving, planar });
+  expect(answer(short, false)).toBe('edgeLengthMismatch');
+  for (const planar of [true, false]) {
+    expect(answer(edgeAt(placed, [1, 0, 0]), planar)).toBe('edgeLengthMismatch');
+    expect(answer({ def: pentagon, edge: short.edge }, planar)).toBe('edgeLengthMismatch');
+  }
+  // They are in one group, so with planar mode on it never gets to comparing lengths.
+  expect(answer(short, true)).toBe('alreadyConnected');
+  expect(answer(edgeAt(placed, [0, 1, 3]), false)).toBeNull();
 });
 
 test('two edges of one group that already lie on each other can be joined, unlike in the legacy app', () => {

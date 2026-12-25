@@ -185,6 +185,11 @@ const NOW_REFUSED: Readonly<
     error: 'edgeAlreadyJoined',
     why: 'As above, with the first edge in another group.',
   },
+  'lengths in non-planar mode': {
+    step: 9,
+    error: 'edgeLengthMismatch',
+    why: 'It only compared lengths between groups, and these edges of 34.8 and 50 px are in one group.',
+  },
 };
 
 const isSaved = ({ action }: RecordedStep): boolean => action.kind === 'saveAndOpen';

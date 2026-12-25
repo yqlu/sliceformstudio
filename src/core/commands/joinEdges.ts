@@ -1,4 +1,4 @@
-import { err, type GroupId, ok, type Result } from '../brand.ts';
+import { err, ok, type Result } from '../brand.ts';
 import { near, TOLERANCE } from '../geometry/numeric.ts';
 import { type Affine, compose, invert } from '../geometry/space.ts';
 import { cross, direction, dot, type Line, midpoint, norm } from '../geometry/vector.ts';
@@ -46,34 +46,27 @@ export function joinEdges(
 
   if (!hasEdge(index, moving)) return err({ kind: 'notFound' });
   const movingGroup = index.tile(moving.tile).group;
+  const isSameGroup = movingGroup.id === fixedGroup.id;
   if (sameEdge(fixed, moving)) return err({ kind: 'alreadyConnected' });
   if (index.partner(fixed) || index.partner(moving)) return err({ kind: 'edgeAlreadyJoined' });
-  if (movingGroup.id === fixedGroup.id) {
-    const joined = joinWithinGroup(index, fixedGroup.id, fixed, moving, planar);
-    return joined.ok ? ok(replaceGroup(design, fixedGroup.id, [joined.value])) : joined;
+  // Within a group, edges that lie on each other and aren't joined can come from a file.
+  if (planar && isSameGroup && !lieOnEachOther(edgeInGroup(index, fixed), edgeInGroup(index, moving))) {
+    return err({ kind: 'alreadyConnected' });
   }
   const length = (edge: EdgeRef) => edgeLengthOf(edgeOf(index, edge));
   if (!near(length(fixed), length(moving), TOLERANCE.position)) return err({ kind: 'edgeLengthMismatch' });
-  const merged = mergeGroups(index, fixed, moving, planar);
-  const withoutMoving = replaceGroup(design, movingGroup.id, []);
-  return ok(replaceGroup(withoutMoving, fixedGroup.id, [merged]));
+
+  const joined = isSameGroup
+    ? withJoins(measuredGroup(index, fixedGroup.id), [{ a: fixed, b: moving }], planar)
+    : mergeGroups(index, fixed, moving, planar);
+  const withoutMoving = isSameGroup ? design : replaceGroup(design, movingGroup.id, []);
+  return ok(replaceGroup(withoutMoving, fixedGroup.id, [joined]));
 }
 
-function joinWithinGroup(
-  index: DesignIndex,
-  id: GroupId,
-  fixed: EdgeRef,
-  moving: EdgeRef,
-  planar: boolean,
-): Result<MeasuredGroup, CommandError> {
-  const group = measuredGroup(index, id);
-  if (!planar) return ok(joinInPlace(group, fixed, moving));
-  // The legacy app always refuses this, so there a join that was missed can never be made.
-  if (!lieOnEachOther(edgeInGroup(index, fixed), edgeInGroup(index, moving))) {
-    return err({ kind: 'alreadyConnected' });
-  }
-  return ok({ ...group, planarJoins: [...group.planarJoins, { a: fixed, b: moving }] });
-}
+const withJoins = (group: MeasuredGroup, joins: readonly Join[], planar: boolean): MeasuredGroup =>
+  planar
+    ? { ...group, planarJoins: [...group.planarJoins, ...joins] }
+    : { ...group, nonPlanarJoins: [...group.nonPlanarJoins, ...joins] };
 
 /** Tiles of the moving group come last. Strip numbers depend on the order. */
 function mergeGroups(index: DesignIndex, fixed: EdgeRef, moving: EdgeRef, planar: boolean): MeasuredGroup {
@@ -91,7 +84,8 @@ function mergeGroups(index: DesignIndex, fixed: EdgeRef, moving: EdgeRef, planar
     planarJoins: [...stays.planarJoins, ...comes.planarJoins],
     nonPlanarJoins: [...stays.nonPlanarJoins, ...comes.nonPlanarJoins],
   };
-  if (!planar) return joinInPlace(merged, fixed, moving);
+  const chosen: Join = { a: fixed, b: moving };
+  if (!planar) return withJoins(merged, [chosen], planar);
   // Where tiles overlap, other edges can be in the same place as the two that were chosen.
   const others = touchingPairs(
     freeEdges(index, index.tiles(stays.id)).filter(({ ref }) => !sameEdge(ref, fixed)),
@@ -99,13 +93,8 @@ function mergeGroups(index: DesignIndex, fixed: EdgeRef, moving: EdgeRef, planar
       .filter(({ ref }) => !sameEdge(ref, moving))
       .map(({ ref, line }) => ({ ref, line: placeLine(place, line) })),
   );
-  return { ...merged, planarJoins: [...merged.planarJoins, { a: fixed, b: moving }, ...others] };
+  return withJoins(merged, [chosen, ...others], planar);
 }
-
-const joinInPlace = (group: MeasuredGroup, a: EdgeRef, b: EdgeRef): MeasuredGroup => ({
-  ...group,
-  nonPlanarJoins: [...group.nonPlanarJoins, { a, b }],
-});
 
 /** Each edge gets the first one that lies on it and is still free. */
 function touchingPairs(fixed: readonly PlacedEdge[], moving: readonly PlacedEdge[]): readonly Join[] {

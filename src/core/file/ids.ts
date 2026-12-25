@@ -1,5 +1,6 @@
 import { colorGroupId, groupId, type TileId, tileDefId, tileId } from '../brand.ts';
 import type { Design, EdgeRef, ExactTile, Group, Join, MeasuredTile } from '../model/design.ts';
+import { changeJoins, changeTiles } from '../model/group.ts';
 
 /** Makes an id for everything in a design, by its place. */
 interface Naming {
@@ -38,10 +39,8 @@ function renamed(design: Design, name: Naming): Design {
     def: defs.get(tile.def) ?? tile.def,
   });
   const inGroup = (group: Group, g: number): Group => {
-    const shared = { id: groupId(name.group(g)), nonPlanarJoins: group.nonPlanarJoins.map(join) };
-    return group.kind === 'exact'
-      ? { ...group, ...shared, tiles: group.tiles.map(placed) }
-      : { ...group, ...shared, tiles: group.tiles.map(placed), planarJoins: group.planarJoins.map(join) };
+    const withTiles = changeTiles(group, (all) => all.map(placed));
+    return { ...changeJoins(withTiles, (joins) => joins.map(join)), id: groupId(name.group(g)) };
   };
   return {
     ...design,

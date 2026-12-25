@@ -141,6 +141,33 @@ test.describe('pointing', () => {
     await list.moveAway();
     await expect(marked).toHaveCount(0);
   });
+
+  test('at a strip on the canvas marks its row if that is there, whichever color the brush has', async ({
+    editor,
+    page,
+  }) => {
+    const list = new ColorList(editor);
+    await openStrips(editor, PAINTED);
+    await list.caret('Red').click();
+    await list.caret('Orange').click();
+    /** The part of the list that a mark belongs to: a row, or a color if its rows aren't there. */
+    const marked = list.region.locator('li .bg-accent').locator('xpath=ancestor::li[1]');
+    const strips = await list.canvas();
+    for (const [strip, name, cursor] of [
+      [24, 'Strip 24 ', 'pointer'],
+      // It has the color of the brush. So a click would do nothing, but it still tells which strip this is.
+      [30, 'Strip 30 ', 'pan'],
+      [2, 'Yellow', 'pointer'],
+    ] as const) {
+      const { x, y } = strips.get(strip)?.on ?? { x: 0, y: 0 };
+      await page.mouse.move(x, y);
+      await expect(marked).toHaveCount(1);
+      await expect(marked).toHaveText(new RegExp(`^${name}`));
+      await expect(editor.canvas).toHaveAttribute('data-cursor', cursor);
+    }
+    await list.moveAway();
+    await expect(marked).toHaveCount(0);
+  });
 });
 
 test.describe('the strips of a color', () => {

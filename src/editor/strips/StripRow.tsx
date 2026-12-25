@@ -23,6 +23,8 @@ interface StripRowProps {
   readonly number: number;
   /** See lengthOf. */
   readonly length: number;
+  /** On the canvas. */
+  readonly isUnderPointer: boolean;
   /** It is on its way to another place, so it leaves no room here. */
   readonly isLifted: boolean;
   /** null if it has no color that could be taken off. */
@@ -31,14 +33,15 @@ interface StripRowProps {
 
 /** A strip in the list of its color. */
 export const StripRow = memo(function StripRow(props: StripRowProps) {
-  const { strip, number, length, isLifted, onUnpaint } = props;
+  const { strip, number, length, isUnderPointer, isLifted, onUnpaint } = props;
   const handle = useRowDrag(strip);
   return (
     <li
       data-row={strip}
       // Not hidden, because it would lose the keyboard then, and screen readers would keep the arrow keys for themselves.
-      className={`flex items-center hover:bg-hover ${isLifted ? 'h-0 overflow-hidden' : 'h-control'}`}
+      className={`relative flex items-center hover:bg-hover ${isLifted ? 'h-0 overflow-hidden' : 'h-control'}`}
     >
+      {isUnderPointer && <Mark />}
       <button
         ref={handle}
         type="button"
@@ -61,6 +64,9 @@ export const StripRow = memo(function StripRow(props: StripRowProps) {
     </li>
   );
 });
+
+/** At the start of what the canvas or a dragged strip is about right now. */
+export const Mark = () => <span className="pointer-events-none absolute inset-y-0 left-0 w-1 bg-accent" />;
 
 const RowText = ({ number, length }: Pick<StripRowProps, 'number' | 'length'>) => (
   <>

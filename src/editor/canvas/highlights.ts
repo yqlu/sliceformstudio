@@ -16,7 +16,10 @@ export type Highlight =
   | { readonly kind: 'joinTo'; readonly edge: EdgeRef }
   /** While someone drags by an edge: that edge, what it can be joined to, and what it would be joined to right now. */
   | { readonly kind: 'joinable'; readonly picked: PickedEdge; readonly to: EdgeRef | null }
-  /** A click gives this strip that color. It shows it already. null takes its color off. */
+  /**
+   * The pointer or the keyboard is on this strip. A click gives it that color, and it shows it already. null takes its color
+   * off.
+   */
   | { readonly kind: 'paint'; readonly strip: StripKey; readonly color: HexColor | null }
   /** Something beside the canvas is about these. All others lose their color for now. */
   | {

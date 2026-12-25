@@ -1,6 +1,6 @@
-import { type FocusEvent, type PointerEvent, useLayoutEffect, useRef, useState } from 'react';
+import { type FocusEvent, type PointerEvent, useLayoutEffect, useState } from 'react';
 import { type HexColor, hexColor } from '../../core/brand.ts';
-import { type Highlight, highlight } from '../canvas/highlights.ts';
+import { endHighlight, type Highlight, highlight } from '../canvas/highlights.ts';
 import type { ColorOfStrips, StripKey } from '../tracing/stripView.ts';
 
 /** What the mouse or the keyboard is on in the list. Elements name it with `data-color` and `data-row`. */
@@ -51,17 +51,14 @@ function pointedIn(target: EventTarget): Pointed | null {
   return strip === undefined ? { kind: 'color', color } : { kind: 'strip', strip, color };
 }
 
-/** Shows something on the canvas for as long as it isn't null. In between, others can use the highlight. */
-export function usePointOut(next: Highlight | null): void {
-  const isOurs = useRef(false);
+/** Strips that something beside the canvas is about. */
+export type PointedOut = Extract<Highlight, { readonly kind: 'strips' }>;
+
+/** Shows them on the canvas for as long as they aren't null, or until the pointer is on a strip there. */
+export function usePointOut(next: PointedOut | null): void {
   useLayoutEffect(() => {
-    if (next || isOurs.current) highlight(next);
-    isOurs.current = next !== null;
+    if (next) highlight(next);
+    else endHighlight('strips');
   }, [next]);
-  useLayoutEffect(
-    () => () => {
-      if (isOurs.current) highlight(null);
-    },
-    [],
-  );
+  useLayoutEffect(() => () => endHighlight('strips'), []);
 }

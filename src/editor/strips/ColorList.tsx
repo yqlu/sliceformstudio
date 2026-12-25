@@ -1,7 +1,7 @@
 import { Eraser, Plus } from 'lucide-react';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import type { HexColor } from '../../core/brand.ts';
-import { type Highlight, useHighlight } from '../canvas/highlights.ts';
+import { useHighlight } from '../canvas/highlights.ts';
 import { editorStore, useEditor } from '../store/editorStore.ts';
 import { paint, unpaintAll } from '../tracing/painting.ts';
 import { type StripKey, type StripView, stripViewOf } from '../tracing/stripView.ts';
@@ -13,7 +13,7 @@ import { ColorPicker } from './ColorPicker.tsx';
 import { useDragging } from './dragging.ts';
 import { usePicking } from './picking.ts';
 import { dragIn, listedColors } from './places.ts';
-import { stripsPointedAt, usePointing, usePointOut } from './pointing.ts';
+import { type PointedOut, stripsPointedAt, usePointing, usePointOut } from './pointing.ts';
 import { RowDrags } from './rowDrag.tsx';
 import { LiftedRow, lengthOf, ROW_HELP } from './StripRow.tsx';
 import { stripName, unpaintedMessage } from './texts.ts';
@@ -35,7 +35,7 @@ export function ColorList({ view }: { readonly view: StripView }) {
     if (opened.has(from)) setOpened(new Set([...opened, to]));
   });
 
-  const shown = useMemo((): Highlight | null => {
+  const shown = useMemo((): PointedOut | null => {
     if (drag) return { kind: 'strips', strips: [drag.strip], ...(drag.to ? { as: drag.to.color } : {}) };
     if (trial) return { kind: 'strips', ...trial };
     const strips = stripsPointedAt(cards, pointed);
@@ -43,7 +43,6 @@ export function ColorList({ view }: { readonly view: StripView }) {
   }, [drag, trial, cards, pointed]);
   usePointOut(shown);
   const underPointer = useHighlight((now) => (now?.kind === 'paint' ? now.strip : null));
-  const colorUnderPointer = view.strips.find(({ key }) => key === underPointer)?.color;
 
   const toggle = useCallback(
     (color: HexColor | null) =>
@@ -76,7 +75,7 @@ export function ColorList({ view }: { readonly view: StripView }) {
                 color={color}
                 strips={strips}
                 isBrush={color === brush}
-                isUnderPointer={color === colorUnderPointer}
+                underPointer={strips.some(({ key }) => key === underPointer) ? underPointer : null}
                 isOpen={isOpen}
                 isChanging={picking?.isOnCard === true && picker.color === color}
                 drag={drag && dragIn(card, isOpen, drag)}

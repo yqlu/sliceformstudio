@@ -10,20 +10,19 @@ const REACH: Readonly<Record<Precision, number>> = { fine: 4, coarse: 12 };
 
 /** A click paints the strip that is there. Every drag pans, also one that begins on a strip. */
 export function stripsTool(store: EditorStore): CanvasTool {
-  /** null if a click would change nothing. */
-  const paintable = ({ at, precision, screenPx }: CanvasPointer): ShownStrip | null => {
-    const strip = shownStrips()?.at(at, REACH[precision] * screenPx) ?? null;
-    return strip?.color === store.getState().brush ? null : strip;
-  };
+  const stripUnder = ({ at, precision, screenPx }: CanvasPointer): ShownStrip | null =>
+    shownStrips()?.at(at, REACH[precision] * screenPx) ?? null;
   return {
     hover: (pointer) => {
-      const strip = pointer && paintable(pointer);
-      if (strip) highlight({ kind: 'paint', strip: strip.key, color: store.getState().brush });
+      const strip = pointer && stripUnder(pointer);
+      const { brush } = store.getState();
+      if (strip) highlight({ kind: 'paint', strip: strip.key, color: brush });
       else endHighlight('paint');
-      return strip ? 'pointer' : 'pan';
+      // A click does nothing to one that has this color already.
+      return strip && strip.color !== brush ? 'pointer' : 'pan';
     },
     press: (from) => {
-      const strip = paintable(from);
+      const strip = stripUnder(from);
       return {
         click: () => {
           const { brush, pickStrip } = store.getState();

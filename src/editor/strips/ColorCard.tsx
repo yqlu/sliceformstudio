@@ -8,14 +8,14 @@ import { colorName } from '../tracing/swatches.ts';
 import { IconButton } from '../ui/icon-button.tsx';
 import type { CardDrag } from './places.ts';
 import { LANDING } from './rowDrag.tsx';
-import { lengthOf, StripRow } from './StripRow.tsx';
+import { lengthOf, Mark, StripRow } from './StripRow.tsx';
 import { SwatchBox } from './SwatchBox.tsx';
 import { stripCount } from './texts.ts';
 
 interface ColorCardProps extends ColorOfStrips {
   readonly isBrush: boolean;
-  /** The strip under the pointer on the canvas has this color. */
-  readonly isUnderPointer: boolean;
+  /** The strip of this color that the pointer or the keyboard is on, on the canvas. */
+  readonly underPointer: StripKey | null;
   readonly isOpen: boolean;
   /** The picker is there for this color. */
   readonly isChanging: boolean;
@@ -28,7 +28,7 @@ interface ColorCardProps extends ColorOfStrips {
 
 /** A color, which can be the brush, and the strips that have it. */
 export const ColorCard = memo(function ColorCard(props: ColorCardProps) {
-  const { color, strips, isBrush, isUnderPointer, isOpen, isChanging, drag } = props;
+  const { color, strips, isBrush, underPointer, isOpen, isChanging, drag } = props;
   const { settings, onToggle, onChange, onUnpaint } = props;
   const name = colorName(color);
   const count = stripCount(strips.length, color === null ? 'no strips' : 'no strips yet');
@@ -45,9 +45,6 @@ export const ColorCard = memo(function ColorCard(props: ColorCardProps) {
         {...(isLit ? LANDING : {})}
         className={`flex flex-wrap items-center pr-1 max-column:flex-nowrap ${isOpen ? 'sticky top-0 z-1 bg-table' : 'relative'} ${isLit ? 'outline-2 outline-accent -outline-offset-2' : ''}`}
       >
-        {(isUnderPointer || isLit) && (
-          <span className="pointer-events-none absolute inset-y-0 left-0 z-1 w-1 bg-accent" />
-        )}
         <button
           type="button"
           aria-pressed={isBrush}
@@ -55,6 +52,7 @@ export const ColorCard = memo(function ColorCard(props: ColorCardProps) {
           onClick={() => setBrush(color)}
           className="absolute inset-0 -outline-offset-2 transition-colors hover:bg-hover aria-pressed:bg-accent-soft"
         />
+        {((underPointer !== null && !isOpen) || isLit) && <Mark />}
         <span className="pointer-events-none relative flex h-control min-w-0 basis-full items-center gap-2 pl-3 max-column:flex-1 max-column:basis-0">
           <SwatchBox color={color} />
           <span className="truncate font-medium">{name}</span>
@@ -112,6 +110,7 @@ export const ColorCard = memo(function ColorCard(props: ColorCardProps) {
                 strip={strip.key}
                 number={strip.number}
                 length={lengthOf(strip, settings)}
+                isUnderPointer={underPointer === strip.key}
                 isLifted={drag?.lifted === strip.key}
                 onUnpaint={color === null ? null : onUnpaint}
               />

@@ -7,13 +7,13 @@ import type { Design, StripSettings } from '../model/design.ts';
 import { type DesignIndex, indexDesign } from '../model/designIndex.ts';
 import { shapeEdges } from '../model/shape.ts';
 import { edgeEnds } from '../pattern/strand.ts';
-import { type Polyline, type Region, subtract, union, widen } from './clipper.ts';
-import { type Band, changesIn } from './closedGaps.ts';
+import { type Polyline, type Region, subtract, union } from './clipper.ts';
+import { sharesIn, showsIn } from './closedGaps.ts';
 import { Crossings } from './crossings.ts';
 import { findGaps, type Gap } from './gaps.ts';
 import { nonPlanarTest } from './nonPlanar.ts';
 import { pathOf } from './path.ts';
-import { halfWidthFor, OVERLAP, type PieceShape, pieceOutliner } from './pieceOutline.ts';
+import { halfWidthFor, type PieceShape, pieceOutliner } from './pieceOutline.ts';
 import { type Piece, visiblePieces } from './pieces.ts';
 import { extendSections, type StripPoint, sectionsOfPath } from './sections.ts';
 import type { StripOutline, TracedGroup } from './strip.ts';
@@ -47,7 +47,7 @@ export function outlinePieces(
   { thickness }: Pick<StripSettings, 'thickness'>,
 ): readonly StripOutline[] {
   const halfWidth = halfWidthFor(thickness);
-  const { outline, inFull } = pieceOutliner(halfWidth);
+  const { outline } = pieceOutliner(halfWidth);
   const regions = strips.map((pieces) => pieces.map(outline));
   const changed = new Map<string, { readonly gains: Region[]; readonly losses: Region[] }>();
   const changesOf = ({ strip, piece }: PieceRef) => {
@@ -56,30 +56,23 @@ export function outlinePieces(
     changed.set(key, known);
     return known;
   };
-  const bands = [new Map<PieceShape, Band>(), new Map<PieceShape, Band>()];
-  const bandOf = ({ strip, piece }: PieceRef, goesOn: boolean): Band => {
-    const own = defined(strips[strip]?.[piece], 'piece');
-    const known = bands[Number(goesOn)]?.get(own);
-    if (known) return known;
-    const line = goesOn ? withNeighbours(defined(strips[strip], 'strip'), piece) : own.line;
-    const band = { plain: inFull(own.line), line, wider: widen([line], halfWidth + OVERLAP) };
-    bands[Number(goesOn)]?.set(own, band);
-    return band;
-  };
+  const lines = strips.map((pieces) => pieces.map((_, piece) => withNeighbours(pieces, piece)));
+  const lineOf = ({ strip, piece }: PieceRef): Polyline => defined(lines[strip]?.[piece], 'piece');
   for (const { gap, pieces } of gaps) {
-    const { gains, losses } = changesIn(gap, halfWidth, (side) =>
-      // Three strips meet in the middle also where one of them has already gone under another one. In a larger gap,
-      // a strip that goes on there gets to other gaps.
-      bandOf(defined(pieces[side], 'piece of a side'), gap.sides.length === 3),
-    );
-    for (const { side, region } of gains) changesOf(defined(pieces[side], 'piece')).gains.push(region);
-    for (const { side, region } of losses) changesOf(defined(pieces[side], 'piece')).losses.push(region);
+    for (const { side, area } of sharesIn(gap, halfWidth, (one) => lineOf(defined(pieces[one], 'piece')))) {
+      pieces.forEach((piece, one) => {
+        const { gains, losses } = changesOf(piece);
+        (one === side ? gains : losses).push([area]);
+      });
+    }
   }
   const isVisible = (polygon: Polyline) => polygonArea(polygon) > SMALLEST;
   return regions.map((pieces, strip) =>
     pieces.flatMap((region, piece) => {
       const { gains = [], losses = [] } = changed.get(`${strip}/${piece}`) ?? {};
-      const left = losses.length > 0 ? subtract(region, losses.flat()) : region;
+      // Most are where it is hidden anyway, and cutting takes much longer than looking.
+      const seen = losses.flat().filter((area) => showsIn(area, region));
+      const left = seen.length > 0 ? subtract(region, seen) : region;
       return (gains.length > 0 ? union(left, gains.flat()) : left).filter(isVisible);
     }),
   );

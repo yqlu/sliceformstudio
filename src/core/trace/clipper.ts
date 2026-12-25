@@ -13,7 +13,7 @@ export type Region = readonly Polyline[];
  */
 const SCALE = 1e4;
 /** Corners sharper than this many half-widths are cut off. */
-const MITER_LIMIT = 10;
+export const MITER_LIMIT = 10;
 
 /**
  * Units. With larger numbers the library loses track of what it cuts, and then opens a browser dialog. The sliders don't lead

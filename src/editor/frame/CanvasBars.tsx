@@ -7,7 +7,7 @@ import { ZoomBar } from './ZoomBar.tsx';
 export const CanvasBars = () => (
   // biome-ignore lint/a11y/noStaticElementInteractions: a click on a button leaves the keyboard on the canvas
   <div
-    className="pointer-events-none absolute inset-x-3 bottom-3 flex flex-wrap-reverse items-center gap-2"
+    className="@container pointer-events-none absolute inset-x-3 bottom-3 flex flex-wrap-reverse items-center gap-2"
     onMouseDown={(event) => event.preventDefault()}
   >
     <ZoomBar />

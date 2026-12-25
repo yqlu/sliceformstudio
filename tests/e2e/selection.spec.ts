@@ -134,3 +134,24 @@ test('after a click on a button or a tile from the palette, the arrow keys move 
   await page.keyboard.press('ArrowDown');
   expect(far((await editor.tile(3)).middle, shifted(copy, { y: 10 }))).toBeLessThan(0.01);
 });
+
+test('the bar for the selection is complete beside an open panel, however wide the window is', async ({
+  editor,
+  page,
+}) => {
+  await editor.open('girih_ii');
+  await card(editor, 'Decagon').press('Space');
+  await editor.button('Edit motif').first().click();
+  const label = bar(editor).getByText('Decagon in the palette');
+  for (const width of [768, 840, 1023, 1100]) {
+    await page.setViewportSize({ width, height: 800 });
+    const canvas = await editor.canvasBox();
+    const box = await bar(editor).boundingBox();
+    expect(box?.x).toBeGreaterThan(canvas.x);
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThan(canvas.x + canvas.width);
+    expect(await label.evaluate((text) => text.scrollWidth - text.clientWidth), `at ${width} px`).toBe(0);
+    // Nothing lies over it.
+    await label.click({ trial: true });
+    await bar(editor).getByRole('button', { name: 'Add to canvas' }).click({ trial: true });
+  }
+});

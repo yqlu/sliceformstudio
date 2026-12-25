@@ -91,6 +91,6 @@ export interface TileDef {
   readonly id: TileDefId;
   readonly shape: TileShape;
   readonly motif: Motif;
-  /** How far the tile is turned in the palette, clockwise. New copies start out like that. */
+  /** How far the tile was turned in the palette of an old file, clockwise. `uprightTurn` says how it is turned now. */
   readonly turn?: Radians;
 }

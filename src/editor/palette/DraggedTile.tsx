@@ -49,8 +49,9 @@ const TilePicture = memo(function TilePicture({ def, zoom, held }: Picture) {
       className="block overflow-visible fill-none [stroke-linejoin:round]"
     >
       <g transform={`scale(${zoom}) ${matrix(turnOf(def))}`}>
-        <path d={outlinePath(def.shape)} className="fill-tile stroke-edge-free" strokeWidth={edge} />
+        <path d={outlinePath(def.shape)} className="fill-tile" />
         <path d={motifPath(def)} className="stroke-strand" strokeWidth={strand} />
+        <path d={outlinePath(def.shape)} className="stroke-edge-free" strokeWidth={edge} />
         {held !== null && (
           <path
             d={segmentsPath(shapeEdges(def.shape).slice(held, held + 1))}

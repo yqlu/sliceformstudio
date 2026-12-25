@@ -58,7 +58,7 @@ export function OutlineDrawing({ corners, state, hasNumbers = false }: OutlineDr
           strokeDasharray="3 4"
         />
       )}
-      <path d={segmentsPath(sides)} className="stroke-strand" strokeWidth={1.5} />
+      <path d={segmentsPath(sides)} className="stroke-edge-free" strokeWidth={1.5} />
       {hasNumbers && (
         <>
           <path d={segmentsPath(sides.slice(0, 1))} className="stroke-accent" strokeWidth={3} />

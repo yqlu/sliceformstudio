@@ -110,8 +110,12 @@ test('the first step can be an own tile too', async ({ editor, page }) => {
 });
 
 test('the last of several quick clicks counts', async ({ editor, page }) => {
+  let answer = () => {};
+  const later = new Promise<void>((resolve) => {
+    answer = resolve;
+  });
   await page.route('**/starter/hexagons.slfm', async (route) => {
-    await new Promise((resolve) => setTimeout(resolve, 600));
+    await later;
     await route.continue();
   });
   await editor.open('girih_ii');
@@ -120,7 +124,10 @@ test('the last of several quick clicks counts', async ({ editor, page }) => {
   await editor.button('New').click();
   await editor.button('Squares').click();
   await expect(page.getByRole('textbox', { name: 'Name of the design' })).toHaveValue('Squares');
-  await page.waitForTimeout(900);
+  const hexagons = page.waitForResponse('**/starter/hexagons.slfm');
+  answer();
+  await (await hexagons).finished();
+  await page.waitForTimeout(300);
   await expect(page.getByRole('textbox', { name: 'Name of the design' })).toHaveValue('Squares');
   expect((await editor.groups()).map((tiles) => tiles.length)).toEqual([13]);
 });

@@ -81,7 +81,7 @@ test.describe('an inferred motif', () => {
     await page.keyboard.press('Escape');
 
     /** Copies with strands of their own. */
-    const own = editor.canvas.locator('[data-group] > g:last-child > path');
+    const own = editor.canvas.locator('[data-group] > .stroke-strand > path');
     await panel.motif('Inferred').hover();
     await expect.poll(() => own.count()).toBeGreaterThan(8);
     const copies = await own.count();

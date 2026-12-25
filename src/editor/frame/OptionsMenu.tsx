@@ -1,60 +1,33 @@
-import { EllipsisVertical, Eraser, FilePen } from 'lucide-react';
-import { saveAs } from '../actions/files.ts';
-import { keysLabel } from '../actions/keys.ts';
-import { clearCanvas } from '../actions/tiles.ts';
-import { editorStore, useEditor } from '../store/editorStore.ts';
+import { EllipsisVertical } from 'lucide-react';
+import { type ComponentProps, useEffect, useRef, useState } from 'react';
+import { editorStore } from '../store/editorStore.ts';
+import { PART_MISSING } from '../text/messages.ts';
 import { Button } from '../ui/button.tsx';
-import { Menu, MenuItem, MenuLink, MenuSection, MenuSwitch } from '../ui/menu.tsx';
-import { PAGES } from './pages.ts';
+import { addPart } from './loadAhead.ts';
 
-/** What nobody should hit by accident, switches for what few designs need, and on small screens the links to other pages. */
+const loadMenu = async () => (await import('./LoadedMenu.tsx')).LoadedMenu;
+type LoadedMenu = Awaited<ReturnType<typeof loadMenu>>;
+addPart(loadMenu);
+
+/** The menu at the end of the bar. Its button is there from the start, and everything else is loaded later. */
 export function OptionsMenu() {
-  const { planar, inferredMotifs } = useEditor((state) => state.switches);
-  const canClear = useEditor((state) => clearCanvas.isEnabled?.(state) ?? true);
-  const { setSwitch } = editorStore.getState();
-  return (
-    <Menu
-      align="end"
-      trigger={
-        <Button look="icon" aria-label="More options">
-          <EllipsisVertical className="size-icon" aria-hidden />
-        </Button>
-      }
-    >
-      <div className="column:hidden">
-        <MenuSection title="File">
-          <MenuItem icon={<FilePen className="size-icon" aria-hidden />} onSelect={saveAs.run}>
-            {saveAs.label}
-          </MenuItem>
-        </MenuSection>
-      </div>
-      <MenuSection title="Experimental">
-        <MenuSwitch isOn={!planar} onChange={(isOn) => setSwitch('planar', !isOn)}>
-          Join edges without moving tiles
-        </MenuSwitch>
-        <MenuSwitch isOn={inferredMotifs} onChange={(isOn) => setSwitch('inferredMotifs', isOn)}>
-          Offer inferred motifs
-        </MenuSwitch>
-      </MenuSection>
-      <MenuSection title="Canvas">
-        <MenuItem
-          icon={<Eraser className="size-icon" aria-hidden />}
-          keys={keysLabel(clearCanvas)}
-          disabled={!canClear}
-          onSelect={clearCanvas.run}
-        >
-          {clearCanvas.label}
-        </MenuItem>
-      </MenuSection>
-      <div className="wide:hidden">
-        <MenuSection title="Pages">
-          {PAGES.map(({ name, href }) => (
-            <MenuLink key={href} href={href}>
-              {name}
-            </MenuLink>
-          ))}
-        </MenuSection>
-      </div>
-    </Menu>
-  );
+  const [LoadedMenu, setLoadedMenu] = useState<LoadedMenu | null>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  // The first click only brings the menu here. It has a button of its own, and that is clicked now.
+  useEffect(() => {
+    if (LoadedMenu) button.current?.click();
+  }, [LoadedMenu]);
+  if (LoadedMenu) return <LoadedMenu trigger={<MoreButton ref={button} />} />;
+  const load = () =>
+    loadMenu().then(
+      (loaded) => setLoadedMenu(() => loaded),
+      () => editorStore.getState().say(PART_MISSING, 'error'),
+    );
+  return <MoreButton aria-haspopup="menu" aria-expanded={false} onClick={load} />;
 }
+
+const MoreButton = (props: Omit<ComponentProps<typeof Button>, 'look' | 'children'>) => (
+  <Button look="icon" aria-label="More options" {...props}>
+    <EllipsisVertical className="size-icon" aria-hidden />
+  </Button>
+);

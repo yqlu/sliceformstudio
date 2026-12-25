@@ -13,15 +13,15 @@ export function commandMessage(error: CommandError): string {
     case 'tileDefInUse':
       return 'This tile is still on the canvas. Delete its copies there first.';
     case 'edgeLengthMismatch':
-      return 'These edges have different lengths. The ones that fit are marked in blue.';
+      return 'These edges have different lengths. Pick one that is as long.';
     case 'edgeAlreadyJoined':
-      return 'This edge is already joined. The ones that are free and fit are marked in blue.';
+      return 'This edge is already joined. Pick a free one.';
     case 'alreadyConnected':
       return 'These tiles are already in the same group. Pick an edge of another group.';
     case 'notJoined':
       return 'This edge isn’t joined to anything, so there is nothing to break.';
     case 'nothingToInfer':
-      return 'No tile on the canvas has an inferred motif. Edit a tile and choose Infer as its motif first.';
+      return 'No tile on the canvas has an inferred motif. Edit a tile and choose Inferred as its motif first.';
     default:
       return assertNever(error.kind);
   }
@@ -69,7 +69,7 @@ export function fileMessage(error: FileError, name: string): string {
     case 'unreadable':
       return `“${name}” can’t be read. If it is a folder, choose a file in it. Otherwise check that the file still exists.`;
     case 'removed':
-      return `“${name}” is no longer kept in this browser. Someone removed it in another tab.`;
+      return `“${name}” is no longer kept in this browser. If you saved it as a file, open that.`;
     default:
       return assertNever(error);
   }
@@ -94,9 +94,12 @@ export const keptMessage = (name: string): string => `“${name}” is kept. You
 export const notKeptMessage = (name: string): string =>
   `The changes to “${name}” aren’t saved. Save it as a file, or go on without them.`;
 
-/** What to say when a design from the gallery opens that someone has changed before. */
-export const changedMessage = ({ name, changedAt }: { readonly name: string; readonly changedAt: number }) =>
-  `This is the original “${name}”. You changed it before (${timeAgo(changedAt)}).`;
+/** What to say when a design from the gallery opens that someone has changed before, and may have given another name. */
+export const changedMessage = (
+  original: string,
+  { name, changedAt }: { readonly name: string; readonly changedAt: number },
+): string =>
+  `This is the original “${original}”. You changed it before (${timeAgo(changedAt)})${name === original ? '' : ` and called it “${name}”`}.`;
 
 /** What to say after saving. `name` is the name of the file. */
 export function savedMessage(
@@ -128,7 +131,7 @@ export function loadMessage(error: LoadError, name: string): string {
     case 'notInGallery':
       return `There is no design called “${name}” in the gallery. Check the address, or pick a design from the gallery.`;
     case 'notLoaded':
-      return `“${name}” couldn’t be loaded. Check your connection and reload this page.`;
+      return `“${name}” couldn’t be loaded. Check your connection and try again.`;
     default:
       return assertNever(error);
   }

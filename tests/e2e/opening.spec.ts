@@ -3,6 +3,7 @@ import { openDesign } from '../../src/core/file/openDesign.ts';
 import { idSource } from '../support/compare.ts';
 import { galleryText, largeStrata } from '../support/largeDesign.ts';
 import { savedText } from '../support/savedFile.ts';
+import { nameField } from './support/bar.ts';
 import { expect, test } from './support/test.ts';
 
 test('a design from the gallery opens with all of it in view, in the middle', async ({ editor, page }) => {
@@ -40,9 +41,12 @@ test('nobody is asked to start a design while one is on its way', async ({ edito
   });
   await page.route('**/girih_ii.slfm', async (route) => {
     await expect(page.getByRole('status')).toHaveText('Opening “girih_ii”');
+    // Nothing that Save would save has this name yet.
+    await expect(nameField(page)).toBeHidden();
     await route.continue();
   });
   await editor.open('girih_ii');
+  await expect(nameField(page)).toHaveValue('girih_ii');
   expect(await editor.groups()).toHaveLength(1);
   const texts: readonly string[] = await page.evaluate(() => Reflect.get(window, 'texts'));
   expect(texts.filter((text) => text.includes('Start a design'))).toEqual([]);

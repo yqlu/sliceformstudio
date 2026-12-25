@@ -15,10 +15,12 @@ interface ToastsProps {
     readonly text: string;
     readonly action?: { readonly label: string; readonly run: () => void } | undefined;
   };
+  /** Classes that say where they are in the window. */
+  readonly place: string;
 }
 
 /** Short messages below the top bar. Errors and offers stay until someone closes them or something else is said. */
-export function Toasts({ notice }: ToastsProps) {
+export function Toasts({ notice, place }: ToastsProps) {
   useEffect(() => {
     const { tone, text, action } = notice;
     const isError = tone === 'error';
@@ -40,8 +42,10 @@ export function Toasts({ notice }: ToastsProps) {
   return (
     <Base.Provider toastManager={manager} limit={1}>
       <Base.Portal>
-        <Base.Viewport className="fixed inset-x-4 top-[calc(var(--spacing-bar)+0.75rem)] z-30 mx-auto w-auto max-w-dialog">
-          <ToastList />
+        <Base.Viewport className={place}>
+          <div className="relative mx-auto max-w-dialog">
+            <ToastList />
+          </div>
         </Base.Viewport>
       </Base.Portal>
     </Base.Provider>

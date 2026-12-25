@@ -1,6 +1,9 @@
 import { defineConfig, devices } from '@playwright/test';
 
-/** Set PORT to run the tests of two checkouts at the same time. */
+/**
+ * Set PORT to run the tests of two checkouts at the same time. Two runs in the same checkout need the same port and a server
+ * that is already running, because Astro allows only one preview for each checkout.
+ */
 const PORT = Number(process.env.PORT ?? 4321);
 
 export default defineConfig({

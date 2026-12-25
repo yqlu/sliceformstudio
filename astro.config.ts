@@ -1,6 +1,7 @@
 import react from '@astrojs/react';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'astro/config';
+import { preloadImports } from './tools/preloadImports.ts';
 
 export default defineConfig({
   site: 'https://www.sliceformstudio.com',
@@ -12,6 +13,6 @@ export default defineConfig({
   build: { format: 'file' },
   // It covers the bottom of the canvas.
   devToolbar: { enabled: false },
-  integrations: [react()],
+  integrations: [react(), preloadImports()],
   vite: { plugins: [tailwindcss()] },
 });

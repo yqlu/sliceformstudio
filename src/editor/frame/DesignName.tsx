@@ -1,16 +1,35 @@
 import { useEffect, useRef } from 'react';
 import { fileNameFrom } from '../files/fileName.ts';
-import { hasUnsavedChanges } from '../store/editorState.ts';
+import { hasNothing, hasUnsavedChanges } from '../store/editorState.ts';
 import { editorStore, useEditor } from '../store/editorStore.ts';
 
 /** The name of the design, which is also what its file is called, and what happens to changes that aren't in a file. */
 export function DesignName() {
-  const isOpening = useEditor((state) => state.opening !== null);
-  const name = useEditor((state) => state.opening ?? state.fileName);
-  const state = useEditor((now) => {
-    if (!hasUnsavedChanges(now)) return null;
-    return now.keptAs === null ? 'Not saved' : 'Kept in this browser';
-  });
+  const isWaiting = useEditor((state) => hasNothing(state) && state.opening !== null);
+  const name = useEditor((state) => state.fileName);
+  const hasChanges = useEditor(hasUnsavedChanges);
+  const isKept = useEditor((state) => state.keptAs !== null && !state.cannotKeep);
+  return (
+    <div className="relative flex h-full min-w-0 flex-1 items-center gap-2 px-1 column:px-3">
+      {/* What is on its way isn't what Save would save. */}
+      {!isWaiting && <NameField name={name} />}
+      {/* On a phone there is only room for it below the name. */}
+      {hasChanges && (
+        <span className="pointer-events-none shrink-0 text-ink-muted text-small max-column:absolute max-column:bottom-1 max-column:left-3.25 max-column:leading-none max-column:peer-focus:invisible">
+          {isKept ? (
+            <>
+              Kept<span className="max-column:sr-only"> in this browser</span>
+            </>
+          ) : (
+            'Not saved'
+          )}
+        </span>
+      )}
+    </div>
+  );
+}
+
+function NameField({ name }: { readonly name: string }) {
   const field = useRef<HTMLInputElement>(null);
   const show = (text: string) => {
     if (field.current) field.current.value = text;
@@ -18,28 +37,23 @@ export function DesignName() {
   // biome-ignore lint/correctness/useExhaustiveDependencies: what someone types stays until the name is another one
   useEffect(() => show(name), [name]);
   const rename = (typed: string) => {
-    if (isOpening) return;
     const allowed = fileNameFrom(typed) || name;
     show(allowed);
     if (allowed !== name) editorStore.getState().rename(allowed);
   };
   return (
-    <div className="flex min-w-0 flex-1 items-center justify-center gap-2 px-1 column:px-3">
-      <input
-        ref={field}
-        aria-label="Name of the design"
-        defaultValue={name}
-        readOnly={isOpening}
-        spellCheck={false}
-        autoComplete="off"
-        onBlur={({ currentTarget }) => rename(currentTarget.value)}
-        onKeyDown={({ key, currentTarget }) => {
-          if (key === 'Escape') show(name);
-          if (key === 'Escape' || key === 'Enter') currentTarget.blur();
-        }}
-        className="field-sizing-content h-control min-w-0 max-w-full select-text text-ellipsis rounded-control border border-transparent px-2 text-center text-field transition-colors hover:not-read-only:border-line hover:not-read-only:bg-popup focus:bg-popup"
-      />
-      {state && <span className="hidden shrink-0 text-ink-muted text-small column:inline">{state}</span>}
-    </div>
+    <input
+      ref={field}
+      aria-label="Name of the design"
+      defaultValue={name}
+      spellCheck={false}
+      autoComplete="off"
+      onBlur={({ currentTarget }) => rename(currentTarget.value)}
+      onKeyDown={({ key, currentTarget }) => {
+        if (key === 'Escape') show(name);
+        if (key === 'Escape' || key === 'Enter') currentTarget.blur();
+      }}
+      className="peer field-sizing-content h-control min-w-0 max-w-full select-text text-ellipsis rounded-control border border-transparent px-2 text-field transition-colors hover:border-line hover:bg-popup focus:bg-popup"
+    />
   );
 }

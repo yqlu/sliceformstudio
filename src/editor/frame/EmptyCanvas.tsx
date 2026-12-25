@@ -9,9 +9,9 @@ const StartPage = whenNeeded(async () => (await import('../files/StartPage.tsx')
 export function EmptyCanvas() {
   const isEmpty = useEditor((state) => shownDesign(state).groups.length === 0);
   const hasTiles = useEditor((state) => shownDesign(state).palette.length > 0);
-  const opening = useEditor((state) => state.opening);
+  const isOpening = useEditor((state) => state.opening !== null);
   const isStarting = useEditor(isAtStart);
-  if (!isEmpty) return null;
+  if (!isEmpty || isOpening) return null;
   if (isStarting) {
     return (
       // The canvas is still behind it. At its edge there is room for the line that shows that the keyboard is there.
@@ -22,9 +22,7 @@ export function EmptyCanvas() {
   }
   return (
     <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center text-ink-muted">
-      {opening !== null ? (
-        <p role="status">Opening “{opening}”</p>
-      ) : hasTiles ? (
+      {hasTiles ? (
         <p>Drag a tile from the palette onto the canvas.</p>
       ) : (
         <>

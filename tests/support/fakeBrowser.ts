@@ -21,14 +21,32 @@ export class FakeStorage {
   }
 }
 
+/** Like navigator.locks, but nobody waits for a lock that is taken. */
+export class FakeLocks {
+  /** Names. Those that a test adds belong to another tab. */
+  readonly held: string[] = [];
+  async request(name: string, _: unknown, hold: () => Promise<void>): Promise<void> {
+    await Promise.resolve();
+    if (this.held.includes(name)) throw new DOMException('Timed out', 'TimeoutError');
+    this.held.push(name);
+    await hold();
+    this.held.splice(this.held.indexOf(name), 1);
+  }
+  async query() {
+    return { held: this.held.map((name) => ({ name })) };
+  }
+}
+
 /** The parts of a browser that keeping designs needs. */
 export function fakeBrowser(storage = new FakeStorage()) {
+  const locks = new FakeLocks();
   const window = new EventTarget();
   const document = Object.assign(new EventTarget(), { hidden: false });
   vi.stubGlobal('window', window);
   vi.stubGlobal('document', document);
   vi.stubGlobal('localStorage', storage);
-  return { window, document, storage };
+  vi.stubGlobal('navigator', { locks });
+  return { window, document, storage, locks };
 }
 
 /** What a browser does where a page may not store anything: touching localStorage is an error already. */

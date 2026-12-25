@@ -19,6 +19,10 @@ export interface DocumentState {
   readonly fileName: string;
   /** Names the copy in the storage of this browser that is kept up to date. null if there is none yet. */
   readonly keptAs: string | null;
+  /** The browser had no room for the last changes, so that copy, if there is one, is older. */
+  readonly cannotKeep: boolean;
+  /** The name in the gallery of the design that this one was made from. null if it wasn't. */
+  readonly template: string | null;
   /** Counts the designs that were opened, so that the canvas knows when to show all of a new one. */
   readonly opened: number;
 }
@@ -91,11 +95,12 @@ export interface SessionState {
   readonly opening: string | null;
 }
 
-/** What is known about a design that comes from the storage of this browser. */
-export interface OpenedCopy {
-  readonly keptAs: string | null;
+/** Where an opened design comes from, if it isn't a file. */
+export interface Origin {
+  readonly keptAs?: string | null;
   /** Whether it was in this state when it was last saved as a file. */
-  readonly isSaved: boolean;
+  readonly isSaved?: boolean;
+  readonly template?: string | null;
 }
 
 export interface EditorActions {
@@ -116,12 +121,12 @@ export interface EditorActions {
   readonly undo: () => void;
   readonly redo: () => void;
   /** Starts over with another design. files/replaceDesign.ts makes sure that no changes to this one get lost. */
-  readonly open: (design: Design, fileName: string, copy?: OpenedCopy) => void;
+  readonly open: (design: Design, fileName: string, origin?: Origin) => void;
   /** Not an undo step, and no reason to save. */
   readonly rename: (fileName: string) => void;
   /** Undo can go back to here. `saved` is what the file has, if that isn't the design as it is now. */
   readonly markSaved: (saved?: Design) => void;
-  readonly setKeptAs: (keptAs: string | null) => void;
+  readonly setKeptAs: (keptAs: string | null, cannotKeep?: boolean) => void;
 
   readonly select: (selection: Selection) => void;
   readonly showDialog: (dialog: Dialog | null) => void;
@@ -164,11 +169,13 @@ export function sameContent(a: Design, b: Design): boolean {
   );
 }
 
-/** Nobody has opened or made anything yet. */
-export const isAtStart = (state: EditorState): boolean => {
+/** Nobody has opened or made anything yet. The first design may be on its way. */
+export const hasNothing = (state: EditorState): boolean => {
   const { palette, groups } = shownDesign(state);
-  return state.opened === 0 && state.opening === null && palette.length === 0 && groups.length === 0;
+  return state.opened === 0 && palette.length === 0 && groups.length === 0;
 };
+
+export const isAtStart = (state: EditorState): boolean => hasNothing(state) && state.opening === null;
 
 function sameGroups(a: Design['groups'], b: Design['groups']): boolean {
   if (a === b) return true;

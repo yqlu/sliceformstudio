@@ -2,7 +2,7 @@ import type { Design } from '../../core/model/design.ts';
 import { UNTITLED } from '../store/createEditorStore.ts';
 import { editorStore } from '../store/editorStore.ts';
 import { savedMessage } from '../text/messages.ts';
-import { releaseAllBut } from './claims.ts';
+import { claimOnly } from './claims.ts';
 import { fileNameFrom } from './fileName.ts';
 import { keeper } from './keepWork.ts';
 import { pickFile, writeTo } from './pickFile.ts';
@@ -58,6 +58,9 @@ export async function downloadAs(name: string): Promise<void> {
   finish(name, written);
 }
 
+/** What is needed to save. null if it doesn't arrive. */
+export const loadWriter = () => import('./writeDesign.ts').catch(() => null);
+
 const nameNow = (): string => fileNameFrom(editorStore.getState().fileName) || UNTITLED;
 
 /** Under another name, this is another design. The copy of the one before stays in the browser as it is now. */
@@ -67,7 +70,7 @@ function goOnAs(name: string): void {
   if (keptAs !== null) {
     keeper.keepNow();
     setKeptAs(null);
-    releaseAllBut(null);
+    claimOnly(null);
   }
   rename(name);
 }
@@ -84,7 +87,7 @@ interface Written {
  * is on the screen. If they can't be, it goes without them. null after saying what is wrong.
  */
 async function write(): Promise<Written | null> {
-  const writer = await import('./writeDesign.ts').catch(() => null);
+  const writer = await loadWriter();
   editorStore.getState().draft?.apply();
   const { design, view, draft, fileName, say } = editorStore.getState();
   if (!writer) {

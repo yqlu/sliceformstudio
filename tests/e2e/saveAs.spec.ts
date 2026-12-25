@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { openSaved } from '../support/savedFile.ts';
+import { nameField } from './support/bar.ts';
 import type { EditorPage } from './support/editorPage.ts';
 import { downloadBy } from './support/files.ts';
 import { expect, test } from './support/test.ts';
@@ -13,8 +14,6 @@ declare global {
     isReadOnly: boolean;
   }
 }
-
-const nameField = (page: Page) => page.getByRole('textbox', { name: 'Name of the design' });
 
 /** Puts something in the place of the system's window, which no test can use. */
 const withSystemWindow = (page: Page) =>
@@ -118,8 +117,7 @@ test.describe('Save as with the window of the system', () => {
     await nameField(page).press('Enter');
     await editor.button('New').click();
     await editor.button('Hexagons').click();
-    // The name is there while the design is still on its way.
-    await expect.poll(async () => (await editor.groups()).flat().length).toBe(7);
+    await expect(nameField(page)).toHaveValue('Hexagons');
     expect((await downloadBy(page, () => editor.button('Save').click())).name).toBe('Hexagons.slfm');
     expect(await page.evaluate(() => window.disk['one.slfm'])).toBe(before);
   });

@@ -1,0 +1,75 @@
+import type { Locator } from '@playwright/test';
+import { isKept, move, nameField } from './support/bar.ts';
+import { expect, test } from './support/test.ts';
+
+/** Whether two things on the screen share a place. */
+async function overlap(one: Locator, other: Locator): Promise<boolean> {
+  const [a, b] = [await one.boundingBox(), await other.boundingBox()];
+  if (!a || !b) throw new Error('One of them is not on the screen');
+  return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+}
+
+for (const [width, height] of [
+  [1440, 900],
+  [1024, 768],
+  [885, 970],
+  [768, 1024],
+  [390, 844],
+] as const) {
+  test(`a message covers nothing beside the canvas at ${width} x ${height}`, async ({ editor, page }) => {
+    await page.setViewportSize({ width, height });
+    await editor.open('girih_ii');
+    const message = editor.notice.getByRole('dialog');
+    await page.keyboard.press('Control+s');
+    await expect(message).toContainText('Saved as');
+    expect(await overlap(message, editor.palette)).toBe(false);
+
+    await editor.button('Edit motif').first().click();
+    const panel = page.getByRole('region', { name: 'Decagon' });
+    await expect(panel).toBeVisible();
+    await page.keyboard.press('Control+s');
+    await expect(message).toContainText('Saved as');
+    expect(await overlap(message, panel)).toBe(false);
+    expect(await overlap(message, editor.palette)).toBe(false);
+  });
+}
+
+test('an open menu is in front of a message', async ({ editor, page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await editor.open('girih_ii');
+  await page.keyboard.press('Control+s');
+  const message = editor.notice.getByRole('dialog');
+  await expect(message).toContainText('Saved as');
+  await editor.button('More options').click();
+  const item = page.getByRole('menuitem', { name: 'Save as' });
+  await expect(item).toBeVisible();
+  expect(await overlap(message, item)).toBe(true);
+  // Fails if something else would get the click. The message goes away by itself, but not that soon.
+  await item.click({ trial: true, timeout: 1000 });
+});
+
+test('the name of the design stays where it is, whatever happens to the design', async ({ editor, page }) => {
+  await editor.open('girih_ii');
+  const banner = page.getByRole('banner');
+  const before = await nameField(page).boundingBox();
+  await move(editor, 60);
+  await expect(banner).toContainText('Not saved');
+  expect(await nameField(page).boundingBox()).toEqual(before);
+  await isKept(page);
+  expect(await nameField(page).boundingBox()).toEqual(before);
+  await page.keyboard.press('Control+s');
+  await expect(banner).not.toContainText('Kept');
+  expect(await nameField(page).boundingBox()).toEqual(before);
+});
+
+test('a phone also shows whether changes are kept', async ({ editor, page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await editor.open('girih_ii');
+  const banner = page.getByRole('banner');
+  const before = await nameField(page).boundingBox();
+  await move(editor, 30);
+  await expect(banner.getByText('Not saved')).toBeInViewport({ ratio: 1 });
+  // There is no room for "in this browser", but screen readers say it.
+  await expect(banner.getByText('Kept in this browser', { exact: true })).toBeInViewport({ ratio: 1 });
+  expect(await nameField(page).boundingBox()).toEqual(before);
+});

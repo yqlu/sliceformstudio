@@ -33,6 +33,8 @@ export class EditorPage {
   readonly notice: Locator;
   /** What the browser complained about. The test fails if there is something in it at the end. */
   readonly complaints: string[] = [];
+  /** For tests in which files are missing on purpose. The browser complains about each one, sooner or later. */
+  mayMissFiles = false;
 
   constructor(page: Page) {
     this.page = page;
@@ -41,6 +43,7 @@ export class EditorPage {
     this.notice = page.getByRole('region', { name: 'Notifications' });
     page.on('pageerror', (error) => this.complaints.push(String(error)));
     page.on('console', (message) => {
+      if (this.mayMissFiles && message.text().startsWith('Failed to load resource')) return;
       if (message.type() === 'error' || message.type() === 'warning') this.complaints.push(message.text());
     });
   }

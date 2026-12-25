@@ -1,12 +1,11 @@
 import { mkdir, writeFile } from 'node:fs/promises';
-import type { Page } from '@playwright/test';
 import { galleryText } from '../support/largeDesign.ts';
 import { corpusText } from '../support/recordings.ts';
 import { openSaved, withoutIds } from '../support/savedFile.ts';
+import { nameField } from './support/bar.ts';
 import { downloadBy, dropFiles } from './support/files.ts';
 import { expect, test } from './support/test.ts';
 
-const nameField = (page: Page) => page.getByRole('textbox', { name: 'Name of the design' });
 const HEXAGONS = 'tests/corpus/starter/hexagons.slfm';
 
 /** Without what a person can't see: the ids. */
@@ -16,10 +15,13 @@ test.describe('opening a file', () => {
   test('from the dialog, also one of the oldest with another ending', async ({ editor, page }, info) => {
     const old = info.outputPath('star tiles.wlpr');
     await writeFile(old, corpusText('old/5star_infer_v02'));
+    // The browser needs a moment before it passes this on, so it is asked long before the key press.
+    const choosing = page.waitForEvent('filechooser');
     await editor.open('girih_ii');
     await editor.button('Open').click();
     await expect(editor.button('Choose a file')).toBeFocused();
-    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.keyboard.press('Enter')]);
+    await page.keyboard.press('Enter');
+    const chooser = await choosing;
     expect(await chooser.element().getAttribute('accept')).toBe('.slfm,.wlpr');
     await chooser.setFiles(old);
     await expect(nameField(page)).toHaveValue('star tiles');

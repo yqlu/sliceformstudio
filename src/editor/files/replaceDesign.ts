@@ -17,10 +17,14 @@ export async function replaceDesign(open: () => void | Promise<void>): Promise<v
     if (isReplaced && location.search) history.replaceState(null, '', location.pathname);
     return isReplaced;
   };
-  if (!keeper.keepNow()) {
+  const mayLeave = keeper.keepNow();
+  const isKept = editorStore.getState().keptAs !== null;
+  if (!mayLeave) {
     showDialog(null);
     say(notKeptMessage(fileName), 'error', { label: 'Discard changes', run: replace });
-  } else if ((await replace()) && hasUnsavedChanges(before) && editorStore.getState().notice === null) {
-    say(keptMessage(fileName));
+    return;
   }
+  const isReplaced = await replace();
+  const isSilent = editorStore.getState().notice === null;
+  if (isReplaced && isKept && isSilent && hasUnsavedChanges(before)) say(keptMessage(fileName));
 }

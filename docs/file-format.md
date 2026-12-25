@@ -46,7 +46,7 @@ The price is that lines change if something before them in the same list goes aw
 3. `validateDesign` checks that the parts fit together, for example that a painted strip runs through tiles that exist and that exact shapes close. Otherwise the error is `inconsistent`, with a list of problems.
 4. Settings are moved into the range of their sliders, and ids are replaced.
 
-A design from an old file goes through steps 2 and 3 as well, so whatever opens can be opened again after saving.
+A design from an old file goes through steps 2 and 3 as well, so whatever opens can be opened again after saving. A path then says where the mistake is in the design, not in the old file.
 
 A file is opened completely or not at all. `designSchema` only compiles if it has exactly the fields of the `Design` type, so neither can change without the other.
 

@@ -7,7 +7,7 @@ import type { StrandSpec, TileDef } from './tile.ts';
 export type Group = MeasuredGroup | ExactGroup;
 interface GroupBase {
   readonly id: GroupId;
-  /** Free placement by mouse, so always floating point. */
+  /** Free placement by mouse, so always floating point. It turns and moves. Files where it changes sizes don't open. */
   readonly toCanvas: Affine<'group', 'canvas'>;
   /** Edges linked where they are, without lying on each other. */
   readonly nonPlanarJoins: readonly Join[];

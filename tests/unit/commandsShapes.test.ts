@@ -173,6 +173,13 @@ describe('the shape of a typed tile', () => {
     expect(kindOf('', '[30*phi, 180 - 30*phi, 30*phi, 180 - 30*phi]')).toBe('measured');
   });
 
+  test('is measured if one side and one angle are not exact, although the others alone make a square', () => {
+    const typed = { lengths: '[1, 1, 1, 1, 0.01234567]', angles: '[90, 90, 90, 90, 180.00001]' };
+    const def = typedTileDef(typed, idSource());
+    expect(def.ok && shapeVertices(def.value.shape)).toHaveLength(5);
+    expect(kindOf(typed.lengths, typed.angles)).toBe('measured');
+  });
+
   test('is refused as before if the outline is too far from closing', () => {
     expect(kindOf('[1, phi, 1, sqrt(2)]')).toBe('doesNotClose');
     expect(kindOf('', '[360/7, 360/7, 360/7]')).toBe('wrongAngleSum');

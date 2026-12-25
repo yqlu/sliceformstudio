@@ -179,6 +179,9 @@ const DOUBT = 0.1;
 /** In a number that looks rounded. More than in the value that it seems to stand for. */
 const DOUBT_IN_ROUNDED = 0.02;
 
+/** The search takes 0.1 seconds for so many different lengths, and much longer for more. No real tile has them. */
+const MAX_DIFFERENT = 12;
+
 /** Lengths that close the outline together. null if there are none, or only with changes to what isn't a decimal. */
 function suggestClosing(
   typed: TypedTile,
@@ -188,6 +191,7 @@ function suggestClosing(
   const size = angles && sizeFor(angles);
   const entries = entriesOf(typed, 'lengths');
   if (!size || entries.length !== angles.length) return null;
+  if (new Set(entries.map(({ value }) => value)).size > MAX_DIFFERENT) return null;
   const context = { order: size.order, others };
 
   const guesses = (length: number): readonly Guess<ExactLength>[] => {

@@ -69,10 +69,10 @@ export function typedTileDef(typed: TypedTile, newId: () => string): Result<Tile
     angles: corners.flatMap(({ exact }) => exact ?? []),
     lengths: lengths.flatMap(({ exact }) => exact ?? []),
   };
-  const isExact = exact.lengths.length === lengths.length && isPolygon(exact);
-  return ok(
-    newTileDef(isExact ? exact : { kind: 'measured', vertices: centered(outline.slice(0, -1)) }, newId),
-  );
+  const isComplete = [exact.angles, exact.lengths].every((list) => list.length === outline.length - 1);
+  const shape: TileShape =
+    isComplete && isPolygon(exact) ? exact : { kind: 'measured', vertices: centered(outline.slice(0, -1)) };
+  return ok(newTileDef(shape, newId));
 }
 
 interface Sides {

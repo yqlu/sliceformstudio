@@ -109,6 +109,28 @@ describe('nothing is suggested', () => {
     expect(suggested('', '')).toEqual([]);
   });
 
+  test('for a number that is round enough to be meant, although there is a cosine close to it', () => {
+    expect(suggested('[1, 1.24, 1, 1.24]', '[360/7, 900/7, 360/7, 900/7]')).toEqual([
+      'length 1, 3: 2*cos(360/7)',
+    ]);
+    expect(suggested('[1, 1.25, 1, 1.25]', '[360/7, 900/7, 360/7, 900/7]')).toEqual([]);
+  });
+
+  test('that would make a tile unacceptable', () => {
+    // Off by 2.45 px, and by 2.55 px with φ.
+    const typed = { lengths: '[1.62, 1, 1.669, 1]', angles: '' };
+    expect(kindOf(typed)).toBe('measured');
+    expect(kindOf({ ...typed, lengths: '[phi, 1, 1.669, 1]' })).toBe('doesNotClose');
+    expect(suggestValues(typed)).toEqual({ suggestions: [], closes: false });
+  });
+
+  test('for something that is not a decimal, even if the outline would close with another number', () => {
+    // sqrt(phi) is 1.27202, and 1.272 is missing.
+    const typed = { lengths: '[2, 1, 0.728, 1, sqrt(phi), 2]', angles: '[90, 90, 270, 90, 90, 90]' };
+    expect(kindOf(typed)).toBe('measured');
+    expect(suggestValues(typed)).toEqual({ suggestions: [], closes: false });
+  });
+
   test('that would open an outline which closes', () => {
     // 1.62 = 1.1 + 0.52. With φ, the short side would have to be a number that nobody means.
     const typed = { lengths: '[1.62, 1, 1.1, 1, 0.52, 2]', angles: '[90, 90, 270, 90, 90, 90]' };
@@ -141,6 +163,14 @@ describe('an outline that closes only with the exact values', () => {
       'angle 0, 4: 810/7',
       'angle 1, 2, 3: 720/7',
       'length 0: 2*cos(270/7) - 2*cos(450/7)',
+    ]);
+  });
+
+  test('still has likely values for the sides that it would close without', () => {
+    // A house, with walls of any height.
+    expect(closing('[0.7652, 1.62, 1, 1, 1.62]', '[90, 157.5, 45, 157.5, 90]')).toEqual([
+      'length 0: 2*cos(67.5)',
+      'length 1, 4: phi',
     ]);
   });
 
@@ -233,4 +263,34 @@ test('suggestions are close to what was typed, say what they mean, and never mak
   );
   expect(seen.suggestions).toBeGreaterThan(500);
   expect(seen.closes).toBeGreaterThan(20);
+});
+
+test('whatever is typed, nothing fails', async () => {
+  const entry = fc.constantFrom(
+    '1',
+    '1.62',
+    '0.7',
+    '90',
+    '89.99',
+    'phi',
+    'sqrt(2)',
+    '1/0',
+    '-1',
+    '1e9',
+    '1e-9',
+    'x',
+  );
+  const text = fc.oneof(
+    { arbitrary: fc.array(entry, { maxLength: 6 }).map((list) => `[${list}]`), weight: 5 },
+    { arbitrary: fc.constantFrom('', '[', '[1,1,1', '[1 1]', '{}', '[90,90,90,90]', '[1,1,1,1]'), weight: 1 },
+  );
+  await fc.assert(
+    fc.property(text, text, (lengths, angles) => {
+      const typed = { lengths, angles };
+      const { suggestions } = suggestValues(typed);
+      if (kindOf(typed) !== 'exact') return;
+      expect(kindOf(applySuggestions(typed, suggestions))).toBe('exact');
+    }),
+    { numRuns: 2000 },
+  );
 });

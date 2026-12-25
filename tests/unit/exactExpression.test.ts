@@ -265,6 +265,8 @@ describe('the text for an exact number', () => {
     [exactLength(81, [], 50), '81/50'],
     [exactLength(0, [cosine(36)]), 'phi'],
     [exactLength(0, [cosine(72)]), '1/phi'],
+    [exactLength(0, [cosine(72, 3)], 2), '3/(2*phi)'],
+    [exactLength(1, [cosine(72)], 2), '(1 + 1/phi)/2'],
     [exactLength(1, [cosine(45)]), '1 + sqrt(2)'],
     [exactLength(-1, [cosine(30, 2)]), '2*sqrt(3) - 1'],
     [exactLength(0, [cosine(30)], 2), 'sqrt(3)/2'],

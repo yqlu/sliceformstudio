@@ -1,14 +1,33 @@
 import { defined } from '../brand.ts';
 import { near, TOLERANCE } from '../geometry/numeric.ts';
 import { strandLengths } from '../pattern/strand.ts';
-import { crossesBetween, entryOf, exitOf, type Path, type Step, strandOf } from './path.ts';
+import {
+  crossesAtEnds,
+  crossesBetween,
+  entryOf,
+  exitOf,
+  extendedEnds,
+  type Path,
+  type Step,
+  strandOf,
+} from './path.ts';
 import type { StripLengths } from './strip.ts';
 
 /** How paper goes on from one length to the next. */
 type Joint = 'slit' | 'crease' | 'straight';
 
-/** The lengths of a strip without its extensions. */
-export function lengthsOfPath({ steps, closed }: Path): StripLengths {
+/** The lengths of a strip. `extension` is in px. */
+export function lengthsOfPath(path: Path, extension: number): StripLengths {
+  const lengths = lengthsWithoutExtensions(path);
+  const extended = extendedEnds(path);
+  const crosses = crossesAtEnds(path);
+  // An end that is extended without being at a crossing has its slit just before it.
+  const jointAt = (end: 'start' | 'end') => (crosses[end] ? 'slit' : 'straight');
+  const fromStart = extended.start ? join([[extension]], jointAt('start'), lengths) : lengths;
+  return extended.end ? join(fromStart, jointAt('end'), [[extension]]) : fromStart;
+}
+
+function lengthsWithoutExtensions({ steps, closed }: Path): StripLengths {
   const [first, ...others] = steps;
   let before = defined(first, 'first strand');
   let lengths = lengthsOfStep(before);

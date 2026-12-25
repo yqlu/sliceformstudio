@@ -4,7 +4,7 @@ import { near, round6, sortedBy, TOLERANCE } from '../geometry/numeric.ts';
 import { distance, samePlace } from '../geometry/vector.ts';
 import type { DesignIndex } from '../model/designIndex.ts';
 import type { EdgeEnd } from '../pattern/strand.ts';
-import { crossesBetween, extendedEnds, strandOf } from './path.ts';
+import { crossesAtEnds, crossesBetween, strandOf } from './path.ts';
 import type { StripPoint, StripSections } from './sections.ts';
 import type { TileStrands } from './tileStrands.ts';
 
@@ -88,7 +88,7 @@ function stopsAlong({ path, sections }: StripSections, strip: number): readonly 
 
   const [start, end] = [sections[0]?.[0], sections.at(-1)?.at(-1)];
   const between = sections.slice(1).map((section, i) => [sections[i]?.at(-1), section[0]]);
-  const { start: crossesAtStart, end: crossesAtEnd } = extendedEnds(path);
+  const { start: crossesAtStart, end: crossesAtEnd } = crossesAtEnds(path);
   const places = closed
     ? [[end, start], ...between]
     : [...(crossesAtStart ? [[start]] : []), ...between, ...(crossesAtEnd ? [[end]] : [])];

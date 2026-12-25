@@ -22,6 +22,7 @@ export interface Strip {
   readonly closed: boolean;
   /** At its first crossing from the start of its path on. It takes turns from there. */
   readonly startsOver: boolean;
+  /** If the strip ends just behind its last crossing, the extension makes its last length longer. */
   readonly extended: { readonly start: boolean; readonly end: boolean };
   readonly lengths: StripLengths;
 }

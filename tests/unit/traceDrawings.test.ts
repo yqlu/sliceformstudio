@@ -12,13 +12,14 @@ import { type DrawnTile, drawDesign } from '../support/traceDrawing.ts';
 
 type Polylines = readonly (readonly XY[])[];
 
+const box = (left: number, top: number, right: number, bottom: number): DrawnTile['corners'] => [
+  [left, top],
+  [right, top],
+  [right, bottom],
+  [left, bottom],
+];
 const square = (left: number, top: number, strands: Polylines): DrawnTile => ({
-  corners: [
-    [left, top],
-    [left + 100, top],
-    [left + 100, top + 100],
-    [left, top + 100],
-  ],
+  corners: box(left, top, left + 100, top + 100),
   strands,
 });
 
@@ -547,6 +548,68 @@ test('a loop that crosses one strip twice goes under it once', () => {
   ];
   expect(outlineDistance(defined(outlines[0], 'outline'), [loop])).toBeLessThan(0.002);
   expect(outlineDistance(defined(outlines[1], 'outline'), level)).toBeLessThan(0.002);
+});
+
+describe('strips that end less than a pixel behind a crossing', () => {
+  // The legacy app cuts the slit and ends the strip right after it, as if there were no crossing.
+  /** Two strands that cross at (50, height), one from the left to the right and one the other way. */
+  const crossingAt = (height: number, bottom: number): Polylines => {
+    const x = 50 + (20 * (bottom - height)) / height;
+    return [
+      [
+        [30, 0],
+        [x, bottom],
+      ],
+      [
+        [70, 0],
+        [100 - x, bottom],
+      ],
+    ];
+  };
+  const before = Math.hypot(20, 49.2);
+  const behind = (before * 0.8) / 49.2;
+
+  test.each([
+    ['at a crop line', croppedInTheMiddle(crossingAt(49.2, 100), [])],
+    ['at the outside', drawDesign([{ ...square(0, 0, crossingAt(49.2, 50)), corners: box(0, 0, 100, 50) }])],
+  ])('%s, stick out like those that end at one', (_, drawn) => {
+    const { strips, outlines } = trace(drawn);
+    expect(strips.map(({ path, extended }) => ({ path, extended }))).toEqual([
+      { path: '0:0', extended: { start: false, end: true } },
+      { path: '0:1', extended: { start: false, end: true } },
+    ]);
+    for (const { lengths } of strips) {
+      expect(lengths).toEqual([[Number(before.toFixed(3)), Number((behind + 15).toFixed(3))]]);
+    }
+    // The first one goes under and comes out on the other side.
+    const atTheCrossing = trace(croppedInTheMiddle(crossingAt(50, 100), []));
+    expect(atTheCrossing.strips.map(({ extended }) => extended)).toEqual(
+      strips.map(({ extended }) => extended),
+    );
+    expect(outlines.map((outline) => outline.length)).toEqual([2, 1]);
+    outlines.forEach((outline, i) => {
+      const recorded = defined(atTheCrossing.outlines[i], 'outline');
+      const flat = recorded.map((polygon) => polygon.flatMap(({ x, y }) => [x, y]));
+      expect(outlineDistance(outline, flat)).toBeLessThan(1);
+    });
+  });
+
+  test('from either end, and only there', () => {
+    const [one, other] = crossingAt(49.2, 100);
+    const drawn = croppedInTheMiddle(
+      [one, other].map((line) => defined(line, 'line').toReversed()),
+      [],
+    );
+    expect(trace(drawn).strips.map(({ extended }) => extended)).toEqual([
+      { start: true, end: false },
+      { start: true, end: false },
+    ]);
+    const further = croppedInTheMiddle(crossingAt(48.5, 100), []);
+    expect(trace(further).strips.map(({ extended }) => extended)).toEqual([
+      { start: false, end: false },
+      { start: false, end: false },
+    ]);
+  });
 });
 
 describe('strands that return to the edge they started from', () => {

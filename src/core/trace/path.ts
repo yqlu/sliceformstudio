@@ -1,6 +1,7 @@
 import type { TileId } from '../brand.ts';
 import { defined } from '../brand.ts';
-import type { Strand, StrandEnd } from '../pattern/strand.ts';
+import { TOLERANCE } from '../geometry/numeric.ts';
+import { type Strand, type StrandEnd, strandLengths } from '../pattern/strand.ts';
 import type { Strip } from './strip.ts';
 import type { TileStrands } from './tileStrands.ts';
 
@@ -43,11 +44,32 @@ export function crossesBetween(from: Step, to: Step): boolean {
   return !bounces && (exit.crosses || entry.crosses);
 }
 
-/**
- * Which ends of a strip are extended: those of an open one that are at a crossing. So there is a slit between an
- * extension and the rest of the strip.
- */
-export function extendedEnds({ steps, closed }: Path): Strip['extended'] {
+type AtEnds = Strip['extended'];
+
+/** Whether an open strip starts and ends at a crossing. */
+export function crossesAtEnds({ steps, closed }: Path): AtEnds {
   const [first, last] = [defined(steps[0], 'first strand'), defined(steps.at(-1), 'last strand')];
   return { start: !closed && entryOf(first).crosses, end: !closed && exitOf(last).crosses };
+}
+
+/**
+ * Which ends of a strip are extended: those of an open one that are at a crossing, or so close behind one that
+ * its slit would be at the very end of the paper.
+ */
+export function extendedEnds(path: Path): AtEnds {
+  const { steps, closed } = path;
+  if (closed) return { start: false, end: false };
+  const [first, last] = [defined(steps[0], 'first strand'), defined(steps.at(-1), 'last strand')];
+  const crosses = crossesAtEnds(path);
+  return {
+    start: crosses.start || startsBehindCrossing(first),
+    end: crosses.end || startsBehindCrossing(turnedRound(last)),
+  };
+}
+
+function startsBehindCrossing(step: Step): boolean {
+  const lengths = strandLengths(strandOf(step));
+  const segment = defined(step.reversed ? lengths.at(-1)?.toReversed() : lengths[0], 'segment');
+  // Only slits divide a segment.
+  return segment.length > 1 && defined(segment[0], 'length') < TOLERANCE.position;
 }

@@ -16,6 +16,8 @@ export default defineConfig({
   },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },
+    // The Firefox that is installed on this computer: npm run e2e -- --project firefox
+    { name: 'firefox', use: { browserName: 'firefox', channel: 'moz-firefox' } },
   ],
   webServer: {
     command: `npm run preview -- --port ${PORT}`,

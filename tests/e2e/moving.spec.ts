@@ -37,7 +37,7 @@ for (const zoomSteps of [-5, 0, 3]) {
       meanwhile: async () => {
         expect(missedTurn(before, await editor.tileWith(4), 40, before.middle)).toBeLessThan(0.5);
         await page.keyboard.down('Shift');
-        await page.mouse.move(goal.x, goal.y);
+        await page.mouse.move(goal.x + 1, goal.y);
         expect(missedTurn(before, await editor.tileWith(4), 45, before.middle)).toBeLessThan(0.01);
       },
     });
@@ -66,23 +66,23 @@ test('however often a group is turned, its middle stays where it is', async ({ e
 
 test('Escape puts a group back that is being turned', async ({ editor, page }) => {
   await editor.openText(TWO);
-  const before = await editor.tile(0);
+  const before = await editor.tileWith(4);
   const corner = at(before.vertices, 0);
   await editor.drag(corner, turned(70, before.middle, corner), {
     meanwhile: () => page.keyboard.press('Escape'),
   });
-  expect(await editor.tile(0)).toEqual(before);
+  expect(await editor.tileWith(4)).toEqual(before);
   await expect(editor.button('Undo')).toBeDisabled();
 });
 
 test('a corner that is let go where it was makes no step', async ({ editor, page }) => {
   await editor.openText(TWO);
-  const before = await editor.tile(0);
+  const before = await editor.tileWith(4);
   const corner = at(before.vertices, 0);
   await page.keyboard.down('Shift');
   await editor.drag(corner, turned(5, before.middle, corner));
   await page.keyboard.up('Shift');
-  expect(await editor.tile(0)).toEqual(before);
+  expect(await editor.tileWith(4)).toEqual(before);
   await expect(editor.button('Undo')).toBeDisabled();
 });
 

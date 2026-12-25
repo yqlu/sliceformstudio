@@ -5,6 +5,7 @@ import type { EditorStore } from '../../store/createEditorStore.ts';
 import { shownDesign } from '../../store/editorState.ts';
 import { NOTHING, type Selection } from '../../store/mode.ts';
 import { highlight } from '../highlights.ts';
+import { breakEdge, joinEdges } from '../joinAndBreak.ts';
 import { CLICK_REACH, joinableEdges, nearestEdge, type PickedEdge, waitingEdge } from '../joinable.ts';
 import { isJustJoined, setJustJoined } from '../justJoined.ts';
 import type { Precision } from '../precision.ts';
@@ -35,14 +36,14 @@ export function tilesTool(store: EditorStore): CanvasTool {
   }
 
   function clickEdge(edge: EdgeRef, precision: Precision, isDouble: boolean): void {
-    const { run, select, switches, mode } = store.getState();
+    const { select, switches, mode } = store.getState();
     const waiting = waitingEdge(mode.selection);
     if (waiting && isSameEdge(waiting, edge)) {
       select(NOTHING);
     } else if (waiting) {
       // Also if it doesn't fit: the message says why, and the edge goes on waiting.
       const join = { kind: 'joinEdges', fixed: edge, moving: waiting, planar: switches.planar } as const;
-      if (run(join, () => NOTHING).ok) setJustJoined(edge);
+      if (joinEdges(store, join)) setJustJoined(edge);
     } else if (!index().partner(edge)) {
       select({ kind: 'edge', edge });
     } else if (precision === 'coarse' && !isTouched(edge, mode.selection)) {
@@ -50,7 +51,7 @@ export function tilesTool(store: EditorStore): CanvasTool {
       select({ kind: 'join', edge });
     } else if (!isDouble) {
       // The first click moves the tiles, and then the second one can be on another join.
-      run({ kind: 'breakEdge', edge }, () => NOTHING);
+      breakEdge(store, edge);
     }
   }
 
@@ -126,6 +127,9 @@ export function tilesTool(store: EditorStore): CanvasTool {
     },
     press: (from) => {
       const { target, joinTo } = look(from);
+      const tile = joinTo?.tile ?? (target?.kind === 'edge' ? target.edge.tile : target?.tile);
+      // Right away and for good, so that what someone works on is always in front.
+      if (tile) store.getState().raise(index().tile(tile).group.id);
       const press = target ? pressOn(target, from) : { click: () => store.getState().select(NOTHING) };
       return joinTo ? { ...press, click: () => clickEdge(joinTo, from.precision, false) } : press;
     },

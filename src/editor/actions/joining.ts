@@ -5,6 +5,7 @@ import { placeLine } from '../../core/geometry/segment.ts';
 import { distance, midpoint } from '../../core/geometry/vector.ts';
 import type { EdgeRef } from '../../core/model/design.ts';
 import { type DesignIndex, edgeInGroup, indexDesign } from '../../core/model/designIndex.ts';
+import { joinEdges } from '../canvas/joinAndBreak.ts';
 import { joinableEdges } from '../canvas/joinable.ts';
 import { currentViewport } from '../canvas/Viewport.ts';
 import { boxAround } from '../drawing/box.ts';
@@ -22,14 +23,17 @@ const selectGroup: Action = {
   onlyOnCanvas: true,
   isEnabled: ({ design }) => design.groups.length > 0,
   run: () => {
-    const { design, select, ...state } = editorStore.getState();
+    const { design, select, raise, ...state } = editorStore.getState();
     const selection = selectionOf(state);
     const next = neighbour(
       design.groups,
       ({ id }) => selection.kind === 'group' && id === selection.group,
       1,
     );
-    if (next) select({ kind: 'group', group: next.id });
+    if (!next) return;
+    // The one after that is the first in the list again, so everything gets its turn.
+    raise(next.id);
+    select({ kind: 'group', group: next.id });
   },
 };
 
@@ -83,16 +87,14 @@ const joinPicked: Action = {
   onlyOnCanvas: true,
   isEnabled: ({ mode: { selection } }) => selection.kind === 'edge' && selection.onto !== undefined,
   run: () => {
-    const { design, switches, run, ...state } = editorStore.getState();
+    const { design, switches, ...state } = editorStore.getState();
     const selection = selectionOf(state);
     if (selection.kind !== 'edge' || !selection.onto) return;
     const { edge: moving, onto: fixed } = selection;
     // The next edge can be picked right away.
     const { group } = indexDesign(design).tile(fixed.tile);
-    run({ kind: 'joinEdges', fixed, moving, planar: switches.planar }, () => ({
-      kind: 'group',
-      group: group.id,
-    }));
+    const join = { kind: 'joinEdges', fixed, moving, planar: switches.planar } as const;
+    joinEdges(editorStore, join, { select: () => ({ kind: 'group', group: group.id }) });
   },
 };
 

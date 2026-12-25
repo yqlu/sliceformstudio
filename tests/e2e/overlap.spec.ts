@@ -2,7 +2,7 @@ import { edgeIndex, tileId } from '../../src/core/brand.ts';
 import type { Command } from '../../src/core/commands/command.ts';
 import { contains } from '../../src/core/geometry/polygon.ts';
 import { DECAGON, design, designText, place, SQUARE } from './support/designs.ts';
-import type { Place } from './support/editorPage.ts';
+import type { EditorPage, Place, TileOnScreen } from './support/editorPage.ts';
 import { expect, test } from './support/test.ts';
 import { ACCENT, at, colorAt, far, GRAY, marks, shifted } from './support/tileParts.ts';
 
@@ -44,6 +44,59 @@ test('a tile that overlaps another one covers it, with its corners and strands',
   await expect(page.getByRole('group', { name: 'Selection' })).toContainText('Group of 3 tiles');
 });
 
+const sidesOf = async (editor: EditorPage) =>
+  (await editor.groups()).map((tiles) => tiles[0]?.vertices.length);
+
+test('what is dragged hides the edge that it would be joined to', async ({ editor, page }) => {
+  await editor.openText(
+    designText([SQUARE, DECAGON], place(SQUARE, 0, 0), place(SQUARE, 150, 0), place(DECAGON, 75, 200)),
+  );
+  const leftOf = (tile: TileOnScreen) =>
+    at(
+      tile.edges.toSorted((a, b) => a.x - b.x),
+      0,
+    );
+  const [moving, fixed] = [await editor.tile(0), await editor.tile(1)];
+  const target = leftOf(fixed);
+  // Held by its left edge, it lies over the left edge of the other one. Strands meet in the middle of edges.
+  const to = shifted(target, { x: -7 });
+  const beside = { y: 15 };
+  await editor.drag(leftOf(moving), to, {
+    meanwhile: async () => {
+      await expect.poll(() => colorAt(editor, shifted(to, beside))).toBe(ACCENT);
+      expect(await colorAt(editor, shifted(target, beside))).not.toBe(ACCENT);
+      const marked = (await marks(editor))
+        .filter(({ color }) => color === ACCENT)
+        .flatMap(({ edges }) => edges);
+      expect(Math.min(...marked.map((edge) => far(edge, target)))).toBeLessThan(0.01);
+    },
+  });
+  // The new group is in front, and breaking it puts the smaller part there.
+  expect((await editor.groups()).map((tiles) => tiles.length)).toEqual([1, 2]);
+  await page.mouse.move(to.x - 100, to.y - 100);
+  await page.mouse.click(target.x, target.y);
+  await expect.poll(async () => (await editor.groups()).length).toBe(3);
+  expect((await sidesOf(editor))[0]).toBe(10);
+});
+
+test('the smaller part of what someone breaks is in front', async ({ editor, page }) => {
+  await editor.open('girih_ii');
+  const tiles = at(await editor.groups(), 0);
+  const { left } = await editor.bounds();
+  // A tile at the left end, and an edge that it shares.
+  const outer = at(
+    tiles.toSorted((a, b) => a.middle.x - left - (b.middle.x - left)),
+    0,
+  );
+  const others = tiles.filter((tile) => tile !== outer).flatMap(({ edges }) => edges);
+  const joined = outer.edges.find((edge) => others.some((other) => far(edge, other) < 0.5));
+  if (!joined) throw new Error('It isn’t joined');
+  await page.mouse.click(joined.x, joined.y);
+  await expect.poll(async () => (await editor.groups()).length).toBe(2);
+  const sizes = (await editor.groups()).map((group) => group.length);
+  expect(sizes[1]).toBeLessThan(sizes[0] ?? 0);
+});
+
 test.describe('a tile that is partly under another group', () => {
   // The decagon covers the left half of the square.
   const HALF_HIDDEN = designText([SQUARE, DECAGON], place(SQUARE, 0, 0), place(DECAGON, -77, 0));
@@ -67,37 +120,36 @@ test.describe('a tile that is partly under another group', () => {
     await page.mouse.move(seen.x, seen.y);
     await expect.poll(() => isBlueAt(seen)).toBe(true);
     expect(await isBlueAt(hidden)).toBe(false);
-    // The same goes for the outline of what is selected.
-    await page.mouse.click(square.middle.x + half * 0.5, square.middle.y);
-    await page.mouse.move(square.middle.x + half * 0.5, square.middle.y);
-    await expect(page.getByRole('group', { name: 'Selection' })).toContainText('1 tile');
-    await expect.poll(() => isBlueAt(seen)).toBe(true);
-    expect(await isBlueAt(hidden)).toBe(false);
   });
 
-  test('comes to the front when it is dragged, and goes back with Escape and undo', async ({
-    editor,
-    page,
-  }) => {
+  test('comes to the front as soon as it is pressed, and stays there', async ({ editor, page }) => {
     await editor.openText(HALF_HIDDEN);
-    const sides = async () => (await editor.groups()).map((tiles) => tiles[0]?.vertices.length);
     const { middle } = await editor.tile(0);
     // Clear of the corner of the decagon.
     const from = shifted(middle, { x: 22, y: -14 });
     const to = shifted(from, { x: -60 });
-    await editor.drag(from, to, {
-      meanwhile: async () => {
-        expect(await sides()).toEqual([10, 4]);
-        await page.keyboard.press('Escape');
-        expect(await sides()).toEqual([4, 10]);
-      },
-    });
-    await editor.drag(from, to);
-    expect(await sides()).toEqual([10, 4]);
-    await editor.button('Undo').click();
-    expect(await sides()).toEqual([4, 10]);
-    expect(far((await editor.tile(0)).middle, middle)).toBeLessThan(0.01);
+    expect(await sidesOf(editor)).toEqual([4, 10]);
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await expect.poll(() => sidesOf(editor)).toEqual([10, 4]);
+    await page.mouse.up();
+    expect(await sidesOf(editor)).toEqual([10, 4]);
+    // That is nothing to undo or to save.
     await expect(editor.button('Undo')).toBeDisabled();
+    await expect(page.getByRole('banner')).not.toContainText(/Not saved|Kept in this browser/);
+
+    await editor.drag(from, to, { meanwhile: () => page.keyboard.press('Escape') });
+    expect(far((await editor.tileWith(4)).middle, middle)).toBeLessThan(0.01);
+    await editor.drag(from, to);
+    expect(await sidesOf(editor)).toEqual([10, 4]);
+    await editor.button('Undo').click();
+    expect(await sidesOf(editor)).toEqual([10, 4]);
+    expect(far((await editor.tileWith(4)).middle, middle)).toBeLessThan(0.01);
+    await expect(editor.button('Undo')).toBeDisabled();
+
+    const decagon = await editor.tileWith(10);
+    await page.mouse.click(decagon.middle.x, decagon.middle.y);
+    expect(await sidesOf(editor)).toEqual([4, 10]);
   });
 
   test('can’t be joined by an edge that nobody sees', async ({ editor, page }) => {

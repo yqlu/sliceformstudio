@@ -1,5 +1,4 @@
-import type { GroupId, TileId } from '../../../core/brand.ts';
-import type { Command } from '../../../core/commands/command.ts';
+import type { TileId } from '../../../core/brand.ts';
 import { type Affine, compose, translation } from '../../../core/geometry/space.ts';
 import { subtract } from '../../../core/geometry/vector.ts';
 import type { EdgeRef, Group } from '../../../core/model/design.ts';
@@ -7,6 +6,7 @@ import type { EditorStore } from '../../store/createEditorStore.ts';
 import { shownDesign } from '../../store/editorState.ts';
 import { NOTHING } from '../../store/mode.ts';
 import { highlight } from '../highlights.ts';
+import { joinEdges } from '../joinAndBreak.ts';
 import { DROP_REACH, joinableEdges, nearestEdge, waitingEdge } from '../joinable.ts';
 import { setJustJoined } from '../justJoined.ts';
 import { liftGroup } from '../liftGroup.ts';
@@ -43,7 +43,7 @@ export function turnByVertex(store: EditorStore, tile: TileId, from: CanvasPoint
 export function joinByEdge(store: EditorStore, edge: EdgeRef, from: CanvasPointer): Drag {
   const index = indexOf(store);
   const { group } = index.tile(edge.tile);
-  const { run, select, switches, mode } = store.getState();
+  const { select, switches, mode } = store.getState();
   // One edge at a time.
   if (waitingEdge(mode.selection)) select(NOTHING);
   const others = joinableEdges(index, edge, switches.planar).filter((other) => other.group !== group);
@@ -66,17 +66,11 @@ export function joinByEdge(store: EditorStore, edge: EdgeRef, from: CanvasPointe
       const join = { kind: 'joinEdges', fixed, moving: edge, planar: switches.planar } as const;
       // If joining doesn't move the group, it stays where it was let go.
       const move = { kind: 'transformGroup', group: group.id, toCanvas: placeAt(pointer) } as const;
-      if (run(switches.planar ? join : [move, join], () => NOTHING).ok) setJustJoined(fixed);
+      if (joinEdges(store, join, switches.planar ? {} : { after: move })) setJustJoined(fixed);
     },
     cancel: moving.cancel,
   };
 }
-
-/** What was moved last covers the others, so that nothing gets lost under them. */
-export const movedTo = (group: GroupId, toCanvas: Affine<'group', 'canvas'>): readonly Command[] => [
-  { kind: 'transformGroup', group, toCanvas },
-  { kind: 'bringToFront', group },
-];
 
 const movedWith =
   (from: CanvasPointer, { toCanvas }: Group): PlaceAt =>
@@ -104,7 +98,7 @@ function follow(store: EditorStore, tile: TileId, { id: group, toCanvas }: Group
         : ({ kind: 'group', group, tile } as const);
       const place = placeAt(pointer);
       if (place === toCanvas) select(selection);
-      else run(movedTo(group, place), () => selection);
+      else run({ kind: 'transformGroup', group, toCanvas: place }, () => selection);
     },
     cancel: stop,
   };

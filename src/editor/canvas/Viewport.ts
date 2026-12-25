@@ -202,10 +202,11 @@ export class Viewport {
 
 function setLineWidths({ style }: SVGGElement, zoom: number): void {
   const { strand, edge, handle } = lineWidths(zoom);
-  style.setProperty('--strand-width', String(strand));
-  style.setProperty('--edge-width', String(edge));
-  style.setProperty('--handle-width', String(handle));
-  style.setProperty('--screen-px', String(1 / zoom));
+  // With a unit, because Firefox only calculates widths that have one.
+  style.setProperty('--strand-width', `${strand}px`);
+  style.setProperty('--edge-width', `${edge}px`);
+  style.setProperty('--handle-width', `${handle}px`);
+  style.setProperty('--screen-px', `${1 / zoom}px`);
 }
 
 let current: Viewport | null = null;

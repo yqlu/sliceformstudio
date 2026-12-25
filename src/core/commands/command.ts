@@ -17,7 +17,7 @@ export type Command =
    * first tile.
    */
   | { readonly kind: 'transformGroup'; readonly group: GroupId; readonly toCanvas: Affine<'group', 'canvas'> }
-  /** Later groups cover earlier ones. */
+  /** What is later in the list covers what is earlier: groups on the canvas, and tiles in a group. */
   | { readonly kind: 'bringToFront'; readonly group: GroupId }
   | { readonly kind: 'copyGroup' | 'deleteGroup'; readonly group: GroupId }
   | {

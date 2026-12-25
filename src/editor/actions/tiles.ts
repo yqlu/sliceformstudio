@@ -5,8 +5,8 @@ import type { Design } from '../../core/model/design.ts';
 import { indexDesign } from '../../core/model/designIndex.ts';
 import { shapeVertices } from '../../core/model/shape.ts';
 import { freePlace } from '../canvas/freePlace.ts';
+import { breakEdge } from '../canvas/joinAndBreak.ts';
 import { boundsOf, sceneOf } from '../canvas/scene.ts';
-import { movedTo } from '../canvas/tools/dragGroup.ts';
 import { turnGroup } from '../canvas/turnGroup.ts';
 import { currentViewport } from '../canvas/Viewport.ts';
 import { type EditorState, selectionOf } from '../store/editorState.ts';
@@ -81,9 +81,8 @@ export const breakSelection: Action = {
   keys: [],
   isEnabled: isSelected('join'),
   run: () => {
-    const { run, ...state } = editorStore.getState();
-    const selection = selectionOf(state);
-    if (selection.kind === 'join') run({ kind: 'breakEdge', edge: selection.edge }, () => NOTHING);
+    const selection = selectionOf(editorStore.getState());
+    if (selection.kind === 'join') breakEdge(editorStore, selection.edge);
   },
 };
 
@@ -140,7 +139,12 @@ function changeGroup(
   const selection = selectionOf(state);
   if (selection.kind !== 'group') return;
   const { group } = selection;
-  state.run(movedTo(group, placeOf(state, group)), undefined, `${what} ${group}`);
+  state.raise(group);
+  state.run(
+    { kind: 'transformGroup', group, toCanvas: placeOf(state, group) },
+    undefined,
+    `${what} ${group}`,
+  );
 }
 
 /** Puts a copy in the middle of the view, or as near as there is room for it. */

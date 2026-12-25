@@ -232,6 +232,37 @@ describe('a draft', () => {
   });
 });
 
+describe('bringing a group to the front', () => {
+  test('is no undo step, nothing to save, and leaves redo and the last step alone', () => {
+    const { now } = editor();
+    now().run([place(SQUARE), place(TRIANGLE, 100)]);
+    now().markSaved();
+    now().run(place(SQUARE, 200));
+    now().undo();
+    const [first, second] = now().design.groups;
+    const { past, future } = now();
+    now().raise(group(now().design, 0).id);
+    expect(now().design.groups).toEqual([second, first]);
+    expect(now()).toMatchObject({ past, future });
+    expect(hasUnsavedChanges(now())).toBe(false);
+    now().redo();
+    expect(now().design.groups).toHaveLength(3);
+    expect(hasUnsavedChanges(now())).toBe(true);
+  });
+
+  test('is shown at once while a panel has changes', () => {
+    const { now } = editor();
+    now().run([place(SQUARE), place(TRIANGLE, 100)]);
+    const motif: Motif = { kind: 'star', angle: degrees(60), depth: 1 };
+    const commands: readonly Command[] = [{ kind: 'setMotifs', motifs: [{ def: SQUARE.id, motif }] }];
+    now().setDraft({ commands, unsaved: commands, undo: null, redo: null, apply: () => {} });
+    const { id } = group(now().design, 0);
+    now().raise(id);
+    expect(shownDesign(now()).groups.at(-1)?.id).toBe(id);
+    expect(shownDesign(now()).palette[0]?.motif).toEqual(motif);
+  });
+});
+
 describe('the view', () => {
   const view = compose(translation<'canvas', 'screen'>(30, 40), identity<'canvas', 'canvas'>());
 

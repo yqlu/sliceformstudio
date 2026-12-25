@@ -1,4 +1,4 @@
-import type { Result, TileDefId } from '../../core/brand.ts';
+import type { GroupId, Result, TileDefId } from '../../core/brand.ts';
 import type { Command, CommandError } from '../../core/commands/command.ts';
 import type { Design } from '../../core/model/design.ts';
 import type { EditorMode, Selection } from './mode.ts';
@@ -106,6 +106,8 @@ export interface EditorActions {
   /** Shows what commands would do to the design with its draft. Shows only those if they are refused or null. */
   readonly tryOut: (command: Command | readonly Command[] | null) => Result<Design, CommandError>;
   readonly setDraft: (draft: Draft | null) => void;
+  /** Puts a group in front of the others. Not an undo step, and nothing that has to be saved. */
+  readonly raise: (group: GroupId) => void;
   /** Not an undo step. */
   readonly setView: (view: Design['view']) => void;
   readonly undo: () => void;
@@ -135,7 +137,7 @@ export const shownDesign = ({ preview, design }: Pick<EditorState, 'preview' | '
 
 export const selectionOf = ({ mode }: Pick<EditorState, 'mode'>): Selection => mode.selection;
 
-/** The view doesn't count: nobody wants to be asked about that. */
+/** The view and what lies on top don't count: nobody wants to be asked about that. */
 export const hasUnsavedChanges = ({
   design,
   saved,
@@ -143,12 +145,12 @@ export const hasUnsavedChanges = ({
 }: Pick<EditorState, 'design' | 'saved'> & Partial<Pick<EditorState, 'draft'>>): boolean =>
   !sameContent(design, saved) || draft?.unsaved != null;
 
-/** Whether nothing but the view was changed between two states of a design. */
+/** Whether nothing but the view and the order of the groups was changed between two states of a design. */
 export function sameContent(a: Design, b: Design): boolean {
   // A command only replaces the parts that it changes, and undo brings the old ones back.
   return (
     a.palette === b.palette &&
-    a.groups === b.groups &&
+    sameGroups(a.groups, b.groups) &&
     a.crop === b.crop &&
     a.colors === b.colors &&
     a.settings === b.settings
@@ -160,3 +162,9 @@ export const isAtStart = (state: EditorState): boolean => {
   const { palette, groups } = shownDesign(state);
   return state.opened === 0 && state.opening === null && palette.length === 0 && groups.length === 0;
 };
+
+function sameGroups(a: Design['groups'], b: Design['groups']): boolean {
+  if (a === b) return true;
+  const inB = new Set(b);
+  return a.length === b.length && a.every((group) => inB.has(group));
+}

@@ -4,6 +4,7 @@ import { apply, invert } from '../../core/geometry/space.ts';
 import type { TileDef } from '../../core/model/tile.ts';
 import { addToCanvas } from '../actions/tiles.ts';
 import { followPress } from '../canvas/followPress.ts';
+import { joinEdges } from '../canvas/joinAndBreak.ts';
 import { precisionOf } from '../canvas/precision.ts';
 import { edgeAt, reachAt } from '../canvas/targets.ts';
 import { currentViewport } from '../canvas/Viewport.ts';
@@ -63,12 +64,12 @@ export function useCardPointer(def: TileDef) {
 }
 
 function clickCard({ id: def }: TileDef, edge: EdgeIndex | null): void {
-  const { select, run, mode } = editorStore.getState();
+  const { select, mode } = editorStore.getState();
   const { selection } = mode;
   if (edge === null) {
     select({ kind: 'tileDef', def });
   } else if (selection.kind === 'edge') {
-    run({ kind: 'joinEdges', fixed: selection.edge, moving: { def, edge }, planar: true }, () => NOTHING);
+    joinEdges(editorStore, { kind: 'joinEdges', fixed: selection.edge, moving: { def, edge }, planar: true });
   } else if (selection.kind === 'paletteEdge' && selection.def === def && selection.edge === edge) {
     select(NOTHING);
   } else {

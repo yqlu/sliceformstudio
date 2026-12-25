@@ -106,6 +106,14 @@ export function createEditorStore(newId: () => string): EditorStore {
           lastStep: draft?.undo ? null : lastStep,
         })),
 
+      raise: (group) =>
+        set(({ design }) => {
+          const raised = change(design, { kind: 'bringToFront', group });
+          return raised.ok && raised.value !== design
+            ? { design: raised.value, preview: withDraft(raised.value) }
+            : {};
+        }),
+
       setView: (view) => {
         const result = change(get().design, { kind: 'setView', view });
         if (result.ok) set({ design: result.value });

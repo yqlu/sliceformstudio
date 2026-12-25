@@ -8,7 +8,7 @@ import { type Line, midpoint } from '../../core/geometry/vector.ts';
 import type { EdgeRef } from '../../core/model/design.ts';
 import { type DesignIndex, edgeInGroup } from '../../core/model/designIndex.ts';
 import { shapeVertices } from '../../core/model/shape.ts';
-import { dotsPath, matrix, segmentsPath } from '../drawing/paths.ts';
+import { dotsPath, segmentsPath } from '../drawing/paths.ts';
 import { selectionOf, shownDesign } from '../store/editorState.ts';
 import { editorStore, useEditor } from '../store/editorStore.ts';
 import { NOTHING, type Selection } from '../store/mode.ts';
@@ -143,24 +143,20 @@ function HighlightMark({ highlight, ...place }: MarkProps & { readonly highlight
       return <JoinMark edge={highlight.edge} {...place} />;
     case 'joinTo':
       return <EdgeMark edge={highlight.edge} look="picked" {...place} />;
-    case 'joinable':
-      return <JoinableMarks picked={highlight.picked} {...place} />;
+    case 'joinable': {
+      const { picked, to } = highlight;
+      return (
+        <>
+          <JoinableMarks picked={picked} {...place} />
+          {/* The one that is held is marked all the time, which tells this drag from one that only moves a group. */}
+          {'tile' in picked && <EdgeMark edge={picked} look="picked" {...place} />}
+          {to && <EdgeMark edge={to} look="picked" {...place} />}
+        </>
+      );
+    }
     default:
       return assertNever(highlight);
   }
-}
-
-/** While an edge is dragged: the one that it would be joined to. In front of everything, also of what is dragged. */
-export function DropMark() {
-  const { index } = useEditor((state) => sceneOf(shownDesign(state)));
-  const edge = useHighlight((now) => (now?.kind === 'joinable' ? now.to : null));
-  if (!edge || !hasEdge(index, edge)) return null;
-  const { group } = index.tile(edge.tile);
-  return (
-    <g data-group={group.id} transform={matrix(group.toCanvas)}>
-      <EdgeLine edge={edge} look="picked" index={index} />
-    </g>
-  );
 }
 
 function GroupMark({ group, layer }: MarkProps) {

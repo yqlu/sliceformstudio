@@ -2,7 +2,6 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import { shownDesign } from '../store/editorState.ts';
 import { editorStore, useEditor } from '../store/editorStore.ts';
 import { GroupDrawing, StrandDefinitions } from './GroupDrawing.tsx';
-import { DropMark } from './LayerMarks.tsx';
 import { offerJoins } from './offerJoins.ts';
 import { PointerInput } from './PointerInput.ts';
 import { boundsOf, sceneOf } from './scene.ts';
@@ -76,11 +75,7 @@ export function Canvas() {
         <svg aria-hidden className="absolute size-full overflow-visible fill-none [stroke-linejoin:round]">
           <Definitions />
           <g ref={world}>
-            {/* By themselves, so that a group can be lifted in front of the others. */}
-            <g>
-              <Groups />
-            </g>
-            <DropMark />
+            <Groups />
           </g>
         </svg>
       </div>

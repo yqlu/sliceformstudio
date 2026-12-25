@@ -58,7 +58,7 @@ test.describe('a tile that is dragged from its card', () => {
     await expect(editor.button('Undo')).toBeDisabled();
   });
 
-  test('is joined if it is held by an edge and let go near another one', async ({ editor }) => {
+  test('is joined if it is held by an edge and let go near another one', async ({ editor, page }) => {
     await editor.openText(ONE);
     const decagon = await editor.tile(0);
     const target = at(decagon.edges, 3);
@@ -73,9 +73,16 @@ test.describe('a tile that is dragged from its card', () => {
     expect(far(at((await editor.tile(0, 1)).edges, 2), target)).toBeLessThan(0.01);
     await editor.button('Undo').click();
 
-    // Anywhere else, this edge is where it is let go.
+    // Anywhere else, this edge is where it is let go. It is marked on the way there.
     const free = beyond(decagon, target, 60);
-    await editor.drag(from, free);
+    const held = page.locator('.fixed svg path.stroke-accent');
+    await editor.drag(from, free, {
+      meanwhile: async () => {
+        const box = await held.boundingBox();
+        if (!box) throw new Error('The edge isn’t marked');
+        expect(far({ x: box.x + box.width / 2, y: box.y + box.height / 2 }, free)).toBeLessThan(1);
+      },
+    });
     expect(await sizes(editor)).toEqual([1, 1]);
     expect(far(at((await editor.tile(1)).edges, 2), free)).toBeLessThan(0.5);
   });

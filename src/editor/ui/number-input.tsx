@@ -1,10 +1,11 @@
-import { NumberField as Base } from '@base-ui/react/number-field';
-import { useState } from 'react';
+import { type KeyboardEvent, useId, useState } from 'react';
 import { type ParameterRange, snapToRange } from '../../core/model/parameterRange.ts';
 import { fieldBox } from './field.ts';
+import { readNumber } from './readNumber.ts';
 
 export interface NumberInputProps {
-  readonly value: number;
+  /** null if it stands for several things that have different values. */
+  readonly value: number | null;
   /** Called with values in the range only. */
   readonly onChange: (value: number) => void;
   readonly range: ParameterRange;
@@ -17,51 +18,79 @@ export interface NumberInputProps {
 
 /**
  * While someone types, the text is left alone, and numbers outside the range don't count yet: on the way to 45, there is a 4.
- * Enter and leaving the field take the nearest value in the range. The arrow keys go by the step of the range.
+ * Enter and leaving the field take the nearest value in the range. The arrow keys go by the step of the range. A value from
+ * outside the range is shown as it is.
  */
 export function NumberInput({ value, onChange, range, unit, id, label, disabled = false }: NumberInputProps) {
-  const [typed, setTyped] = useState<number | null>(null);
+  const errorId = useId();
+  /** `value` is the one that the text led to. If there is another one by now, the text is out of date. */
+  const [typed, setTyped] = useState<{ readonly text: string; readonly value: number | null } | null>(null);
+  const text = typed && typed.value === value ? typed.text : null;
+  const number = text === null ? value : readNumber(text);
+  const isWrong = text !== null && text.trim() !== '' && number === null;
+
   const change = (next: number) => next !== value && onChange(next);
-  const finish = (next: number | null) => {
-    setTyped(null);
-    if (next !== null) change(snapToRange(range, next));
+  const type = (next: string) => {
+    const read = readNumber(next);
+    const counts = read !== null && read >= range.min && read <= range.max;
+    setTyped({ text: next, value: counts ? snapToRange(range, read) : value });
+    if (counts) change(snapToRange(range, read));
   };
-  const decimals = String(range.step).split('.')[1]?.length ?? 0;
+  const finish = () => {
+    if (text === null || isWrong) return;
+    setTyped(null);
+    if (number !== null) change(snapToRange(range, number));
+  };
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    const { key, shiftKey, currentTarget } = event;
+    if (key === 'Enter') {
+      finish();
+      // Once the text is the one that was taken. Selecting it would bring the keyboard back if it went on by then.
+      requestAnimationFrame(() => {
+        if (document.activeElement === currentTarget) currentTarget.select();
+      });
+    }
+    if (key === 'ArrowUp' || key === 'ArrowDown') {
+      event.preventDefault();
+      const by = range.step * (shiftKey ? 10 : 1) * (key === 'ArrowUp' ? 1 : -1);
+      setTyped(null);
+      change(snapToRange(range, (number ?? value ?? range.initial) + by));
+    }
+  };
   return (
-    <Base.Root
-      className="relative"
-      {...(id === undefined ? {} : { id })}
-      value={typed ?? value}
-      min={range.min}
-      max={range.max}
-      step={range.step}
-      largeStep={range.step * 10}
-      allowOutOfRange
-      disabled={disabled}
-      format={{ maximumFractionDigits: decimals, useGrouping: false }}
-      onValueChange={(next, { reason }) => {
-        const isTyping = reason === 'input-change' || reason === 'input-clear' || reason === 'input-paste';
-        if (!isTyping) return finish(next);
-        setTyped(next);
-        if (next !== null && next >= range.min && next <= range.max) change(snapToRange(range, next));
-      }}
-      onValueCommitted={finish}
-    >
-      <Base.Input
-        className={fieldBox({ className: unit ? 'pr-7 text-right' : 'text-right' })}
+    <div className="relative">
+      <input
+        type="text"
+        inputMode="decimal"
+        autoComplete="off"
+        spellCheck={false}
+        {...(id === undefined ? {} : { id })}
         aria-label={label}
-        onKeyDown={({ key, currentTarget }) => {
-          if (key !== 'Enter') return;
-          // Leaving the field is what takes the value and writes it out.
-          currentTarget.blur();
-          currentTarget.select();
-        }}
+        aria-invalid={isWrong}
+        aria-describedby={isWrong ? errorId : undefined}
+        disabled={disabled}
+        placeholder={value === null ? 'Mixed' : undefined}
+        value={text ?? (value === null ? '' : format(value))}
+        onChange={({ currentTarget }) => type(currentTarget.value)}
+        onBlur={finish}
+        onKeyDown={onKeyDown}
+        className={fieldBox({ className: unit ? 'pr-7 text-right' : 'text-right' })}
       />
       {unit && (
         <span className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-ink-muted">
           {unit}
         </span>
       )}
-    </Base.Root>
+      <p
+        id={errorId}
+        aria-live="polite"
+        className="absolute top-full right-0 z-10 mt-1 whitespace-nowrap rounded-control bg-danger text-on-accent text-small"
+      >
+        {isWrong && <span className="block px-2 py-1">Type a number like 0.5 or 12.</span>}
+      </p>
+    </div>
   );
 }
+
+/** With all the decimals that make a difference, which can be more than the range has steps for. */
+const format = (value: number): string => String(Number(value.toFixed(4)));

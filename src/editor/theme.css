@@ -34,7 +34,7 @@
   /* The drawing. Strands stand out, and everything else stays behind them. */
   --color-strand: #14233b;
   --color-tile: #f8fafc;
-  --color-edge-free: #98a4b3;
+  --color-edge-free: #7d899b;
   --color-edge-joined: #3c9a62;
   --color-edge-break: #d92d20;
 

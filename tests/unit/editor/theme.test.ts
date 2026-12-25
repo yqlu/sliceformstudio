@@ -34,6 +34,8 @@ test.each([
   ['accent', 'table'],
   ['accent', 'canvas'],
   ['strand', 'tile'],
+  ['edge-free', 'canvas'],
+  ['edge-free', 'tile'],
   ['edge-joined', 'canvas'],
   ['edge-break', 'canvas'],
 ])('%s can be told from %s', (line, ground) => {

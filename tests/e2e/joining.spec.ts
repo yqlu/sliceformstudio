@@ -123,7 +123,10 @@ test('while an edge waits, only the edges that it can be joined to are marked', 
   await page.mouse.move(x + 20, y + 20);
   const all = await marks(editor);
   expect(all.filter(({ color }) => color === ACCENT).flatMap(({ edges }) => edges)).toHaveLength(1);
-  const fitting = all.filter(({ color }) => color !== ACCENT).flatMap(({ edges }) => edges);
+  const paler = all.filter(({ color }) => color !== ACCENT);
+  // Strong enough to be told from white and from the gray of the others.
+  for (const { color } of paler) expect(color).toMatch(/ \/ 0\.75\)$/);
+  const fitting = paler.flatMap(({ edges }) => edges);
   // Not its own ones, and not the two long ones.
   const expected = [at(rectangle.edges, 1), at(rectangle.edges, 3), ...triangle.edges];
   expect(fitting).toHaveLength(expected.length);

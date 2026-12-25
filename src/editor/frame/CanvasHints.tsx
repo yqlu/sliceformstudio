@@ -6,7 +6,7 @@ import type { Selection } from '../store/mode.ts';
 
 /** A line of its own above the bars, which doesn't catch the pointer. */
 const LINE = 'basis-full text-balance text-center text-ink-muted';
-const TEXT = 'inline-block rounded-control bg-canvas/85 px-2 py-0.5';
+const TEXT = 'inline-block rounded-control bg-canvas/95 px-2 py-0.5';
 
 /** What to do next with what is on the canvas. */
 export const CanvasHints = () => (

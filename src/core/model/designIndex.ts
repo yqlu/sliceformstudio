@@ -99,6 +99,10 @@ export function indexDesign(design: Design): DesignIndex {
   return index;
 }
 
+/** In group order, and then in the order within each group. */
+export const allTiles = (index: DesignIndex): readonly PlacedTile[] =>
+  index.design.groups.flatMap((group) => index.tiles(group.id));
+
 export const edgeOf = (index: DesignIndex, { tile, edge }: EdgeRef): Line<'tile'> =>
   defined(shapeEdges(index.tile(tile).def.shape)[edge], 'edge');
 

@@ -2,7 +2,7 @@ import { assertNever, defined, edgeIndex } from '../brand.ts';
 import { apply, type Point } from '../geometry/space.ts';
 import { midpoint, samePlace } from '../geometry/vector.ts';
 import type { CropPoint } from '../model/design.ts';
-import type { DesignIndex, PlacedTile } from '../model/designIndex.ts';
+import { allTiles, type DesignIndex, type PlacedTile } from '../model/designIndex.ts';
 import { shapeEdges, shapeVertices } from '../model/shape.ts';
 
 export function cropPointPosition(index: DesignIndex, point: CropPoint): Point<'canvas'> {
@@ -35,7 +35,7 @@ export interface CropSpot {
 
 /** Every vertex, edge midpoint and tile centre: first the vertices of all tiles, then the midpoints, then the centres. */
 export function allCropPoints(index: DesignIndex): readonly CropPoint[] {
-  const tiles = index.design.groups.flatMap((group) => index.tiles(group.id));
+  const tiles = allTiles(index);
   return [
     ...tiles.flatMap(({ id: tile, def }) =>
       shapeVertices(def.shape).map((_, vertex): CropPoint => ({ kind: 'vertex', tile, vertex })),

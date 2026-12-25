@@ -1,5 +1,6 @@
 import type { StripSettings } from '../model/design.ts';
 import type { CutLine, StripLengths } from './strip.ts';
+import { totalLength } from './stripTotals.ts';
 
 /** px between the strips and the top and left of the sheet. */
 const MARGIN = 5;
@@ -51,7 +52,7 @@ export function cutTemplate(strips: readonly StripLengths[], settings: StripSett
 export function stripsOffSheet(strips: readonly StripLengths[], settings: StripSettings): readonly number[] {
   const { stripHeight, interSpacing, widthFactor, printWidth, printHeight } = settings;
   return strips.flatMap((strip, i) => {
-    const right = MARGIN + strip.flat().reduce((sum, length) => sum + length, 0) * widthFactor;
+    const right = MARGIN + totalLength(strip) * widthFactor;
     const bottom = MARGIN + i * (stripHeight + interSpacing) + stripHeight;
     return right > printWidth || bottom > printHeight ? [i] : [];
   });

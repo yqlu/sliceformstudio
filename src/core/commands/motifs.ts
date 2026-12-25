@@ -1,10 +1,9 @@
 import { err, ok, type Result, type TileDefId } from '../brand.ts';
 import type { Design } from '../model/design.ts';
-import { indexDesign } from '../model/designIndex.ts';
+import { allTiles, indexDesign } from '../model/designIndex.ts';
 import { sameData } from '../model/sameData.ts';
 import type { Motif } from '../model/tile.ts';
 import type { CommandError } from './command.ts';
-import { allTiles } from './groups.ts';
 import { inferAgain } from './infer.ts';
 import { replaceStrands } from './replaceStrands.ts';
 

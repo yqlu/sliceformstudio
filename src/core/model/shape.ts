@@ -36,7 +36,7 @@ function computeVertices(shape: Exclude<TileShape, { kind: 'measured' }>): Polyg
     : centered(walk(shape.lengths.map(lengthValue), shape.angles.map(fractionRadians)));
 }
 
-export function regularVertices(sides: number): Polygon<'tile'> {
+function regularVertices(sides: number): Polygon<'tile'> {
   const corner = Math.PI * (1 / 2 - 1 / sides);
   const radius = Math.sin(corner) / Math.sin((2 * Math.PI) / sides);
   return centered(
@@ -74,10 +74,10 @@ export function centered(vertices: Polygon<'tile'>): Polygon<'tile'> {
   return scaled.map((v) => ({ x: round6(v.x - mean.x), y: round6(v.y - mean.y) }));
 }
 
-export const fractionRadians = (fraction: PiFraction): number => (Math.PI * fraction.num) / fraction.den;
+const fractionRadians = (fraction: PiFraction): number => (Math.PI * fraction.num) / fraction.den;
 
 /** In edge units. */
-export const lengthValue = (length: ExactLength): number =>
+const lengthValue = (length: ExactLength): number =>
   length.cosines.reduce(
     (sum, { coeff, angle }) => sum + coeff * 2 * Math.cos(fractionRadians(angle)),
     length.integer,

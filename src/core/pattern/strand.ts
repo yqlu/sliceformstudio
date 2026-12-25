@@ -68,6 +68,13 @@ export interface PathEnd {
   readonly point: Point<'tile'>;
 }
 
+/** The end of a strand that isn't cropped yet, to be given to finishStrands again. */
+export const pathEnd = ({ edge, proportion, point }: StrandEnd): PathEnd => ({
+  line: defined(edge, 'edge of an uncropped strand'),
+  proportion,
+  point,
+});
+
 /** One strand end as seen from the line it sits on. */
 export interface EdgeEnd {
   readonly strand: number;

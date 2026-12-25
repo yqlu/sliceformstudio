@@ -1,4 +1,5 @@
 import { type Degrees, edgeIndex } from '../brand.ts';
+import { toRadians } from '../geometry/numeric.ts';
 import { shapeEdges } from '../model/shape.ts';
 import type { StrandSpec, TileShape } from '../model/tile.ts';
 import { pairRays, rayFrom } from './rays.ts';
@@ -9,7 +10,7 @@ import { pairRays, rayFrom } from './rays.ts';
  */
 export function hankinStrands(shape: TileShape, angle: Degrees, offset: number): readonly StrandSpec[] {
   const lines = shapeEdges(shape);
-  const turn = ((90 - angle) / 180) * Math.PI;
+  const turn = toRadians(90 - angle);
   const proportion = 0.5 + offset;
   const raysAt = (at: number, by: number) =>
     lines.map((line, i) => rayFrom(line, edgeIndex(i, lines.length), by, at));

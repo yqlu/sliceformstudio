@@ -1,5 +1,6 @@
 import { isPart } from './colors.ts';
 import type { Design, EdgeRef } from './design.ts';
+import { edgeKey } from './designIndex.ts';
 import { shapeVertices } from './shape.ts';
 
 /** Problems that the types can't rule out. An empty list means the design is sound. */
@@ -75,7 +76,7 @@ export function validateDesign(design: Design): readonly string[] {
         if (sides.has(edge.tile) && groupOf.get(edge.tile) !== group.id) {
           problems.push(`A join in group ${group.id} refers to tile ${edge.tile} of another group`);
         }
-        const key = `${edge.tile}/${edge.edge}`;
+        const key = edgeKey(edge);
         if (joined.has(key)) problems.push(`Edge ${key} is joined twice`);
         joined.add(key);
       }

@@ -4,7 +4,7 @@ import type { Point } from '../geometry/space.ts';
 import { cross, direction, dot } from '../geometry/vector.ts';
 import { shapeEdges } from '../model/shape.ts';
 import type { TileShape } from '../model/tile.ts';
-import { finishStrands, type PathEnd, type Strand, type StrandEnd, segmentsOf } from './strand.ts';
+import { finishStrands, pathEnd, type Strand, segmentsOf } from './strand.ts';
 
 /** Radians. A hair over 4 degrees, because starter/18filler has creases of exactly 4 degrees that have to go. */
 const NEARLY_STRAIGHT = (4.0001 * Math.PI) / 180;
@@ -69,9 +69,3 @@ function cornersToKeep(
   const least = Math.min(...options.map(imbalance));
   return options.filter((corner) => near(imbalance(corner), least, 1e-4));
 }
-
-const pathEnd = ({ edge, proportion, point }: StrandEnd): PathEnd => ({
-  line: defined(edge, 'edge: merging comes before cropping'),
-  proportion,
-  point,
-});

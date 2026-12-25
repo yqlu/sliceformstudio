@@ -14,6 +14,7 @@ import { type Affine, apply, compose, type Point, rotation, translation } from '
 import { add, samePlace, scale } from '../geometry/vector.ts';
 import type { Design, Group, Join, MeasuredGroup } from '../model/design.ts';
 import {
+  allTiles,
   type DesignIndex,
   edgeInGroup,
   indexDesign,
@@ -129,10 +130,6 @@ export const clearCanvas = (design: Design): Design => ({
   crop: { ...design.crop, points: [] },
   colors: [],
 });
-
-/** In group order, and then in the order within each group. */
-export const allTiles = (index: DesignIndex): readonly PlacedTile[] =>
-  index.design.groups.flatMap((group) => index.tiles(group.id));
 
 /** Puts any number of groups in the place of one. */
 export const replaceGroup = (design: Design, id: GroupId, replacement: readonly Group[]): Design => ({

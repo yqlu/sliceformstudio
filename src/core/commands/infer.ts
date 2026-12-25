@@ -1,6 +1,6 @@
 import { edgeIndex, err, ok, type Result, type TileId } from '../brand.ts';
 import type { Design } from '../model/design.ts';
-import { type DesignIndex, indexDesign, type PlacedTile } from '../model/designIndex.ts';
+import { allTiles, type DesignIndex, indexDesign, type PlacedTile } from '../model/designIndex.ts';
 import { shapeEdges } from '../model/shape.ts';
 import type { StrandSpec } from '../model/tile.ts';
 import { generateStrands } from '../pattern/generate.ts';
@@ -8,7 +8,6 @@ import { inferStrands } from '../pattern/infer.ts';
 import { placeStrands } from '../pattern/place.ts';
 import { type EdgeEnd, edgeEnds } from '../pattern/strand.ts';
 import type { CommandError } from './command.ts';
-import { allTiles } from './groups.ts';
 import { replaceStrands } from './replaceStrands.ts';
 
 type OwnStrands = ReadonlyMap<TileId, readonly StrandSpec[]>;

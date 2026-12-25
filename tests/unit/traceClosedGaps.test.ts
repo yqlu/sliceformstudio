@@ -9,7 +9,7 @@ import type { Design } from '../../src/core/model/design.ts';
 import { SETTING_RANGES } from '../../src/core/model/settings.ts';
 import { centersOf } from '../../src/core/trace/gapCenter.ts';
 import type { Gap } from '../../src/core/trace/gaps.ts';
-import { outlineStrips, shapesOf } from '../../src/core/trace/outline.ts';
+import { outlineStrips, piecesOf } from '../../src/core/trace/outline.ts';
 import { halfWidthFor } from '../../src/core/trace/pieceOutline.ts';
 import type { StripOutline } from '../../src/core/trace/strip.ts';
 import { traceDesign } from '../../src/core/trace/traceDesign.ts';
@@ -21,7 +21,7 @@ const line = (...points: readonly XY[]): readonly At[] => points.map(([x, y]) =>
 const linesOf = ({ sides }: Gap) => sides.map((side) => side.line);
 
 const gapsIn = (design: Design): readonly Gap[] =>
-  traceDesign(design).flatMap((group) => shapesOf(design, group).gaps.map(({ gap }) => gap));
+  traceDesign(design).flatMap((group) => piecesOf(design, group).gaps.map(({ gap }) => gap));
 
 const withWidth = (design: Design, thickness: number): Design => ({
   ...design,
@@ -155,7 +155,7 @@ describe('wide strips leave no hole in a gap', () => {
       const halfWidth = halfWidthFor(width);
       for (const group of traceDesign(wide)) {
         const outlines = outlineStrips(wide, group);
-        const closed = shapesOf(wide, group)
+        const closed = piecesOf(wide, group)
           .gaps.map(({ gap }) => gap)
           .filter((gap) => centersOf(linesOf(gap), halfWidth).length > 0)
           .slice(0, 60);
@@ -174,7 +174,7 @@ test('all strips around a closed gap meet in its middle', () => {
   const wide = withWidth(design, 14);
   const [group] = traceDesign(wide);
   const outlines = outlineStrips(wide, defined(group, 'group'));
-  const closed = shapesOf(wide, defined(group, 'group')).gaps.flatMap(({ gap, pieces }) =>
+  const closed = piecesOf(wide, defined(group, 'group')).gaps.flatMap(({ gap, pieces }) =>
     centersOf(linesOf(gap), halfWidthFor(14))
       .filter(({ closers }) => closers.length === 3)
       .map(({ at, closers }) => ({

@@ -2,7 +2,7 @@ import type { TileId } from '../brand.ts';
 import { defined } from '../brand.ts';
 import type { Point } from '../geometry/space.ts';
 import { samePlace } from '../geometry/vector.ts';
-import type { Design } from '../model/design.ts';
+import type { Design, StripSettings } from '../model/design.ts';
 import { type DesignIndex, indexDesign } from '../model/designIndex.ts';
 import { shapeEdges } from '../model/shape.ts';
 import { edgeEnds } from '../pattern/strand.ts';
@@ -18,8 +18,9 @@ import { extendSections, type StripPoint, sectionsOfPath } from './sections.ts';
 import type { StripOutline, TracedGroup } from './strip.ts';
 import type { TileStrands } from './tileStrands.ts';
 
-interface ShapesOfGroup {
-  /** For each strip, its visible pieces and what covers their ends. */
+/** What the strips of a group are drawn from. */
+export interface StripPieces {
+  /** For each strip, in strip order, its visible pieces and what covers their ends. */
   readonly strips: readonly (readonly PieceShape[])[];
   readonly gaps: readonly GapBetweenPieces[];
 }
@@ -36,12 +37,14 @@ interface PieceRef {
 }
 
 /** One outline per strip, in strip order. */
-export function outlineStrips(design: Design, traced: TracedGroup): readonly StripOutline[] {
-  return outlineShapes(shapesOf(design, traced), design.settings.thickness);
-}
+export const outlineStrips = (design: Design, traced: TracedGroup): readonly StripOutline[] =>
+  outlinePieces(piecesOf(design, traced), design.settings);
 
-/** The part that depends on the width. */
-export function outlineShapes({ strips, gaps }: ShapesOfGroup, thickness: number): readonly StripOutline[] {
+/** The part that takes the width. Finding the pieces takes almost as long, so keep them for the next width. */
+export function outlinePieces(
+  { strips, gaps }: StripPieces,
+  { thickness }: Pick<StripSettings, 'thickness'>,
+): readonly StripOutline[] {
   const halfWidth = halfWidthFor(thickness);
   const { outline, inFull } = pieceOutliner(halfWidth);
   const regions = strips.map((pieces) => pieces.map(outline));
@@ -99,7 +102,7 @@ function withNeighbours(pieces: readonly PieceShape[], piece: number): Polyline 
 }
 
 /** The same for every width. */
-export function shapesOf(design: Design, traced: TracedGroup): ShapesOfGroup {
+export function piecesOf(design: Design, traced: TracedGroup): StripPieces {
   const index = indexDesign(design);
   const { extension } = design.settings;
   const tiles = tracedTiles(index, traced);

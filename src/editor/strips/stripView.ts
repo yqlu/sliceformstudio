@@ -3,7 +3,7 @@ import { contains } from '../../core/geometry/polygon.ts';
 import { distanceToSegment } from '../../core/geometry/segment.ts';
 import { type Affine, apply, invert, type Point } from '../../core/geometry/space.ts';
 import type { Design } from '../../core/model/design.ts';
-import { outlineStrips } from '../../core/trace/outline.ts';
+import { outlinePieces, piecesOf, type StripPieces } from '../../core/trace/outline.ts';
 import { recolorStrips, type StripRef } from '../../core/trace/recolor.ts';
 import type { Strip, StripOutline, TracedGroup } from '../../core/trace/strip.ts';
 import { traceDesign } from '../../core/trace/traceDesign.ts';
@@ -74,19 +74,24 @@ function attempt<T>(make: () => T): T | null {
 }
 
 const traced = remembered<readonly TracedGroup[] | null>();
+const pieces = remembered<readonly StripPieces[] | null>();
 const drawn = remembered<readonly (readonly DrawnStrip[])[] | null>();
 const shown = remembered<StripView>();
 
 /**
- * With 1,160 tiles, tracing takes about 40 ms and outlining 100 ms. Painting needs neither, and a new width only the
- * outlines. Never throws, because a mistake in tracing would take the whole editor down.
+ * With 1,160 tiles, tracing, finding the pieces and outlining them take about 50 ms each. Painting needs none of that, and a
+ * new width only the last. Never throws, because a mistake in tracing would take the whole editor down.
  */
 export function stripViewOf(design: Design): StripView {
   const { palette, groups, crop, colors, settings } = design;
   const trace = traced([palette, groups, crop, settings.extension], () => attempt(() => traceDesign(design)));
+  const inPieces = pieces(
+    [trace],
+    () => trace && attempt(() => trace.map((group) => piecesOf(design, group))),
+  );
   const drawing = drawn(
-    [trace, settings.thickness],
-    () => trace && attempt(() => trace.map((group) => outlineStrips(design, group).map(drawnStrip))),
+    [inPieces, settings.thickness],
+    () => inPieces && attempt(() => inPieces.map((group) => outlinePieces(group, settings).map(drawnStrip))),
   );
   return shown(
     [drawing, palette, groups, crop, colors, settings],

@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import { outlineStrips } from '../../../src/core/trace/outline.ts';
+import { outlinePieces, piecesOf } from '../../../src/core/trace/outline.ts';
 import { recolorStrips } from '../../../src/core/trace/recolor.ts';
 import { traceDesign } from '../../../src/core/trace/traceDesign.ts';
 import { stripViewOf } from '../../../src/editor/strips/stripView.ts';
@@ -17,7 +17,8 @@ const fail = (): never => {
 
 test.each([
   ['tracing', () => vi.mocked(traceDesign).mockImplementationOnce(fail)],
-  ['outlining', () => vi.mocked(outlineStrips).mockImplementationOnce(fail)],
+  ['finding the pieces', () => vi.mocked(piecesOf).mockImplementationOnce(fail)],
+  ['outlining', () => vi.mocked(outlinePieces).mockImplementationOnce(fail)],
   ['coloring', () => vi.mocked(recolorStrips).mockImplementationOnce(fail)],
 ])('if %s fails, there are no strips, until the design is another one', (_, breakIt) => {
   const complain = vi.spyOn(console, 'error').mockImplementation(() => {});

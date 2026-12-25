@@ -1,4 +1,61 @@
+import { EDGE_UNIT } from '../../core/geometry/numeric.ts';
 import type { StripSettings as Settings } from '../../core/model/design.ts';
+import type { ParameterRange } from '../../core/model/parameterRange.ts';
+import { SETTING_RANGES } from '../../core/model/settings.ts';
+import { mmOnPaper } from '../../core/trace/paper.ts';
+import { editorStore } from '../store/editorStore.ts';
+import { Checkbox } from '../ui/checkbox.tsx';
+import { LABEL } from '../ui/field.ts';
+import { LiveSlider } from './LiveSlider.tsx';
+
+/** Without what the rounding of a computer adds: 0.29 * 100 is 28.999999999999996. */
+const toPercent = (part: number): number => Math.round(part * 100);
+const { extension: RANGE } = SETTING_RANGES;
+const EXTENSION: ParameterRange = {
+  initial: toPercent(RANGE.initial),
+  min: toPercent(RANGE.min),
+  max: toPercent(RANGE.max),
+  step: toPercent(RANGE.step),
+};
+
+/** Those with the same `step` that follow each other quickly are one undo step. */
+function change(settings: Partial<Settings>, step?: string): void {
+  editorStore.getState().run({ kind: 'setSettings', settings }, undefined, step);
+}
 
 /** How strips are drawn, and how far they reach beyond their last crossing. */
-export const StripSettings = (_: { readonly settings: Settings }) => null;
+export function StripSettings({ settings }: { readonly settings: Settings }) {
+  const { thickness, extension, outline } = settings;
+  return (
+    <div className="flex flex-col gap-4 p-3">
+      <LiveSlider
+        label="Strip width"
+        unit="px"
+        value={thickness}
+        range={SETTING_RANGES.thickness}
+        onChange={(next) => change({ thickness: next }, 'strip width')}
+        help="Only in the drawing, because the paper stands on its edge"
+      />
+      {/* biome-ignore lint/a11y/noLabelWithoutControl: the checkbox is inside the label */}
+      <label className="flex min-h-7 items-center gap-2 pointer-coarse:min-h-control">
+        <Checkbox label="Outlines" isOn={outline} onChange={(isOn) => change({ outline: isOn })} />
+        <span className={LABEL}>Outlines</span>
+      </label>
+      <LiveSlider
+        label="Extension"
+        unit="%"
+        value={toPercent(extension)}
+        range={EXTENSION}
+        onChange={(next) => change({ extension: next / 100 }, 'extension')}
+        help={extensionHelp(settings)}
+      />
+    </div>
+  );
+}
+
+function extensionHelp({ extension, widthFactor }: Settings): string {
+  if (extension === 0)
+    return 'The last slits are at the very end of the paper: fine for a picture, not for cutting';
+  const added = mmOnPaper(extension * EDGE_UNIT, { widthFactor });
+  return `Adds ${added.toFixed(1)} mm of paper at each open end`;
+}

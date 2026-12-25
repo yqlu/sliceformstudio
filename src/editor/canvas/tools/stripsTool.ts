@@ -1,6 +1,6 @@
 import type { EditorStore } from '../../store/createEditorStore.ts';
-import { shownStrips } from '../../strips/shownStrips.ts';
-import type { ShownStrip } from '../../strips/stripView.ts';
+import { shownStrips } from '../../tracing/shownStrips.ts';
+import type { ShownStrip } from '../../tracing/stripView.ts';
 import { endHighlight, highlight } from '../highlights.ts';
 import type { Precision } from '../precision.ts';
 import type { CanvasPointer, CanvasTool } from '../tool.ts';

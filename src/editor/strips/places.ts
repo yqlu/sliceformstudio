@@ -1,6 +1,6 @@
 import type { HexColor } from '../../core/brand.ts';
 import type { PaintPlace } from '../../core/trace/paint.ts';
-import type { ColorOfStrips, StripKey, StripView } from './stripView.ts';
+import type { ColorOfStrips, StripKey, StripView } from '../tracing/stripView.ts';
 
 /** The colors as they are listed. The brush is there too, where it will be once a strip has its color. */
 export const listedColors = (

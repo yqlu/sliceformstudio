@@ -1,9 +1,9 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { indexDesign } from '../../core/model/designIndex.ts';
-import { whenNeeded } from '../frame/whenNeeded.tsx';
+import { whenNeeded } from '../loading/whenNeeded.tsx';
 import { type EditorState, pickedStripOf, shownDesign } from '../store/editorState.ts';
 import { editorStore, useEditor } from '../store/editorStore.ts';
-import { shownStrips } from '../strips/shownStrips.ts';
+import { shownStrips } from '../tracing/shownStrips.ts';
 import { GroupDrawing, StrandDefinitions } from './GroupDrawing.tsx';
 import { play, useMotion } from './motion.ts';
 import { offerJoins } from './offerJoins.ts';
@@ -101,11 +101,11 @@ const Definitions = () => <StrandDefinitions palette={useEditor((state) => shown
 
 const notWithoutCode = () => editorStore.getState().setMode('tiles');
 const StripsDrawing = whenNeeded(
-  async () => (await import('../strips/StripsDrawing.tsx')).StripsDrawing,
+  async () => (await import('./strips/StripsDrawing.tsx')).StripsDrawing,
   notWithoutCode,
 );
 const StripsMessages = whenNeeded(
-  async () => (await import('../strips/StripsMessages.tsx')).StripsMessages,
+  async () => (await import('./strips/StripsMessages.tsx')).StripsMessages,
   notWithoutCode,
 );
 const useMode = () => useEditor(({ mode }) => mode.kind);

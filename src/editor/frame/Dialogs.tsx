@@ -1,7 +1,7 @@
 import { assertNever } from '../../core/brand.ts';
+import { whenNeeded } from '../loading/whenNeeded.tsx';
 import type { Dialog } from '../store/editorState.ts';
 import { editorStore, useEditor } from '../store/editorStore.ts';
-import { whenNeeded } from './whenNeeded.tsx';
 
 const close = () => editorStore.getState().showDialog(null);
 

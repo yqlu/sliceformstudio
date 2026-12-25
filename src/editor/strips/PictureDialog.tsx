@@ -6,13 +6,13 @@ import { UNTITLED } from '../store/createEditorStore.ts';
 import { shownDesign } from '../store/editorState.ts';
 import { editorStore, useEditor } from '../store/editorStore.ts';
 import { savedMessage } from '../text/messages.ts';
+import { stripViewOf } from '../tracing/stripView.ts';
 import { Button } from '../ui/button.tsx';
 import { Dialog } from '../ui/dialog.tsx';
 import { RadioGroup } from '../ui/radio-group.tsx';
 import { FileNameField } from './FileNameField.tsx';
 import { partInView, sizeWith, stripPicture, wholeDesign } from './picture.ts';
 import { pngOf, svgAddress } from './png.ts';
-import { stripViewOf } from './stripView.ts';
 
 /** px on the longer side. Printed with 300 px to an inch, the largest one is 54 cm long. */
 const PNG_SIZES = { small: 800, medium: 1600, large: 3200, veryLarge: 6400 };

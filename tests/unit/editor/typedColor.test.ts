@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import type { HexColor } from '../../../src/core/brand.ts';
 import { withRecent } from '../../../src/editor/strips/recentColors.ts';
-import { SWATCHES } from '../../../src/editor/strips/swatches.ts';
 import { type ReadCss, readColor } from '../../../src/editor/strips/typedColor.ts';
+import { SWATCHES } from '../../../src/editor/tracing/swatches.ts';
 import { color } from '../../support/colors.ts';
 
 // What browsers make of a text is tested in stripsColors.spec.ts.

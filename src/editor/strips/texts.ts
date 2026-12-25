@@ -1,6 +1,6 @@
 import type { HexColor } from '../../core/brand.ts';
 import type { PaintPlace } from '../../core/trace/paint.ts';
-import { colorName } from './swatches.ts';
+import { colorName } from '../tracing/swatches.ts';
 
 export function stripCount(count: number, none = 'no strips'): string {
   if (count === 0) return none;

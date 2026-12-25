@@ -2,7 +2,7 @@ import { expect, test, vi } from 'vitest';
 import { outlinePieces, piecesOf } from '../../../src/core/trace/outline.ts';
 import { recolorStrips } from '../../../src/core/trace/recolor.ts';
 import { traceDesign } from '../../../src/core/trace/traceDesign.ts';
-import { stripViewOf } from '../../../src/editor/strips/stripView.ts';
+import { stripViewOf } from '../../../src/editor/tracing/stripView.ts';
 import { mustRun } from '../../support/commands.ts';
 import { idSource, openExact } from '../../support/compare.ts';
 

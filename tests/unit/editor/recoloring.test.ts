@@ -2,8 +2,8 @@ import { describe, expect, test } from 'vitest';
 import { defined } from '../../../src/core/brand.ts';
 import { paintStrip } from '../../../src/core/trace/paint.ts';
 import { createEditorStore } from '../../../src/editor/store/createEditorStore.ts';
-import { Recoloring } from '../../../src/editor/strips/painting.ts';
-import { stripViewOf } from '../../../src/editor/strips/stripView.ts';
+import { Recoloring } from '../../../src/editor/tracing/painting.ts';
+import { stripViewOf } from '../../../src/editor/tracing/stripView.ts';
 import { color } from '../../support/colors.ts';
 import { idSource, openExact } from '../../support/compare.ts';
 

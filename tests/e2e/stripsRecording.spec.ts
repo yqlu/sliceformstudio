@@ -1,6 +1,6 @@
 // The same clicks and drags lead to the same lists as in the legacy app.
 import { defined, hexColor } from '../../src/core/brand.ts';
-import { colorName } from '../../src/editor/strips/swatches.ts';
+import { colorName } from '../../src/editor/tracing/swatches.ts';
 import { type RecordedColors, withoutRepetition } from '../support/recordedColors.ts';
 import { corpusText, recordedScenario, type XY } from '../support/recordings.ts';
 import { ColorList, type ListedColor } from './support/colorList.ts';

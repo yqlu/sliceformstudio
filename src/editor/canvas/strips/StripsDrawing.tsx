@@ -1,16 +1,16 @@
 import { memo, useLayoutEffect } from 'react';
-import type { HexColor } from '../../core/brand.ts';
-import { type Highlight, useHighlight } from '../canvas/highlights.ts';
-import { matrix } from '../drawing/paths.ts';
-import { shownDesign } from '../store/editorState.ts';
-import { editorStore, useEditor } from '../store/editorStore.ts';
+import type { HexColor } from '../../../core/brand.ts';
+import { matrix } from '../../drawing/paths.ts';
+import { shownDesign } from '../../store/editorState.ts';
+import { editorStore, useEditor } from '../../store/editorStore.ts';
+import { conflictsIn } from '../../tracing/conflicts.ts';
+import { paint } from '../../tracing/painting.ts';
+import { setShownStrips } from '../../tracing/shownStrips.ts';
+import { type StripKey, stripAt, stripViewOf } from '../../tracing/stripView.ts';
+import { UNPAINTED } from '../../tracing/swatches.ts';
+import { type Highlight, useHighlight } from '../highlights.ts';
 import { ConflictMarks } from './ConflictMarks.tsx';
-import { conflictsIn } from './conflicts.ts';
 import { PickedStrip, stripPathId } from './PickedStrip.tsx';
-import { paint } from './painting.ts';
-import { setShownStrips } from './shownStrips.ts';
-import { type StripKey, stripAt, stripViewOf } from './stripView.ts';
-import { UNPAINTED } from './swatches.ts';
 
 const viewNow = () => stripViewOf(shownDesign(editorStore.getState()));
 

@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react';
 import { HexColorPicker } from 'react-colorful';
 import { type HexColor, hexColor } from '../../core/brand.ts';
+import { SWATCHES } from '../tracing/swatches.ts';
 import { TextField } from '../ui/text-field.tsx';
 import { recentColors, rememberColor } from './recentColors.ts';
 import { SwatchChoice } from './SwatchChoice.tsx';
-import { SWATCHES } from './swatches.ts';
 import { readColor } from './typedColor.ts';
 
 const ALL_SWATCHES = SWATCHES.flat();

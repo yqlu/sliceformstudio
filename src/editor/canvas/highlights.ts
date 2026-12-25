@@ -2,7 +2,7 @@ import { useStore } from 'zustand/react';
 import { createStore } from 'zustand/vanilla';
 import type { HexColor } from '../../core/brand.ts';
 import type { EdgeRef } from '../../core/model/design.ts';
-import type { StripKey } from '../strips/stripView.ts';
+import type { StripKey } from '../tracing/stripView.ts';
 import type { PickedEdge } from './joinable.ts';
 import type { CanvasTarget } from './targets.ts';
 

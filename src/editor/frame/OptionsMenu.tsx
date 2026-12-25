@@ -1,9 +1,9 @@
 import { EllipsisVertical } from 'lucide-react';
 import { type ComponentProps, useEffect, useRef, useState } from 'react';
+import { addPart } from '../loading/loadAhead.ts';
 import { editorStore } from '../store/editorStore.ts';
 import { PART_MISSING } from '../text/messages.ts';
 import { Button } from '../ui/button.tsx';
-import { addPart } from './loadAhead.ts';
 
 const loadMenu = async () => (await import('./LoadedMenu.tsx')).LoadedMenu;
 type LoadedMenu = Awaited<ReturnType<typeof loadMenu>>;

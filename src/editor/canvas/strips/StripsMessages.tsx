@@ -1,8 +1,8 @@
-import { shownDesign } from '../store/editorState.ts';
-import { editorStore, useEditor } from '../store/editorStore.ts';
-import { Button } from '../ui/button.tsx';
-import { allConflicts } from './conflicts.ts';
-import { type StripView, stripViewOf } from './stripView.ts';
+import { shownDesign } from '../../store/editorState.ts';
+import { editorStore, useEditor } from '../../store/editorStore.ts';
+import { allConflicts } from '../../tracing/conflicts.ts';
+import { type StripView, stripViewOf } from '../../tracing/stripView.ts';
+import { Button } from '../../ui/button.tsx';
 
 /** Why there are no strips, and what screen readers say about the drawing and its keys. */
 export function StripsMessages() {

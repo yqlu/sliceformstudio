@@ -1,9 +1,9 @@
 import { shownDesign } from '../store/editorState.ts';
 import { useEditor } from '../store/editorStore.ts';
+import { stripViewOf } from '../tracing/stripView.ts';
 import { ColorList } from './ColorList.tsx';
 import { SavePicture } from './SavePicture.tsx';
 import { StripSettings } from './StripSettings.tsx';
-import { stripViewOf } from './stripView.ts';
 
 /** What the palette is for tiles: the colors to paint with, and how strips look. */
 export function StripsColumn() {

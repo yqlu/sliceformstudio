@@ -1,5 +1,5 @@
 import { type HexColor, hexColor } from '../../core/brand.ts';
-import { SWATCHES } from './swatches.ts';
+import { SWATCHES } from '../tracing/swatches.ts';
 
 const byName = new Map(SWATCHES.flat().map(({ name, color }) => [name.toLowerCase(), color]));
 

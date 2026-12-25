@@ -11,7 +11,7 @@ import {
 import { DragDropProvider, DragOverlay, useDragDropManager, useDraggable } from '@dnd-kit/react';
 import { type ReactNode, useEffect, useLayoutEffect, useRef } from 'react';
 import type { PaintPlace } from '../../core/trace/paint.ts';
-import type { StripKey } from './stripView.ts';
+import type { StripKey } from '../tracing/stripView.ts';
 
 // The only place that knows the library for dragging.
 

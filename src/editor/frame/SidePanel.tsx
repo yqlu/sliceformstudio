@@ -1,7 +1,7 @@
 import { assertNever } from '../../core/brand.ts';
+import { whenNeeded } from '../loading/whenNeeded.tsx';
 import type { Panel } from '../store/editorState.ts';
 import { editorStore, useEditor } from '../store/editorStore.ts';
-import { whenNeeded } from './whenNeeded.tsx';
 
 const MotifPanel = whenNeeded(
   async () => (await import('../motif/MotifPanel.tsx')).MotifPanel,

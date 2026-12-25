@@ -2,8 +2,8 @@ import { roundTo } from '../../core/geometry/numeric.ts';
 import { type Affine, apply, invert } from '../../core/geometry/space.ts';
 import type { Box } from '../drawing/box.ts';
 import { matrix } from '../drawing/paths.ts';
-import type { StripView } from './stripView.ts';
-import { UNPAINTED } from './swatches.ts';
+import type { StripView } from '../tracing/stripView.ts';
+import { UNPAINTED } from '../tracing/swatches.ts';
 
 /** px */
 export interface Size {

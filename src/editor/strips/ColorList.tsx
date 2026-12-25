@@ -3,19 +3,19 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import type { HexColor } from '../../core/brand.ts';
 import { type Highlight, useHighlight } from '../canvas/highlights.ts';
 import { editorStore, useEditor } from '../store/editorStore.ts';
+import { paint, unpaintAll } from '../tracing/painting.ts';
+import { type StripKey, type StripView, stripViewOf } from '../tracing/stripView.ts';
 import { announce } from '../ui/announcements.tsx';
 import { Button } from '../ui/button.tsx';
 import { Popover } from '../ui/popover.tsx';
 import { ColorCard } from './ColorCard.tsx';
 import { ColorPicker } from './ColorPicker.tsx';
 import { useDragging } from './dragging.ts';
-import { paint, unpaintAll } from './painting.ts';
 import { usePicking } from './picking.ts';
 import { dragIn, listedColors } from './places.ts';
 import { stripsPointedAt, usePointing, usePointOut } from './pointing.ts';
 import { RowDrags } from './rowDrag.tsx';
 import { LiftedRow, lengthOf, ROW_HELP } from './StripRow.tsx';
-import { type StripKey, type StripView, stripViewOf } from './stripView.ts';
 import { stripName, unpaintedMessage } from './texts.ts';
 
 /**

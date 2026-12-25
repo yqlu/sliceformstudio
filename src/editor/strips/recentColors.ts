@@ -1,5 +1,5 @@
 import type { HexColor } from '../../core/brand.ts';
-import { colorName } from './swatches.ts';
+import { colorName } from '../tracing/swatches.ts';
 
 /** As many as in the legacy app. */
 const MAX_RECENT = 7;

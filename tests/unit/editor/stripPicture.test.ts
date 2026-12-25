@@ -14,8 +14,8 @@ import {
   stripPicture,
   wholeDesign,
 } from '../../../src/editor/strips/picture.ts';
-import { type ShownStrip, stripAt, stripViewOf } from '../../../src/editor/strips/stripView.ts';
-import { UNPAINTED } from '../../../src/editor/strips/swatches.ts';
+import { type ShownStrip, stripAt, stripViewOf } from '../../../src/editor/tracing/stripView.ts';
+import { UNPAINTED } from '../../../src/editor/tracing/swatches.ts';
 import { mustRun } from '../../support/commands.ts';
 import { idSource, openExact } from '../../support/compare.ts';
 

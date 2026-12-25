@@ -1,5 +1,5 @@
 import type { HexColor } from '../../core/brand.ts';
-import { UNPAINTED } from './swatches.ts';
+import { UNPAINTED } from '../tracing/swatches.ts';
 
 /** A color, or that of strips without one. */
 export const SwatchBox = ({ color }: { readonly color: HexColor | null }) => (

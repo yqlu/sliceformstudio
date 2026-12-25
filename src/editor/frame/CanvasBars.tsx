@@ -1,8 +1,8 @@
+import { whenNeeded } from '../loading/whenNeeded.tsx';
 import { editorStore, useEditor } from '../store/editorStore.ts';
 import { CanvasHints } from './CanvasHints.tsx';
 import { LinkingBar } from './LinkingBar.tsx';
 import { SelectionBar } from './SelectionBar.tsx';
-import { whenNeeded } from './whenNeeded.tsx';
 import { ZoomBar } from './ZoomBar.tsx';
 
 const StripsBars = whenNeeded(

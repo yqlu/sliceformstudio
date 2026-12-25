@@ -2,9 +2,9 @@ import { useCallback, useState } from 'react';
 import type { HexColor } from '../../core/brand.ts';
 import type { EditorState } from '../store/editorState.ts';
 import { editorStore, useEditor } from '../store/editorStore.ts';
+import { Recoloring } from '../tracing/painting.ts';
+import type { ColorOfStrips, StripKey } from '../tracing/stripView.ts';
 import { announce } from '../ui/announcements.tsx';
-import { Recoloring } from './painting.ts';
-import type { ColorOfStrips, StripKey } from './stripView.ts';
 import { mergedMessage } from './texts.ts';
 
 /** The picker while it is open. */

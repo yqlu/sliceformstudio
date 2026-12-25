@@ -1,7 +1,7 @@
 import { type FocusEvent, type PointerEvent, useLayoutEffect, useRef, useState } from 'react';
 import { type HexColor, hexColor } from '../../core/brand.ts';
 import { type Highlight, highlight } from '../canvas/highlights.ts';
-import type { ColorOfStrips, StripKey } from './stripView.ts';
+import type { ColorOfStrips, StripKey } from '../tracing/stripView.ts';
 
 /** What the mouse or the keyboard is on in the list. Elements name it with `data-color` and `data-row`. */
 export type Pointed =

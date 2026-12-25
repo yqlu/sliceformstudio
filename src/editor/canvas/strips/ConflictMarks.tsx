@@ -1,4 +1,4 @@
-import type { Point } from '../../core/geometry/space.ts';
+import type { Point } from '../../../core/geometry/space.ts';
 
 const RING = '[r:calc(var(--screen-px)*9)]';
 

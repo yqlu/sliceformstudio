@@ -1,7 +1,7 @@
 import { type KeyboardEvent, useLayoutEffect, useRef } from 'react';
 import type { HexColor } from '../../core/brand.ts';
+import type { Swatch } from '../tracing/swatches.ts';
 import { Tooltip } from '../ui/tooltip.tsx';
-import type { Swatch } from './swatches.ts';
 
 /** Which way the arrow keys go, in swatches. */
 const MOVES: Readonly<Record<string, readonly [right: number, down: number]>> = {

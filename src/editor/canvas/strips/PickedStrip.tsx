@@ -1,9 +1,9 @@
 import { useLayoutEffect } from 'react';
-import { endHighlight, highlight } from '../canvas/highlights.ts';
-import { useKeyboardOnCanvas } from '../canvas/keyboardFocus.ts';
-import { pickedStripOf } from '../store/editorState.ts';
-import { useEditor } from '../store/editorStore.ts';
-import { type ShownStrip, stripKey } from './stripView.ts';
+import { pickedStripOf } from '../../store/editorState.ts';
+import { useEditor } from '../../store/editorStore.ts';
+import { type ShownStrip, stripKey } from '../../tracing/stripView.ts';
+import { endHighlight, highlight } from '../highlights.ts';
+import { useKeyboardOnCanvas } from '../keyboardFocus.ts';
 
 /** The mark of the strip that the keyboard went to, if it is one of these. It is only there while the keys work on it. */
 export function PickedStrip({ strips }: { readonly strips: readonly ShownStrip[] }) {

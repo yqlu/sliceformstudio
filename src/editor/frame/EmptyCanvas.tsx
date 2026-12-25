@@ -1,7 +1,7 @@
+import { whenNeeded } from '../loading/whenNeeded.tsx';
 import { isAtStart, shownDesign } from '../store/editorState.ts';
 import { editorStore, useEditor } from '../store/editorStore.ts';
 import { Button } from '../ui/button.tsx';
-import { whenNeeded } from './whenNeeded.tsx';
 
 const StartPage = whenNeeded(async () => (await import('../files/StartPage.tsx')).StartPage);
 

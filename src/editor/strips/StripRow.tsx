@@ -9,10 +9,10 @@ import { currentViewport } from '../canvas/Viewport.ts';
 import { boxAround } from '../drawing/box.ts';
 import { shownDesign } from '../store/editorState.ts';
 import { editorStore } from '../store/editorStore.ts';
+import { type ShownStrip, type StripKey, stripViewOf } from '../tracing/stripView.ts';
 import { IconButton } from '../ui/icon-button.tsx';
 import { useRowDrag } from './rowDrag.tsx';
 import { SwatchBox } from './SwatchBox.tsx';
-import { type ShownStrip, type StripKey, stripViewOf } from './stripView.ts';
 import { stripName } from './texts.ts';
 
 /** The element that tells screen readers what can be done with a row. */

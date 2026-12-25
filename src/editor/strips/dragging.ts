@@ -1,12 +1,12 @@
 import { type RefObject, useLayoutEffect, useRef, useState } from 'react';
 import type { HexColor } from '../../core/brand.ts';
 import type { PaintPlace } from '../../core/trace/paint.ts';
+import { paint } from '../tracing/painting.ts';
+import type { ColorOfStrips, ShownStrip, StripKey } from '../tracing/stripView.ts';
 import { announce } from '../ui/announcements.tsx';
-import { paint } from './painting.ts';
 import { allPlaces, isSamePlace, placeIn, placeOf } from './places.ts';
 import type { Pointed } from './pointing.ts';
 import type { RowDrag } from './rowDrag.tsx';
-import type { ColorOfStrips, ShownStrip, StripKey } from './stripView.ts';
 import { LIFTED_HELP, movedMessage, notMovedMessage, placeName, stripName } from './texts.ts';
 
 interface DraggingOptions {

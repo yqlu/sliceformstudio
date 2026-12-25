@@ -3,13 +3,13 @@ import { Fragment, memo, useEffect, useRef } from 'react';
 import type { HexColor } from '../../core/brand.ts';
 import type { StripSettings } from '../../core/model/design.ts';
 import { editorStore } from '../store/editorStore.ts';
+import type { ColorOfStrips, StripKey } from '../tracing/stripView.ts';
+import { colorName } from '../tracing/swatches.ts';
 import { IconButton } from '../ui/icon-button.tsx';
 import type { CardDrag } from './places.ts';
 import { LANDING } from './rowDrag.tsx';
 import { lengthOf, StripRow } from './StripRow.tsx';
 import { SwatchBox } from './SwatchBox.tsx';
-import type { ColorOfStrips, StripKey } from './stripView.ts';
-import { colorName } from './swatches.ts';
 import { stripCount } from './texts.ts';
 
 interface ColorCardProps extends ColorOfStrips {

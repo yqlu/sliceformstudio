@@ -1,8 +1,8 @@
 import { pickedStripOf, shownDesign } from '../store/editorState.ts';
 import { useEditor } from '../store/editorStore.ts';
+import { stripViewOf } from '../tracing/stripView.ts';
 import { KeysLine, NextStep } from '../ui/hint.tsx';
 import { ConflictBar } from './ConflictBar.tsx';
-import { stripViewOf } from './stripView.ts';
 
 /** What strip view has to say at the bottom of the canvas. */
 export function StripsBars() {

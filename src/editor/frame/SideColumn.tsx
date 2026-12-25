@@ -1,6 +1,6 @@
+import { whenNeeded } from '../loading/whenNeeded.tsx';
 import { Palette } from '../palette/Palette.tsx';
 import { editorStore, useEditor } from '../store/editorStore.ts';
-import { whenNeeded } from './whenNeeded.tsx';
 
 const StripsColumn = whenNeeded(
   async () => (await import('../strips/StripsColumn.tsx')).StripsColumn,

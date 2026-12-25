@@ -2,10 +2,10 @@ import { TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { EDGE_UNIT } from '../../core/geometry/numeric.ts';
 import { currentViewport } from '../canvas/Viewport.ts';
+import { allConflicts } from '../tracing/conflicts.ts';
+import type { StripView } from '../tracing/stripView.ts';
 import { announce } from '../ui/announcements.tsx';
 import { Button } from '../ui/button.tsx';
-import { allConflicts } from './conflicts.ts';
-import type { StripView } from './stripView.ts';
 
 /** px on the canvas on each side of a place that is shown. The tiles there are enough to see which strips meet. */
 const AROUND = 3 * EDGE_UNIT;

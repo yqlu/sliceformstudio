@@ -10,7 +10,7 @@ import {
   placeIn,
   placeOf,
 } from '../../../src/editor/strips/places.ts';
-import { type ColorOfStrips, stripViewOf } from '../../../src/editor/strips/stripView.ts';
+import { type ColorOfStrips, stripViewOf } from '../../../src/editor/tracing/stripView.ts';
 import { color } from '../../support/colors.ts';
 import { openExact } from '../../support/compare.ts';
 

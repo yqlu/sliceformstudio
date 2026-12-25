@@ -1,7 +1,7 @@
 import { ImageDown } from 'lucide-react';
 import { editorStore } from '../store/editorStore.ts';
+import type { StripView } from '../tracing/stripView.ts';
 import { Button } from '../ui/button.tsx';
-import type { StripView } from './stripView.ts';
 
 /** The button that opens the dialog for pictures. At the bottom of the column, if that has room left. */
 export const SavePicture = ({ view }: { readonly view: StripView }) => (

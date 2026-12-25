@@ -6,7 +6,7 @@ import type { CanvasTarget } from './targets.ts';
 
 /** Something on the canvas to draw attention to while the pointer is there. */
 export type Highlight =
-  /** It reacts to a click or a drag. */
+  /** It reacts to a click or a drag. A tile stands for its whole group. */
   | CanvasTarget
   /** A click breaks this join, and others if it takes more to separate the tiles. */
   | { readonly kind: 'join'; readonly edge: EdgeRef }

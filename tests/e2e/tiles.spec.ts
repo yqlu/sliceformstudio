@@ -1,5 +1,6 @@
 import type { Place } from './support/editorPage.ts';
 import { expect, test } from './support/test.ts';
+import { at } from './support/tileParts.ts';
 
 test('a click selects a group and a click beside it selects nothing', async ({ editor, page }) => {
   await editor.open('girih_ii');
@@ -13,7 +14,10 @@ test('a click selects a group and a click beside it selects nothing', async ({ e
   await expect(parts).toHaveCount(0);
 });
 
-test('what the mouse is on is marked: a joined edge in red, all else in blue', async ({ editor, page }) => {
+test('what a press is about is marked: the group in gray, and edges and corners in color', async ({
+  editor,
+  page,
+}) => {
   await editor.open('girih_ii');
   const tiles = (await editor.groups())[0] ?? [];
   const isSame = (a: Place, b: Place) => Math.hypot(a.x - b.x, a.y - b.y) < 0.5;
@@ -43,10 +47,19 @@ test('what the mouse is on is marked: a joined edge in red, all else in blue', a
     ),
   ).toMatch(blue);
   expect(await colorAt(tiles[0]?.vertices[0], 'fill')).toMatch(blue);
-  expect(await colorAt(tiles[0]?.middle, 'fill')).toMatch(blue);
+  // Nothing is about a single tile, so the outline of the group is the same wherever the mouse is.
+  const outline = editor.canvas.locator('[data-group] > use').first();
+  for (const place of [tiles[0]?.middle, tiles[50]?.middle, tiles[0]?.vertices[0]]) {
+    if (!place) throw new Error('There is no such place');
+    await page.mouse.move(place.x, place.y);
+    await expect(outline).toHaveCSS('stroke', 'rgb(82, 96, 116)');
+  }
+  const { middle } = at(tiles, 50);
+  await page.mouse.move(middle.x, middle.y);
+  await expect(mark).toHaveCount(0);
   const { x, y } = await editor.canvasBox();
   await page.mouse.move(x + 30, y + 30);
-  await expect(mark).toHaveCount(0);
+  await expect(outline).toHaveCount(0);
 });
 
 test('dragging a tile moves its group, in one step', async ({ editor }) => {
@@ -73,4 +86,30 @@ test('Escape puts a group back that is being dragged', async ({ editor, page }) 
   });
   expect((await editor.tile(0)).middle).toEqual(before.middle);
   await expect(editor.button('Undo')).toBeDisabled();
+});
+
+test('a group stays marked while it is dragged, and then shows whose motif can be edited', async ({
+  editor,
+  page,
+}) => {
+  await editor.open('girih_ii');
+  const { middle } = await editor.tile(0, 50);
+  const outline = editor.canvas.locator('[data-group] > use').first();
+  await editor.drag(
+    middle,
+    { x: middle.x + 40, y: middle.y },
+    {
+      meanwhile: () => expect(outline).toHaveCSS('stroke', 'rgb(82, 96, 116)'),
+    },
+  );
+  // One tile is a second time in blue: the one that was held.
+  const own = editor.canvas.locator('[data-group] > path');
+  await expect(own).toHaveCount(1);
+  const box = await own.boundingBox();
+  const held = await editor.tile(0, 50);
+  expect(box && Math.abs(box.x + box.width / 2 - held.middle.x)).toBeLessThan(box?.width ?? 0);
+  const { def } = await own.evaluate((path) => ({ def: path.getAttribute('d') }));
+  expect(def).toBeTruthy();
+  await page.getByRole('group', { name: 'Selection' }).getByRole('button', { name: 'Edit motif' }).click();
+  await expect(page.locator('aside').getByRole('region').first()).toBeVisible();
 });

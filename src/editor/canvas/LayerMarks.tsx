@@ -8,19 +8,21 @@ import { type Line, midpoint } from '../../core/geometry/vector.ts';
 import type { EdgeRef } from '../../core/model/design.ts';
 import { type DesignIndex, edgeInGroup } from '../../core/model/designIndex.ts';
 import { shapeVertices } from '../../core/model/shape.ts';
-import { dotsPath, segmentsPath } from '../drawing/paths.ts';
+import { segmentsPath } from '../drawing/paths.ts';
 import { selectionOf, shownDesign } from '../store/editorState.ts';
 import { editorStore, useEditor } from '../store/editorStore.ts';
 import { NOTHING, type Selection } from '../store/mode.ts';
-import { cornersInGroup, layerOfJoin, layerOfTile, layerPathIds, outlineInGroup } from './groupLayers.ts';
+import { layerOfJoin, layerOfTile, layerPathIds, outlineInGroup } from './groupLayers.ts';
 import { type Highlight, useHighlight } from './highlights.ts';
 import { joinableEdges, type PickedEdge } from './joinable.ts';
 import { sceneOf } from './scene.ts';
 
-const area = cva('', { variants: { look: { hover: 'fill-accent/8', selected: 'fill-accent/16' } } });
+const SELECTED_AREA = 'fill-accent/16';
 const line = cva('[stroke-linecap:round]', {
   variants: {
     look: {
+      /** The group under the pointer. Not in blue, which is for what is selected or can be joined. */
+      group: 'stroke-ink-muted stroke-[calc(var(--edge-width)+var(--screen-px))]',
       /** Much thicker than edges are otherwise, because a color alone is hard to see on a thin line. */
       hover: 'stroke-accent stroke-[calc(var(--edge-width)+var(--screen-px)*5)]',
       selected: 'stroke-accent stroke-[calc(var(--edge-width)+var(--screen-px)*2)]',
@@ -34,7 +36,7 @@ const line = cva('[stroke-linecap:round]', {
   },
 });
 
-/** The handles of what is selected or under the pointer: rings, so that they stand out from a thick outline too. */
+/** The handles of what is selected: rings, so that they stand out from a thick outline too. */
 const Handles = ({ dots }: { readonly dots: ReactNode }) => (
   <g className="[stroke-linecap:round]">
     <g className="stroke-[calc(var(--handle-width)+var(--screen-px)*2)] stroke-accent">{dots}</g>
@@ -64,13 +66,18 @@ export const LayerMarks = memo(function LayerMarks({ group, layer }: PlaceProps)
   });
   if (!index.hasGroup(group)) return null;
   const place: MarkProps = { group, layer, index };
+  const isSelected = selection.kind === 'group';
   return (
     <>
       <SelectionMark selection={selection} {...place} />
+      {highlight && !isSelected && isAboutGroup(highlight) && <OutlineMark {...place} />}
       {highlight && <HighlightMark highlight={highlight} {...place} />}
     </>
   );
 });
+
+/** Whether a drag from there moves or turns the group, whatever else is marked. */
+const isAboutGroup = ({ kind }: Highlight): boolean => kind !== 'joinable' && kind !== 'joinTo';
 
 const canBeIn = (group: GroupId, marked: GroupId | 'any' | null): boolean =>
   marked === 'any' || marked === group;
@@ -111,7 +118,7 @@ function SelectionMark({ selection, ...place }: MarkProps & { readonly selection
     case 'none':
       return null;
     case 'group':
-      return <GroupMark {...place} />;
+      return <GroupMark tile={selection.tile} {...place} />;
     case 'tileDef':
       return <CopyMarks def={selection.def} {...place} />;
     case 'edge':
@@ -134,7 +141,7 @@ function SelectionMark({ selection, ...place }: MarkProps & { readonly selection
 function HighlightMark({ highlight, ...place }: MarkProps & { readonly highlight: Highlight }) {
   switch (highlight.kind) {
     case 'tile':
-      return <TileMark tile={highlight.tile} {...place} />;
+      return null;
     case 'vertex':
       return <VertexMark tile={highlight.tile} vertex={highlight.vertex} {...place} />;
     case 'edge':
@@ -159,11 +166,30 @@ function HighlightMark({ highlight, ...place }: MarkProps & { readonly highlight
   }
 }
 
-function GroupMark({ group, layer }: MarkProps) {
+/** The whole group and not the tile under the pointer, because that is what moves, turns and gets selected. */
+function OutlineMark({ group, layer }: MarkProps) {
   const ids = layerPathIds(group, layer);
   return (
     <>
-      <use href={`#${ids.tiles}`} className={area({ look: 'selected' })} />
+      <use href={`#${ids.freeEdges}`} className={line({ look: 'group' })} />
+      <use
+        href={`#${ids.handles}`}
+        className="stroke-(length:--handle-width) stroke-ink-muted [stroke-linecap:round]"
+      />
+    </>
+  );
+}
+
+function GroupMark({ tile, ...place }: MarkProps & { readonly tile: TileId | undefined }) {
+  const { group, layer, index } = place;
+  const ids = layerPathIds(group, layer);
+  return (
+    <>
+      <use href={`#${ids.tiles}`} className={SELECTED_AREA} />
+      {/* A second time, to show which one "Edit motif" is about. */}
+      {tile && index.tiles(group).length > 1 && isHere(tile, place) && (
+        <path d={outlineInGroup(index.tile(tile))} className={SELECTED_AREA} />
+      )}
       <use href={`#${ids.freeEdges}`} className={line({ look: 'selected' })} />
       <Handles dots={<use href={`#${ids.handles}`} />} />
     </>
@@ -176,18 +202,7 @@ function CopyMarks({ def, ...place }: MarkProps & { readonly def: TileDefId }) {
     .tiles(place.group)
     .filter((tile) => tile.def.id === def && isHere(tile.id, place));
   if (copies.length === 0) return null;
-  return <path d={copies.map(outlineInGroup).join('')} className={area({ look: 'selected' })} />;
-}
-
-function TileMark({ tile, ...place }: MarkProps & { readonly tile: TileId }) {
-  if (!isHere(tile, place)) return null;
-  const placed = place.index.tile(tile);
-  return (
-    <>
-      <path d={outlineInGroup(placed)} className={area({ look: 'hover' })} />
-      <Handles dots={<path d={dotsPath(cornersInGroup(placed))} />} />
-    </>
-  );
+  return <path d={copies.map(outlineInGroup).join('')} className={SELECTED_AREA} />;
 }
 
 function VertexMark({

@@ -157,6 +157,8 @@ test('Delete and N in the panel leave the canvas alone, and Ctrl+Z still works',
   const before = await panel.field('Angle').inputValue();
   await page.keyboard.press('ArrowRight');
   await expect(panel.field('Angle')).not.toHaveValue(before);
+  // The editor learns of the step with the next frame.
+  await expect(editor.button('Undo')).toBeEnabled();
   await page.keyboard.press('Control+z');
   await expect(panel.field('Angle')).toHaveValue(before);
 });

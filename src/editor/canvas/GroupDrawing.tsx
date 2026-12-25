@@ -104,10 +104,7 @@ export const StrandDefinitions = memo(function StrandDefinitions({
 
 const strandsId = ({ id }: TileDef): string => `strands-${id}`;
 
-/**
- * Each end once. These corners always have a handle. The others only get one while the pointer is on their tile, to keep the
- * pattern clear.
- */
+/** Each end once. Only these corners have a handle. The others get one under the pointer, to keep the pattern clear. */
 function endsOf(edges: readonly Line<'group'>[]): readonly Point<'group'>[] {
   // Tiles side by side have the same corner, but for rounding.
   const known = new Map(

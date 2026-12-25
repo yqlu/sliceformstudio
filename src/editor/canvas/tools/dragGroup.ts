@@ -81,7 +81,8 @@ const movedWith =
 
 /** The group follows the pointer on the screen only. Letting go changes the design, in one step. */
 function follow(store: EditorStore, tile: TileId, { id: group, toCanvas }: Group, placeAt: PlaceAt): Drag {
-  highlight(null);
+  // The same as before the drag: this is about the whole group.
+  highlight({ kind: 'tile', tile });
   const lifted = liftGroup(group);
   const stop = () => {
     lifted.putBack();

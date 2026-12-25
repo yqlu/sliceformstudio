@@ -364,6 +364,17 @@ describe('a group stays measured, and nothing about it changes,', () => {
     }
   });
 
+  test('if a crop would cut off other strands, now that tiles move by 0.4 px', () => {
+    const plain = kitesAndDarts(1.62);
+    const points = [0, 5, 36].map((i) => ({ kind: 'center' as const, tile: tileAt(plain, 0, i).id }));
+    const cropped: Design = { ...plain, crop: { enabled: true, points } };
+    expect(reasonOf(cropped)?.kind).toBe('moved');
+    expect(recognizeDesign(cropped).design.crop).toEqual(cropped.crop);
+    expectUnchanged(cropped);
+    // It is the crop that speaks against it, and not every crop does, see below.
+    expect(reasonOf({ ...cropped, crop: { enabled: false, points } })).toBeUndefined();
+  });
+
   test('if strips would go on in other strands', () => {
     // At 72 degrees, a strand of each kite has its last corner 0.001 px in front of an edge. With φ for 1.618 it is on the
     // edge, and the strand ends there in the direction that it had before the corner.

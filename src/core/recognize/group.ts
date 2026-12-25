@@ -27,7 +27,8 @@ const GROUP_TOLERANCE = 0.25;
  *
  * Corrections of shapes add up: 1.62 for φ makes such sides 0.12% too long, and tiles that were joined one by one are
  * off by about as much again. Designs like that are what exact positions are for. Nothing but the size of the whole
- * changes a little, because each tile keeps its shape within SHAPE_TOLERANCE and the joins stay the same.
+ * changes a little, because each tile keeps its shape within SHAPE_TOLERANCE and the joins stay the same. If there is a
+ * crop, recognizeDesign also checks what it cuts off.
  */
 const TOLERANCE_PER_PX = 0.0025;
 
@@ -58,6 +59,8 @@ export interface RebuiltGroup {
   readonly readings: ReadonlyMap<TileDefId, TileReading>;
   /** Other shapes would fit together as well. */
   readonly hasOtherChoice: boolean;
+  /** Some vertex moves by more than GROUP_TOLERANCE. */
+  readonly isStretched: boolean;
 }
 
 const MAX_TRIES = 50;
@@ -65,12 +68,13 @@ const MAX_TRIES = 50;
 /**
  * Gives a group exact positions, with the most likely shapes that fit together. Shapes that are `certain` stay as they
  * are. If no choice fits, the result is about the first one. A choice that moves vertices by more than GROUP_TOLERANCE
- * only counts if all others do as well.
+ * only counts if all others do as well, and only if the group `mayStretch`.
  */
 export function rebuildGroup(
   group: MeasuredGroup,
   options: ReadonlyMap<TileDefId, Result<TileReadings, TileProblem>>,
   certain: ReadonlyMap<TileDefId, TileReading>,
+  mayStretch: boolean,
 ): RebuiltGroup {
   const first = new Map<TileDefId, TileReading>();
   let choices: readonly Readings[] = [new Map()];
@@ -90,9 +94,13 @@ export function rebuildGroup(
     first.set(def, read.value[0]);
   }
   if (unknown.length > 0) {
-    return { result: err({ kind: 'unknownShape', tiles: unknown }), readings: first, hasOtherChoice: false };
+    const result = err({ kind: 'unknownShape', tiles: unknown } as const);
+    return { result, readings: first, hasOtherChoice: false, isStretched: false };
   }
-  const attempt = (readings: Readings): Attempt => ({ readings, found: putTogether(group, readings) });
+  const attempt = (readings: Readings): Attempt => ({
+    readings,
+    found: putTogether(group, readings, mayStretch ? TOLERANCE_PER_PX : 0),
+  });
   let best = attempt(first);
   let hasOtherChoice = false;
   for (const readings of choices) {
@@ -103,7 +111,8 @@ export function rebuildGroup(
     if (hardlyMoves(next) || (next.found.ok && !best.found.ok)) best = next;
   }
   const { found, readings } = best;
-  return { result: found.ok ? ok(found.value.group) : found, readings, hasOtherChoice };
+  const isStretched = found.ok && !hardlyMoves(best);
+  return { result: found.ok ? ok(found.value.group) : found, readings, hasOtherChoice, isStretched };
 }
 
 interface Attempt {
@@ -147,6 +156,7 @@ function joinedSidesFit({ tiles, planarJoins }: MeasuredGroup): (choice: Reading
 function putTogether(
   { id, toCanvas, tiles, planarJoins, nonPlanarJoins }: MeasuredGroup,
   readings: ReadonlyMap<TileDefId, Reading>,
+  tolerancePerPx: number,
 ): Result<Assembled, MeasuredReason> {
   const readingOf = (def: TileDefId) => defined(readings.get(def), 'reading');
   const ring = commonSize([...new Set(tiles.map(({ def }) => readingOf(def).shape))].map(sizeOfShape));
@@ -179,7 +189,7 @@ function putTogether(
   const middle = vertexMean(saved);
   const tooFar = saved
     .map((vertex, i) => ({ vertex, by: distance(vertex, apply(place, defined(exact[i], 'vertex'))) }))
-    .filter(({ vertex, by }) => by > GROUP_TOLERANCE + TOLERANCE_PER_PX * distance(vertex, middle));
+    .filter(({ vertex, by }) => by > GROUP_TOLERANCE + tolerancePerPx * distance(vertex, middle));
   if (tooFar.length > 0)
     return err({ kind: 'moved', by: tooFar.reduce((most, { by }) => Math.max(most, by), 0) });
   const group: ExactGroup = {

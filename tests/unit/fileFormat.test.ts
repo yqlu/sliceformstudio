@@ -229,9 +229,22 @@ describe('opening', () => {
       const tile = { id: 'x', def: '0', rotation: 0, vertex0: [0, 0, 0, 0, 0, 0, 0, 0] };
       const tiles = changed((f) => (f.groups[0].tiles = Array(MANY).fill({ ...tile, def: 5 })));
       expect(open(tiles)).toEqual({ ok: false, error: at('') });
+      // Each of these has four sides that run along others.
+      const stacked = open(changed((f) => (f.groups[0].tiles = Array(MANY / 4).fill(tile))));
+      expect(!stacked.ok && stacked.error.kind).toBe('inconsistent');
       const old = JSON.parse(corpusText('starter/hexagons'));
       old.polylist[0].tiles = Array(MANY).fill(0);
       expect(open(JSON.stringify(old))).toEqual({ ok: false, error: at('') });
+    });
+
+    test('opens in a moment if it is sound', { timeout: 10_000 }, () => {
+      const colors = Array.from({ length: MANY }, (_, i) => ({
+        id: String(i),
+        color: `#${i.toString(16).padStart(6, '0')}`,
+        name: '',
+        strips: [],
+      }));
+      expect(openSaved(changed((f) => Object.assign(f, { colors }))).colors).toHaveLength(MANY);
     });
   });
 

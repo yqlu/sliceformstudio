@@ -135,6 +135,28 @@ test.describe('while a motif is edited', () => {
     await expect.poll(isMoved).toBe(-60);
   });
 
+  test('undoing everything and redoing it brings back a new tile and what was done to it', async ({
+    editor,
+    page,
+  }) => {
+    await editor.open();
+    await editor.palette.getByRole('button', { name: 'Add tile' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Add tile' }).click();
+    const panel = new MotifPanel(editor);
+    await panel.open(0);
+    await panel.motif('Rosette').click();
+    await panel.type('Angle', 31);
+    const [undo, redo] = [editor.button('Undo'), editor.button('Redo')];
+    for (let step = 0; step < 3; step++) await undo.click();
+    await expect(undo).toBeDisabled();
+    await expect(editor.palette).toContainText('No tiles yet.');
+    await expect(panel.region).toBeHidden();
+    for (let step = 0; step < 3; step++) await redo.click();
+    await expect(redo).toBeDisabled();
+    await expect(panel.motif('Rosette')).toBeChecked();
+    await expect(panel.field('Angle')).toHaveValue('31');
+  });
+
   test('opening another tile applies the changes and says so', async ({ editor }) => {
     await editor.open('girih_ii');
     const panel = new MotifPanel(editor);

@@ -455,6 +455,69 @@ describe('undo and redo', () => {
     expect(shown()).toEqual(star(50));
   });
 
+  describe('of a tile that was added while the design was open', () => {
+    const PENTAGON = tile('pentagon', 5, { kind: 'none' });
+    /** Everything is undone: two changes to its motif, and then the tile itself. */
+    const undone = () => {
+      const made = editor();
+      made.now().run({ kind: 'addTileDef', def: PENTAGON });
+      const draft = made.panel(PENTAGON.id);
+      draft.choose('rosette');
+      draft.change({ kind: 'rosette', angle: degrees(30.05), depth: 3 }, 'angle');
+      while (made.now().past.length > 0) made.now().undo();
+      expect(made.shown(PENTAGON)).toBeUndefined();
+      expect(made.now()).toMatchObject({ panel: null, notice: null });
+      return made;
+    };
+
+    test('redo brings back the tile, its panel and all that was done there', () => {
+      const { now, panel, shown } = undone();
+      now().redo();
+      expect(now().panel?.def).toBe(PENTAGON.id);
+      panel(PENTAGON.id, false);
+      now().redo();
+      expect(shown(PENTAGON)).toEqual(defaultMotif('rosette', PENTAGON.shape));
+      now().redo();
+      expect(shown(PENTAGON)).toEqual({ kind: 'rosette', angle: 30.05, depth: 3 });
+      expect(now().draft?.redo).toBeNull();
+      now().undo();
+      now().undo();
+      now().undo();
+      expect(shown(PENTAGON)).toBeUndefined();
+    });
+
+    test('its steps wait while another tile is open, and the design may change in between', () => {
+      const { now, panel, close, shown } = undone();
+      panel(DECAGON.id);
+      now().redo();
+      expect(now().panel?.def).toBe(DECAGON.id);
+      close();
+      now().run(place(DECAGON));
+      panel(PENTAGON.id);
+      expect(shown(PENTAGON)).toEqual(defaultMotif('star', PENTAGON.shape));
+      now().redo();
+      now().redo();
+      expect(shown(PENTAGON)).toEqual({ kind: 'rosette', angle: 30.05, depth: 3 });
+      expect(now().design.groups).toHaveLength(1);
+    });
+
+    test('nothing opens by itself once redo can’t bring the tile back any more', () => {
+      const { now } = undone();
+      now().run(place(DECAGON));
+      now().run({ kind: 'addTileDef', def: PENTAGON });
+      expect(now().panel).toBeNull();
+    });
+
+    test('nothing opens by itself after deleting the tile and undoing that', () => {
+      const { now, panel } = editor();
+      panel(DECAGON.id).change(star(60), 'angle');
+      now().undo();
+      now().run({ kind: 'deleteTileDef', def: DECAGON.id });
+      now().undo();
+      expect(now().panel).toBeNull();
+    });
+  });
+
   test('undoing an earlier change of the same tile shows it in the open panel', () => {
     const { now, panel, shown } = editor();
     now().run({ kind: 'setMotifs', motifs: [{ def: DECAGON.id, motif: star(80) }] });

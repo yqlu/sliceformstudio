@@ -5,6 +5,7 @@ import {
   defined,
   degrees,
   edgeIndex,
+  groupId,
   hexColor,
   radians,
   strandIndex,
@@ -213,6 +214,26 @@ describe('a group gets exact positions', () => {
     // On its own, a rectangle is as long as it was typed.
     const alone = recognizeDesign(typedPalette(rectangle(1.62))).design.palette[0]?.shape;
     expect(alone?.kind === 'exact' && alone.lengths.map(lengthValue)).toEqual([1.62, 1, 1.62, 1]);
+  });
+
+  test('with that length also if another group comes first in which any length fits', () => {
+    const typed = ringOfSix(1.62);
+    const [first] = measuredGroup(typed).tiles;
+    const copy = { ...defined(first, 'tile'), id: tileId('alone') };
+    const alone = { ...measuredGroup(typed), id: groupId('alone'), tiles: [copy], planarJoins: [] };
+    for (const groups of [
+      [alone, ...typed.groups],
+      [...typed.groups, alone],
+    ]) {
+      const { design, measured } = recognizeDesign({ ...typed, groups });
+      expect(measured.size).toBe(0);
+      expect(design.groups.map(({ id }) => id)).toEqual(groups.map(({ id }) => id));
+      const shape = design.palette[0]?.shape;
+      expect(shape?.kind === 'exact' && lengthValue(defined(shape.lengths[0], 'side'))).toBeCloseTo(
+        1.618034,
+        6,
+      );
+    }
   });
 
   test('however many tiles have a side of an uncertain length', () => {

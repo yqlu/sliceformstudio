@@ -56,6 +56,8 @@ export interface RebuiltGroup {
   readonly result: Result<ExactGroup, MeasuredReason>;
   /** What the tiles were taken for. */
   readonly readings: ReadonlyMap<TileDefId, TileReading>;
+  /** Other shapes would fit together as well. */
+  readonly hasOtherChoice: boolean;
 }
 
 const MAX_TRIES = 50;
@@ -87,16 +89,21 @@ export function rebuildGroup(
       .slice(0, MAX_TRIES);
     first.set(def, read.value[0]);
   }
-  if (unknown.length > 0) return { result: err({ kind: 'unknownShape', tiles: unknown }), readings: first };
+  if (unknown.length > 0) {
+    return { result: err({ kind: 'unknownShape', tiles: unknown }), readings: first, hasOtherChoice: false };
+  }
   const attempt = (readings: Readings): Attempt => ({ readings, found: putTogether(group, readings) });
   let best = attempt(first);
+  let hasOtherChoice = false;
   for (const readings of choices) {
-    if (hardlyMoves(best)) break;
+    if ([...readings].every(([def, reading]) => first.get(def) === reading)) continue;
     const next = attempt(readings);
+    hasOtherChoice = hardlyMoves(best) && hardlyMoves(next);
+    if (hasOtherChoice) break;
     if (hardlyMoves(next) || (next.found.ok && !best.found.ok)) best = next;
   }
   const { found, readings } = best;
-  return { result: found.ok ? ok(found.value.group) : found, readings };
+  return { result: found.ok ? ok(found.value.group) : found, readings, hasOtherChoice };
 }
 
 interface Attempt {

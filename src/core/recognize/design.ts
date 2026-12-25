@@ -20,16 +20,21 @@ export function recognizeDesign(design: Design): RecognizedDesign {
   const doubtful = new Set<TileDefId>();
   const exact = new Map<GroupId, ExactGroup>();
   const measured = new Map<GroupId, MeasuredReason>();
-  for (const group of design.groups) {
-    if (group.kind === 'exact') continue;
-    const { result, readings } = rebuildGroup(group, options, certain);
-    if (result.ok) {
-      exact.set(group.id, result.value);
-      for (const [def, reading] of readings) certain.set(def, reading);
-    } else {
-      measured.set(group.id, result.error);
-      if (!speaksAgainstShapes(result.error)) continue;
-      for (const [def, { moved }] of readings) if (moved > SAME_SHAPE) doubtful.add(def);
+  const groups = design.groups.flatMap((group) => (group.kind === 'measured' ? [group] : []));
+  // A single rectangle can have any length. So groups in which only one fits come first, wherever they are in the list.
+  for (const isFirstRound of [true, false]) {
+    for (const group of groups) {
+      if (exact.has(group.id) || measured.has(group.id)) continue;
+      const { result, readings, hasOtherChoice } = rebuildGroup(group, options, certain);
+      if (isFirstRound && hasOtherChoice) continue;
+      if (result.ok) {
+        exact.set(group.id, result.value);
+        for (const [def, reading] of readings) certain.set(def, reading);
+      } else {
+        measured.set(group.id, result.error);
+        if (!speaksAgainstShapes(result.error)) continue;
+        for (const [def, { moved }] of readings) if (moved > SAME_SHAPE) doubtful.add(def);
+      }
     }
   }
   const accepted = new Map<TileDefId, TileReading>();

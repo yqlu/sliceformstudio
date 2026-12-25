@@ -87,7 +87,7 @@ export interface EditorActions {
   readonly setView: (view: Design['view']) => void;
   readonly undo: () => void;
   readonly redo: () => void;
-  /** Starts over with another design. files/openInstead.ts makes sure that no changes to this one get lost. */
+  /** Starts over with another design. files/replaceDesign.ts makes sure that no changes to this one get lost. */
   readonly open: (design: Design, fileName: string, copy?: OpenedCopy) => void;
   /** Not an undo step, and no reason to save. */
   readonly rename: (fileName: string) => void;

@@ -39,6 +39,7 @@ test.describe('opening a file', () => {
   test('that is dropped while a dialog is open', async ({ editor, page }) => {
     await editor.open();
     await editor.button('Open').click();
+    await expect(page.getByRole('dialog')).toBeVisible();
     await dropFiles(page, [HEXAGONS]);
     await expect(nameField(page)).toHaveValue('hexagons');
     await expect(page.getByRole('dialog')).toBeHidden();
@@ -123,6 +124,18 @@ test.describe('saving', () => {
       expect(contentOf(text)).toEqual(wanted);
       await expect(editor.notice).toContainText('Saved as “girih_ii_colored.slfm”.');
     }
+  });
+
+  test('gives one file, however long the key is held', async ({ editor, page }) => {
+    await editor.open('girih_ii');
+    const names: string[] = [];
+    page.on('download', (download) => names.push(download.suggestedFilename()));
+    // Every further one is a repetition.
+    for (let i = 0; i < 5; i++) await page.keyboard.down('s');
+    await page.keyboard.up('s');
+    await expect(editor.notice).toContainText('Saved as');
+    await page.waitForTimeout(300);
+    expect(names).toEqual(['girih_ii.slfm']);
   });
 
   test('a saved file opens again as it was, with the changes', async ({ editor, page }, info) => {

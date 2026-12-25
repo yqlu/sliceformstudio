@@ -10,6 +10,8 @@ export interface Action {
   readonly keys: readonly string[];
   /** The keys only count while the keyboard is on the canvas, and not on a button or a list that needs them. */
   readonly onlyOnCanvas?: boolean;
+  /** Holding the keys down doesn't do it again. */
+  readonly onlyOnce?: boolean;
   /** Keys with "mod+" also count while someone types. For those that mean nothing in a text but something to the browser. */
   readonly alsoWhileTyping?: boolean;
   /** Always, if left out. */

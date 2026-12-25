@@ -27,8 +27,9 @@ export function listenToKeyboard(actions: readonly Action[], store: EditorStore)
     event.preventDefault();
     if (state.dialog) return;
     const action = meant.find(({ isEnabled }) => isEnabled?.(state) ?? true);
-    if (action && isTyping) leaveField(event.target);
-    action?.run();
+    if (!action || (event.repeat && action.onlyOnce)) return;
+    if (isTyping) leaveField(event.target);
+    action.run();
   };
   window.addEventListener('keydown', onKeyDown);
   return () => window.removeEventListener('keydown', onKeyDown);

@@ -36,7 +36,7 @@ export function openMessage(error: OpenError, name: string): string {
         : `“${name}” isn’t a Sliceform Studio design. Choose a file that ends in .slfm.`;
     case 'unsupportedVersion':
       return typeof error.version === 'number'
-        ? `“${name}” was saved by version ${error.version} of the app, which is too old to open.`
+        ? `“${name}” was saved by version ${error.version} of the app, which is too old to open. Use a copy that was saved later if you have one.`
         : `“${name}” isn’t a Sliceform Studio design. Choose a file that ends in .slfm.`;
     case 'newerVersion':
       return `“${name}” was saved by a newer version of the app. Reload this page and open it again.`;

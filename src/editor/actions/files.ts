@@ -19,5 +19,6 @@ export const save: Action = {
   label: 'Save',
   keys: ['mod+s', 's'],
   alsoWhileTyping: true,
+  onlyOnce: true,
   run: () => void saveFile(),
 };

@@ -27,19 +27,17 @@ import {
 } from '../../src/core/trace/recolor.ts';
 import type { TracedGroup } from '../../src/core/trace/strip.ts';
 import type { StrandTable } from '../../src/core/trace/traceGroup.ts';
+import { type RecordedColors, withoutRepetition } from '../support/recordedColors.ts';
 import {
   corpusText,
   DESIGNS,
   type RecordedCrop,
   type RecordedGroup,
-  type RecordedTrace,
   recordedDesign,
   recordedScenario,
   type XY,
 } from '../support/recordings.ts';
 import { definitionsOf, openStored, traceAll, withCrop, withGroups } from '../support/trace.ts';
-
-type RecordedColors = readonly Omit<RecordedTrace['colors'][number], 'name'>[];
 
 const isPainted = (name: string) => recordedDesign(name).traced.colors.length > 0;
 
@@ -144,17 +142,6 @@ function renumber(
 
 const listOf = (colors: RecordedColors): ColorList =>
   colors.map(({ hex, strips }) => [hex, ...strips.map((strip) => strip.join('.'))].join(' '));
-
-/**
- * The legacy app lists a color twice if a group was recolored to that of another one, and then also a strip of it that is
- * painted again. The last place counts.
- */
-const withoutRepetition = (colors: RecordedColors): RecordedColors =>
-  [...new Set(colors.map(({ hex }) => hex))].map((hex) => {
-    const all = colors.filter((color) => color.hex === hex).flatMap(({ strips }) => strips);
-    const names = all.map(String);
-    return { hex, strips: all.filter((strip, i) => names.lastIndexOf(String(strip)) === i) };
-  });
 
 /** Repeats a recorded session, comparing strips and colors whenever strip view opens. */
 class PaintReplay {

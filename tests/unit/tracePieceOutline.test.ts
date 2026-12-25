@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import { pieceOutliner } from '../../src/core/trace/pieceOutline.ts';
+import { extendSections, type StripPoint } from '../../src/core/trace/sections.ts';
 import type { XY } from '../support/recordings.ts';
 import { outlineDistance } from '../support/trace.ts';
 
@@ -18,4 +19,11 @@ test.each([
     endCovers: [],
   });
   expect(outlineDistance(outline, [[0, -5, 50, -5, 50, 5, 5, 5, 5, 0, 0, 0]])).toBeLessThan(0.001);
+});
+
+test('a strip that ends with a piece of length 0, which cropping can leave, sticks out nowhere', () => {
+  const end: StripPoint = { kind: 'corner', at: { x: 3, y: 4 } };
+  const [start, , ...rest] = extendSections([[end, end]], { start: true, end: true }, 0.3);
+  expect(rest).toHaveLength(1);
+  expect([start, ...rest].flat().map((point) => point?.at)).toEqual([end.at, end.at, end.at, end.at]);
 });

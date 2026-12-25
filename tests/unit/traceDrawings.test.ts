@@ -664,4 +664,34 @@ describe('strands that return to the edge they started from', () => {
       { closed: true, lengths: [[36.056], [40], [36.056], [36.056]] },
     ]);
   });
+
+  test('a strand of length 0 is a strip of its own, and crosses nothing', () => {
+    // Some settings of a custom motif give one.
+    const nowhere: readonly XY[] = [
+      [100, 50],
+      [100, 50],
+    ];
+    const traced = trace(
+      drawDesign([
+        square(0, 0, [
+          nowhere,
+          [
+            [0, 50],
+            [100, 50],
+          ],
+        ]),
+        square(100, 0, [
+          [
+            [100, 50],
+            [200, 50],
+          ],
+        ]),
+      ]),
+    );
+    expect(traced.strips.map(({ path, lengths }) => ({ path, lengths }))).toEqual([
+      { path: '0:0', lengths: [[0]] },
+      { path: '0:1 1:0', lengths: [[200]] },
+    ]);
+    expect(traced.outlines.map((outline) => outline.length)).toEqual([0, 1]);
+  });
 });

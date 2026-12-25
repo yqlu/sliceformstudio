@@ -106,7 +106,10 @@ export function extendSections(
 ): readonly Section[] {
   const beyond = (end: StripPoint, before: StripPoint): StripPoint => {
     const along = subtract(end.at, before.at);
-    return { kind: 'extension', at: add(end.at, scale(along, (extension * EDGE_UNIT) / norm(along))) };
+    const length = norm(along);
+    // Cropping can leave a piece of length 0 at the end, which has no direction.
+    const by = length > 0 ? (extension * EDGE_UNIT) / length : 0;
+    return { kind: 'extension', at: add(end.at, scale(along, by)) };
   };
   const result = [...sections];
   if (extended.end) {

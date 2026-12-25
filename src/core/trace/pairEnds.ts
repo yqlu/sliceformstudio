@@ -1,7 +1,7 @@
 import { defined } from '../brand.ts';
 import { near, TOLERANCE } from '../geometry/numeric.ts';
 import type { EdgeRef, Join } from '../model/design.ts';
-import type { EdgeEnd } from '../pattern/strand.ts';
+import { type EdgeEnd, hasAngle } from '../pattern/strand.ts';
 import { type Step, turnedRound } from './path.ts';
 import type { TileStrands } from './tileStrands.ts';
 
@@ -23,7 +23,8 @@ export function pairStrandEnds(joins: readonly Join[], tiles: readonly TileStran
   const byId = new Map(tiles.map((tile) => [tile.placed.id, tile]));
   const endsOn = (edge: EdgeRef): readonly TileEnd[] => {
     const tile = defined(byId.get(edge.tile), 'joined tile');
-    return defined(tile.endsBeforeCropping[edge.edge], 'joined edge').map((end) => ({ ...end, tile }));
+    const ends = defined(tile.endsBeforeCropping[edge.edge], 'joined edge');
+    return ends.filter(hasAngle).map((end) => ({ ...end, tile }));
   };
   const next = new Map<string, Step>();
   for (const { a, b } of joins) {

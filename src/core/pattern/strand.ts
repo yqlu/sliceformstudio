@@ -27,7 +27,7 @@ export interface StrandEnd {
   readonly edge: EdgeIndex | null;
   /** 1 is the first end of the edge or crop line, 0 the second. */
   readonly proportion: number;
-  /** Between the strand and the edge or crop line. */
+  /** Between the strand and the edge or crop line. NaN if the strand has no length there. */
   readonly angle: Radians;
   readonly point: Point<'tile'>;
   /**
@@ -189,19 +189,20 @@ function endsByLine(
   );
 }
 
+/** A strand of length 0 has no angle. It runs nowhere, so nothing can cross it or go on in it. */
+export const hasAngle = (end: Pick<EdgeEnd, 'angle'>): boolean => !Number.isNaN(end.angle);
+
 /** An end crosses when the next or previous end on the same line is at the same position. */
 function crossesAt(ends: readonly EdgeEnd[], i: number): boolean {
-  const here = defined(ends[i], 'edge end').proportion;
+  const here = defined(ends[i], 'edge end');
   return [ends[i - 1], ends[i + 1]].some(
-    (other) => other !== undefined && near(other.proportion, here, TOLERANCE.proportion),
+    (other) =>
+      other !== undefined &&
+      hasAngle(here) &&
+      hasAngle(other) &&
+      near(other.proportion, here.proportion, TOLERANCE.proportion),
   );
 }
-
-export const sameEnd = (
-  a: Pick<EdgeEnd, 'angle' | 'proportion'>,
-  b: Pick<EdgeEnd, 'angle' | 'proportion'>,
-): boolean =>
-  near(a.angle, b.angle, TOLERANCE.angle) && near(a.proportion, b.proportion, TOLERANCE.proportion);
 
 function findCrossings(polylines: readonly (readonly Point<'tile'>[])[]): readonly (readonly Crossing[])[] {
   const pieces = polylines.map(segmentsOf);

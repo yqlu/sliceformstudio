@@ -20,7 +20,7 @@ export interface Strip {
   readonly index: StripIndex;
   readonly path: readonly { readonly strand: CutStrandRef; readonly reversed: boolean }[];
   readonly closed: boolean;
-  /** At the first real crossing. Not the same as the legacy res.direction. */
+  /** At its first crossing from the start of its path on. It takes turns from there. */
   readonly startsOver: boolean;
   readonly extended: { readonly start: boolean; readonly end: boolean };
   readonly lengths: StripLengths;

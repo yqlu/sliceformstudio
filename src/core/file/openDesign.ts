@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { err, ok, type Result } from '../brand.ts';
+import { parseJson, readAs } from '../json.ts';
 import type { Design } from '../model/design.ts';
 import { snapSettings } from '../model/settings.ts';
 import { validateDesign } from '../model/validate.ts';
@@ -22,21 +23,23 @@ const versioned = z.object({ version: z.number() });
  * ids in the design come from `newId`, which must return a different string each time.
  */
 export function openDesign(text: string, newId: () => string): Result<Design, OpenError> {
-  let file: unknown;
-  try {
-    file = JSON.parse(text);
-  } catch {
-    return err({ kind: 'notJson' });
+  const file = parseJson(text);
+  if (!file.ok) return file;
+  const version = versioned.safeParse(file.value).data?.version;
+  if (version === undefined || version < 1) {
+    const imported = importSlfm(text, newId);
+    // Otherwise a damaged file could open, and then be refused after it was saved.
+    return imported.ok ? checked(imported.value) : imported;
   }
-  const version = versioned.safeParse(file).data?.version;
-  if (version === undefined || version < 1) return importSlfm(text, newId);
   if (version > FILE_VERSION) return err({ kind: 'newerVersion', version });
+  const design = checked(file.value);
+  if (!design.ok) return design;
+  return ok(withNewIds({ ...design.value, settings: snapSettings(design.value.settings) }, newId));
+}
 
-  const read = designSchema.safeParse(file);
-  if (!read.success) {
-    return err({ kind: 'malformed', path: read.error.issues[0]?.path.join('.') ?? '' });
-  }
-  const problems = validateDesign(read.data);
-  if (problems.length > 0) return err({ kind: 'inconsistent', problems });
-  return ok(withNewIds({ ...read.data, settings: snapSettings(read.data.settings) }, newId));
+function checked(json: unknown): Result<Design, OpenError> {
+  const design = readAs(designSchema, json);
+  if (!design.ok) return design;
+  const problems = validateDesign(design.value);
+  return problems.length > 0 ? err({ kind: 'inconsistent', problems }) : design;
 }

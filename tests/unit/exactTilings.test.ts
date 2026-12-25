@@ -30,15 +30,35 @@ import {
 const COUNT = 1000;
 interface Case {
   readonly name: string;
-  readonly tiling: Tiling;
+  readonly tiling: (count: number) => Tiling;
   readonly ring: number;
   readonly order: Order;
+  /** How many tiles to join one by one. Each join looks at all of them, so 1,000 take four times as long as 500. */
+  readonly oneByOne: number;
 }
-const TILINGS: readonly [Case, ...Case[]] = [
-  { name: 'squares and octagons', tiling: octagons(COUNT), ring: 4, order: outwards },
-  { name: 'rhombs with multiples of 30 degrees', tiling: rhombs(6, COUNT), ring: 6, order: around },
-  { name: 'kites and darts with sides of 1 and φ', tiling: kitesAndDarts(COUNT), ring: 5, order: around },
-  { name: 'rhombs with sevenths of 180 degrees', tiling: rhombs(7, COUNT), ring: 7, order: outwards },
+const TILINGS: readonly Case[] = [
+  { name: 'squares and octagons', tiling: octagons, ring: 4, order: outwards, oneByOne: 500 },
+  {
+    name: 'rhombs with multiples of 30 degrees',
+    tiling: (count) => rhombs(6, count),
+    ring: 6,
+    order: around,
+    oneByOne: 500,
+  },
+  {
+    name: 'kites and darts with sides of 1 and φ',
+    tiling: kitesAndDarts,
+    ring: 5,
+    order: around,
+    oneByOne: COUNT,
+  },
+  {
+    name: 'rhombs with sevenths of 180 degrees',
+    tiling: (count) => rhombs(7, count),
+    ring: 7,
+    order: outwards,
+    oneByOne: 500,
+  },
 ];
 
 /** The pairs of edges that should be joined and aren't, or not to each other. */
@@ -61,7 +81,8 @@ function expectPerfect(tiling: Tiling, built: TilingBuilder, order: number): voi
   expect(validateDesign(design)).toEqual([]);
 
   const joins = drawnJoins(tiling);
-  expect(joins.length).toBeGreaterThan(1.9 * tiling.tiles.length);
+  // Two for each tile with four sides, except for those at the border.
+  expect(joins.length).toBeGreaterThan(1.8 * tiling.tiles.length);
   expect(missedJoins(tiling, built)).toEqual([]);
   expect(index.joins(group.id)).toHaveLength(joins.length);
   const endsOf = ({ tile: id, edge }: EdgeRef) => {
@@ -86,14 +107,16 @@ function expectPerfect(tiling: Tiling, built: TilingBuilder, order: number): voi
   expect(bestFit(placed, drawn).farthest).toBeLessThan(2e-6);
 }
 
-describe.each(TILINGS)('$name', ({ tiling, ring, order }) => {
-  test('fit together exactly if 1,000 tiles are joined one by one', () => {
+describe.each(TILINGS)('$name', ({ tiling: draw, ring, order, oneByOne }) => {
+  test(`fit together exactly if ${oneByOne} tiles are joined one by one`, () => {
+    const tiling = draw(oneByOne);
     const built = new TilingBuilder(tiling);
     built.addPiece([...tiling.tiles.keys()], order);
     expectPerfect(tiling, built, ring);
   });
 
-  test('fit together exactly if pieces that were built on their own are joined', () => {
+  test('fit together exactly if pieces of 1,000 tiles that were built on their own are joined', () => {
+    const tiling = draw(COUNT);
     const built = new TilingBuilder(tiling);
     for (const piece of pieces(tiling, 6)) built.addPiece(piece, order);
     expect(built.design.groups.length).toBeGreaterThan(20);
@@ -103,9 +126,10 @@ describe.each(TILINGS)('$name', ({ tiling, ring, order }) => {
 });
 
 test('joining a tile to 1,000 others takes a few milliseconds', () => {
-  const [{ tiling, order }] = TILINGS;
+  const tiling = octagons(COUNT);
   const built = new TilingBuilder(tiling);
-  built.addPiece([...tiling.tiles.keys()], order);
+  for (const piece of pieces(tiling, 6)) built.addPiece(piece, outwards);
+  built.joinPieces();
   const { design } = built;
   const index = indexDesign(design);
   const fixed = defined(

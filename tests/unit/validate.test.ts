@@ -1,0 +1,101 @@
+import { readFileSync } from 'node:fs';
+import { expect, test } from 'vitest';
+import { validateDesign } from '../../src/core/model/validate.ts';
+
+// What is wrong with the positions in an exact group is in exactGroup.test.ts.
+
+/** A square, a rectangle, a parallelogram, a hexagon and others. The second group is measured. */
+const SOUND = readFileSync(new URL('../files/version-1.slfm', import.meta.url), 'utf8');
+
+// biome-ignore lint/suspicious/noExplicitAny: it is about designs that the types don't allow
+type Broken = any;
+
+test.each<[string, (design: Broken) => void, readonly string[]]>([
+  ['nothing', () => {}, []],
+  [
+    'ids that are used twice',
+    ({ palette, groups, colors }) => {
+      palette[6].id = palette[5].id;
+      groups[1].id = groups[0].id = 'group';
+      groups[1].planarJoins = [];
+      groups[1].nonPlanarJoins = [];
+      colors[1].id = colors[0].id;
+    },
+    ['Tile definition id 5 is used twice', 'Group id group is used twice', 'Color id 0 is used twice'],
+  ],
+  [
+    'a group without tiles',
+    ({ groups }) => groups.push({ ...groups[1], id: 'x', tiles: [], planarJoins: [], nonPlanarJoins: [] }),
+    ['Group x has no tiles'],
+  ],
+  [
+    'a missing definition, once',
+    ({ palette }) => palette.splice(3, 1),
+    ['Tile 1.1 uses missing definition 3'],
+  ],
+  [
+    'strands of a tile that end on missing edges',
+    ({ groups }) =>
+      Object.assign(groups[1].tiles[2].ownStrands[0], { start: { edge: 4 }, end: { edge: -1 } }),
+    [
+      'A strand of tile 1.2 refers to missing edge 4 of tile 1.2',
+      'A strand of tile 1.2 refers to missing edge -1 of tile 1.2',
+    ],
+  ],
+  [
+    'joins of missing tiles and edges',
+    ({ groups }) => {
+      groups[1].planarJoins[0].a.tile = 'gone';
+      groups[1].nonPlanarJoins[0].b.edge = 6;
+    },
+    [
+      'A join in group 1 refers to missing tile gone',
+      'A join in group 1 refers to missing edge 6 of tile 1.1',
+    ],
+  ],
+  [
+    'a join with a tile of another group',
+    ({ groups }) => (groups[1].nonPlanarJoins[0].b = { tile: '0.0', edge: 0 }),
+    ['A join in group 1 refers to tile 0.0 of another group'],
+  ],
+  [
+    'an edge with two partners',
+    ({ groups }) => (groups[1].nonPlanarJoins[0].a.edge = 0),
+    ['Edge 1.0/0 is joined twice'],
+  ],
+  [
+    'crop points in places that are not there',
+    ({ crop }) => {
+      crop.points[0].vertex = 4;
+      crop.points[1].edge.edge = 6;
+      crop.points[2].tile = 'gone';
+    },
+    [
+      'A crop point refers to missing vertex 4 of tile 0.0',
+      'A crop point refers to missing edge 6 of tile 1.1',
+      'A crop point refers to missing tile gone',
+    ],
+  ],
+  [
+    'several groups with one color',
+    ({ colors }) => (colors[1].color = colors[0].color),
+    ['There are several groups with the color #FF9800'],
+  ],
+  [
+    'painted strands that are not there',
+    ({ colors: [{ strips }] }) => {
+      strips[0][0].tile = 'gone';
+      strips[0][1].part = [0.5, 0.25];
+      strips[1][0].strand = -1;
+    },
+    [
+      'Color Orange refers to missing tile gone',
+      'Color Orange refers to impossible part 0.5 to 0.25 of a strand',
+      'Color Orange refers to impossible strand -1',
+    ],
+  ],
+])('validateDesign finds %s', (_, breakIt, problems) => {
+  const { version: _version, ...design } = JSON.parse(SOUND);
+  breakIt(design);
+  expect(validateDesign(design)).toEqual(problems);
+});

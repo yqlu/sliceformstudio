@@ -1,4 +1,5 @@
 import { err, ok, type Result } from '../brand.ts';
+import { parseJson } from '../json.ts';
 import type { StripLengths } from './strip.ts';
 
 export type StripInputError =
@@ -11,13 +12,9 @@ export type StripInputError =
  * accepts zero and negative lengths, and numbers too large for JavaScript, which become Infinity.
  */
 export function parseStripInput(text: string): Result<readonly StripLengths[], StripInputError> {
-  let json: unknown;
-  try {
-    json = JSON.parse(text);
-  } catch {
-    return err({ kind: 'notJson' });
-  }
-  return isListOf(json, isStrip) ? ok(json) : err({ kind: 'notStrips' });
+  const json = parseJson(text);
+  if (!json.ok) return json;
+  return isListOf(json.value, isStrip) ? ok(json.value) : err({ kind: 'notStrips' });
 }
 
 function isListOf<T>(value: unknown, isItem: (item: unknown) => item is T): value is readonly T[] {

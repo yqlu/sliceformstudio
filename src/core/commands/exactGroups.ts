@@ -53,6 +53,8 @@ export function mergeExactly(index: DesignIndex, { a, b }: Join, others: readonl
     tiles: [...fixed.tiles, ...movedAgainst(index, fixed, moving, ring)],
     nonPlanarJoins: [...stays.nonPlanarJoins, ...comes.nonPlanarJoins],
   };
+  // Numbers can get too large to be exact, and then a file can't have them either.
+  if (!merged.tiles.every(({ vertex0 }) => ringOf(ring.order).isVector(vertex0))) return null;
   // Turned and moved together, the tiles of each group are joined to each other as before.
   const before = [stays, comes].flatMap(({ id }) => index.joins(id).filter(({ planar }) => planar)).length;
   const { joins, stacked } = matchGroup(merged, (id) => index.def(id));
@@ -71,7 +73,9 @@ export function exactIfPossible(group: Group, palette: readonly TileDef[]): Grou
   const used = new Set(group.tiles.map(({ def }) => def));
   const defs = palette.filter(({ id }) => used.has(id));
   if (!defs.every(({ shape }) => isKnown(shape))) return group;
-  const { result } = rebuildGroup(group, readTiles(defs), new Map());
+  // Tiles with exact shapes hardly move, and nothing here checks whether a crop would still cut off the same.
+  const mayStretch = false;
+  const { result } = rebuildGroup(group, readTiles(defs), new Map(), mayStretch);
   return result.ok ? result.value : group;
 }
 

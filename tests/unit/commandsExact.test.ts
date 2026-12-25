@@ -173,6 +173,17 @@ describe('the result is measured, and the chosen edges are joined,', () => {
     expect(joinsAt(design)).toEqual(['[[0,0],[1,0],true]']);
   });
 
+  test('if a place would take larger numbers than a file can have', () => {
+    const two = add(tiles(rectangle(exactLength(2 ** 39))), [0, 1], 0, 3);
+    const three = add(two, [1, 1], 0, 3);
+    expect(exactGroup(three).tiles.map(({ vertex0 }) => vertex0)).toEqual([
+      [0, 0],
+      [2 ** 39, 0],
+      [2 ** 40, 0],
+    ]);
+    expect(kinds(add(three, [2, 1], 0, 3))).toEqual(['measured']);
+  });
+
   test('if they stay where they are', () => {
     const design = join(tiles(regular(4), regular(4)), [0, 0, 0], [1, 0, 0], false);
     expect(kinds(design)).toEqual(['measured']);

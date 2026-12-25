@@ -24,8 +24,8 @@ export interface ResolvedJoin extends Join {
 }
 
 /**
- * Lookups over one Design. It is the only code that knows how a group stores positions and joins, so
- * everything else works the same for measured and exact groups.
+ * Lookups over one Design. Whoever only reads a design does it here, and then it is the same for measured and exact
+ * groups. Apart from this, only code that makes or changes groups knows how they store positions and joins.
  *
  * Expects a valid design (see validateDesign) and throws on ids that don't exist.
  */

@@ -12,6 +12,7 @@ import {
 } from '../brand.ts';
 import { ringOf } from '../exact/cyclotomicRing.ts';
 import { ringSize, rotationStep } from '../exact/ring.ts';
+import { isInvertible } from '../geometry/space.ts';
 import type { Design } from '../model/design.ts';
 
 // The Design type as a schema, for files. It only looks at each value by itself. Whether they fit together is up to
@@ -21,21 +22,21 @@ import type { Design } from '../model/design.ts';
 const impossible = (input: unknown, message: string, path: PropertyKey[] = []) =>
   ({ code: 'custom', input, message, path }) as const;
 
+/**
+ * Damage can make a number so large that adding a pixel to it changes nothing. Looking for a free place on the canvas
+ * would never end then.
+ */
+const number = z.number().min(Number.MIN_SAFE_INTEGER).max(Number.MAX_SAFE_INTEGER);
 const place = z.int().min(0);
 /** edgeIndex wraps around. With one side more than the number says, it never does, so a wrong number stays wrong. */
 const edge = place.transform((index) => edgeIndex(index, index + 1));
 const tile = z.string().transform(tileId);
 const definition = z.string().transform(tileDefId);
 
-const point = z.object({ x: z.number(), y: z.number() });
-const affine = z.object({
-  a: z.number(),
-  b: z.number(),
-  c: z.number(),
-  d: z.number(),
-  e: z.number(),
-  f: z.number(),
-});
+const point = z.object({ x: number, y: number });
+const affine = z
+  .object({ a: number, b: number, c: number, d: number, e: number, f: number })
+  .refine(isInvertible, 'Flattens everything');
 
 const fraction = z.object({ num: z.int(), den: z.int() });
 const length = z.object({
@@ -54,24 +55,24 @@ const shape = z.discriminatedUnion('kind', [
 const symmetry = z.enum(['mirrorExtend', 'mirrorTruncate', 'none']);
 const template = z.object({
   edges: z.discriminatedUnion('kind', [
-    z.object({ kind: z.literal('every'), interval: z.number(), start: z.number(), span: z.number() }),
+    z.object({ kind: z.literal('every'), interval: number, start: number, span: number }),
     z.object({
       kind: z.literal('manual'),
       pairs: z.array(z.object({ start: edge, end: edge, flipped: z.boolean() })),
     }),
   ]),
-  startOffset: z.number(),
-  endOffset: z.number(),
+  startOffset: number,
+  endOffset: number,
   symmetry,
   controlPoints: z.array(point),
 });
-const angle = z.number().transform(degrees);
+const angle = number.transform(degrees);
 const motif = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('none') }),
-  z.object({ kind: z.literal('star'), angle, depth: z.number() }),
-  z.object({ kind: z.literal('rosette'), angle, depth: z.number() }),
-  z.object({ kind: z.literal('extendedRosette'), angle, depth: z.number() }),
-  z.object({ kind: z.literal('hankin'), angle, offset: z.number() }),
+  z.object({ kind: z.literal('star'), angle, depth: number }),
+  z.object({ kind: z.literal('rosette'), angle, depth: number }),
+  z.object({ kind: z.literal('extendedRosette'), angle, depth: number }),
+  z.object({ kind: z.literal('hankin'), angle, offset: number }),
   z.object({ kind: z.literal('infer') }),
   z.object({ kind: z.literal('custom'), templates: z.array(template) }),
 ]);
@@ -79,10 +80,10 @@ const tileDef = z.object({
   id: definition,
   shape,
   motif,
-  turn: z.number().transform(radians).exactOptional(),
+  turn: number.transform(radians).exactOptional(),
 });
 
-const strandEnd = z.object({ edge, proportion: z.number() });
+const strandEnd = z.object({ edge, proportion: number });
 const strand = z.object({
   start: strandEnd,
   end: strandEnd,
@@ -151,21 +152,21 @@ const colorGroup = z.object({
       z.object({
         tile,
         strand: place.transform(strandIndex),
-        part: z.tuple([z.number(), z.number()]).exactOptional(),
+        part: z.tuple([number, number]).exactOptional(),
       }),
     ),
   ),
 });
 
 const settings = z.object({
-  thickness: z.number(),
-  extension: z.number(),
+  thickness: number,
+  extension: number,
   outline: z.boolean(),
-  stripHeight: z.number(),
-  widthFactor: z.number(),
-  interSpacing: z.number(),
-  printWidth: z.number(),
-  printHeight: z.number(),
+  stripHeight: number,
+  widthFactor: number,
+  interSpacing: number,
+  printWidth: number,
+  printHeight: number,
 });
 
 const design = z.object({

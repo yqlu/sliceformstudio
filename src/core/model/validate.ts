@@ -1,121 +1,118 @@
-import { assertNever } from '../brand.ts';
+import { assertNever, type GroupId, type TileDefId, type TileId } from '../brand.ts';
 import { isPart } from './colors.ts';
-import type { Design, EdgeRef, Group, Join } from './design.ts';
+import type { ColorGroup, CropPoint, Design, EdgeRef, Group } from './design.ts';
 import { edgeKey } from './designIndex.ts';
 import { exactGroupProblems } from './exactGroupProblems.ts';
 import { isKnown, isPolygon } from './exactShape.ts';
-import type { TileShape } from './tile.ts';
+import type { TileDef, TileShape } from './tile.ts';
+
+type Problems = readonly string[];
+type Defs = ReadonlyMap<TileDefId, TileDef>;
+/** All tiles on the canvas. `sides` is null if there is no such definition, which is a problem of its own. */
+type Tiles = ReadonlyMap<TileId, { readonly group: GroupId; readonly sides: number | null }>;
 
 /** Problems that the types can't rule out. An empty list means the design is sound. */
-export function validateDesign(design: Design): readonly string[] {
-  const problems: string[] = [];
-  const unique = (what: string, ids: readonly string[]) => {
-    const seen = new Set<string>();
-    for (const id of ids) {
-      if (seen.has(id)) problems.push(`${what} id ${id} is used twice`);
-      seen.add(id);
-    }
-    return seen;
-  };
-
-  const defs = new Map(design.palette.map((def) => [def.id, def]));
-  for (const { id, shape } of design.palette) {
-    if (isKnown(shape) && !isPolygon(shape)) problems.push(`Tile definition ${id} has an impossible shape`);
-  }
-  unique(
-    'Tile definition',
-    design.palette.map((def) => def.id),
+export function validateDesign({ palette, groups, crop, colors }: Design): Problems {
+  const defs: Defs = new Map(palette.map((def) => [def.id, def]));
+  const tiles: Tiles = new Map(
+    groups.flatMap((group) =>
+      group.tiles.map(({ id, def }) => {
+        const shape = defs.get(def)?.shape;
+        return [id, { group: group.id, sides: shape ? countSides(shape) : null }] as const;
+      }),
+    ),
   );
-  unique(
-    'Group',
-    design.groups.map((group) => group.id),
-  );
-  unique(
-    'Color',
-    design.colors.map((color) => color.id),
-  );
-  const hexes = design.colors.map(({ color }) => color);
-  for (const hex of new Set(hexes.filter((color, i) => hexes.indexOf(color) < i))) {
-    problems.push(`There are several groups with the color ${hex}`);
-  }
-  unique(
-    'Tile',
-    design.groups.flatMap((group) => group.tiles.map((tile) => tile.id)),
-  );
-
-  const sides = new Map<string, number>();
-  const groupOf = new Map<string, string>();
-  for (const group of design.groups) {
-    if (group.tiles.length === 0) problems.push(`Group ${group.id} has no tiles`);
-    for (const tile of group.tiles) {
-      const def = defs.get(tile.def);
-      if (!def) problems.push(`Tile ${tile.id} uses missing definition ${tile.def}`);
-      else sides.set(tile.id, countSides(def.shape));
-      groupOf.set(tile.id, group.id);
-      for (const strand of tile.ownStrands ?? []) {
-        for (const end of [strand.start, strand.end]) {
-          if (end.edge < 0 || end.edge >= (sides.get(tile.id) ?? 0)) {
-            problems.push(`A strand of tile ${tile.id} ends on missing edge ${end.edge}`);
-          }
-        }
-      }
-    }
-  }
-
-  const checkEdge = (where: string, edge: EdgeRef) => {
-    const count = sides.get(edge.tile);
-    if (count === undefined) problems.push(`${where} refers to missing tile ${edge.tile}`);
-    else if (!Number.isInteger(edge.edge) || edge.edge < 0 || edge.edge >= count) {
-      problems.push(`${where} refers to missing edge ${edge.edge} of tile ${edge.tile}`);
-    }
-  };
-
-  const planarJoins = (group: Group): readonly Join[] => {
-    if (group.kind === 'measured') return group.planarJoins;
-    const placed = exactGroupProblems(group, defs);
-    problems.push(...placed.problems);
-    return placed.joins;
-  };
-  for (const group of design.groups) {
-    const joins = [...planarJoins(group), ...group.nonPlanarJoins];
-    const joined = new Set<string>();
-    for (const { a, b } of joins) {
-      for (const edge of [a, b]) {
-        checkEdge(`A join in group ${group.id}`, edge);
-        if (sides.has(edge.tile) && groupOf.get(edge.tile) !== group.id) {
-          problems.push(`A join in group ${group.id} refers to tile ${edge.tile} of another group`);
-        }
-        const key = edgeKey(edge);
-        if (joined.has(key)) problems.push(`Edge ${key} is joined twice`);
-        joined.add(key);
-      }
-    }
-  }
-
-  for (const point of design.crop.points) {
-    if (point.kind === 'edgeMidpoint') {
-      checkEdge('A crop point', point.edge);
-      continue;
-    }
-    const count = sides.get(point.tile);
-    if (count === undefined) problems.push(`A crop point refers to missing tile ${point.tile}`);
-    else if (point.kind === 'vertex' && !(point.vertex >= 0 && point.vertex < count)) {
-      problems.push(`A crop point refers to missing vertex ${point.vertex} of tile ${point.tile}`);
-    }
-  }
-
-  for (const color of design.colors) {
-    for (const ref of color.strips.flat()) {
-      if (!groupOf.has(ref.tile)) problems.push(`Color ${color.name} refers to missing tile ${ref.tile}`);
-      else if (!Number.isInteger(ref.strand) || ref.strand < 0) {
-        problems.push(`Color ${color.name} refers to impossible strand ${ref.strand}`);
-      } else if (ref.part && !isPart(ref.part)) {
-        problems.push(`Color ${color.name} refers to impossible part ${ref.part.join(' to ')} of a strand`);
-      }
-    }
-  }
-  return problems;
+  return [
+    ...usedTwice('Tile definition', palette.map(idOf)),
+    ...usedTwice('Group', groups.map(idOf)),
+    ...usedTwice(
+      'Tile',
+      groups.flatMap((group) => group.tiles.map(idOf)),
+    ),
+    ...usedTwice('Color', colors.map(idOf)),
+    ...palette.flatMap(shapeProblems),
+    ...groups.flatMap((group) => [
+      ...tileProblems(group, defs, tiles),
+      ...positionAndJoinProblems(group, defs, tiles),
+    ]),
+    ...crop.points.flatMap((point) => cropPointProblems(point, tiles)),
+    ...repeated(colors.map(({ color }) => color)).map(
+      (hex) => `There are several groups with the color ${hex}`,
+    ),
+    ...colors.flatMap((color) => colorProblems(color, tiles)),
+  ];
 }
+
+/** What is in a list more than once. */
+function repeated<T>(items: readonly T[]): readonly T[] {
+  const seen = new Set<T>();
+  const again = new Set<T>();
+  for (const item of items) (seen.has(item) ? again : seen).add(item);
+  return [...again];
+}
+
+const usedTwice = (what: string, ids: readonly string[]): Problems =>
+  repeated(ids).map((id) => `${what} id ${id} is used twice`);
+
+const idOf = ({ id }: { readonly id: string }): string => id;
+
+const shapeProblems = ({ id, shape }: TileDef): Problems =>
+  isKnown(shape) && !isPolygon(shape) ? [`Tile definition ${id} has an impossible shape`] : [];
+
+function tileProblems({ id: group, tiles }: Group, defs: Defs, all: Tiles): Problems {
+  if (tiles.length === 0) return [`Group ${group} has no tiles`];
+  return tiles.flatMap(({ id, def, ownStrands = [] }) => {
+    if (!defs.has(def)) return [`Tile ${id} uses missing definition ${def}`];
+    return ownStrands.flatMap(({ start, end }) =>
+      [start, end].flatMap(({ edge }) => edgeProblems(`A strand of tile ${id}`, { tile: id, edge }, all)),
+    );
+  });
+}
+
+function edgeProblems(where: string, { tile, edge }: EdgeRef, tiles: Tiles): Problems {
+  const found = tiles.get(tile);
+  if (!found) return [`${where} refers to missing tile ${tile}`];
+  if (found.sides === null || isIndex(edge, found.sides)) return [];
+  return [`${where} refers to missing edge ${edge} of tile ${tile}`];
+}
+
+const isIndex = (index: number, count: number): boolean =>
+  Number.isInteger(index) && index >= 0 && index < count;
+
+function positionAndJoinProblems(group: Group, defs: Defs, tiles: Tiles): Problems {
+  const planar =
+    group.kind === 'exact' ? exactGroupProblems(group, defs) : { problems: [], joins: group.planarJoins };
+  const joined = [...planar.joins, ...group.nonPlanarJoins].flatMap(({ a, b }) => [a, b]);
+  const where = `A join in group ${group.id}`;
+  return [
+    ...planar.problems,
+    ...joined.flatMap((edge) => edgeProblems(where, edge, tiles)),
+    ...joined
+      .filter(({ tile }) => (tiles.get(tile)?.group ?? group.id) !== group.id)
+      .map(({ tile }) => `${where} refers to tile ${tile} of another group`),
+    ...repeated(joined.map(edgeKey)).map((edge) => `Edge ${edge} is joined twice`),
+  ];
+}
+
+function cropPointProblems(point: CropPoint, tiles: Tiles): Problems {
+  const where = 'A crop point';
+  if (point.kind === 'edgeMidpoint') return edgeProblems(where, point.edge, tiles);
+  const found = tiles.get(point.tile);
+  if (!found) return [`${where} refers to missing tile ${point.tile}`];
+  if (point.kind === 'center' || found.sides === null || isIndex(point.vertex, found.sides)) return [];
+  return [`${where} refers to missing vertex ${point.vertex} of tile ${point.tile}`];
+}
+
+const colorProblems = ({ name, strips }: ColorGroup, tiles: Tiles): Problems =>
+  strips.flat().flatMap(({ tile, strand, part }) => {
+    const where = `Color ${name}`;
+    if (!tiles.has(tile)) return [`${where} refers to missing tile ${tile}`];
+    if (!isIndex(strand, Number.POSITIVE_INFINITY)) return [`${where} refers to impossible strand ${strand}`];
+    if (part && !isPart(part)) {
+      return [`${where} refers to impossible part ${part.join(' to ')} of a strand`];
+    }
+    return [];
+  });
 
 /** Without looking for the vertices, because an impossible shape has none. */
 function countSides(shape: TileShape): number {

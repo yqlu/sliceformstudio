@@ -37,6 +37,12 @@ const DART: KnownShape = {
   angles: [6, 1, 2, 1].map((num) => piFraction(num, 5)),
   lengths: [UNIT, PHI, PHI, UNIT],
 };
+/** A square with a slit from one side to its middle. At the end of the slit is a corner of 360 degrees. */
+const CUT: KnownShape = {
+  kind: 'exact',
+  angles: [1, 1, 4, 1, 1, 1, 1].map((num) => piFraction(num, 2)),
+  lengths: [1, 1, 1, 1, 2, 2, 2].map((length) => exactLength(length)),
+};
 const SHAPES: readonly KnownShape[] = [
   { kind: 'regular', sides: 3 },
   SQUARE,
@@ -239,6 +245,7 @@ describe('validateDesign finds', () => {
     ['has an impossible shape', withShape({ ...DART, angles: [] })],
     ['has an impossible shape', withShape({ ...DART, lengths: [UNIT, UNIT, UNIT, UNIT] })],
     ['has an impossible shape', withShape({ ...rectangle(exactLength(-1)) })],
+    ['has an impossible shape', withShape(CUT)],
     ['has an impossible shape', withShape({ ...rectangle({ ...HALF, integer: 0.5 }) })],
   ])('a design that %s', (problem, design) => {
     expect(validateDesign(design)).toEqual([expect.stringContaining(problem)]);

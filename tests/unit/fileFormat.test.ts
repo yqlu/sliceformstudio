@@ -14,6 +14,7 @@ import { type Design, EMPTY_DESIGN } from '../../src/core/model/design.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
 import type { Motif } from '../../src/core/model/tile.ts';
 import { validateDesign } from '../../src/core/model/validate.ts';
+import { generateStrands } from '../../src/core/pattern/generate.ts';
 import { importSlfm } from '../../src/core/slfm/importSlfm.ts';
 import { recolorStrips } from '../../src/core/trace/recolor.ts';
 import { groupAt, mustRun, tileAt } from '../support/commands.ts';
@@ -57,6 +58,24 @@ describe('a file of version 1', () => {
       ['measured', 3],
     ]);
     expect(saveDesign(design)).toBe(VERSION_1);
+  });
+
+  test('paints the same strands, because motifs still list theirs in the same order', () => {
+    const strands = openSaved(VERSION_1).palette.map((def) => [
+      def.motif.kind,
+      generateStrands(def)
+        .map(({ start, end }) => `${start.edge}-${end.edge}`)
+        .join(' '),
+    ]);
+    expect(strands).toEqual([
+      ['star', '0-1 1-2 2-3 3-0'],
+      ['hankin', '0-3 2-3 1-2 0-1'],
+      ['infer', ''],
+      ['custom', '0-1 2-3 4-5 1-4 2-5'],
+      ['rosette', '0-3 1-4 2-5 3-6 4-7 5-8 6-9 7-0 8-1 9-2'],
+      ['extendedRosette', '0-4 1-5 2-6 3-7 4-8 5-9 6-10 7-11 8-0 9-1 10-2 11-3'],
+      ['none', ''],
+    ]);
   });
 
   test('has all fields and variants. New ones need a new version, see docs/file-format.md', () => {
@@ -183,36 +202,69 @@ describe('opening', () => {
       at('groups.0.tiles.1.vertex0'),
     ],
     ['a color without a number', (f) => (f.colors[0].color = 'orange'), at('colors.0.color')],
+    ['a place out of reach', (f) => (f.groups[1].toCanvas.e = 1e17), at('groups.1.toCanvas.e')],
+    ['a flattened tile', (f) => (f.groups[1].tiles[0].toGroup.a = 0), at('groups.1.tiles.0.toGroup')],
+    ['a flattened group', (f) => (f.groups[1].toCanvas.d = 0), at('groups.1.toCanvas')],
+    ['a view that shows nothing', (f) => (f.view.a = 0), at('view')],
   ])('a file with %s names the place', (_, damage, error) => {
     expect(open(changed(damage))).toEqual({ ok: false, error });
   });
 
-  test.each<[string, (file: Json) => void, RegExp]>([
-    ['a tile without a definition', (f) => f.palette.shift(), /^Tile 0\.0 uses missing definition 0$/m],
-    [
-      'a strip on a missing tile',
-      (f) => (f.colors[0].strips[0][0].tile = '9.9'),
-      /refers to missing tile 9\.9/,
-    ],
-    ['two tiles with the same id', (f) => (f.groups[1].tiles[0].id = '0.0'), /Tile id 0\.0 is used twice/],
-    ['a shape that does not close', (f) => (f.palette[1].shape.lengths[0].integer = 3), /impossible shape/],
-    ['a shape without angles', (f) => (f.palette[1].shape.angles = []), /impossible shape/],
-    [
-      'tiles on top of each other',
-      (f) => f.groups[0].tiles.push({ ...f.groups[0].tiles[0], id: 'x' }),
-      /runs along/,
-    ],
-    ['a missing edge', (f) => (f.groups[1].planarJoins[0].a.edge = 4), /missing edge 4 of tile 1\.0/],
+  test.each<[string, (file: Json) => void, string]>([
+    ['a tile without a definition', (f) => f.palette.shift(), 'Tile 0.0 uses missing definition 0'],
+    ['two tiles with the same id', (f) => (f.groups[1].tiles[0].id = '0.0'), 'Tile id 0.0 is used twice'],
     [
       'two groups of one color',
       (f) => (f.colors[1].color = '#ff9800'),
-      /several groups with the color #FF9800/,
+      'There are several groups with the color #FF9800',
     ],
+    // For all other problems, see validate.test.ts and exactGroup.test.ts.
   ])('a file with %s says what does not fit', (_, damage, problem) => {
     const opened = open(changed(damage));
-    const error = opened.ok ? null : opened.error;
-    expect(error?.kind).toBe('inconsistent');
-    expect(error?.kind === 'inconsistent' && error.problems.join('\n')).toMatch(problem);
+    expect(opened).toEqual({
+      ok: false,
+      error: { kind: 'inconsistent', problems: expect.arrayContaining([problem]) },
+    });
+  });
+
+  test('works with a byte order mark and Windows line endings', () => {
+    const windows = (text: string) => `\uFEFF${text.replaceAll('\n', '\r\n')}`;
+    expect(saveDesign(openSaved(windows(VERSION_1)))).toBe(VERSION_1);
+    const old = corpusText('starter/hexagons');
+    expect(open(windows(old))).toEqual(open(old));
+  });
+
+  test('finds what is wrong with an old file before it is saved as a new one', () => {
+    const file = JSON.parse(corpusText('starter/hexagons'));
+    file.polylist[0].tiles[2].transform[0][2] = 1e300;
+    expect(importSlfm(JSON.stringify(file), idSource()).ok).toBe(true);
+    expect(open(JSON.stringify(file))).toEqual({ ok: false, error: at('groups.0.tiles.2.toGroup.e') });
+  });
+
+  describe('a file with very long lists', () => {
+    const MANY = 200_000;
+
+    test('and a mistake in every item is refused', () => {
+      const tile = { id: 'x', def: '0', rotation: 0, vertex0: [0, 0, 0, 0, 0, 0, 0, 0] };
+      const tiles = changed((f) => (f.groups[0].tiles = Array(MANY).fill({ ...tile, def: 5 })));
+      expect(open(tiles)).toEqual({ ok: false, error: at('') });
+      // Each of these has four sides that run along others.
+      const stacked = open(changed((f) => (f.groups[0].tiles = Array(MANY / 4).fill(tile))));
+      expect(!stacked.ok && stacked.error.kind).toBe('inconsistent');
+      const old = JSON.parse(corpusText('starter/hexagons'));
+      old.polylist[0].tiles = Array(MANY).fill(0);
+      expect(open(JSON.stringify(old))).toEqual({ ok: false, error: at('') });
+    });
+
+    test('opens in a moment if it is sound', { timeout: 10_000 }, () => {
+      const colors = Array.from({ length: MANY }, (_, i) => ({
+        id: String(i),
+        color: `#${i.toString(16).padStart(6, '0')}`,
+        name: '',
+        strips: [],
+      }));
+      expect(openSaved(changed((f) => Object.assign(f, { colors }))).colors).toHaveLength(MANY);
+    });
   });
 
   test('ignores fields that it does not know, and saves without them', () => {

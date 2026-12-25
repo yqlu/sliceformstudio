@@ -118,13 +118,12 @@ The new design removes many of them by itself: strips are always computed from t
 - The outline switch is ignored after a trace (`traceModel.js:1133`).
 - The sizes in the cutting dialog are out of date after moving the extension slider, and cover all strips instead of the color being downloaded.
 - Mistakes in typed JSON strips give no message, and negative lengths are accepted.
-
-**Opening files**
-- After opening a file with an empty palette, every new tile gets the same id (`serializeModel.js:156`). From reading only.
-
 - If a strip crosses another one exactly in its own corner, its lengths contain a 0. The shortest segment in the cutting dialog must not say 0 then.
 - Where cropping removes every other strand at a tile edge, a strip can end with a slit that nothing goes into. Harmless. About half of all random crops have one, no saved design does.
 - Outlines of 1,160 tiles take 0.4 s. A smaller unit for Clipper would help with small designs, not with large ones.
+
+**Opening files**
+- After opening a file with an empty palette, every new tile gets the same id (`serializeModel.js:156`). From reading only.
 
 **Inferred motifs**
 - Inferred strands can leave their tile. Mark those tiles, `strandsInside` tells which.
@@ -146,7 +145,7 @@ The new design removes many of them by itself: strips are always computed from t
 - **Infer only pairs rays that lean to opposite sides of their edges.** So it never continues a strand straight through a tile, and the tile stays empty. Hankin uses the same rule. Lifting it for Infer would help with asymmetric motifs, but it is a new feature.
 - **Extended Rosette on a triangle** draws strands that return to the edge they started from. Chrome draws them today.
 - **Edges count as touching if their ends are less than 1 px apart along both axes of the group.** Between 1 and 1.4 px it depends on how the group's axes lie, and exact groups have theirs in another direction. Measuring along and across the edge instead would settle it, but `old/irregular_v02` then gets two other joins when it is rebuilt. No other recorded design is affected.
-- **Breaking an edge splits the group in two** and often removes more joins than the clicked one. The rule in the handoff matched all 292 recorded breaks. New in phase 3: a half with exact shapes gets exact positions again if it fits together, even if the whole group was measured. That can move its tiles against each other by a quarter of a pixel at most, as when opening an old file.
+- **Breaking an edge splits the group in two** and often removes more joins than the clicked one. The rule in `breakEdge.ts` matched all 292 recorded breaks. New in phase 3: a half with exact shapes gets exact positions again if it fits together, even if the whole group was measured. That can move its tiles against each other by a quarter of a pixel at most, as when opening an old file.
 - **Three strands through one point give two slits in the same place.** Paper can't do this, so warn about it later instead of moving slits. The list of over/under conflicts doesn't cover it.
 
 ## What files can contain

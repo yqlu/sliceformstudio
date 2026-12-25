@@ -32,13 +32,15 @@ export interface TypedTile {
 
 export const isBlank = (text: string): boolean => text.trim() === '';
 
+type ValueMistake = 'lengthNotPositive' | 'lengthTooLarge' | 'angleOutOfRange';
+
 /** `at` is the character where a mistake is, from 0. `index` is the place of a bad value in its list, also from 0. */
 export type TypedTileError =
   | { readonly kind: 'blank' }
   | { readonly kind: ExpressionMistake; readonly field: keyof TypedTile; readonly at: number }
   | { readonly kind: 'tooFewSides'; readonly field: keyof TypedTile }
   | {
-      readonly kind: 'lengthNotPositive' | 'angleOutOfRange';
+      readonly kind: ValueMistake;
       readonly field: keyof TypedTile;
       readonly at: number;
       readonly index: number;
@@ -129,15 +131,23 @@ const newTileDef = (shape: TileShape, newId: () => string): TileDef => ({
   motif: { kind: 'none' },
 });
 
+/** Edge units, which is 14 km on paper. Far larger tiles would have places with numbers that no file can have. */
+const MAX_LENGTH = 1e6;
+
+function mistakeIn(field: keyof TypedTile, value: number): ValueMistake | null {
+  if (field === 'angles') return value > 0 && value < 360 ? null : 'angleOutOfRange';
+  if (value > MAX_LENGTH) return 'lengthTooLarge';
+  return value > 0 ? null : 'lengthNotPositive';
+}
+
 /** Reports the first mistake only. */
 function readList(typed: TypedTile, field: keyof TypedTile): Result<readonly TypedNumber[], TypedTileError> {
   const list = parseList(typed[field]);
   if (!list.ok) return err({ ...list.error, field });
   if (list.value.length < 3) return err({ kind: 'tooFewSides', field });
-  const isPossible = (value: number) => value > 0 && (field === 'lengths' || value < 360);
-  const index = list.value.findIndex(({ value }) => !isPossible(value));
-  const wrong = list.value[index];
-  if (!wrong) return list;
-  const kind = field === 'lengths' ? 'lengthNotPositive' : 'angleOutOfRange';
-  return err({ kind, field, at: wrong.from, index });
+  for (const [index, { value, from }] of list.value.entries()) {
+    const kind = mistakeIn(field, value);
+    if (kind) return err({ kind, field, at: from, index });
+  }
+  return list;
 }

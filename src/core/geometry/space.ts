@@ -47,9 +47,14 @@ export function compose<A extends Space, B extends Space, C extends Space>(
   };
 }
 
+const determinant = ({ a, b, c, d }: Affine<Space, Space>): number => a * d - b * c;
+
+/** False for a matrix that puts everything on one line or in one place. */
+export const isInvertible = (m: Affine<Space, Space>): boolean => Math.abs(determinant(m)) > 1e-12;
+
 /** The matrix must be invertible. Every matrix in the app is a rotation, a translation or a zoom. */
 export function invert<A extends Space, B extends Space>(m: Affine<A, B>): Affine<B, A> {
-  const det = m.a * m.d - m.b * m.c;
+  const det = determinant(m);
   return {
     a: m.d / det,
     b: -m.b / det,

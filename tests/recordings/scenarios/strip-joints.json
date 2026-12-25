@@ -1,0 +1,1228 @@
+[
+ {
+  "name": "matching",
+  "about": "In the middle of the shared edge, five strands of the left tile meet five of the right one. A strand goes on in the one with the nearest angle, but only if that also finds it the nearest. Strand 6 on the left and 4 on the right are left over and end there. Strands 4 and 5 on the left meet higher up, where the right tile has nothing, and bounce into each other.",
+  "layout": "pair",
+  "input": "{\"polylist\":[{\"tiles\":[{\"polygonID\":2,\"transform\":[[1,0,-100],[0,1,100],[0,0,1]]},{\"polygonID\":3,\"transform\":[[1,0,-50],[0,1,100],[0,0,1]]}],\"transform\":[[0.700757,-0.7134,512],[0.7134,0.700757,194.30127],[0,0,1]],\"this\":\"tag\",\"startTime\":1451620451437,\"joinedEdges\":[[[0,3],[1,1]],[[1,1],[0,3]]]}],\"palette\":[{\"polygonID\":2,\"infer\":false,\"dimensions\":{\"top\":-25,\"bottom\":25,\"left\":-25,\"right\":25,\"width\":50,\"height\":50,\"cumHeight\":0,\"cumWidth\":0},\"vertices\":[{\"angle\":1.570796,\"x\":25,\"y\":25,\"this\":\"tag\"},{\"angle\":1.570796,\"x\":-25,\"y\":25,\"this\":\"tag\"},{\"angle\":1.570796,\"x\":-25,\"y\":-25,\"this\":\"tag\"},{\"angle\":1.570796,\"x\":25,\"y\":-25,\"this\":\"tag\"}],\"edges\":[{\"index\":0,\"ends\":[[25,25],[-25,25]],\"patterns\":[{\"pattern\":3,\"proportion\":0.5,\"angle\":2.356043,\"atStart\":true,\"intersect\":false}],\"length\":50,\"joinedTo\":null,\"this\":\"tag\",\"handle\":\"tag\"},{\"index\":1,\"ends\":[[-25,25],[-25,-25]],\"patterns\":[{\"pattern\":5,\"proportion\":0.09999999999999998,\"angle\":1.670964,\"atStart\":true,\"intersect\":false},{\"pattern\":2,\"proportion\":0.5,\"angle\":1.570796,\"atStart\":true,\"intersect\":false},{\"pattern\":6,\"proportion\":0.7,\"angle\":1.373519,\"atStart\":true,\"intersect\":false}],\"length\":50,\"joinedTo\":null,\"this\":\"tag\",\"handle\":\"tag\"},{\"index\":2,\"ends\":[[-25,-25],[25,-25]],\"patterns\":[{\"pattern\":0,\"proportion\":0.2,\"angle\":1.190711,\"atStart\":true,\"intersect\":false},{\"pattern\":4,\"proportion\":0.4,\"angle\":0.464602,\"atStart\":true,\"intersect\":false},{\"pattern\":1,\"proportion\":0.7,\"angle\":0.619791,\"atStart\":true,\"intersect\":false}],\"length\":50,\"joinedTo\":null,\"this\":\"tag\",\"handle\":\"tag\"},{\"index\":3,\"ends\":[[25,-25],[25,25]],\"patterns\":[{\"pattern\":3,\"proportion\":0.5,\"angle\":0.785549,\"atStart\":false,\"intersect\":true},{\"pattern\":6,\"proportion\":0.5,\"angle\":1.373519,\"atStart\":false,\"intersect\":true},{\"pattern\":2,\"proportion\":0.5,\"angle\":1.570796,\"atStart\":false,\"intersect\":true},{\"pattern\":1,\"proportion\":0.5,\"angle\":2.190753,\"atStart\":false,\"intersect\":true},{\"pattern\":0,\"proportion\":0.5,\"angle\":2.759805,\"atStart\":false,\"intersect\":true},{\"pattern\":5,\"proportion\":0.8,\"angle\":1.670964,\"atStart\":false,\"intersect\":true},{\"pattern\":4,\"proportion\":0.8,\"angle\":2.034205,\"atStart\":false,\"intersect\":true}],\"length\":50,\"joinedTo\":null,\"this\":\"tag\",\"handle\":\"tag\"}],\"patterns\":[{\"customIndex\":0,\"start\":{\"index\":2,\"proportion\":0.2,\"edge\":2,\"coords\":[15,-25],\"angle\":1.190711,\"intersect\":false},\"end\":{\"index\":3,\"proportion\":0.5,\"edge\":3,\"coords\":[25,0],\"angle\":2.759805,\"intersect\":true},\"template\":[],\"isSymmetric\":false,\"isCropped\":false,\"internalVertices\":[],\"allVertices\":[[15,-25],[25,0]],\"fullSegments\":[26.925824],\"line\":\"M15,-25L25,0\",\"this\":\"tag\",\"index\":0,\"locked\":false,\"visible\":true,\"selected\":false,\"callback\":null,\"lastUpdate\":null,\"sections\":[[{\"index\":2,\"proportion\":0.2,\"edge\":2,\"coords\":[15,-25],\"angle\":1.190711,\"intersect\":false},{\"coords\":[17.5,-18.75],\"relative\":0.25,\"relative2\":0.625,\"intersect\":true,\"segmentIdx\":0,\"otherPatternIdx\":4,\"otherSegmentIdx\":0,\"otherIdx\":4}],[{\"coords\":[17.5,-18.75],\"relative\":0.25,\"relative2\":0.625,\"intersect\":true,\"segmentIdx\":0,\"otherPatternIdx\":4,\"otherSegmentIdx\":0,\"otherIdx\":4},{\"coords\":[18.75,-15.625],\"relative\":0.375,\"relative2\":0.875,\"intersect\":true,\"segmentIdx\":0,\"otherPatternIdx\":5,\"otherSegmentIdx\":1,\"otherIdx\":5}],[{\"coords\":[18.75,-15.625],\"relative\":0.375,\"relative2\":0.875,\"intersect\":true,\"segmentIdx\":0,\"otherPatternIdx\":5,\"otherSegmentIdx\":1,\"otherIdx\":5},{\"index\":3,\"proportion\":0.5,\"edge\":3,\"coords\":[25,0],\"angle\":2.759805,\"intersect\":true}]],\"intersectedVertices\":[{\"intersect\":false,\"coords\":[15,-25]},{\"intersect\":true,\"coords\":[17.5,-18.75]},{\"intersect\":true,\"coords\":[18.75,-15.625]},{\"intersect\":true,\"coords\":[25,0]}],\"intersectedSegments\":[[6.731456,3.365728,16.82864]]},{\"customIndex\":1,\"start\":{\"index\":2,\"proportion\":0.7,\"edge\":2,\"coords\":[-10,-25],\"angle\":0.619791,\"intersect\":false},\"end\":{\"index\":3,\"proportion\":0.5,\"edge\":3,\"coords\":[25,0],\"angle\":2.190753,\"intersect\":true},\"template\":[],\"isSymmetric\":false,\"isCropped\":false,\"internalVertices\":[],\"allVertices\":[[-10,-25],[25,0]],\"fullSegments\":[43.011626],\"line\":\"M-10,-25L25,0\",\"this\":\"tag\",\"index\":1,\"locked\":false,\"visible\":true,\"selected\":false,\"callback\":null,\"lastUpdate\":null,\"sections\":[[{\"index\":2,\"proportion\":0.7,\"edge\":2,\"coords\":[-10,-25],\"angle\":0.619791,\"intersect\":false},{\"coords\":[0.5813953488372086,-17.441860465116278],\"relative\":0.3023255813953488,\"relative2\":0.5116279069767442,\"intersect\":true,\"segmentIdx\":0,\"otherPatternIdx\":5,\"otherSegmentIdx\":0,\"otherIdx\":5}],[{\"coords\":[0.5813953488372086,-17.441860465116278],\"relative\":0.3023255813953488,\"relative2\":0.5116279069767442,\"intersect\":true,\"segmentIdx\":0,\"otherPatternIdx\":5,\"otherSegmentIdx\":0,\"otherIdx\":5},{\"index\":3,\"proportion\":0.5,\"edge\":3,\"coords\":[25,0],\"angle\":2.190753,\"intersect\":true}]],\"intersectedVertices\":[{\"intersect\":false,\"coords\":[-10,-25]},{\"intersect\":true,\"coords\":[0.581395,-17.44186]},{\"intersect\":true,\"coords\":[25,0]}],\"intersectedSegments\":[[13.003515,30.008111]]},{\"customIndex\":2,\"start\":{\"index\":1,\"proportion\":0.5,\"edge\":1,\"coords\":[-25,0],\"angle\":1.570796,\"intersect\":false},\"end\":{\"index\":3,\"proportion\":0.5,\"edge\":3,\"coords\":[25,0],\"angle\":1.570796,\"intersect\":true},\"template\":[],\"isSymmetric\":false,\"isCropped\":false,\"internalVertices\":[],\"allVertices\":[[-25,0],[25,0]],\"fullSegments\":[50],\"line\":\"M-25,0L25,0\",\"this\":\"tag\",\"index\":2,\"locked\":false,\"visible\":true,\"selected\":false,\"callback\":null,\"lastUpdate\":null,\"sections\":[[{\"index\":1,\"proportion\":0.5,\"edge\":1,\"coords\":[-25,0],\"angle\":1.570796,\"intersect\":false},{\"index\":3,\"proportion\":0.5,\"edge\":3,\"coords\":[25,0],\"angle\":1.570796,\"intersect\":true}]],\"intersectedVertices\":[{\"intersect\":false,\"coords\":[-25,0]},{\"intersect\":true,\"coords\":[25,0]}],\"intersectedSegments\":[[50]]},{\"customIndex\":3,\"start\":{\"index\":0,\"proportion\":0.5,\"edge\":0,\"coords\":[0,25],\"angle\":2.356043,\"intersect\":false},\"end\":{\"index\":3,\"proportion\":0.5,\"edge\":3,\"coords\":[25,0],\"angle\":0.785549,\"intersect\":true},\"template\":[],\"isSymmetric\":false,\"isCropped\":false,\"internalVertices\":[],\"allVertices\":[[0,25],[25,0]],\"fullSegments\":[35.355339],\"line\":\"M0,25L25,0\",\"this\":\"tag\",\"index\":3,\"locked\":false,\"visible\":true,\"selected\":false,\"callback\":null,\"lastUpdate\":null,\"sections\":[[{\"index\":0,\"proportion\":0.5,\"edge\":0,\"coords\":[0,25],\"angle\":2.356043,\"intersect\":false},{\"index\":3,\"proportion\":0.5,\"edge\":3,\"coords\":[25,0],\"angle\":0.785549,\"intersect\":true}]],\"intersectedVertices\":[{\"intersect\":false,\"coords\":[0,25]},{\"intersect\":true,\"coords\":[25,0]}],\"intersectedSegments\":[[35.355339]]},{\"customIndex\":4,\"start\":{\"index\":2,\"proportion\":0.4,\"edge\":2,\"coords\":[5,-25],\"angle\":0.464602,\"intersect\":false},\"end\":{\"index\":3,\"proportion\":0.8,\"edge\":3,\"coords\":[25,-15],\"angle\":2.034205,\"intersect\":true},\"template\":[],\"isSymmetric\":false,\"isCropped\":false,\"internalVertices\":[],\"allVertices\":[[5,-25],[25,-15]],\"fullSegments\":[22.36068],\"line\":\"M5,-25L25,-15\",\"this\":\"tag\",\"index\":4,\"locked\":false,\"visible\":true,\"selected\":false,\"callback\":null,\"lastUpdate\":null,\"sections\":[[{\"index\":2,\"proportion\":0.4,\"edge\":2,\"coords\":[5,-25],\"angle\":0.464602,\"intersect\":false},{\"coords\":[17.5,-18.75],\"relative\":0.625,\"relative2\":0.25,\"intersect\":true,\"segmentIdx\":0,\"otherPatternIdx\":0,\"otherSegmentIdx\":0,\"otherIdx\":0}],[{\"coords\":[17.5,-18.75],\"relative\":0.625,\"relative2\":0.25,\"intersect\":true,\"segmentIdx\":0,\"otherPatternIdx\":0,\"otherSegmentIdx\":0,\"otherIdx\":0},{\"index\":3,\"proportion\":0.8,\"edge\":3,\"coords\":[25,-15],\"angle\":2.034205,\"intersect\":true}]],\"intersectedVertices\":[{\"intersect\":false,\"coords\":[5,-25]},{\"intersect\":true,\"coords\":[17.5,-18.75]},{\"intersect\":true,\"coords\":[25,-15]}],\"intersectedSegments\":[[13.975425,8.385255]]},{\"customIndex\":5,\"start\":{\"index\":1,\"proportion\":0.09999999999999998,\"edge\":1,\"coords\":[-25,-20],\"angle\":1.670964,\"intersect\":false},\"end\":{\"index\":3,\"proportion\":0.8,\"edge\":3,\"coords\":[25,-15],\"angle\":1.670964,\"intersect\":true},\"template\":[],\"isSymmetric\":false,\"isCropped\":false,\"internalVertices\":[],\"allVertices\":[[-25,-20],[25,-15]],\"fullSegments\":[50.249378],\"line\":\"M-25,-20L25,-15\",\"this\":\"tag\",\"index\":5,\"locked\":false,\"visible\":true,\"selected\":false,\"callback\":null,\"lastUpdate\":null,\"sections\":[[{\"index\":1,\"proportion\":0.09999999999999998,\"edge\":1,\"coords\":[-25,-20],\"angle\":1.670964,\"intersect\":false},{\"coords\":[0.5813953488372121,-17.441860465116278],\"relative\":0.5116279069767442,\"relative2\":0.3023255813953488,\"intersect\":true,\"segmentIdx\":0,\"otherPatternIdx\":1,\"otherSegmentIdx\":0,\"otherIdx\":1}],[{\"coords\":[0.5813953488372121,-17.441860465116278],\"relative\":0.5116279069767442,\"relative2\":0.3023255813953488,\"intersect\":true,\"segmentIdx\":0,\"otherPatternIdx\":1,\"otherSegmentIdx\":0,\"otherIdx\":1},{\"coords\":[18.75,-15.625],\"relative\":0.875,\"relative2\":0.375,\"intersect\":true,\"segmentIdx\":0,\"otherPatternIdx\":0,\"otherSegmentIdx\":1,\"otherIdx\":0}],[{\"coords\":[18.75,-15.625],\"relative\":0.875,\"relative2\":0.375,\"intersect\":true,\"segmentIdx\":0,\"otherPatternIdx\":0,\"otherSegmentIdx\":1,\"otherIdx\":0},{\"index\":3,\"proportion\":0.8,\"edge\":3,\"coords\":[25,-15],\"angle\":1.670964,\"intersect\":true}]],\"intersectedVertices\":[{\"intersect\":false,\"coords\":[-25,-20]},{\"intersect\":true,\"coords\":[0.581395,-17.44186]},{\"intersect\":true,\"coords\":[18.75,-15.625]},{\"intersect\":true,\"coords\":[25,-15]}],\"intersectedSegments\":[[25.708984,18.259222,6.281172]]},{\"customIndex\":6,\"start\":{\"index\":1,\"proportion\":0.7,\"edge\":1,\"coords\":[-25,10],\"angle\":1.373519,\"intersect\":false},\"end\":{\"index\":3,\"proportion\":0.5,\"edge\":3,\"coords\":[25,0],\"angle\":1.373519,\"intersect\":true},\"template\":[],\"isSymmetric\":false,\"isCropped\":false,\"internalVertices\":[],\"allVertices\":[[-25,10],[25,0]],\"fullSegments\":[50.990195],\"line\":\"M-25,10L25,0\",\"this\":\"tag\",\"index\":6,\"locked\":false,\"visible\":true,\"selected\":false,\"callback\":null,\"lastUpdate\":null,\"sections\":[[{\"index\":1,\"proportion\":0.7,\"edge\":1,\"coords\":[-25,10],\"angle\":1.373519,\"intersect\":false},{\"index\":3,\"proportion\":0.5,\"edge\":3,\"coords\":[25,0],\"angle\":1.373519,\"intersect\":true}]],\"intersectedVertices\":[{\"intersect\":false,\"coords\":[-25,10]},{\"intersect\":true,\"coords\":[25,0]}],\"intersectedSegments\":[[50.990195]]}],\"transform\":[[1,0,0],[0,1,0],[0,0,1]],\"origTransform\":[[1,0,0],[0,1,0],[0,0,1]],\"index\":0,\"this\":\"tag\",\"patternParams\":{\"index\":\"5\",\"param1\":67.5,\"param2\":1},\"customTemplate\":[{\"startEdge\":2,\"endEdge\":3,\"patternDepth\":1,\"patternInterval\":1,\"startProportion\":0.2,\"endProportion\":0.5,\"isSymmetric\":false,\"isCropped\":false,\"symmetrySpec\":\"noMirror\",\"edgesSpec\":\"manual\",\"applicableEdges\":[[2,3,false]],\"points\":[],\"this\":\"tag\",\"allPoints\":[[15,-25]]},{\"startEdge\":2,\"endEdge\":3,\"patternDepth\":1,\"patternInterval\":1,\"startProportion\":0.7,\"endProportion\":0.5,\"isSymmetric\":false,\"isCropped\":false,\"symmetrySpec\":\"noMirror\",\"edgesSpec\":\"manual\",\"applicableEdges\":[[2,3,false]],\"points\":[],\"this\":\"tag\",\"allPoints\":[[-10,-25]]},{\"startEdge\":1,\"endEdge\":2,\"patternDepth\":1,\"patternInterval\":1,\"startProportion\":0.5,\"endProportion\":0.5,\"isSymmetric\":false,\"isCropped\":false,\"symmetrySpec\":\"noMirror\",\"edgesSpec\":\"manual\",\"applicableEdges\":[[1,3,false]],\"points\":[],\"this\":\"tag\",\"allPoints\":[[-25,0]]},{\"startEdge\":0,\"endEdge\":1,\"patternDepth\":1,\"patternInterval\":1,\"startProportion\":0.5,\"endProportion\":0.5,\"isSymmetric\":false,\"isCropped\":false,\"symmetrySpec\":\"noMirror\",\"edgesSpec\":\"manual\",\"applicableEdges\":[[0,3,false]],\"points\":[],\"this\":\"tag\",\"allPoints\":[[0,25]]},{\"startEdge\":2,\"endEdge\":3,\"patternDepth\":1,\"patternInterval\":1,\"startProportion\":0.4,\"endProportion\":0.8,\"isSymmetric\":false,\"isCropped\":false,\"symmetrySpec\":\"noMirror\",\"edgesSpec\":\"manual\",\"applicableEdges\":[[2,3,false]],\"points\":[],\"this\":\"tag\",\"allPoints\":[[5,-25]]},{\"startEdge\":1,\"endEdge\":2,\"patternDepth\":1,\"patternInterval\":1,\"startProportion\":0.09999999999999998,\"endProportion\":0.8,\"isSymmetric\":false,\"isCropped\":false,\"symmetrySpec\":\"noMirror\",\"edgesSpec\":\"manual\",\"applicableEdges\":[[1,3,false]],\"points\":[],\"this\":\"tag\",\"allPoints\":[[-25,-20]]},{\"startEdge\":1,\"endEdge\":2,\"patternDepth\":1,\"patternInterval\":1,\"startProportion\":0.7,\"endProportion\":0.5,\"isSymmetric\":false,\"isCropped\":false,\"symmetrySpec\":\"noMirror\",\"edgesSpec\":\"manual\",\"applicableEdges\":[[1,3,false]],\"points\":[],\"this\":\"tag\",\"allPoints\":[[-25,10]]}]},{\"polygonID\":3,\"infer\":false,\"dimensions\":{\"top\":-25,\"bottom\":25,\"left\":-25,\"right\":25,\"width\":50,\"height\":50,\"cumHeight\":0,\"cumWidth\":0},\"vertices\":[{\"angle\":1.570796,\"x\":25,\"y\":25,\"this\":\"tag\"},{\"angle\":1.570796,\"x\":-25,\"y\":25,\"this\":\"tag\"},{\"angle\":1.570796,\"x\":-25,\"y\":-25,\"this\":\"tag\"},{\"angle\":1.570796,\"x\":25,\"y\":-25,\"this\":\"tag\"}],\"edges\":[{\"index\":0,\"ends\":[[25,25],[-25,25]],\"patterns\":[{\"pattern\":0,\"proportion\":0.21999999999999997,\"angle\":1.156004,\"atStart\":false,\"intersect\":false},{\"pattern\":2,\"proportion\":0.74,\"angle\":0.593479,\"atStart\":false,\"intersect\":false}],\"length\":50,\"joinedTo\":null,\"this\":\"tag\",\"handle\":\"tag\"},{\"index\":1,\"ends\":[[-25,25],[-25,-25]],\"patterns\":[{\"pattern\":3,\"proportion\":0.5,\"angle\":0.824397,\"atStart\":true,\"intersect\":true},{\"pattern\":1,\"proportion\":0.5,\"angle\":1.610807,\"atStart\":true,\"intersect\":true},{\"pattern\":4,\"proportion\":0.5,\"angle\":1.748734,\"atStart\":true,\"intersect\":true},{\"pattern\":2,\"proportion\":0.5,\"angle\":2.165182,\"atStart\":true,\"intersect\":true},{\"pattern\":0,\"proportion\":0.5,\"angle\":2.726304,\"atStart\":true,\"intersect\":true}],\"length\":50,\"joinedTo\":null,\"this\":\"tag\",\"handle\":\"tag\"},{\"index\":2,\"ends\":[[-25,-25],[25,-25]],\"patterns\":[{\"pattern\":3,\"proportion\":0.46,\"angle\":2.394989,\"atStart\":false,\"intersect\":false}],\"length\":50,\"joinedTo\":null,\"this\":\"tag\",\"handle\":\"tag\"},{\"index\":3,\"ends\":[[25,-25],[25,25]],\"patterns\":[{\"pattern\":4,\"proportion\":0.32,\"angle\":1.748734,\"atStart\":false,\"intersect\":false},{\"pattern\":1,\"proportion\":0.46,\"angle\":1.610807,\"atStart\":false,\"intersect\":false}],\"length\":50,\"joinedTo\":null,\"this\":\"tag\",\"handle\":\"tag\"}],\"patterns\":[{\"customIndex\":0,\"start\":{\"index\":1,\"proportion\":0.5,\"edge\":1,\"coords\":[-25,0],\"angle\":2.726304,\"intersect\":true},\"end\":{\"index\":0,\"proportion\":0.21999999999999997,\"edge\":0,\"coords\":[-14,25],\"angle\":1.156004,\"intersect\":false},\"template\":[],\"isSymmetric\":false,\"isCropped\":false,\"internalVertices\":[],\"allVertices\":[[-25,0],[-14,25]],\"fullSegments\":[27.313001],\"line\":\"M-25,0L-14,25\",\"this\":\"tag\",\"index\":0,\"locked\":false,\"visible\":true,\"selected\":false,\"callback\":null,\"lastUpdate\":null,\"sections\":[[{\"index\":1,\"proportion\":0.5,\"edge\":1,\"coords\":[-25,0],\"angle\":2.726304,\"intersect\":true},{\"index\":0,\"proportion\":0.21999999999999997,\"edge\":0,\"coords\":[-14,25],\"angle\":1.156004,\"intersect\":false}]],\"intersectedVertices\":[{\"intersect\":true,\"coords\":[-25,0]},{\"intersect\":false,\"coords\":[-14,25]}],\"intersectedSegments\":[[27.313001]]},{\"customIndex\":1,\"start\":{\"index\":1,\"proportion\":0.5,\"edge\":1,\"coords\":[-25,0],\"angle\":1.610807,\"intersect\":true},\"end\":{\"index\":3,\"proportion\":0.46,\"edge\":3,\"coords\":[25,2],\"angle\":1.610807,\"intersect\":false},\"template\":[],\"isSymmetric\":false,\"isCropped\":false,\"internalVertices\":[],\"allVertices\":[[-25,0],[25,2]],\"fullSegments\":[50.039984],\"line\":\"M-25,0L25,2\",\"this\":\"tag\",\"index\":1,\"locked\":false,\"visible\":true,\"selected\":false,\"callback\":null,\"lastUpdate\":null,\"sections\":[[{\"index\":1,\"proportion\":0.5,\"edge\":1,\"coords\":[-25,0],\"angle\":1.610807,\"intersect\":true},{\"index\":3,\"proportion\":0.46,\"edge\":3,\"coords\":[25,2],\"angle\":1.610807,\"intersect\":false}]],\"intersectedVertices\":[{\"intersect\":true,\"coords\":[-25,0]},{\"intersect\":false,\"coords\":[25,2]}],\"intersectedSegments\":[[50.039984]]},{\"customIndex\":2,\"start\":{\"index\":1,\"proportion\":0.5,\"edge\":1,\"coords\":[-25,0],\"angle\":2.165182,\"intersect\":true},\"end\":{\"index\":0,\"proportion\":0.74,\"edge\":0,\"coords\":[12,25],\"angle\":0.593479,\"intersect\":false},\"template\":[],\"isSymmetric\":false,\"isCropped\":false,\"internalVertices\":[],\"allVertices\":[[-25,0],[12,25]],\"fullSegments\":[44.654227],\"line\":\"M-25,0L12,25\",\"this\":\"tag\",\"index\":2,\"locked\":false,\"visible\":true,\"selected\":false,\"callback\":null,\"lastUpdate\":null,\"sections\":[[{\"index\":1,\"proportion\":0.5,\"edge\":1,\"coords\":[-25,0],\"angle\":2.165182,\"intersect\":true},{\"index\":0,\"proportion\":0.74,\"edge\":0,\"coords\":[12,25],\"angle\":0.593479,\"intersect\":false}]],\"intersectedVertices\":[{\"intersect\":true,\"coords\":[-25,0]},{\"intersect\":false,\"coords\":[12,25]}],\"intersectedSegments\":[[44.654227]]},{\"customIndex\":3,\"start\":{\"index\":1,\"proportion\":0.5,\"edge\":1,\"coords\":[-25,0],\"angle\":0.824397,\"intersect\":true},\"end\":{\"index\":2,\"proportion\":0.46,\"edge\":2,\"coords\":[2,-25],\"angle\":2.394989,\"intersect\":false},\"template\":[],\"isSymmetric\":false,\"isCropped\":false,\"internalVertices\":[],\"allVertices\":[[-25,0],[2,-25]],\"fullSegments\":[36.796739],\"line\":\"M-25,0L2,-25\",\"this\":\"tag\",\"index\":3,\"locked\":false,\"visible\":true,\"selected\":false,\"callback\":null,\"lastUpdate\":null,\"sections\":[[{\"index\":1,\"proportion\":0.5,\"edge\":1,\"coords\":[-25,0],\"angle\":0.824397,\"intersect\":true},{\"index\":2,\"proportion\":0.46,\"edge\":2,\"coords\":[2,-25],\"angle\":2.394989,\"intersect\":false}]],\"intersectedVertices\":[{\"intersect\":true,\"coords\":[-25,0]},{\"intersect\":false,\"coords\":[2,-25]}],\"intersectedSegments\":[[36.796739]]},{\"customIndex\":4,\"start\":{\"index\":1,\"proportion\":0.5,\"edge\":1,\"coords\":[-25,0],\"angle\":1.748734,\"intersect\":true},\"end\":{\"index\":3,\"proportion\":0.32,\"edge\":3,\"coords\":[25,9],\"angle\":1.748734,\"intersect\":false},\"template\":[],\"isSymmetric\":false,\"isCropped\":false,\"internalVertices\":[],\"allVertices\":[[-25,0],[25,9]],\"fullSegments\":[50.803543],\"line\":\"M-25,0L25,9\",\"this\":\"tag\",\"index\":4,\"locked\":false,\"visible\":true,\"selected\":false,\"callback\":null,\"lastUpdate\":null,\"sections\":[[{\"index\":1,\"proportion\":0.5,\"edge\":1,\"coords\":[-25,0],\"angle\":1.748734,\"intersect\":true},{\"index\":3,\"proportion\":0.32,\"edge\":3,\"coords\":[25,9],\"angle\":1.748734,\"intersect\":false}]],\"intersectedVertices\":[{\"intersect\":true,\"coords\":[-25,0]},{\"intersect\":false,\"coords\":[25,9]}],\"intersectedSegments\":[[50.803543]]}],\"transform\":[[1,0,0],[0,1,0],[0,0,1]],\"origTransform\":[[1,0,0],[0,1,0],[0,0,1]],\"index\":1,\"this\":\"tag\",\"patternParams\":{\"index\":\"5\",\"param1\":67.5,\"param2\":1},\"customTemplate\":[{\"startEdge\":1,\"endEdge\":2,\"patternDepth\":1,\"patternInterval\":1,\"startProportion\":0.5,\"endProportion\":0.21999999999999997,\"isSymmetric\":false,\"isCropped\":false,\"symmetrySpec\":\"noMirror\",\"edgesSpec\":\"manual\",\"applicableEdges\":[[1,0,false]],\"points\":[],\"this\":\"tag\",\"allPoints\":[[-25,0]]},{\"startEdge\":1,\"endEdge\":2,\"patternDepth\":1,\"patternInterval\":1,\"startProportion\":0.5,\"endProportion\":0.46,\"isSymmetric\":false,\"isCropped\":false,\"symmetrySpec\":\"noMirror\",\"edgesSpec\":\"manual\",\"applicableEdges\":[[1,3,false]],\"points\":[],\"this\":\"tag\",\"allPoints\":[[-25,0]]},{\"startEdge\":1,\"endEdge\":2,\"patternDepth\":1,\"patternInterval\":1,\"startProportion\":0.5,\"endProportion\":0.74,\"isSymmetric\":false,\"isCropped\":false,\"symmetrySpec\":\"noMirror\",\"edgesSpec\":\"manual\",\"applicableEdges\":[[1,0,false]],\"points\":[],\"this\":\"tag\",\"allPoints\":[[-25,0]]},{\"startEdge\":1,\"endEdge\":2,\"patternDepth\":1,\"patternInterval\":1,\"startProportion\":0.5,\"endProportion\":0.46,\"isSymmetric\":false,\"isCropped\":false,\"symmetrySpec\":\"noMirror\",\"edgesSpec\":\"manual\",\"applicableEdges\":[[1,2,false]],\"points\":[],\"this\":\"tag\",\"allPoints\":[[-25,0]]},{\"startEdge\":1,\"endEdge\":2,\"patternDepth\":1,\"patternInterval\":1,\"startProportion\":0.5,\"endProportion\":0.32,\"isSymmetric\":false,\"isCropped\":false,\"symmetrySpec\":\"noMirror\",\"edgesSpec\":\"manual\",\"applicableEdges\":[[1,3,false]],\"points\":[],\"this\":\"tag\",\"allPoints\":[[-25,0]]}]}],\"cropData\":{\"vertices\":[],\"cropMode\":true},\"colorMap\":[{\"color\":{\"hex\":\"#F44336\",\"name\":\"Red\",\"id\":\"red\"},\"strips\":[]},{\"color\":{\"hex\":\"#E91E63\",\"name\":\"Pink\",\"id\":\"pink\"},\"strips\":[]},{\"color\":{\"hex\":\"#9c26b0\",\"name\":\"Purple\",\"id\":\"purple\"},\"strips\":[]},{\"color\":{\"hex\":\"#673AB7\",\"name\":\"Deep Purple\",\"id\":\"dpurple\"},\"strips\":[]},{\"color\":{\"hex\":\"#3F51B5\",\"name\":\"Indigo\",\"id\":\"indigo\"},\"strips\":[]},{\"color\":{\"hex\":\"#2196F3\",\"name\":\"Blue\",\"id\":\"blue\"},\"strips\":[]},{\"color\":{\"hex\":\"#03A9F4\",\"name\":\"Light Blue\",\"id\":\"lblue\"},\"strips\":[]},{\"color\":{\"hex\":\"#00BCD4\",\"name\":\"Cyan\",\"id\":\"cyan\"},\"strips\":[]},{\"color\":{\"hex\":\"#009688\",\"name\":\"Teal\",\"id\":\"teal\"},\"strips\":[]},{\"color\":{\"hex\":\"#4CAF50\",\"name\":\"Green\",\"id\":\"green\"},\"strips\":[]},{\"color\":{\"hex\":\"#8BC34A\",\"name\":\"Light Green\",\"id\":\"lgreen\"},\"strips\":[]},{\"color\":{\"hex\":\"#CDDC39\",\"name\":\"Lime\",\"id\":\"lime\"},\"strips\":[]},{\"color\":{\"hex\":\"#FFEB3B\",\"name\":\"Yellow\",\"id\":\"yellow\"},\"strips\":[]},{\"color\":{\"hex\":\"#FFC107\",\"name\":\"Amber\",\"id\":\"amber\"},\"strips\":[]},{\"color\":{\"hex\":\"#FF9800\",\"name\":\"Orange\",\"id\":\"orange\"},\"strips\":[]},{\"color\":{\"hex\":\"#FF5722\",\"name\":\"Deep Orange\",\"id\":\"dorange\"},\"strips\":[]},{\"color\":{\"hex\":\"#795548\",\"name\":\"Brown\",\"id\":\"brown\"},\"strips\":[]},{\"color\":{\"hex\":\"#9E9E9E\",\"name\":\"Grey\",\"id\":\"grey\"},\"strips\":[]},{\"color\":{\"hex\":\"#607D8B\",\"name\":\"Blue Grey\",\"id\":\"bgrey\"},\"strips\":[]}],\"canvasTransform\":[[2.231573,0,-337.364776],[0,2.231573,-339.976399],[0,0,1]],\"version\":0.3,\"stripViewParams\":{\"thickness\":5,\"extension\":0.3,\"outline\":true,\"stripHeight\":15,\"widthFactor\":1.2,\"interSpacing\":15,\"printHeight\":1620,\"printWidth\":2880}}",
+  "placed": [
+   [
+    [
+     {
+      "start": {"edge":2,"proportion":0.2,"angle":1.190711,"point":[15,-25],"crosses":false},
+      "end": {"edge":3,"proportion":0.5,"angle":2.759805,"point":[25,0],"crosses":true},
+      "corners": [],
+      "crossings": [
+       {"point":[17.5,-18.75],"segment":0,"t":0.25,"other":4},
+       {"point":[18.75,-15.625],"segment":0,"t":0.375,"other":5}
+      ],
+      "stops": [[15,-25,0],[17.5,-18.75,1],[18.75,-15.625,1],[25,0,1]],
+      "lengths": [[6.731456,3.365728,16.82864]],
+      "template": 0
+     },
+     {
+      "start": {"edge":2,"proportion":0.7,"angle":0.619791,"point":[-10,-25],"crosses":false},
+      "end": {"edge":3,"proportion":0.5,"angle":2.190753,"point":[25,0],"crosses":true},
+      "corners": [],
+      "crossings": [{"point":[0.581395,-17.44186],"segment":0,"t":0.302326,"other":5}],
+      "stops": [[-10,-25,0],[0.581395,-17.44186,1],[25,0,1]],
+      "lengths": [[13.003515,30.008111]],
+      "template": 1
+     },
+     {
+      "start": {"edge":1,"proportion":0.5,"angle":1.570796,"point":[-25,0],"crosses":false},
+      "end": {"edge":3,"proportion":0.5,"angle":1.570796,"point":[25,0],"crosses":true},
+      "corners": [],
+      "crossings": [],
+      "stops": [[-25,0,0],[25,0,1]],
+      "lengths": [[50]],
+      "template": 2
+     },
+     {
+      "start": {"edge":0,"proportion":0.5,"angle":2.356043,"point":[0,25],"crosses":false},
+      "end": {"edge":3,"proportion":0.5,"angle":0.785549,"point":[25,0],"crosses":true},
+      "corners": [],
+      "crossings": [],
+      "stops": [[0,25,0],[25,0,1]],
+      "lengths": [[35.355339]],
+      "template": 3
+     },
+     {
+      "start": {"edge":2,"proportion":0.4,"angle":0.464602,"point":[5,-25],"crosses":false},
+      "end": {"edge":3,"proportion":0.8,"angle":2.034205,"point":[25,-15],"crosses":true},
+      "corners": [],
+      "crossings": [{"point":[17.5,-18.75],"segment":0,"t":0.625,"other":0}],
+      "stops": [[5,-25,0],[17.5,-18.75,1],[25,-15,1]],
+      "lengths": [[13.975425,8.385255]],
+      "template": 4
+     },
+     {
+      "start": {"edge":1,"proportion":0.1,"angle":1.670964,"point":[-25,-20],"crosses":false},
+      "end": {"edge":3,"proportion":0.8,"angle":1.670964,"point":[25,-15],"crosses":true},
+      "corners": [],
+      "crossings": [
+       {"point":[0.581395,-17.44186],"segment":0,"t":0.511628,"other":1},
+       {"point":[18.75,-15.625],"segment":0,"t":0.875,"other":0}
+      ],
+      "stops": [[-25,-20,0],[0.581395,-17.44186,1],[18.75,-15.625,1],[25,-15,1]],
+      "lengths": [[25.708984,18.259222,6.281172]],
+      "template": 5
+     },
+     {
+      "start": {"edge":1,"proportion":0.7,"angle":1.373519,"point":[-25,10],"crosses":false},
+      "end": {"edge":3,"proportion":0.5,"angle":1.373519,"point":[25,0],"crosses":true},
+      "corners": [],
+      "crossings": [],
+      "stops": [[-25,10,0],[25,0,1]],
+      "lengths": [[50.990195]],
+      "template": 6
+     }
+    ],
+    [
+     {
+      "start": {"edge":1,"proportion":0.5,"angle":2.726304,"point":[-25,0],"crosses":true},
+      "end": {"edge":0,"proportion":0.22,"angle":1.156004,"point":[-14,25],"crosses":false},
+      "corners": [],
+      "crossings": [],
+      "stops": [[-25,0,1],[-14,25,0]],
+      "lengths": [[27.313001]],
+      "template": 0
+     },
+     {
+      "start": {"edge":1,"proportion":0.5,"angle":1.610807,"point":[-25,0],"crosses":true},
+      "end": {"edge":3,"proportion":0.46,"angle":1.610807,"point":[25,2],"crosses":false},
+      "corners": [],
+      "crossings": [],
+      "stops": [[-25,0,1],[25,2,0]],
+      "lengths": [[50.039984]],
+      "template": 1
+     },
+     {
+      "start": {"edge":1,"proportion":0.5,"angle":2.165182,"point":[-25,0],"crosses":true},
+      "end": {"edge":0,"proportion":0.74,"angle":0.593479,"point":[12,25],"crosses":false},
+      "corners": [],
+      "crossings": [],
+      "stops": [[-25,0,1],[12,25,0]],
+      "lengths": [[44.654227]],
+      "template": 2
+     },
+     {
+      "start": {"edge":1,"proportion":0.5,"angle":0.824397,"point":[-25,0],"crosses":true},
+      "end": {"edge":2,"proportion":0.46,"angle":2.394989,"point":[2,-25],"crosses":false},
+      "corners": [],
+      "crossings": [],
+      "stops": [[-25,0,1],[2,-25,0]],
+      "lengths": [[36.796739]],
+      "template": 3
+     },
+     {
+      "start": {"edge":1,"proportion":0.5,"angle":1.748734,"point":[-25,0],"crosses":true},
+      "end": {"edge":3,"proportion":0.32,"angle":1.748734,"point":[25,9],"crosses":false},
+      "corners": [],
+      "crossings": [],
+      "stops": [[-25,0,1],[25,9,0]],
+      "lengths": [[50.803543]],
+      "template": 4
+     }
+    ]
+   ]
+  ],
+  "joins": [[{"a":[0,3],"b":[1,1],"planar":true}]],
+  "stripViewOpened": true,
+  "alert": null,
+  "console": {"warning":11,"error":0,"assert":1},
+  "traced": {
+   "groups": [
+    [
+     {
+      "path": [{"tile":0,"strand":0,"source":0,"reversed":false},{"tile":1,"strand":0,"source":0,"reversed":false}],
+      "closed": false,
+      "direction": true,
+      "extendedStart": false,
+      "extendedEnd": false,
+      "lengths": [[6.731456,3.365728,16.82864,27.313001]]
+     },
+     {
+      "path": [{"tile":0,"strand":1,"source":1,"reversed":false},{"tile":1,"strand":2,"source":2,"reversed":false}],
+      "closed": false,
+      "direction": true,
+      "extendedStart": false,
+      "extendedEnd": false,
+      "lengths": [[13.003515,30.008111,44.654227]]
+     },
+     {
+      "path": [{"tile":0,"strand":2,"source":2,"reversed":false},{"tile":1,"strand":1,"source":1,"reversed":false}],
+      "closed": false,
+      "direction": true,
+      "extendedStart": false,
+      "extendedEnd": false,
+      "lengths": [[50,50.039984]]
+     },
+     {
+      "path": [{"tile":0,"strand":3,"source":3,"reversed":false},{"tile":1,"strand":3,"source":3,"reversed":false}],
+      "closed": false,
+      "direction": true,
+      "extendedStart": false,
+      "extendedEnd": false,
+      "lengths": [[35.355339,36.796739]]
+     },
+     {
+      "path": [{"tile":0,"strand":4,"source":4,"reversed":false},{"tile":0,"strand":5,"source":5,"reversed":true}],
+      "closed": false,
+      "direction": false,
+      "extendedStart": false,
+      "extendedEnd": false,
+      "lengths": [[13.975425,8.385255],[6.281172,18.259222,25.708984]]
+     },
+     {
+      "path": [{"tile":0,"strand":6,"source":6,"reversed":false}],
+      "closed": false,
+      "direction": true,
+      "extendedStart": false,
+      "extendedEnd": true,
+      "lengths": [[50.990195,15]]
+     },
+     {
+      "path": [{"tile":1,"strand":4,"source":4,"reversed":false}],
+      "closed": false,
+      "direction": null,
+      "extendedStart": true,
+      "extendedEnd": false,
+      "lengths": [[15,50.803543]]
+     }
+    ]
+   ],
+   "longestStrip": 100.039984,
+   "shortestSegment": 3.365728,
+   "merged": [
+    {
+     "polygonID": 2,
+     "strands": [
+      {
+       "start": {"edge":2,"proportion":0.2,"angle":1.190711,"point":[15,-25],"crosses":false},
+       "end": {"edge":3,"proportion":0.5,"angle":2.759805,"point":[25,0],"crosses":true},
+       "corners": [],
+       "crossings": [
+        {"point":[17.5,-18.75],"segment":0,"t":0.25,"other":4},
+        {"point":[18.75,-15.625],"segment":0,"t":0.375,"other":5}
+       ],
+       "stops": [[15,-25,0],[17.5,-18.75,1],[18.75,-15.625,1],[25,0,1]],
+       "lengths": [[6.731456,3.365728,16.82864]],
+       "template": 0
+      },
+      {
+       "start": {"edge":2,"proportion":0.7,"angle":0.619791,"point":[-10,-25],"crosses":false},
+       "end": {"edge":3,"proportion":0.5,"angle":2.190753,"point":[25,0],"crosses":true},
+       "corners": [],
+       "crossings": [{"point":[0.581395,-17.44186],"segment":0,"t":0.302326,"other":5}],
+       "stops": [[-10,-25,0],[0.581395,-17.44186,1],[25,0,1]],
+       "lengths": [[13.003515,30.008111]],
+       "template": 1
+      },
+      {
+       "start": {"edge":1,"proportion":0.5,"angle":1.570796,"point":[-25,0],"crosses":false},
+       "end": {"edge":3,"proportion":0.5,"angle":1.570796,"point":[25,0],"crosses":true},
+       "corners": [],
+       "crossings": [],
+       "stops": [[-25,0,0],[25,0,1]],
+       "lengths": [[50]],
+       "template": 2
+      },
+      {
+       "start": {"edge":0,"proportion":0.5,"angle":2.356043,"point":[0,25],"crosses":false},
+       "end": {"edge":3,"proportion":0.5,"angle":0.785549,"point":[25,0],"crosses":true},
+       "corners": [],
+       "crossings": [],
+       "stops": [[0,25,0],[25,0,1]],
+       "lengths": [[35.355339]],
+       "template": 3
+      },
+      {
+       "start": {"edge":2,"proportion":0.4,"angle":0.464602,"point":[5,-25],"crosses":false},
+       "end": {"edge":3,"proportion":0.8,"angle":2.034205,"point":[25,-15],"crosses":true},
+       "corners": [],
+       "crossings": [{"point":[17.5,-18.75],"segment":0,"t":0.625,"other":0}],
+       "stops": [[5,-25,0],[17.5,-18.75,1],[25,-15,1]],
+       "lengths": [[13.975425,8.385255]],
+       "template": 4
+      },
+      {
+       "start": {"edge":1,"proportion":0.1,"angle":1.670964,"point":[-25,-20],"crosses":false},
+       "end": {"edge":3,"proportion":0.8,"angle":1.670964,"point":[25,-15],"crosses":true},
+       "corners": [],
+       "crossings": [
+        {"point":[0.581395,-17.44186],"segment":0,"t":0.511628,"other":1},
+        {"point":[18.75,-15.625],"segment":0,"t":0.875,"other":0}
+       ],
+       "stops": [[-25,-20,0],[0.581395,-17.44186,1],[18.75,-15.625,1],[25,-15,1]],
+       "lengths": [[25.708984,18.259222,6.281172]],
+       "template": 5
+      },
+      {
+       "start": {"edge":1,"proportion":0.7,"angle":1.373519,"point":[-25,10],"crosses":false},
+       "end": {"edge":3,"proportion":0.5,"angle":1.373519,"point":[25,0],"crosses":true},
+       "corners": [],
+       "crossings": [],
+       "stops": [[-25,10,0],[25,0,1]],
+       "lengths": [[50.990195]],
+       "template": 6
+      }
+     ]
+    },
+    {
+     "polygonID": 3,
+     "strands": [
+      {
+       "start": {"edge":1,"proportion":0.5,"angle":2.726304,"point":[-25,0],"crosses":true},
+       "end": {"edge":0,"proportion":0.22,"angle":1.156004,"point":[-14,25],"crosses":false},
+       "corners": [],
+       "crossings": [],
+       "stops": [[-25,0,1],[-14,25,0]],
+       "lengths": [[27.313001]],
+       "template": 0
+      },
+      {
+       "start": {"edge":1,"proportion":0.5,"angle":1.610807,"point":[-25,0],"crosses":true},
+       "end": {"edge":3,"proportion":0.46,"angle":1.610807,"point":[25,2],"crosses":false},
+       "corners": [],
+       "crossings": [],
+       "stops": [[-25,0,1],[25,2,0]],
+       "lengths": [[50.039984]],
+       "template": 1
+      },
+      {
+       "start": {"edge":1,"proportion":0.5,"angle":2.165182,"point":[-25,0],"crosses":true},
+       "end": {"edge":0,"proportion":0.74,"angle":0.593479,"point":[12,25],"crosses":false},
+       "corners": [],
+       "crossings": [],
+       "stops": [[-25,0,1],[12,25,0]],
+       "lengths": [[44.654227]],
+       "template": 2
+      },
+      {
+       "start": {"edge":1,"proportion":0.5,"angle":0.824397,"point":[-25,0],"crosses":true},
+       "end": {"edge":2,"proportion":0.46,"angle":2.394989,"point":[2,-25],"crosses":false},
+       "corners": [],
+       "crossings": [],
+       "stops": [[-25,0,1],[2,-25,0]],
+       "lengths": [[36.796739]],
+       "template": 3
+      },
+      {
+       "start": {"edge":1,"proportion":0.5,"angle":1.748734,"point":[-25,0],"crosses":true},
+       "end": {"edge":3,"proportion":0.32,"angle":1.748734,"point":[25,9],"crosses":false},
+       "corners": [],
+       "crossings": [],
+       "stops": [[-25,0,1],[25,9,0]],
+       "lengths": [[50.803543]],
+       "template": 4
+      }
+     ]
+    }
+   ],
+   "cut": null,
+   "colors": [],
+   "cutTemplate": [
+    ["slit",13.077747,12.5,13.077747,20],
+    ["slit",17.116621,5,17.116621,12.5],
+    ["slit",37.310989,12.5,37.310989,20],
+    ["outline",5,5,70.08659,5],
+    ["outline",5,20,70.08659,20],
+    ["outline",5,6.875,5,20],
+    ["outline",70.08659,5,70.08659,18.125],
+    ["slit",20.604218,42.5,20.604218,50],
+    ["slit",56.613951,35,56.613951,42.5],
+    ["outline",5,35,110.199024,35],
+    ["outline",5,50,110.199024,50],
+    ["outline",5,36.875,5,50],
+    ["outline",110.199024,35,110.199024,48.125],
+    ["slit",65,72.5,65,80],
+    ["outline",5,65,125.047981,65],
+    ["outline",5,80,125.047981,80],
+    ["outline",5,66.875,5,80],
+    ["outline",125.047981,65,125.047981,78.125],
+    ["slit",47.426407,102.5,47.426407,110],
+    ["outline",5,95,91.582494,95],
+    ["outline",5,110,91.582494,110],
+    ["outline",5,96.875,5,110],
+    ["outline",91.582494,95,91.582494,108.125],
+    ["slit",21.77051,132.5,21.77051,140],
+    ["crease",31.832816,125,31.832816,140],
+    ["slit",39.370222,125,39.370222,132.5],
+    ["slit",61.281289,132.5,61.281289,140],
+    ["outline",5,125,92.13207,125],
+    ["outline",5,140,92.13207,140],
+    ["outline",5,126.875,5,140],
+    ["outline",92.13207,125,92.13207,138.125],
+    ["slit",66.188234,162.5,66.188234,170],
+    ["outline",5,155,84.188234,155],
+    ["outline",5,170,84.188234,170],
+    ["outline",5,156.875,5,170],
+    ["outline",84.188234,155,84.188234,168.125],
+    ["slit",23,192.5,23,200],
+    ["outline",5,185,83.964252,185],
+    ["outline",5,200,83.964252,200],
+    ["outline",5,186.875,5,200],
+    ["outline",83.964252,185,83.964252,198.125]
+   ]
+  },
+  "outlines": [
+   [
+    [
+     [-82.586,74.034,-87.326,75.93,-80.453,79.367],
+     [-84.547,83.133,-77.414,100.966,-72.586,99.034,-77.546,86.634],
+     [-72.62,98.953,-77.38,101.047,-66.38,126.047,-61.62,123.953]
+    ],
+    [
+     [-108.489,72.884,-111.511,77.116,-108.874,79,-98.471,80.04],
+     [-100.366,85.076,-76.484,102.135,-39.456,127.154,-36.544,122.846,-73.516,97.865,-89.964,86.117]
+    ],
+    [[-75,97.4,-125,97.4,-125,102.6,-75,102.6],[-24.936,99.4,-74.896,97.402,-75.104,102.598,-25.144,104.596]],
+    [
+     [-76.838,98.162,-101.838,123.162,-98.162,126.838,-73.162,101.838],
+     [-49.766,73.092,-76.766,98.092,-73.234,101.908,-46.234,76.908]
+    ],
+    [
+     [-93.837,72.674,-96.163,77.326,-84.547,83.133,-84.914,82.216,-80.086,80.284,-77.244,87.389,-61.2,88.993],
+     [-124.741,77.413,-125.259,82.587,-83.078,86.805,-84.914,82.216,-83.274,81.56]
+    ],
+    [
+     [-75.51,97.45,-125.51,107.45,-124.49,112.55,-74.49,102.55],
+     [-60.801,94.509,-75.51,97.45,-74.49,102.55,-59.781,99.608]
+    ],
+    [
+     [-74.539,97.441,-89.302,94.784,-90.223,99.902,-75.461,102.559],
+     [-74.539,97.441,-75.461,102.559,-25.461,111.559,-24.539,106.441]
+    ]
+   ]
+  ],
+  "failure": null
+ },
+ {
+  "name": "loop creased at the seam",
+  "about": "The loop is closed where it has a crease anyway. Its first segment is repeated at the end.",
+  "layout": "ring",
+  "input": "{\"polylist\":[{\"tiles\":[{\"polygonID\":2,\"transform\":[[1,0,-100],[0,1,100],[0,0,1]]},{\"polygonID\":3,\"transform\":[[1,0,-50],[0,1,100],[0,0,1]]}],\"transform\":[[0.700757,-0.7134,512],[0.7134,0.700757,194.30127],[0,0,1]],\"this\":\"tag\",\"startTime\":1451620451437,\"joinedEdges\":[[[0,3],[1,1]],[[1,1],[0,3]],[[0,1],[1,3]],[[1,3],[0,1]]]}],\"palette\":[{\"polygonID\":2,\"infer\":false,\"dimensions\":{\"top\":-25,\"bottom\":25,\"left\":-25,\"right\":25,\"width\":50,\"height\":50,\"cumHeight\":0,\"cumWidth\":0},\"vertices\":[{\"angle\":1.570796,\"x\":25,\"y\":25,\"this\":\"tag\"},{\"angle\":1.570796,\"x\":-25,\"y\":25,\"this\":\"tag\"},{\"angle\":1.570796,\"x\":-25,\"y\":-25,\"this\":\"tag\"},{\"angle\":1.570796,\"x\":25,\"y\":-25,\"this\":\"tag\"}],\"edges\":[{\"index\":0,\"ends\":[[25,25],[-25,25]],\"patterns\":[{\"pattern\":1,\"proportion\":0.62,\"angle\":1.570796,\"atStart\":true,\"intersect\":false}],\"length\":50,\"joinedTo\":null,\"this\":\"tag\",\"handle\":\"tag\"},{\"index\":1,\"ends\":[[-25,25],[-25,-25]],\"patterns\":[{\"pattern\":0,\"proportion\":0.5,\"angle\":1.190711,\"atStart\":true,\"intersect\":false}],\"length\":50,\"joinedTo\":null,\"this\":\"tag\",\"handle\":\"tag\"},{\"index\":2,\"ends\":[[-25,-25],[25,-25]],\"patterns\":[{\"pattern\":1,\"proportion\":0.38,\"angle\":1.570796,\"atStart\":false,\"intersect\":false}],\"length\":50,\"joinedTo\":null,\"this\":\"tag\",\"handle\":\"tag\"},{\"index\":3,\"ends\":[[25,-25],[25,25]],\"patterns\":[{\"pattern\":0,\"proportion\":0.5,\"angle\":1.950882,\"atStart\":false,\"intersect\":false}],\"length\":50,\"joinedTo\":null,\"this\":\"tag\",\"handle\":\"tag\"}],\"patterns\":[{\"customIndex\":0,\"start\":{\"index\":1,\"proportion\":0.5,\"edge\":1,\"coords\":[-25,0],\"angle\":1.190711,\"intersect\":false},\"end\":{\"index\":3,\"proportion\":0.5,\"edge\":3,\"coords\":[25,0],\"angle\":1.950882,\"intersect\":false},\"template\":[[0.2,0.5]],\"isSymmetric\":false,\"isCropped\":false,\"internalVertices\":[[0,-10]],\"allVertices\":[[-25,0],[0,-10],[25,0]],\"fullSegments\":[26.925824,26.925824],\"line\":\"M-25,0L0,-10L25,0\",\"this\":\"tag\",\"index\":0,\"locked\":false,\"visible\":true,\"selected\":false,\"callback\":null,\"lastUpdate\":null,\"sections\":[[{\"index\":1,\"proportion\":0.5,\"edge\":1,\"coords\":[-25,0],\"angle\":1.190711,\"intersect\":false},{\"coords\":[0,-10],\"intersect\":false},{\"coords\":[6,-7.6],\"relative\":0.24,\"relative2\":0.652,\"intersect\":true,\"segmentIdx\":1,\"otherPatternIdx\":1,\"otherSegmentIdx\":0,\"otherIdx\":1}],[{\"coords\":[6,-7.6],\"relative\":0.24,\"relative2\":0.652,\"intersect\":true,\"segmentIdx\":1,\"otherPatternIdx\":1,\"otherSegmentIdx\":0,\"otherIdx\":1},{\"index\":3,\"proportion\":0.5,\"edge\":3,\"coords\":[25,0],\"angle\":1.950882,\"intersect\":false}]],\"intersectedVertices\":[{\"intersect\":false,\"coords\":[-25,0]},{\"intersect\":false,\"coords\":[0,-10]},{\"intersect\":true,\"coords\":[6,-7.6]},{\"intersect\":false,\"coords\":[25,0]}],\"intersectedSegments\":[[26.925824],[6.462198,20.463626]]},{\"customIndex\":1,\"start\":{\"index\":0,\"proportion\":0.62,\"edge\":0,\"coords\":[6,25],\"angle\":1.570796,\"intersect\":false},\"end\":{\"index\":2,\"proportion\":0.38,\"edge\":2,\"coords\":[6,-25],\"angle\":1.570796,\"intersect\":false},\"template\":[],\"isSymmetric\":false,\"isCropped\":false,\"internalVertices\":[],\"allVertices\":[[6,25],[6,-25]],\"fullSegments\":[50],\"line\":\"M6,25L6,-25\",\"this\":\"tag\",\"index\":1,\"locked\":false,\"visible\":true,\"selected\":false,\"callback\":null,\"lastUpdate\":null,\"sections\":[[{\"index\":0,\"proportion\":0.62,\"edge\":0,\"coords\":[6,25],\"angle\":1.570796,\"intersect\":false},{\"coords\":[6,-7.600000000000001],\"relative\":0.652,\"relative2\":0.24,\"intersect\":true,\"segmentIdx\":0,\"otherPatternIdx\":0,\"otherSegmentIdx\":0,\"otherIdx\":0}],[{\"coords\":[6,-7.600000000000001],\"relative\":0.652,\"relative2\":0.24,\"intersect\":true,\"segmentIdx\":0,\"otherPatternIdx\":0,\"otherSegmentIdx\":0,\"otherIdx\":0},{\"index\":2,\"proportion\":0.38,\"edge\":2,\"coords\":[6,-25],\"angle\":1.570796,\"intersect\":false}]],\"intersectedVertices\":[{\"intersect\":false,\"coords\":[6,25]},{\"intersect\":true,\"coords\":[6,-7.6]},{\"intersect\":false,\"coords\":[6,-25]}],\"intersectedSegments\":[[32.6,17.4]]}],\"transform\":[[1,0,0],[0,1,0],[0,0,1]],\"origTransform\":[[1,0,0],[0,1,0],[0,0,1]],\"index\":0,\"this\":\"tag\",\"patternParams\":{\"index\":\"5\",\"param1\":67.5,\"param2\":1},\"customTemplate\":[{\"startEdge\":1,\"endEdge\":2,\"patternDepth\":1,\"patternInterval\":1,\"startProportion\":0.5,\"endProportion\":0.5,\"isSymmetric\":false,\"isCropped\":false,\"symmetrySpec\":\"noMirror\",\"edgesSpec\":\"manual\",\"applicableEdges\":[[1,3,false]],\"points\":[{\"transform\":[[1,0,0],[0,1,-10],[0,0,1]],\"this\":\"tag\"}],\"this\":\"tag\",\"allPoints\":[[-25,0],[0,-10]]},{\"startEdge\":0,\"endEdge\":1,\"patternDepth\":1,\"patternInterval\":1,\"startProportion\":0.62,\"endProportion\":0.38,\"isSymmetric\":false,\"isCropped\":false,\"symmetrySpec\":\"noMirror\",\"edgesSpec\":\"manual\",\"applicableEdges\":[[0,2,false]],\"points\":[],\"this\":\"tag\",\"allPoints\":[[6,25]]}]},{\"polygonID\":3,\"infer\":false,\"dimensions\":{\"top\":-25,\"bottom\":25,\"left\":-25,\"right\":25,\"width\":50,\"height\":50,\"cumHeight\":0,\"cumWidth\":0},\"vertices\":[{\"angle\":1.570796,\"x\":25,\"y\":25,\"this\":\"tag\"},{\"angle\":1.570796,\"x\":-25,\"y\":25,\"this\":\"tag\"},{\"angle\":1.570796,\"x\":-25,\"y\":-25,\"this\":\"tag\"},{\"angle\":1.570796,\"x\":25,\"y\":-25,\"this\":\"tag\"}],\"edges\":[{\"index\":0,\"ends\":[[25,25],[-25,25]],\"patterns\":[{\"pattern\":1,\"proportion\":0.62,\"angle\":1.570796,\"atStart\":true,\"intersect\":false}],\"length\":50,\"joinedTo\":null,\"this\":\"tag\",\"handle\":\"tag\"},{\"index\":1,\"ends\":[[-25,25],[-25,-25]],\"patterns\":[{\"pattern\":0,\"proportion\":0.5,\"angle\":1.190711,\"atStart\":true,\"intersect\":false}],\"length\":50,\"joinedTo\":null,\"this\":\"tag\",\"handle\":\"tag\"},{\"index\":2,\"ends\":[[-25,-25],[25,-25]],\"patterns\":[{\"pattern\":1,\"proportion\":0.38,\"angle\":1.570796,\"atStart\":false,\"intersect\":false}],\"length\":50,\"joinedTo\":null,\"this\":\"tag\",\"handle\":\"tag\"},{\"index\":3,\"ends\":[[25,-25],[25,25]],\"patterns\":[{\"pattern\":0,\"proportion\":0.5,\"angle\":1.950882,\"atStart\":false,\"intersect\":false}],\"length\":50,\"joinedTo\":null,\"this\":\"tag\",\"handle\":\"tag\"}],\"patterns\":[{\"customIndex\":0,\"start\":{\"index\":1,\"proportion\":0.5,\"edge\":1,\"coords\":[-25,0],\"angle\":1.190711,\"intersect\":false},\"end\":{\"index\":3,\"proportion\":0.5,\"edge\":3,\"coords\":[25,0],\"angle\":1.950882,\"intersect\":false},\"template\":[[0.2,0.5]],\"isSymmetric\":false,\"isCropped\":false,\"internalVertices\":[[0,-10]],\"allVertices\":[[-25,0],[0,-10],[25,0]],\"fullSegments\":[26.925824,26.925824],\"line\":\"M-25,0L0,-10L25,0\",\"this\":\"tag\",\"index\":0,\"locked\":false,\"visible\":true,\"selected\":false,\"callback\":null,\"lastUpdate\":null,\"sections\":[[{\"index\":1,\"proportion\":0.5,\"edge\":1,\"coords\":[-25,0],\"angle\":1.190711,\"intersect\":false},{\"coords\":[0,-10],\"intersect\":false},{\"coords\":[6,-7.6],\"relative\":0.24,\"relative2\":0.652,\"intersect\":true,\"segmentIdx\":1,\"otherPatternIdx\":1,\"otherSegmentIdx\":0,\"otherIdx\":1}],[{\"coords\":[6,-7.6],\"relative\":0.24,\"relative2\":0.652,\"intersect\":true,\"segmentIdx\":1,\"otherPatternIdx\":1,\"otherSegmentIdx\":0,\"otherIdx\":1},{\"index\":3,\"proportion\":0.5,\"edge\":3,\"coords\":[25,0],\"angle\":1.950882,\"intersect\":false}]],\"intersectedVertices\":[{\"intersect\":false,\"coords\":[-25,0]},{\"intersect\":false,\"coords\":[0,-10]},{\"intersect\":true,\"coords\":[6,-7.6]},{\"intersect\":false,\"coords\":[25,0]}],\"intersectedSegments\":[[26.925824],[6.462198,20.463626]]},{\"customIndex\":1,\"start\":{\"index\":0,\"proportion\":0.62,\"edge\":0,\"coords\":[6,25],\"angle\":1.570796,\"intersect\":false},\"end\":{\"index\":2,\"proportion\":0.38,\"edge\":2,\"coords\":[6,-25],\"angle\":1.570796,\"intersect\":false},\"template\":[],\"isSymmetric\":false,\"isCropped\":false,\"internalVertices\":[],\"allVertices\":[[6,25],[6,-25]],\"fullSegments\":[50],\"line\":\"M6,25L6,-25\",\"this\":\"tag\",\"index\":1,\"locked\":false,\"visible\":true,\"selected\":false,\"callback\":null,\"lastUpdate\":null,\"sections\":[[{\"index\":0,\"proportion\":0.62,\"edge\":0,\"coords\":[6,25],\"angle\":1.570796,\"intersect\":false},{\"coords\":[6,-7.600000000000001],\"relative\":0.652,\"relative2\":0.24,\"intersect\":true,\"segmentIdx\":0,\"otherPatternIdx\":0,\"otherSegmentIdx\":0,\"otherIdx\":0}],[{\"coords\":[6,-7.600000000000001],\"relative\":0.652,\"relative2\":0.24,\"intersect\":true,\"segmentIdx\":0,\"otherPatternIdx\":0,\"otherSegmentIdx\":0,\"otherIdx\":0},{\"index\":2,\"proportion\":0.38,\"edge\":2,\"coords\":[6,-25],\"angle\":1.570796,\"intersect\":false}]],\"intersectedVertices\":[{\"intersect\":false,\"coords\":[6,25]},{\"intersect\":true,\"coords\":[6,-7.6]},{\"intersect\":false,\"coords\":[6,-25]}],\"intersectedSegments\":[[32.6,17.4]]}],\"transform\":[[1,0,0],[0,1,0],[0,0,1]],\"origTransform\":[[1,0,0],[0,1,0],[0,0,1]],\"index\":1,\"this\":\"tag\",\"patternParams\":{\"index\":\"5\",\"param1\":67.5,\"param2\":1},\"customTemplate\":[{\"startEdge\":1,\"endEdge\":2,\"patternDepth\":1,\"patternInterval\":1,\"startProportion\":0.5,\"endProportion\":0.5,\"isSymmetric\":false,\"isCropped\":false,\"symmetrySpec\":\"noMirror\",\"edgesSpec\":\"manual\",\"applicableEdges\":[[1,3,false]],\"points\":[{\"transform\":[[1,0,0],[0,1,-10],[0,0,1]],\"this\":\"tag\"}],\"this\":\"tag\",\"allPoints\":[[-25,0],[0,-10]]},{\"startEdge\":0,\"endEdge\":1,\"patternDepth\":1,\"patternInterval\":1,\"startProportion\":0.62,\"endProportion\":0.38,\"isSymmetric\":false,\"isCropped\":false,\"symmetrySpec\":\"noMirror\",\"edgesSpec\":\"manual\",\"applicableEdges\":[[0,2,false]],\"points\":[],\"this\":\"tag\",\"allPoints\":[[6,25]]}]}],\"cropData\":{\"vertices\":[],\"cropMode\":true},\"colorMap\":[{\"color\":{\"hex\":\"#F44336\",\"name\":\"Red\",\"id\":\"red\"},\"strips\":[]},{\"color\":{\"hex\":\"#E91E63\",\"name\":\"Pink\",\"id\":\"pink\"},\"strips\":[]},{\"color\":{\"hex\":\"#9c26b0\",\"name\":\"Purple\",\"id\":\"purple\"},\"strips\":[]},{\"color\":{\"hex\":\"#673AB7\",\"name\":\"Deep Purple\",\"id\":\"dpurple\"},\"strips\":[]},{\"color\":{\"hex\":\"#3F51B5\",\"name\":\"Indigo\",\"id\":\"indigo\"},\"strips\":[]},{\"color\":{\"hex\":\"#2196F3\",\"name\":\"Blue\",\"id\":\"blue\"},\"strips\":[]},{\"color\":{\"hex\":\"#03A9F4\",\"name\":\"Light Blue\",\"id\":\"lblue\"},\"strips\":[]},{\"color\":{\"hex\":\"#00BCD4\",\"name\":\"Cyan\",\"id\":\"cyan\"},\"strips\":[]},{\"color\":{\"hex\":\"#009688\",\"name\":\"Teal\",\"id\":\"teal\"},\"strips\":[]},{\"color\":{\"hex\":\"#4CAF50\",\"name\":\"Green\",\"id\":\"green\"},\"strips\":[]},{\"color\":{\"hex\":\"#8BC34A\",\"name\":\"Light Green\",\"id\":\"lgreen\"},\"strips\":[]},{\"color\":{\"hex\":\"#CDDC39\",\"name\":\"Lime\",\"id\":\"lime\"},\"strips\":[]},{\"color\":{\"hex\":\"#FFEB3B\",\"name\":\"Yellow\",\"id\":\"yellow\"},\"strips\":[]},{\"color\":{\"hex\":\"#FFC107\",\"name\":\"Amber\",\"id\":\"amber\"},\"strips\":[]},{\"color\":{\"hex\":\"#FF9800\",\"name\":\"Orange\",\"id\":\"orange\"},\"strips\":[]},{\"color\":{\"hex\":\"#FF5722\",\"name\":\"Deep Orange\",\"id\":\"dorange\"},\"strips\":[]},{\"color\":{\"hex\":\"#795548\",\"name\":\"Brown\",\"id\":\"brown\"},\"strips\":[]},{\"color\":{\"hex\":\"#9E9E9E\",\"name\":\"Grey\",\"id\":\"grey\"},\"strips\":[]},{\"color\":{\"hex\":\"#607D8B\",\"name\":\"Blue Grey\",\"id\":\"bgrey\"},\"strips\":[]}],\"canvasTransform\":[[2.231573,0,-337.364776],[0,2.231573,-339.976399],[0,0,1]],\"version\":0.3,\"stripViewParams\":{\"thickness\":5,\"extension\":0.3,\"outline\":true,\"stripHeight\":15,\"widthFactor\":1.2,\"interSpacing\":15,\"printHeight\":1620,\"printWidth\":2880}}",
+  "placed": [
+   [
+    [
+     {
+      "start": {"edge":1,"proportion":0.5,"angle":1.190711,"point":[-25,0],"crosses":false},
+      "end": {"edge":3,"proportion":0.5,"angle":1.950882,"point":[25,0],"crosses":false},
+      "corners": [[0,-10]],
+      "crossings": [{"point":[6,-7.6],"segment":1,"t":0.24,"other":1}],
+      "stops": [[-25,0,0],[0,-10,0],[6,-7.6,1],[25,0,0]],
+      "lengths": [[26.925824],[6.462198,20.463626]],
+      "template": 0
+     },
+     {
+      "start": {"edge":0,"proportion":0.62,"angle":1.570796,"point":[6,25],"crosses":false},
+      "end": {"edge":2,"proportion":0.38,"angle":1.570796,"point":[6,-25],"crosses":false},
+      "corners": [],
+      "crossings": [{"point":[6,-7.6],"segment":0,"t":0.652,"other":0}],
+      "stops": [[6,25,0],[6,-7.6,1],[6,-25,0]],
+      "lengths": [[32.6,17.4]],
+      "template": 1
+     }
+    ],
+    [
+     {
+      "start": {"edge":1,"proportion":0.5,"angle":1.190711,"point":[-25,0],"crosses":false},
+      "end": {"edge":3,"proportion":0.5,"angle":1.950882,"point":[25,0],"crosses":false},
+      "corners": [[0,-10]],
+      "crossings": [{"point":[6,-7.6],"segment":1,"t":0.24,"other":1}],
+      "stops": [[-25,0,0],[0,-10,0],[6,-7.6,1],[25,0,0]],
+      "lengths": [[26.925824],[6.462198,20.463626]],
+      "template": 0
+     },
+     {
+      "start": {"edge":0,"proportion":0.62,"angle":1.570796,"point":[6,25],"crosses":false},
+      "end": {"edge":2,"proportion":0.38,"angle":1.570796,"point":[6,-25],"crosses":false},
+      "corners": [],
+      "crossings": [{"point":[6,-7.6],"segment":0,"t":0.652,"other":0}],
+      "stops": [[6,25,0],[6,-7.6,1],[6,-25,0]],
+      "lengths": [[32.6,17.4]],
+      "template": 1
+     }
+    ]
+   ]
+  ],
+  "joins": [[{"a":[0,1],"b":[1,3],"planar":false},{"a":[0,3],"b":[1,1],"planar":true}]],
+  "stripViewOpened": true,
+  "alert": null,
+  "console": {"warning":3,"error":0,"assert":0},
+  "traced": {
+   "groups": [
+    [
+     {
+      "path": [{"tile":0,"strand":0,"source":0,"reversed":false},{"tile":1,"strand":0,"source":0,"reversed":false}],
+      "closed": true,
+      "direction": true,
+      "extendedStart": false,
+      "extendedEnd": false,
+      "lengths": [[26.925824],[6.462198,20.463626],[26.925824],[6.462198,20.463626],[26.925824]]
+     },
+     {
+      "path": [{"tile":0,"strand":1,"source":1,"reversed":false}],
+      "closed": false,
+      "direction": false,
+      "extendedStart": false,
+      "extendedEnd": false,
+      "lengths": [[32.6,17.4]]
+     },
+     {
+      "path": [{"tile":1,"strand":1,"source":1,"reversed":false}],
+      "closed": false,
+      "direction": true,
+      "extendedStart": false,
+      "extendedEnd": false,
+      "lengths": [[32.6,17.4]]
+     }
+    ]
+   ],
+   "longestStrip": 134.62912,
+   "shortestSegment": 6.462198,
+   "merged": [
+    {
+     "polygonID": 2,
+     "strands": [
+      {
+       "start": {"edge":1,"proportion":0.5,"angle":1.190711,"point":[-25,0],"crosses":false},
+       "end": {"edge":3,"proportion":0.5,"angle":1.950882,"point":[25,0],"crosses":false},
+       "corners": [[0,-10]],
+       "crossings": [{"point":[6,-7.6],"segment":1,"t":0.24,"other":1}],
+       "stops": [[-25,0,0],[0,-10,0],[6,-7.6,1],[25,0,0]],
+       "lengths": [[26.925824],[6.462198,20.463626]],
+       "template": 0
+      },
+      {
+       "start": {"edge":0,"proportion":0.62,"angle":1.570796,"point":[6,25],"crosses":false},
+       "end": {"edge":2,"proportion":0.38,"angle":1.570796,"point":[6,-25],"crosses":false},
+       "corners": [],
+       "crossings": [{"point":[6,-7.6],"segment":0,"t":0.652,"other":0}],
+       "stops": [[6,25,0],[6,-7.6,1],[6,-25,0]],
+       "lengths": [[32.6,17.4]],
+       "template": 1
+      }
+     ]
+    },
+    {
+     "polygonID": 3,
+     "strands": [
+      {
+       "start": {"edge":1,"proportion":0.5,"angle":1.190711,"point":[-25,0],"crosses":false},
+       "end": {"edge":3,"proportion":0.5,"angle":1.950882,"point":[25,0],"crosses":false},
+       "corners": [[0,-10]],
+       "crossings": [{"point":[6,-7.6],"segment":1,"t":0.24,"other":1}],
+       "stops": [[-25,0,0],[0,-10,0],[6,-7.6,1],[25,0,0]],
+       "lengths": [[26.925824],[6.462198,20.463626]],
+       "template": 0
+      },
+      {
+       "start": {"edge":0,"proportion":0.62,"angle":1.570796,"point":[6,25],"crosses":false},
+       "end": {"edge":2,"proportion":0.38,"angle":1.570796,"point":[6,-25],"crosses":false},
+       "corners": [],
+       "crossings": [{"point":[6,-7.6],"segment":0,"t":0.652,"other":0}],
+       "stops": [[6,25,0],[6,-7.6,1],[6,-25,0]],
+       "lengths": [[32.6,17.4]],
+       "template": 1
+      }
+     ]
+    }
+   ],
+   "cut": null,
+   "colors": [],
+   "cutTemplate": [
+    ["crease",37.310989,5,37.310989,20],
+    ["slit",45.065626,12.5,45.065626,20],
+    ["crease",69.621978,5,69.621978,20],
+    ["crease",101.932966,5,101.932966,20],
+    ["slit",109.687604,5,109.687604,12.5],
+    ["crease",134.243955,5,134.243955,20],
+    ["outline",5,5,166.554944,5],
+    ["outline",5,20,166.554944,20],
+    ["outline",5,6.875,5,20],
+    ["outline",166.554944,5,166.554944,18.125],
+    ["slit",44.12,42.5,44.12,50],
+    ["outline",5,35,65,35],
+    ["outline",5,50,65,50],
+    ["outline",5,36.875,5,50],
+    ["outline",65,35,65,48.125],
+    ["slit",44.12,72.5,44.12,80],
+    ["outline",5,65,65,65],
+    ["outline",5,80,65,80],
+    ["outline",5,66.875,5,80],
+    ["outline",65,65,65,78.125]
+   ]
+  },
+  "outlines": [
+   [
+    [
+     [
+      -120.337,
+      84.665,
+      -75,
+      102.8,
+      -74.499,
+      102.6,
+      -22.567,
+      102.6,
+      -22.245,
+      97.744,
+      -44.928,
+      94.72,
+      -43.034,
+      89.986,
+      -50,
+      87.2,
+      -62.832,
+      92.333
+     ],
+     [-79.663,95.335,-72.669,96.267,-75,97.2],
+     [-50,92.8,-45.337,94.665,-52.331,93.733]
+    ],
+    [[-91.4,75,-96.6,75,-96.6,125,-91.4,125]],
+    [[-41.4,92.4,-46.6,92.4,-46.6,125,-41.4,125],[-41.4,75,-46.6,75,-46.6,92.4,-41.4,92.4]]
+   ]
+  ],
+  "failure": null
+ },
+ {
+  "name": "loop straight at the seam",
+  "about": "The loop is closed in the middle of a straight stretch, and gets a crease there.",
+  "layout": "ring",
+  "input": "{\"polylist\":[{\"tiles\":[{\"polygonID\":2,\"transform\":[[1,0,-100],[0,1,100],[0,0,1]]},{\"polygonID\":3,\"transform\":[[1,0,-50],[0,1,100],[0,0,1]]}],\"transform\":[[0.700757,-0.7134,512],[0.7134,0.700757,194.30127],[0,0,1]],\"this\":\"tag\",\"startTime\":1451620451437,\"joinedEdges\":[[[0,3],[1,1]],[[1,1],[0,3]],[[0,1],[1,3]],[[1,3],[0,1]]]}],\"palette\":[{\"polygonID\":2,\"infer\":false,\"dimensions\":{\"top\":-25,\"bottom\":25,\"left\":-25,\"right\":25,\"width\":50,\"height\":50,\"cumHeight\":0,\"cumWidth\":0},\"vertices\":[{\"angle\":1.570796,\"x\":25,\"y\":25,\"this\":\"tag\"},{\"angle\":1.570796,\"x\":-25,\"y\":25,\"this\":\"tag\"},{\"angle\":1.570796,\"x\":-25,\"y\":-25,\"this\":\"tag\"},{\"angle\":1.570796,\"x\":25,\"y\":-25,\"this\":\"tag\"}],\"edges\":[{\"index\":0,\"ends\":[[25,25],[-25,25]],\"patterns\":[{\"pattern\":1,\"proportion\":0.62,\"angle\":1.570796,\"atStart\":true,\"intersect\":false}],\"length\":50,\"joinedTo\":null,\"this\":\"tag\",\"handle\":\"tag\"},{\"index\":1,\"ends\":[[-25,25],[-25,-25]],\"patterns\":[{\"pattern\":0,\"proportion\":0.5,\"angle\":1.570796,\"atStart\":true,\"intersect\":false}],\"length\":50,\"joinedTo\":null,\"this\":\"tag\",\"handle\":\"tag\"},{\"index\":2,\"ends\":[[-25,-25],[25,-25]],\"patterns\":[{\"pattern\":1,\"proportion\":0.38,\"angle\":1.570796,\"atStart\":false,\"intersect\":false}],\"length\":50,\"joinedTo\":null,\"this\":\"tag\",\"handle\":\"tag\"},{\"index\":3,\"ends\":[[25,-25],[25,25]],\"patterns\":[{\"pattern\":0,\"proportion\":0.5,\"angle\":1.570796,\"atStart\":false,\"intersect\":false}],\"length\":50,\"joinedTo\":null,\"this\":\"tag\",\"handle\":\"tag\"}],\"patterns\":[{\"customIndex\":0,\"start\":{\"index\":1,\"proportion\":0.5,\"edge\":1,\"coords\":[-25,0],\"angle\":1.570796,\"intersect\":false},\"end\":{\"index\":3,\"proportion\":0.5,\"edge\":3,\"coords\":[25,0],\"angle\":1.570796,\"intersect\":false},\"template\":[[0,0.2],[0.2,0.5],[0,0.8]],\"isSymmetric\":false,\"isCropped\":false,\"internalVertices\":[[-15,0],[0,-10],[15,0]],\"allVertices\":[[-25,0],[-15,0],[0,-10],[15,0],[25,0]],\"fullSegments\":[10,18.027756,18.027756,10],\"line\":\"M-25,0L-15,0L0,-10L15,0L25,0\",\"this\":\"tag\",\"index\":0,\"locked\":false,\"visible\":true,\"selected\":false,\"callback\":null,\"lastUpdate\":null,\"sections\":[[{\"index\":1,\"proportion\":0.5,\"edge\":1,\"coords\":[-25,0],\"angle\":1.570796,\"intersect\":false},{\"coords\":[-15,0],\"intersect\":false},{\"coords\":[0,-10],\"intersect\":false},{\"coords\":[6,-6],\"relative\":0.4,\"relative2\":0.62,\"intersect\":true,\"segmentIdx\":2,\"otherPatternIdx\":1,\"otherSegmentIdx\":0,\"otherIdx\":1}],[{\"coords\":[6,-6],\"relative\":0.4,\"relative2\":0.62,\"intersect\":true,\"segmentIdx\":2,\"otherPatternIdx\":1,\"otherSegmentIdx\":0,\"otherIdx\":1},{\"coords\":[15,0],\"intersect\":false},{\"index\":3,\"proportion\":0.5,\"edge\":3,\"coords\":[25,0],\"angle\":1.570796,\"intersect\":false}]],\"intersectedVertices\":[{\"intersect\":false,\"coords\":[-25,0]},{\"intersect\":false,\"coords\":[-15,0]},{\"intersect\":false,\"coords\":[0,-10]},{\"intersect\":true,\"coords\":[6,-6]},{\"intersect\":false,\"coords\":[15,0]},{\"intersect\":false,\"coords\":[25,0]}],\"intersectedSegments\":[[10],[18.027756],[7.211102,10.816654],[10]]},{\"customIndex\":1,\"start\":{\"index\":0,\"proportion\":0.62,\"edge\":0,\"coords\":[6,25],\"angle\":1.570796,\"intersect\":false},\"end\":{\"index\":2,\"proportion\":0.38,\"edge\":2,\"coords\":[6,-25],\"angle\":1.570796,\"intersect\":false},\"template\":[],\"isSymmetric\":false,\"isCropped\":false,\"internalVertices\":[],\"allVertices\":[[6,25],[6,-25]],\"fullSegments\":[50],\"line\":\"M6,25L6,-25\",\"this\":\"tag\",\"index\":1,\"locked\":false,\"visible\":true,\"selected\":false,\"callback\":null,\"lastUpdate\":null,\"sections\":[[{\"index\":0,\"proportion\":0.62,\"edge\":0,\"coords\":[6,25],\"angle\":1.570796,\"intersect\":false},{\"coords\":[6,-6],\"relative\":0.62,\"relative2\":0.4,\"intersect\":true,\"segmentIdx\":0,\"otherPatternIdx\":0,\"otherSegmentIdx\":0,\"otherIdx\":0}],[{\"coords\":[6,-6],\"relative\":0.62,\"relative2\":0.4,\"intersect\":true,\"segmentIdx\":0,\"otherPatternIdx\":0,\"otherSegmentIdx\":0,\"otherIdx\":0},{\"index\":2,\"proportion\":0.38,\"edge\":2,\"coords\":[6,-25],\"angle\":1.570796,\"intersect\":false}]],\"intersectedVertices\":[{\"intersect\":false,\"coords\":[6,25]},{\"intersect\":true,\"coords\":[6,-6]},{\"intersect\":false,\"coords\":[6,-25]}],\"intersectedSegments\":[[31,19]]}],\"transform\":[[1,0,0],[0,1,0],[0,0,1]],\"origTransform\":[[1,0,0],[0,1,0],[0,0,1]],\"index\":0,\"this\":\"tag\",\"patternParams\":{\"index\":\"5\",\"param1\":67.5,\"param2\":1},\"customTemplate\":[{\"startEdge\":1,\"endEdge\":2,\"patternDepth\":1,\"patternInterval\":1,\"startProportion\":0.5,\"endProportion\":0.5,\"isSymmetric\":false,\"isCropped\":false,\"symmetrySpec\":\"noMirror\",\"edgesSpec\":\"manual\",\"applicableEdges\":[[1,3,false]],\"points\":[{\"transform\":[[1,0,-15],[0,1,0],[0,0,1]],\"this\":\"tag\"},{\"transform\":[[1,0,0],[0,1,-10],[0,0,1]],\"this\":\"tag\"},{\"transform\":[[1,0,15],[0,1,0],[0,0,1]],\"this\":\"tag\"}],\"this\":\"tag\",\"allPoints\":[[-25,0],[-15,0],[0,-10],[15,0]]},{\"startEdge\":0,\"endEdge\":1,\"patternDepth\":1,\"patternInterval\":1,\"startProportion\":0.62,\"endProportion\":0.38,\"isSymmetric\":false,\"isCropped\":false,\"symmetrySpec\":\"noMirror\",\"edgesSpec\":\"manual\",\"applicableEdges\":[[0,2,false]],\"points\":[],\"this\":\"tag\",\"allPoints\":[[6,25]]}]},{\"polygonID\":3,\"infer\":false,\"dimensions\":{\"top\":-25,\"bottom\":25,\"left\":-25,\"right\":25,\"width\":50,\"height\":50,\"cumHeight\":0,\"cumWidth\":0},\"vertices\":[{\"angle\":1.570796,\"x\":25,\"y\":25,\"this\":\"tag\"},{\"angle\":1.570796,\"x\":-25,\"y\":25,\"this\":\"tag\"},{\"angle\":1.570796,\"x\":-25,\"y\":-25,\"this\":\"tag\"},{\"angle\":1.570796,\"x\":25,\"y\":-25,\"this\":\"tag\"}],\"edges\":[{\"index\":0,\"ends\":[[25,25],[-25,25]],\"patterns\":[{\"pattern\":1,\"proportion\":0.62,\"angle\":1.570796,\"atStart\":true,\"intersect\":false}],\"length\":50,\"joinedTo\":null,\"this\":\"tag\",\"handle\":\"tag\"},{\"index\":1,\"ends\":[[-25,25],[-25,-25]],\"patterns\":[{\"pattern\":0,\"proportion\":0.5,\"angle\":1.570796,\"atStart\":true,\"intersect\":false}],\"length\":50,\"joinedTo\":null,\"this\":\"tag\",\"handle\":\"tag\"},{\"index\":2,\"ends\":[[-25,-25],[25,-25]],\"patterns\":[{\"pattern\":1,\"proportion\":0.38,\"angle\":1.570796,\"atStart\":false,\"intersect\":false}],\"length\":50,\"joinedTo\":null,\"this\":\"tag\",\"handle\":\"tag\"},{\"index\":3,\"ends\":[[25,-25],[25,25]],\"patterns\":[{\"pattern\":0,\"proportion\":0.5,\"angle\":1.570796,\"atStart\":false,\"intersect\":false}],\"length\":50,\"joinedTo\":null,\"this\":\"tag\",\"handle\":\"tag\"}],\"patterns\":[{\"customIndex\":0,\"start\":{\"index\":1,\"proportion\":0.5,\"edge\":1,\"coords\":[-25,0],\"angle\":1.570796,\"intersect\":false},\"end\":{\"index\":3,\"proportion\":0.5,\"edge\":3,\"coords\":[25,0],\"angle\":1.570796,\"intersect\":false},\"template\":[[0,0.2],[0.2,0.5],[0,0.8]],\"isSymmetric\":false,\"isCropped\":false,\"internalVertices\":[[-15,0],[0,-10],[15,0]],\"allVertices\":[[-25,0],[-15,0],[0,-10],[15,0],[25,0]],\"fullSegments\":[10,18.027756,18.027756,10],\"line\":\"M-25,0L-15,0L0,-10L15,0L25,0\",\"this\":\"tag\",\"index\":0,\"locked\":false,\"visible\":true,\"selected\":false,\"callback\":null,\"lastUpdate\":null,\"sections\":[[{\"index\":1,\"proportion\":0.5,\"edge\":1,\"coords\":[-25,0],\"angle\":1.570796,\"intersect\":false},{\"coords\":[-15,0],\"intersect\":false},{\"coords\":[0,-10],\"intersect\":false},{\"coords\":[6,-6],\"relative\":0.4,\"relative2\":0.62,\"intersect\":true,\"segmentIdx\":2,\"otherPatternIdx\":1,\"otherSegmentIdx\":0,\"otherIdx\":1}],[{\"coords\":[6,-6],\"relative\":0.4,\"relative2\":0.62,\"intersect\":true,\"segmentIdx\":2,\"otherPatternIdx\":1,\"otherSegmentIdx\":0,\"otherIdx\":1},{\"coords\":[15,0],\"intersect\":false},{\"index\":3,\"proportion\":0.5,\"edge\":3,\"coords\":[25,0],\"angle\":1.570796,\"intersect\":false}]],\"intersectedVertices\":[{\"intersect\":false,\"coords\":[-25,0]},{\"intersect\":false,\"coords\":[-15,0]},{\"intersect\":false,\"coords\":[0,-10]},{\"intersect\":true,\"coords\":[6,-6]},{\"intersect\":false,\"coords\":[15,0]},{\"intersect\":false,\"coords\":[25,0]}],\"intersectedSegments\":[[10],[18.027756],[7.211102,10.816654],[10]]},{\"customIndex\":1,\"start\":{\"index\":0,\"proportion\":0.62,\"edge\":0,\"coords\":[6,25],\"angle\":1.570796,\"intersect\":false},\"end\":{\"index\":2,\"proportion\":0.38,\"edge\":2,\"coords\":[6,-25],\"angle\":1.570796,\"intersect\":false},\"template\":[],\"isSymmetric\":false,\"isCropped\":false,\"internalVertices\":[],\"allVertices\":[[6,25],[6,-25]],\"fullSegments\":[50],\"line\":\"M6,25L6,-25\",\"this\":\"tag\",\"index\":1,\"locked\":false,\"visible\":true,\"selected\":false,\"callback\":null,\"lastUpdate\":null,\"sections\":[[{\"index\":0,\"proportion\":0.62,\"edge\":0,\"coords\":[6,25],\"angle\":1.570796,\"intersect\":false},{\"coords\":[6,-6],\"relative\":0.62,\"relative2\":0.4,\"intersect\":true,\"segmentIdx\":0,\"otherPatternIdx\":0,\"otherSegmentIdx\":0,\"otherIdx\":0}],[{\"coords\":[6,-6],\"relative\":0.62,\"relative2\":0.4,\"intersect\":true,\"segmentIdx\":0,\"otherPatternIdx\":0,\"otherSegmentIdx\":0,\"otherIdx\":0},{\"index\":2,\"proportion\":0.38,\"edge\":2,\"coords\":[6,-25],\"angle\":1.570796,\"intersect\":false}]],\"intersectedVertices\":[{\"intersect\":false,\"coords\":[6,25]},{\"intersect\":true,\"coords\":[6,-6]},{\"intersect\":false,\"coords\":[6,-25]}],\"intersectedSegments\":[[31,19]]}],\"transform\":[[1,0,0],[0,1,0],[0,0,1]],\"origTransform\":[[1,0,0],[0,1,0],[0,0,1]],\"index\":1,\"this\":\"tag\",\"patternParams\":{\"index\":\"5\",\"param1\":67.5,\"param2\":1},\"customTemplate\":[{\"startEdge\":1,\"endEdge\":2,\"patternDepth\":1,\"patternInterval\":1,\"startProportion\":0.5,\"endProportion\":0.5,\"isSymmetric\":false,\"isCropped\":false,\"symmetrySpec\":\"noMirror\",\"edgesSpec\":\"manual\",\"applicableEdges\":[[1,3,false]],\"points\":[{\"transform\":[[1,0,-15],[0,1,0],[0,0,1]],\"this\":\"tag\"},{\"transform\":[[1,0,0],[0,1,-10],[0,0,1]],\"this\":\"tag\"},{\"transform\":[[1,0,15],[0,1,0],[0,0,1]],\"this\":\"tag\"}],\"this\":\"tag\",\"allPoints\":[[-25,0],[-15,0],[0,-10],[15,0]]},{\"startEdge\":0,\"endEdge\":1,\"patternDepth\":1,\"patternInterval\":1,\"startProportion\":0.62,\"endProportion\":0.38,\"isSymmetric\":false,\"isCropped\":false,\"symmetrySpec\":\"noMirror\",\"edgesSpec\":\"manual\",\"applicableEdges\":[[0,2,false]],\"points\":[],\"this\":\"tag\",\"allPoints\":[[6,25]]}]}],\"cropData\":{\"vertices\":[],\"cropMode\":true},\"colorMap\":[{\"color\":{\"hex\":\"#F44336\",\"name\":\"Red\",\"id\":\"red\"},\"strips\":[]},{\"color\":{\"hex\":\"#E91E63\",\"name\":\"Pink\",\"id\":\"pink\"},\"strips\":[]},{\"color\":{\"hex\":\"#9c26b0\",\"name\":\"Purple\",\"id\":\"purple\"},\"strips\":[]},{\"color\":{\"hex\":\"#673AB7\",\"name\":\"Deep Purple\",\"id\":\"dpurple\"},\"strips\":[]},{\"color\":{\"hex\":\"#3F51B5\",\"name\":\"Indigo\",\"id\":\"indigo\"},\"strips\":[]},{\"color\":{\"hex\":\"#2196F3\",\"name\":\"Blue\",\"id\":\"blue\"},\"strips\":[]},{\"color\":{\"hex\":\"#03A9F4\",\"name\":\"Light Blue\",\"id\":\"lblue\"},\"strips\":[]},{\"color\":{\"hex\":\"#00BCD4\",\"name\":\"Cyan\",\"id\":\"cyan\"},\"strips\":[]},{\"color\":{\"hex\":\"#009688\",\"name\":\"Teal\",\"id\":\"teal\"},\"strips\":[]},{\"color\":{\"hex\":\"#4CAF50\",\"name\":\"Green\",\"id\":\"green\"},\"strips\":[]},{\"color\":{\"hex\":\"#8BC34A\",\"name\":\"Light Green\",\"id\":\"lgreen\"},\"strips\":[]},{\"color\":{\"hex\":\"#CDDC39\",\"name\":\"Lime\",\"id\":\"lime\"},\"strips\":[]},{\"color\":{\"hex\":\"#FFEB3B\",\"name\":\"Yellow\",\"id\":\"yellow\"},\"strips\":[]},{\"color\":{\"hex\":\"#FFC107\",\"name\":\"Amber\",\"id\":\"amber\"},\"strips\":[]},{\"color\":{\"hex\":\"#FF9800\",\"name\":\"Orange\",\"id\":\"orange\"},\"strips\":[]},{\"color\":{\"hex\":\"#FF5722\",\"name\":\"Deep Orange\",\"id\":\"dorange\"},\"strips\":[]},{\"color\":{\"hex\":\"#795548\",\"name\":\"Brown\",\"id\":\"brown\"},\"strips\":[]},{\"color\":{\"hex\":\"#9E9E9E\",\"name\":\"Grey\",\"id\":\"grey\"},\"strips\":[]},{\"color\":{\"hex\":\"#607D8B\",\"name\":\"Blue Grey\",\"id\":\"bgrey\"},\"strips\":[]}],\"canvasTransform\":[[2.231573,0,-337.364776],[0,2.231573,-339.976399],[0,0,1]],\"version\":0.3,\"stripViewParams\":{\"thickness\":5,\"extension\":0.3,\"outline\":true,\"stripHeight\":15,\"widthFactor\":1.2,\"interSpacing\":15,\"printHeight\":1620,\"printWidth\":2880}}",
+  "placed": [
+   [
+    [
+     {
+      "start": {"edge":1,"proportion":0.5,"angle":1.570796,"point":[-25,0],"crosses":false},
+      "end": {"edge":3,"proportion":0.5,"angle":1.570796,"point":[25,0],"crosses":false},
+      "corners": [[-15,0],[0,-10],[15,0]],
+      "crossings": [{"point":[6,-6],"segment":2,"t":0.4,"other":1}],
+      "stops": [[-25,0,0],[-15,0,0],[0,-10,0],[6,-6,1],[15,0,0],[25,0,0]],
+      "lengths": [[10],[18.027756],[7.211102,10.816654],[10]],
+      "template": 0
+     },
+     {
+      "start": {"edge":0,"proportion":0.62,"angle":1.570796,"point":[6,25],"crosses":false},
+      "end": {"edge":2,"proportion":0.38,"angle":1.570796,"point":[6,-25],"crosses":false},
+      "corners": [],
+      "crossings": [{"point":[6,-6],"segment":0,"t":0.62,"other":0}],
+      "stops": [[6,25,0],[6,-6,1],[6,-25,0]],
+      "lengths": [[31,19]],
+      "template": 1
+     }
+    ],
+    [
+     {
+      "start": {"edge":1,"proportion":0.5,"angle":1.570796,"point":[-25,0],"crosses":false},
+      "end": {"edge":3,"proportion":0.5,"angle":1.570796,"point":[25,0],"crosses":false},
+      "corners": [[-15,0],[0,-10],[15,0]],
+      "crossings": [{"point":[6,-6],"segment":2,"t":0.4,"other":1}],
+      "stops": [[-25,0,0],[-15,0,0],[0,-10,0],[6,-6,1],[15,0,0],[25,0,0]],
+      "lengths": [[10],[18.027756],[7.211102,10.816654],[10]],
+      "template": 0
+     },
+     {
+      "start": {"edge":0,"proportion":0.62,"angle":1.570796,"point":[6,25],"crosses":false},
+      "end": {"edge":2,"proportion":0.38,"angle":1.570796,"point":[6,-25],"crosses":false},
+      "corners": [],
+      "crossings": [{"point":[6,-6],"segment":0,"t":0.62,"other":0}],
+      "stops": [[6,25,0],[6,-6,1],[6,-25,0]],
+      "lengths": [[31,19]],
+      "template": 1
+     }
+    ]
+   ]
+  ],
+  "joins": [[{"a":[0,1],"b":[1,3],"planar":false},{"a":[0,3],"b":[1,1],"planar":true}]],
+  "stripViewOpened": true,
+  "alert": null,
+  "console": {"warning":3,"error":0,"assert":0},
+  "traced": {
+   "groups": [
+    [
+     {
+      "path": [{"tile":0,"strand":0,"source":0,"reversed":false},{"tile":1,"strand":0,"source":0,"reversed":false}],
+      "closed": true,
+      "direction": true,
+      "extendedStart": false,
+      "extendedEnd": false,
+      "lengths": [[10],[18.027756],[7.211102,10.816654],[20],[18.027756],[7.211102,10.816654],[10],[10]]
+     },
+     {
+      "path": [{"tile":0,"strand":1,"source":1,"reversed":false}],
+      "closed": false,
+      "direction": false,
+      "extendedStart": false,
+      "extendedEnd": false,
+      "lengths": [[31,19]]
+     },
+     {
+      "path": [{"tile":1,"strand":1,"source":1,"reversed":false}],
+      "closed": false,
+      "direction": true,
+      "extendedStart": false,
+      "extendedEnd": false,
+      "lengths": [[31,19]]
+     }
+    ]
+   ],
+   "longestStrip": 122.111024,
+   "shortestSegment": 7.211102,
+   "merged": [
+    {
+     "polygonID": 2,
+     "strands": [
+      {
+       "start": {"edge":1,"proportion":0.5,"angle":1.570796,"point":[-25,0],"crosses":false},
+       "end": {"edge":3,"proportion":0.5,"angle":1.570796,"point":[25,0],"crosses":false},
+       "corners": [[-15,0],[0,-10],[15,0]],
+       "crossings": [{"point":[6,-6],"segment":2,"t":0.4,"other":1}],
+       "stops": [[-25,0,0],[-15,0,0],[0,-10,0],[6,-6,1],[15,0,0],[25,0,0]],
+       "lengths": [[10],[18.027756],[7.211102,10.816654],[10]],
+       "template": 0
+      },
+      {
+       "start": {"edge":0,"proportion":0.62,"angle":1.570796,"point":[6,25],"crosses":false},
+       "end": {"edge":2,"proportion":0.38,"angle":1.570796,"point":[6,-25],"crosses":false},
+       "corners": [],
+       "crossings": [{"point":[6,-6],"segment":0,"t":0.62,"other":0}],
+       "stops": [[6,25,0],[6,-6,1],[6,-25,0]],
+       "lengths": [[31,19]],
+       "template": 1
+      }
+     ]
+    },
+    {
+     "polygonID": 3,
+     "strands": [
+      {
+       "start": {"edge":1,"proportion":0.5,"angle":1.570796,"point":[-25,0],"crosses":false},
+       "end": {"edge":3,"proportion":0.5,"angle":1.570796,"point":[25,0],"crosses":false},
+       "corners": [[-15,0],[0,-10],[15,0]],
+       "crossings": [{"point":[6,-6],"segment":2,"t":0.4,"other":1}],
+       "stops": [[-25,0,0],[-15,0,0],[0,-10,0],[6,-6,1],[15,0,0],[25,0,0]],
+       "lengths": [[10],[18.027756],[7.211102,10.816654],[10]],
+       "template": 0
+      },
+      {
+       "start": {"edge":0,"proportion":0.62,"angle":1.570796,"point":[6,25],"crosses":false},
+       "end": {"edge":2,"proportion":0.38,"angle":1.570796,"point":[6,-25],"crosses":false},
+       "corners": [],
+       "crossings": [{"point":[6,-6],"segment":0,"t":0.62,"other":0}],
+       "stops": [[6,25,0],[6,-6,1],[6,-25,0]],
+       "lengths": [[31,19]],
+       "template": 1
+      }
+     ]
+    }
+   ],
+   "cut": null,
+   "colors": [],
+   "cutTemplate": [
+    ["crease",17,5,17,20],
+    ["crease",38.633307,5,38.633307,20],
+    ["slit",47.28663,12.5,47.28663,20],
+    ["crease",60.266614,5,60.266614,20],
+    ["crease",84.266614,5,84.266614,20],
+    ["crease",105.899922,5,105.899922,20],
+    ["slit",114.553244,5,114.553244,12.5],
+    ["crease",127.533229,5,127.533229,20],
+    ["crease",139.533229,5,139.533229,20],
+    ["outline",5,5,151.533229,5],
+    ["outline",5,20,151.533229,20],
+    ["outline",5,6.875,5,20],
+    ["outline",151.533229,5,151.533229,18.125],
+    ["slit",42.2,42.5,42.2,50],
+    ["outline",5,35,65,35],
+    ["outline",5,50,65,50],
+    ["outline",5,36.875,5,50],
+    ["outline",65,35,65,48.125],
+    ["slit",42.2,72.5,42.2,80],
+    ["outline",5,65,65,65],
+    ["outline",5,80,65,80],
+    ["outline",5,66.875,5,80],
+    ["outline",65,65,65,78.125]
+   ]
+  },
+  "outlines": [
+   [
+    [
+     [
+      -50,
+      86.875,
+      -65.787,
+      97.4,
+      -74.599,
+      97.4,
+      -92.865,
+      91.632,
+      -100,
+      86.875,
+      -116.442,
+      97.837,
+      -113.558,
+      102.163,
+      -106.413,
+      97.4,
+      -100,
+      93.125,
+      -95.135,
+      96.368,
+      -91.899,
+      97.39,
+      -91.932,
+      97.39,
+      -95.105,
+      96.388,
+      -93.587,
+      97.4,
+      -86.532,
+      102.103,
+      -86.442,
+      102.163,
+      -85,
+      100,
+      -84.762,
+      99.644,
+      -75.401,
+      102.6,
+      -64.213,
+      102.6,
+      -50,
+      93.125,
+      -45.442,
+      96.163,
+      -42.558,
+      91.837
+     ]
+    ],
+    [[-91.4,75,-96.6,75,-96.6,125,-91.4,125]],
+    [[-41.4,94,-46.6,94,-46.6,125,-41.4,125],[-41.4,75,-46.6,75,-46.6,94,-41.4,94]]
+   ]
+  ],
+  "failure": null
+ },
+ {
+  "name": "loop without creases",
+  "about": "The only segment is the whole loop, so repeating it makes the strip twice as long.",
+  "layout": "ring",
+  "input": "{\"polylist\":[{\"tiles\":[{\"polygonID\":2,\"transform\":[[1,0,-100],[0,1,100],[0,0,1]]},{\"polygonID\":3,\"transform\":[[1,0,-50],[0,1,100],[0,0,1]]}],\"transform\":[[0.700757,-0.7134,512],[0.7134,0.700757,194.30127],[0,0,1]],\"this\":\"tag\",\"startTime\":1451620451437,\"joinedEdges\":[[[0,3],[1,1]],[[1,1],[0,3]],[[0,1],[1,3]],[[1,3],[0,1]]]}],\"palette\":[{\"polygonID\":2,\"infer\":false,\"dimensions\":{\"top\":-25,\"bottom\":25,\"left\":-25,\"right\":25,\"width\":50,\"height\":50,\"cumHeight\":0,\"cumWidth\":0},\"vertices\":[{\"angle\":1.570796,\"x\":25,\"y\":25,\"this\":\"tag\"},{\"angle\":1.570796,\"x\":-25,\"y\":25,\"this\":\"tag\"},{\"angle\":1.570796,\"x\":-25,\"y\":-25,\"this\":\"tag\"},{\"angle\":1.570796,\"x\":25,\"y\":-25,\"this\":\"tag\"}],\"edges\":[{\"index\":0,\"ends\":[[25,25],[-25,25]],\"patterns\":[{\"pattern\":1,\"proportion\":0.62,\"angle\":1.570796,\"atStart\":true,\"intersect\":false}],\"length\":50,\"joinedTo\":null,\"this\":\"tag\",\"handle\":\"tag\"},{\"index\":1,\"ends\":[[-25,25],[-25,-25]],\"patterns\":[{\"pattern\":0,\"proportion\":0.5,\"angle\":1.570796,\"atStart\":true,\"intersect\":false}],\"length\":50,\"joinedTo\":null,\"this\":\"tag\",\"handle\":\"tag\"},{\"index\":2,\"ends\":[[-25,-25],[25,-25]],\"patterns\":[{\"pattern\":1,\"proportion\":0.38,\"angle\":1.570796,\"atStart\":false,\"intersect\":false}],\"length\":50,\"joinedTo\":null,\"this\":\"tag\",\"handle\":\"tag\"},{\"index\":3,\"ends\":[[25,-25],[25,25]],\"patterns\":[{\"pattern\":0,\"proportion\":0.5,\"angle\":1.570796,\"atStart\":false,\"intersect\":false}],\"length\":50,\"joinedTo\":null,\"this\":\"tag\",\"handle\":\"tag\"}],\"patterns\":[{\"customIndex\":0,\"start\":{\"index\":1,\"proportion\":0.5,\"edge\":1,\"coords\":[-25,0],\"angle\":1.570796,\"intersect\":false},\"end\":{\"index\":3,\"proportion\":0.5,\"edge\":3,\"coords\":[25,0],\"angle\":1.570796,\"intersect\":false},\"template\":[],\"isSymmetric\":false,\"isCropped\":false,\"internalVertices\":[],\"allVertices\":[[-25,0],[25,0]],\"fullSegments\":[50],\"line\":\"M-25,0L25,0\",\"this\":\"tag\",\"index\":0,\"locked\":false,\"visible\":true,\"selected\":false,\"callback\":null,\"lastUpdate\":null,\"sections\":[[{\"index\":1,\"proportion\":0.5,\"edge\":1,\"coords\":[-25,0],\"angle\":1.570796,\"intersect\":false},{\"coords\":[6,0],\"relative\":0.62,\"relative2\":0.5,\"intersect\":true,\"segmentIdx\":0,\"otherPatternIdx\":1,\"otherSegmentIdx\":0,\"otherIdx\":1}],[{\"coords\":[6,0],\"relative\":0.62,\"relative2\":0.5,\"intersect\":true,\"segmentIdx\":0,\"otherPatternIdx\":1,\"otherSegmentIdx\":0,\"otherIdx\":1},{\"index\":3,\"proportion\":0.5,\"edge\":3,\"coords\":[25,0],\"angle\":1.570796,\"intersect\":false}]],\"intersectedVertices\":[{\"intersect\":false,\"coords\":[-25,0]},{\"intersect\":true,\"coords\":[6,0]},{\"intersect\":false,\"coords\":[25,0]}],\"intersectedSegments\":[[31,19]]},{\"customIndex\":1,\"start\":{\"index\":0,\"proportion\":0.62,\"edge\":0,\"coords\":[6,25],\"angle\":1.570796,\"intersect\":false},\"end\":{\"index\":2,\"proportion\":0.38,\"edge\":2,\"coords\":[6,-25],\"angle\":1.570796,\"intersect\":false},\"template\":[],\"isSymmetric\":false,\"isCropped\":false,\"internalVertices\":[],\"allVertices\":[[6,25],[6,-25]],\"fullSegments\":[50],\"line\":\"M6,25L6,-25\",\"this\":\"tag\",\"index\":1,\"locked\":false,\"visible\":true,\"selected\":false,\"callback\":null,\"lastUpdate\":null,\"sections\":[[{\"index\":0,\"proportion\":0.62,\"edge\":0,\"coords\":[6,25],\"angle\":1.570796,\"intersect\":false},{\"coords\":[6,0],\"relative\":0.5,\"relative2\":0.62,\"intersect\":true,\"segmentIdx\":0,\"otherPatternIdx\":0,\"otherSegmentIdx\":0,\"otherIdx\":0}],[{\"coords\":[6,0],\"relative\":0.5,\"relative2\":0.62,\"intersect\":true,\"segmentIdx\":0,\"otherPatternIdx\":0,\"otherSegmentIdx\":0,\"otherIdx\":0},{\"index\":2,\"proportion\":0.38,\"edge\":2,\"coords\":[6,-25],\"angle\":1.570796,\"intersect\":false}]],\"intersectedVertices\":[{\"intersect\":false,\"coords\":[6,25]},{\"intersect\":true,\"coords\":[6,0]},{\"intersect\":false,\"coords\":[6,-25]}],\"intersectedSegments\":[[25,25]]}],\"transform\":[[1,0,0],[0,1,0],[0,0,1]],\"origTransform\":[[1,0,0],[0,1,0],[0,0,1]],\"index\":0,\"this\":\"tag\",\"patternParams\":{\"index\":\"5\",\"param1\":67.5,\"param2\":1},\"customTemplate\":[{\"startEdge\":1,\"endEdge\":2,\"patternDepth\":1,\"patternInterval\":1,\"startProportion\":0.5,\"endProportion\":0.5,\"isSymmetric\":false,\"isCropped\":false,\"symmetrySpec\":\"noMirror\",\"edgesSpec\":\"manual\",\"applicableEdges\":[[1,3,false]],\"points\":[],\"this\":\"tag\",\"allPoints\":[[-25,0]]},{\"startEdge\":0,\"endEdge\":1,\"patternDepth\":1,\"patternInterval\":1,\"startProportion\":0.62,\"endProportion\":0.38,\"isSymmetric\":false,\"isCropped\":false,\"symmetrySpec\":\"noMirror\",\"edgesSpec\":\"manual\",\"applicableEdges\":[[0,2,false]],\"points\":[],\"this\":\"tag\",\"allPoints\":[[6,25]]}]},{\"polygonID\":3,\"infer\":false,\"dimensions\":{\"top\":-25,\"bottom\":25,\"left\":-25,\"right\":25,\"width\":50,\"height\":50,\"cumHeight\":0,\"cumWidth\":0},\"vertices\":[{\"angle\":1.570796,\"x\":25,\"y\":25,\"this\":\"tag\"},{\"angle\":1.570796,\"x\":-25,\"y\":25,\"this\":\"tag\"},{\"angle\":1.570796,\"x\":-25,\"y\":-25,\"this\":\"tag\"},{\"angle\":1.570796,\"x\":25,\"y\":-25,\"this\":\"tag\"}],\"edges\":[{\"index\":0,\"ends\":[[25,25],[-25,25]],\"patterns\":[{\"pattern\":1,\"proportion\":0.62,\"angle\":1.570796,\"atStart\":true,\"intersect\":false}],\"length\":50,\"joinedTo\":null,\"this\":\"tag\",\"handle\":\"tag\"},{\"index\":1,\"ends\":[[-25,25],[-25,-25]],\"patterns\":[{\"pattern\":0,\"proportion\":0.5,\"angle\":1.570796,\"atStart\":true,\"intersect\":false}],\"length\":50,\"joinedTo\":null,\"this\":\"tag\",\"handle\":\"tag\"},{\"index\":2,\"ends\":[[-25,-25],[25,-25]],\"patterns\":[{\"pattern\":1,\"proportion\":0.38,\"angle\":1.570796,\"atStart\":false,\"intersect\":false}],\"length\":50,\"joinedTo\":null,\"this\":\"tag\",\"handle\":\"tag\"},{\"index\":3,\"ends\":[[25,-25],[25,25]],\"patterns\":[{\"pattern\":0,\"proportion\":0.5,\"angle\":1.570796,\"atStart\":false,\"intersect\":false}],\"length\":50,\"joinedTo\":null,\"this\":\"tag\",\"handle\":\"tag\"}],\"patterns\":[{\"customIndex\":0,\"start\":{\"index\":1,\"proportion\":0.5,\"edge\":1,\"coords\":[-25,0],\"angle\":1.570796,\"intersect\":false},\"end\":{\"index\":3,\"proportion\":0.5,\"edge\":3,\"coords\":[25,0],\"angle\":1.570796,\"intersect\":false},\"template\":[],\"isSymmetric\":false,\"isCropped\":false,\"internalVertices\":[],\"allVertices\":[[-25,0],[25,0]],\"fullSegments\":[50],\"line\":\"M-25,0L25,0\",\"this\":\"tag\",\"index\":0,\"locked\":false,\"visible\":true,\"selected\":false,\"callback\":null,\"lastUpdate\":null,\"sections\":[[{\"index\":1,\"proportion\":0.5,\"edge\":1,\"coords\":[-25,0],\"angle\":1.570796,\"intersect\":false},{\"coords\":[6,0],\"relative\":0.62,\"relative2\":0.5,\"intersect\":true,\"segmentIdx\":0,\"otherPatternIdx\":1,\"otherSegmentIdx\":0,\"otherIdx\":1}],[{\"coords\":[6,0],\"relative\":0.62,\"relative2\":0.5,\"intersect\":true,\"segmentIdx\":0,\"otherPatternIdx\":1,\"otherSegmentIdx\":0,\"otherIdx\":1},{\"index\":3,\"proportion\":0.5,\"edge\":3,\"coords\":[25,0],\"angle\":1.570796,\"intersect\":false}]],\"intersectedVertices\":[{\"intersect\":false,\"coords\":[-25,0]},{\"intersect\":true,\"coords\":[6,0]},{\"intersect\":false,\"coords\":[25,0]}],\"intersectedSegments\":[[31,19]]},{\"customIndex\":1,\"start\":{\"index\":0,\"proportion\":0.62,\"edge\":0,\"coords\":[6,25],\"angle\":1.570796,\"intersect\":false},\"end\":{\"index\":2,\"proportion\":0.38,\"edge\":2,\"coords\":[6,-25],\"angle\":1.570796,\"intersect\":false},\"template\":[],\"isSymmetric\":false,\"isCropped\":false,\"internalVertices\":[],\"allVertices\":[[6,25],[6,-25]],\"fullSegments\":[50],\"line\":\"M6,25L6,-25\",\"this\":\"tag\",\"index\":1,\"locked\":false,\"visible\":true,\"selected\":false,\"callback\":null,\"lastUpdate\":null,\"sections\":[[{\"index\":0,\"proportion\":0.62,\"edge\":0,\"coords\":[6,25],\"angle\":1.570796,\"intersect\":false},{\"coords\":[6,0],\"relative\":0.5,\"relative2\":0.62,\"intersect\":true,\"segmentIdx\":0,\"otherPatternIdx\":0,\"otherSegmentIdx\":0,\"otherIdx\":0}],[{\"coords\":[6,0],\"relative\":0.5,\"relative2\":0.62,\"intersect\":true,\"segmentIdx\":0,\"otherPatternIdx\":0,\"otherSegmentIdx\":0,\"otherIdx\":0},{\"index\":2,\"proportion\":0.38,\"edge\":2,\"coords\":[6,-25],\"angle\":1.570796,\"intersect\":false}]],\"intersectedVertices\":[{\"intersect\":false,\"coords\":[6,25]},{\"intersect\":true,\"coords\":[6,0]},{\"intersect\":false,\"coords\":[6,-25]}],\"intersectedSegments\":[[25,25]]}],\"transform\":[[1,0,0],[0,1,0],[0,0,1]],\"origTransform\":[[1,0,0],[0,1,0],[0,0,1]],\"index\":1,\"this\":\"tag\",\"patternParams\":{\"index\":\"5\",\"param1\":67.5,\"param2\":1},\"customTemplate\":[{\"startEdge\":1,\"endEdge\":2,\"patternDepth\":1,\"patternInterval\":1,\"startProportion\":0.5,\"endProportion\":0.5,\"isSymmetric\":false,\"isCropped\":false,\"symmetrySpec\":\"noMirror\",\"edgesSpec\":\"manual\",\"applicableEdges\":[[1,3,false]],\"points\":[],\"this\":\"tag\",\"allPoints\":[[-25,0]]},{\"startEdge\":0,\"endEdge\":1,\"patternDepth\":1,\"patternInterval\":1,\"startProportion\":0.62,\"endProportion\":0.38,\"isSymmetric\":false,\"isCropped\":false,\"symmetrySpec\":\"noMirror\",\"edgesSpec\":\"manual\",\"applicableEdges\":[[0,2,false]],\"points\":[],\"this\":\"tag\",\"allPoints\":[[6,25]]}]}],\"cropData\":{\"vertices\":[],\"cropMode\":true},\"colorMap\":[{\"color\":{\"hex\":\"#F44336\",\"name\":\"Red\",\"id\":\"red\"},\"strips\":[]},{\"color\":{\"hex\":\"#E91E63\",\"name\":\"Pink\",\"id\":\"pink\"},\"strips\":[]},{\"color\":{\"hex\":\"#9c26b0\",\"name\":\"Purple\",\"id\":\"purple\"},\"strips\":[]},{\"color\":{\"hex\":\"#673AB7\",\"name\":\"Deep Purple\",\"id\":\"dpurple\"},\"strips\":[]},{\"color\":{\"hex\":\"#3F51B5\",\"name\":\"Indigo\",\"id\":\"indigo\"},\"strips\":[]},{\"color\":{\"hex\":\"#2196F3\",\"name\":\"Blue\",\"id\":\"blue\"},\"strips\":[]},{\"color\":{\"hex\":\"#03A9F4\",\"name\":\"Light Blue\",\"id\":\"lblue\"},\"strips\":[]},{\"color\":{\"hex\":\"#00BCD4\",\"name\":\"Cyan\",\"id\":\"cyan\"},\"strips\":[]},{\"color\":{\"hex\":\"#009688\",\"name\":\"Teal\",\"id\":\"teal\"},\"strips\":[]},{\"color\":{\"hex\":\"#4CAF50\",\"name\":\"Green\",\"id\":\"green\"},\"strips\":[]},{\"color\":{\"hex\":\"#8BC34A\",\"name\":\"Light Green\",\"id\":\"lgreen\"},\"strips\":[]},{\"color\":{\"hex\":\"#CDDC39\",\"name\":\"Lime\",\"id\":\"lime\"},\"strips\":[]},{\"color\":{\"hex\":\"#FFEB3B\",\"name\":\"Yellow\",\"id\":\"yellow\"},\"strips\":[]},{\"color\":{\"hex\":\"#FFC107\",\"name\":\"Amber\",\"id\":\"amber\"},\"strips\":[]},{\"color\":{\"hex\":\"#FF9800\",\"name\":\"Orange\",\"id\":\"orange\"},\"strips\":[]},{\"color\":{\"hex\":\"#FF5722\",\"name\":\"Deep Orange\",\"id\":\"dorange\"},\"strips\":[]},{\"color\":{\"hex\":\"#795548\",\"name\":\"Brown\",\"id\":\"brown\"},\"strips\":[]},{\"color\":{\"hex\":\"#9E9E9E\",\"name\":\"Grey\",\"id\":\"grey\"},\"strips\":[]},{\"color\":{\"hex\":\"#607D8B\",\"name\":\"Blue Grey\",\"id\":\"bgrey\"},\"strips\":[]}],\"canvasTransform\":[[2.231573,0,-337.364776],[0,2.231573,-339.976399],[0,0,1]],\"version\":0.3,\"stripViewParams\":{\"thickness\":5,\"extension\":0.3,\"outline\":true,\"stripHeight\":15,\"widthFactor\":1.2,\"interSpacing\":15,\"printHeight\":1620,\"printWidth\":2880}}",
+  "placed": [
+   [
+    [
+     {
+      "start": {"edge":1,"proportion":0.5,"angle":1.570796,"point":[-25,0],"crosses":false},
+      "end": {"edge":3,"proportion":0.5,"angle":1.570796,"point":[25,0],"crosses":false},
+      "corners": [],
+      "crossings": [{"point":[6,0],"segment":0,"t":0.62,"other":1}],
+      "stops": [[-25,0,0],[6,0,1],[25,0,0]],
+      "lengths": [[31,19]],
+      "template": 0
+     },
+     {
+      "start": {"edge":0,"proportion":0.62,"angle":1.570796,"point":[6,25],"crosses":false},
+      "end": {"edge":2,"proportion":0.38,"angle":1.570796,"point":[6,-25],"crosses":false},
+      "corners": [],
+      "crossings": [{"point":[6,0],"segment":0,"t":0.5,"other":0}],
+      "stops": [[6,25,0],[6,0,1],[6,-25,0]],
+      "lengths": [[25,25]],
+      "template": 1
+     }
+    ],
+    [
+     {
+      "start": {"edge":1,"proportion":0.5,"angle":1.570796,"point":[-25,0],"crosses":false},
+      "end": {"edge":3,"proportion":0.5,"angle":1.570796,"point":[25,0],"crosses":false},
+      "corners": [],
+      "crossings": [{"point":[6,0],"segment":0,"t":0.62,"other":1}],
+      "stops": [[-25,0,0],[6,0,1],[25,0,0]],
+      "lengths": [[31,19]],
+      "template": 0
+     },
+     {
+      "start": {"edge":0,"proportion":0.62,"angle":1.570796,"point":[6,25],"crosses":false},
+      "end": {"edge":2,"proportion":0.38,"angle":1.570796,"point":[6,-25],"crosses":false},
+      "corners": [],
+      "crossings": [{"point":[6,0],"segment":0,"t":0.5,"other":0}],
+      "stops": [[6,25,0],[6,0,1],[6,-25,0]],
+      "lengths": [[25,25]],
+      "template": 1
+     }
+    ]
+   ]
+  ],
+  "joins": [[{"a":[0,1],"b":[1,3],"planar":false},{"a":[0,3],"b":[1,1],"planar":true}]],
+  "stripViewOpened": true,
+  "alert": null,
+  "console": {"warning":3,"error":0,"assert":0},
+  "traced": {
+   "groups": [
+    [
+     {
+      "path": [{"tile":0,"strand":0,"source":0,"reversed":false},{"tile":1,"strand":0,"source":0,"reversed":false}],
+      "closed": true,
+      "direction": true,
+      "extendedStart": false,
+      "extendedEnd": false,
+      "lengths": [[31,50,19],[31,50,19]]
+     },
+     {
+      "path": [{"tile":0,"strand":1,"source":1,"reversed":false}],
+      "closed": false,
+      "direction": false,
+      "extendedStart": false,
+      "extendedEnd": false,
+      "lengths": [[25,25]]
+     },
+     {
+      "path": [{"tile":1,"strand":1,"source":1,"reversed":false}],
+      "closed": false,
+      "direction": true,
+      "extendedStart": false,
+      "extendedEnd": false,
+      "lengths": [[25,25]]
+     }
+    ]
+   ],
+   "longestStrip": 200,
+   "shortestSegment": 19,
+   "merged": [
+    {
+     "polygonID": 2,
+     "strands": [
+      {
+       "start": {"edge":1,"proportion":0.5,"angle":1.570796,"point":[-25,0],"crosses":false},
+       "end": {"edge":3,"proportion":0.5,"angle":1.570796,"point":[25,0],"crosses":false},
+       "corners": [],
+       "crossings": [{"point":[6,0],"segment":0,"t":0.62,"other":1}],
+       "stops": [[-25,0,0],[6,0,1],[25,0,0]],
+       "lengths": [[31,19]],
+       "template": 0
+      },
+      {
+       "start": {"edge":0,"proportion":0.62,"angle":1.570796,"point":[6,25],"crosses":false},
+       "end": {"edge":2,"proportion":0.38,"angle":1.570796,"point":[6,-25],"crosses":false},
+       "corners": [],
+       "crossings": [{"point":[6,0],"segment":0,"t":0.5,"other":0}],
+       "stops": [[6,25,0],[6,0,1],[6,-25,0]],
+       "lengths": [[25,25]],
+       "template": 1
+      }
+     ]
+    },
+    {
+     "polygonID": 3,
+     "strands": [
+      {
+       "start": {"edge":1,"proportion":0.5,"angle":1.570796,"point":[-25,0],"crosses":false},
+       "end": {"edge":3,"proportion":0.5,"angle":1.570796,"point":[25,0],"crosses":false},
+       "corners": [],
+       "crossings": [{"point":[6,0],"segment":0,"t":0.62,"other":1}],
+       "stops": [[-25,0,0],[6,0,1],[25,0,0]],
+       "lengths": [[31,19]],
+       "template": 0
+      },
+      {
+       "start": {"edge":0,"proportion":0.62,"angle":1.570796,"point":[6,25],"crosses":false},
+       "end": {"edge":2,"proportion":0.38,"angle":1.570796,"point":[6,-25],"crosses":false},
+       "corners": [],
+       "crossings": [{"point":[6,0],"segment":0,"t":0.5,"other":0}],
+       "stops": [[6,25,0],[6,0,1],[6,-25,0]],
+       "lengths": [[25,25]],
+       "template": 1
+      }
+     ]
+    }
+   ],
+   "cut": null,
+   "colors": [],
+   "cutTemplate": [
+    ["slit",42.2,12.5,42.2,20],
+    ["slit",102.2,5,102.2,12.5],
+    ["crease",125,5,125,20],
+    ["slit",162.2,12.5,162.2,20],
+    ["slit",222.2,5,222.2,12.5],
+    ["outline",5,5,245,5],
+    ["outline",5,20,245,20],
+    ["outline",5,6.875,5,20],
+    ["outline",245,5,245,18.125],
+    ["slit",35,42.5,35,50],
+    ["outline",5,35,65,35],
+    ["outline",5,50,65,50],
+    ["outline",5,36.875,5,50],
+    ["outline",65,35,65,48.125],
+    ["slit",35,72.5,35,80],
+    ["outline",5,65,65,65],
+    ["outline",5,80,65,80],
+    ["outline",5,66.875,5,80],
+    ["outline",65,65,65,78.125]
+   ]
+  },
+  "outlines": [
+   [
+    [[-44,97.4,-94,97.4,-94,102.6,-44,102.6]],
+    [[-91.4,75,-96.6,75,-96.6,125,-91.4,125]],
+    [[-41.4,100,-46.6,100,-46.6,125,-41.4,125],[-41.4,75,-46.6,75,-46.6,100,-41.4,100]]
+   ]
+  ],
+  "failure": null
+ },
+ {
+  "name": "loop of one strand",
+  "about": "A tile joined to itself, with a strand that crosses nothing where it meets its own other end. Strip view fails to open.",
+  "layout": "alone, joined to itself",
+  "input": "{\"polylist\":[{\"tiles\":[{\"polygonID\":2,\"transform\":[[1,0,-100],[0,1,100],[0,0,1]]}],\"transform\":[[0.700757,-0.7134,512],[0.7134,0.700757,194.30127],[0,0,1]],\"this\":\"tag\",\"startTime\":1451620451437,\"joinedEdges\":[[[0,1],[0,3]],[[0,3],[0,1]]]}],\"palette\":[{\"polygonID\":2,\"infer\":false,\"dimensions\":{\"top\":-25,\"bottom\":25,\"left\":-25,\"right\":25,\"width\":50,\"height\":50,\"cumHeight\":0,\"cumWidth\":0},\"vertices\":[{\"angle\":1.570796,\"x\":25,\"y\":25,\"this\":\"tag\"},{\"angle\":1.570796,\"x\":-25,\"y\":25,\"this\":\"tag\"},{\"angle\":1.570796,\"x\":-25,\"y\":-25,\"this\":\"tag\"},{\"angle\":1.570796,\"x\":25,\"y\":-25,\"this\":\"tag\"}],\"edges\":[{\"index\":0,\"ends\":[[25,25],[-25,25]],\"patterns\":[{\"pattern\":1,\"proportion\":0.62,\"angle\":1.570796,\"atStart\":true,\"intersect\":false}],\"length\":50,\"joinedTo\":null,\"this\":\"tag\",\"handle\":\"tag\"},{\"index\":1,\"ends\":[[-25,25],[-25,-25]],\"patterns\":[{\"pattern\":0,\"proportion\":0.5,\"angle\":1.190711,\"atStart\":true,\"intersect\":false}],\"length\":50,\"joinedTo\":null,\"this\":\"tag\",\"handle\":\"tag\"},{\"index\":2,\"ends\":[[-25,-25],[25,-25]],\"patterns\":[{\"pattern\":1,\"proportion\":0.38,\"angle\":1.570796,\"atStart\":false,\"intersect\":false}],\"length\":50,\"joinedTo\":null,\"this\":\"tag\",\"handle\":\"tag\"},{\"index\":3,\"ends\":[[25,-25],[25,25]],\"patterns\":[{\"pattern\":0,\"proportion\":0.5,\"angle\":1.950882,\"atStart\":false,\"intersect\":false}],\"length\":50,\"joinedTo\":null,\"this\":\"tag\",\"handle\":\"tag\"}],\"patterns\":[{\"customIndex\":0,\"start\":{\"index\":1,\"proportion\":0.5,\"edge\":1,\"coords\":[-25,0],\"angle\":1.190711,\"intersect\":false},\"end\":{\"index\":3,\"proportion\":0.5,\"edge\":3,\"coords\":[25,0],\"angle\":1.950882,\"intersect\":false},\"template\":[[0.2,0.5]],\"isSymmetric\":false,\"isCropped\":false,\"internalVertices\":[[0,-10]],\"allVertices\":[[-25,0],[0,-10],[25,0]],\"fullSegments\":[26.925824,26.925824],\"line\":\"M-25,0L0,-10L25,0\",\"this\":\"tag\",\"index\":0,\"locked\":false,\"visible\":true,\"selected\":false,\"callback\":null,\"lastUpdate\":null,\"sections\":[[{\"index\":1,\"proportion\":0.5,\"edge\":1,\"coords\":[-25,0],\"angle\":1.190711,\"intersect\":false},{\"coords\":[0,-10],\"intersect\":false},{\"coords\":[6,-7.6],\"relative\":0.24,\"relative2\":0.652,\"intersect\":true,\"segmentIdx\":1,\"otherPatternIdx\":1,\"otherSegmentIdx\":0,\"otherIdx\":1}],[{\"coords\":[6,-7.6],\"relative\":0.24,\"relative2\":0.652,\"intersect\":true,\"segmentIdx\":1,\"otherPatternIdx\":1,\"otherSegmentIdx\":0,\"otherIdx\":1},{\"index\":3,\"proportion\":0.5,\"edge\":3,\"coords\":[25,0],\"angle\":1.950882,\"intersect\":false}]],\"intersectedVertices\":[{\"intersect\":false,\"coords\":[-25,0]},{\"intersect\":false,\"coords\":[0,-10]},{\"intersect\":true,\"coords\":[6,-7.6]},{\"intersect\":false,\"coords\":[25,0]}],\"intersectedSegments\":[[26.925824],[6.462198,20.463626]]},{\"customIndex\":1,\"start\":{\"index\":0,\"proportion\":0.62,\"edge\":0,\"coords\":[6,25],\"angle\":1.570796,\"intersect\":false},\"end\":{\"index\":2,\"proportion\":0.38,\"edge\":2,\"coords\":[6,-25],\"angle\":1.570796,\"intersect\":false},\"template\":[],\"isSymmetric\":false,\"isCropped\":false,\"internalVertices\":[],\"allVertices\":[[6,25],[6,-25]],\"fullSegments\":[50],\"line\":\"M6,25L6,-25\",\"this\":\"tag\",\"index\":1,\"locked\":false,\"visible\":true,\"selected\":false,\"callback\":null,\"lastUpdate\":null,\"sections\":[[{\"index\":0,\"proportion\":0.62,\"edge\":0,\"coords\":[6,25],\"angle\":1.570796,\"intersect\":false},{\"coords\":[6,-7.600000000000001],\"relative\":0.652,\"relative2\":0.24,\"intersect\":true,\"segmentIdx\":0,\"otherPatternIdx\":0,\"otherSegmentIdx\":0,\"otherIdx\":0}],[{\"coords\":[6,-7.600000000000001],\"relative\":0.652,\"relative2\":0.24,\"intersect\":true,\"segmentIdx\":0,\"otherPatternIdx\":0,\"otherSegmentIdx\":0,\"otherIdx\":0},{\"index\":2,\"proportion\":0.38,\"edge\":2,\"coords\":[6,-25],\"angle\":1.570796,\"intersect\":false}]],\"intersectedVertices\":[{\"intersect\":false,\"coords\":[6,25]},{\"intersect\":true,\"coords\":[6,-7.6]},{\"intersect\":false,\"coords\":[6,-25]}],\"intersectedSegments\":[[32.6,17.4]]}],\"transform\":[[1,0,0],[0,1,0],[0,0,1]],\"origTransform\":[[1,0,0],[0,1,0],[0,0,1]],\"index\":0,\"this\":\"tag\",\"patternParams\":{\"index\":\"5\",\"param1\":67.5,\"param2\":1},\"customTemplate\":[{\"startEdge\":1,\"endEdge\":2,\"patternDepth\":1,\"patternInterval\":1,\"startProportion\":0.5,\"endProportion\":0.5,\"isSymmetric\":false,\"isCropped\":false,\"symmetrySpec\":\"noMirror\",\"edgesSpec\":\"manual\",\"applicableEdges\":[[1,3,false]],\"points\":[{\"transform\":[[1,0,0],[0,1,-10],[0,0,1]],\"this\":\"tag\"}],\"this\":\"tag\",\"allPoints\":[[-25,0],[0,-10]]},{\"startEdge\":0,\"endEdge\":1,\"patternDepth\":1,\"patternInterval\":1,\"startProportion\":0.62,\"endProportion\":0.38,\"isSymmetric\":false,\"isCropped\":false,\"symmetrySpec\":\"noMirror\",\"edgesSpec\":\"manual\",\"applicableEdges\":[[0,2,false]],\"points\":[],\"this\":\"tag\",\"allPoints\":[[6,25]]}]},{\"polygonID\":3,\"infer\":false,\"dimensions\":{\"top\":-25,\"bottom\":25,\"left\":-25,\"right\":25,\"width\":50,\"height\":50,\"cumHeight\":0,\"cumWidth\":0},\"vertices\":[{\"angle\":1.570796,\"x\":25,\"y\":25,\"this\":\"tag\"},{\"angle\":1.570796,\"x\":-25,\"y\":25,\"this\":\"tag\"},{\"angle\":1.570796,\"x\":-25,\"y\":-25,\"this\":\"tag\"},{\"angle\":1.570796,\"x\":25,\"y\":-25,\"this\":\"tag\"}],\"edges\":[{\"index\":0,\"ends\":[[25,25],[-25,25]],\"patterns\":[{\"pattern\":0,\"proportion\":0.62,\"angle\":1.570796,\"atStart\":true,\"intersect\":false}],\"length\":50,\"joinedTo\":null,\"this\":\"tag\",\"handle\":\"tag\"},{\"index\":1,\"ends\":[[-25,25],[-25,-25]],\"patterns\":[],\"length\":50,\"joinedTo\":null,\"this\":\"tag\",\"handle\":\"tag\"},{\"index\":2,\"ends\":[[-25,-25],[25,-25]],\"patterns\":[{\"pattern\":0,\"proportion\":0.38,\"angle\":1.570796,\"atStart\":false,\"intersect\":false}],\"length\":50,\"joinedTo\":null,\"this\":\"tag\",\"handle\":\"tag\"},{\"index\":3,\"ends\":[[25,-25],[25,25]],\"patterns\":[],\"length\":50,\"joinedTo\":null,\"this\":\"tag\",\"handle\":\"tag\"}],\"patterns\":[{\"customIndex\":0,\"start\":{\"index\":0,\"proportion\":0.62,\"edge\":0,\"coords\":[6,25],\"angle\":1.570796,\"intersect\":false},\"end\":{\"index\":2,\"proportion\":0.38,\"edge\":2,\"coords\":[6,-25],\"angle\":1.570796,\"intersect\":false},\"template\":[],\"isSymmetric\":false,\"isCropped\":false,\"internalVertices\":[],\"allVertices\":[[6,25],[6,-25]],\"fullSegments\":[50],\"line\":\"M6,25L6,-25\",\"this\":\"tag\",\"index\":0,\"locked\":false,\"visible\":true,\"selected\":false,\"callback\":null,\"lastUpdate\":null,\"sections\":[[{\"index\":0,\"proportion\":0.62,\"edge\":0,\"coords\":[6,25],\"angle\":1.570796,\"intersect\":false},{\"index\":2,\"proportion\":0.38,\"edge\":2,\"coords\":[6,-25],\"angle\":1.570796,\"intersect\":false}]],\"intersectedVertices\":[{\"intersect\":false,\"coords\":[6,25]},{\"intersect\":false,\"coords\":[6,-25]}],\"intersectedSegments\":[[50]]}],\"transform\":[[1,0,0],[0,1,0],[0,0,1]],\"origTransform\":[[1,0,0],[0,1,0],[0,0,1]],\"index\":1,\"this\":\"tag\",\"patternParams\":{\"index\":\"5\",\"param1\":67.5,\"param2\":1},\"customTemplate\":[{\"startEdge\":0,\"endEdge\":1,\"patternDepth\":1,\"patternInterval\":1,\"startProportion\":0.62,\"endProportion\":0.38,\"isSymmetric\":false,\"isCropped\":false,\"symmetrySpec\":\"noMirror\",\"edgesSpec\":\"manual\",\"applicableEdges\":[[0,2,false]],\"points\":[],\"this\":\"tag\",\"allPoints\":[[6,25]]}]}],\"cropData\":{\"vertices\":[],\"cropMode\":true},\"colorMap\":[{\"color\":{\"hex\":\"#F44336\",\"name\":\"Red\",\"id\":\"red\"},\"strips\":[]},{\"color\":{\"hex\":\"#E91E63\",\"name\":\"Pink\",\"id\":\"pink\"},\"strips\":[]},{\"color\":{\"hex\":\"#9c26b0\",\"name\":\"Purple\",\"id\":\"purple\"},\"strips\":[]},{\"color\":{\"hex\":\"#673AB7\",\"name\":\"Deep Purple\",\"id\":\"dpurple\"},\"strips\":[]},{\"color\":{\"hex\":\"#3F51B5\",\"name\":\"Indigo\",\"id\":\"indigo\"},\"strips\":[]},{\"color\":{\"hex\":\"#2196F3\",\"name\":\"Blue\",\"id\":\"blue\"},\"strips\":[]},{\"color\":{\"hex\":\"#03A9F4\",\"name\":\"Light Blue\",\"id\":\"lblue\"},\"strips\":[]},{\"color\":{\"hex\":\"#00BCD4\",\"name\":\"Cyan\",\"id\":\"cyan\"},\"strips\":[]},{\"color\":{\"hex\":\"#009688\",\"name\":\"Teal\",\"id\":\"teal\"},\"strips\":[]},{\"color\":{\"hex\":\"#4CAF50\",\"name\":\"Green\",\"id\":\"green\"},\"strips\":[]},{\"color\":{\"hex\":\"#8BC34A\",\"name\":\"Light Green\",\"id\":\"lgreen\"},\"strips\":[]},{\"color\":{\"hex\":\"#CDDC39\",\"name\":\"Lime\",\"id\":\"lime\"},\"strips\":[]},{\"color\":{\"hex\":\"#FFEB3B\",\"name\":\"Yellow\",\"id\":\"yellow\"},\"strips\":[]},{\"color\":{\"hex\":\"#FFC107\",\"name\":\"Amber\",\"id\":\"amber\"},\"strips\":[]},{\"color\":{\"hex\":\"#FF9800\",\"name\":\"Orange\",\"id\":\"orange\"},\"strips\":[]},{\"color\":{\"hex\":\"#FF5722\",\"name\":\"Deep Orange\",\"id\":\"dorange\"},\"strips\":[]},{\"color\":{\"hex\":\"#795548\",\"name\":\"Brown\",\"id\":\"brown\"},\"strips\":[]},{\"color\":{\"hex\":\"#9E9E9E\",\"name\":\"Grey\",\"id\":\"grey\"},\"strips\":[]},{\"color\":{\"hex\":\"#607D8B\",\"name\":\"Blue Grey\",\"id\":\"bgrey\"},\"strips\":[]}],\"canvasTransform\":[[2.231573,0,-337.364776],[0,2.231573,-339.976399],[0,0,1]],\"version\":0.3,\"stripViewParams\":{\"thickness\":5,\"extension\":0.3,\"outline\":true,\"stripHeight\":15,\"widthFactor\":1.2,\"interSpacing\":15,\"printHeight\":1620,\"printWidth\":2880}}",
+  "placed": [
+   [
+    [
+     {
+      "start": {"edge":1,"proportion":0.5,"angle":1.190711,"point":[-25,0],"crosses":false},
+      "end": {"edge":3,"proportion":0.5,"angle":1.950882,"point":[25,0],"crosses":false},
+      "corners": [[0,-10]],
+      "crossings": [{"point":[6,-7.6],"segment":1,"t":0.24,"other":1}],
+      "stops": [[-25,0,0],[0,-10,0],[6,-7.6,1],[25,0,0]],
+      "lengths": [[26.925824],[6.462198,20.463626]],
+      "template": 0
+     },
+     {
+      "start": {"edge":0,"proportion":0.62,"angle":1.570796,"point":[6,25],"crosses":false},
+      "end": {"edge":2,"proportion":0.38,"angle":1.570796,"point":[6,-25],"crosses":false},
+      "corners": [],
+      "crossings": [{"point":[6,-7.6],"segment":0,"t":0.652,"other":0}],
+      "stops": [[6,25,0],[6,-7.6,1],[6,-25,0]],
+      "lengths": [[32.6,17.4]],
+      "template": 1
+     }
+    ]
+   ]
+  ],
+  "joins": [[{"a":[0,1],"b":[0,3],"planar":false}]],
+  "stripViewOpened": false,
+  "alert": null,
+  "console": {"warning":0,"error":1,"assert":0},
+  "traced": null,
+  "outlines": null,
+  "failure": "error: TypeError: Cannot read properties of undefined (reading 'slice')"
+ },
+ {
+  "name": "nearly straight strands",
+  "about": "Corners of about 3.0, 3.0, 3.9 and 4.1 degrees. Those under 4 degrees are removed, except in strand 1, which runs to the left: its direction goes from just over -180 to just under 180 degrees.",
+  "layout": "alone",
+  "input": "{\"polylist\":[{\"tiles\":[{\"polygonID\":2,\"transform\":[[1,0,-100],[0,1,100],[0,0,1]]}],\"transform\":[[0.700757,-0.7134,512],[0.7134,0.700757,194.30127],[0,0,1]],\"this\":\"tag\",\"startTime\":1451620451437,\"joinedEdges\":[]}],\"palette\":[{\"polygonID\":2,\"infer\":false,\"dimensions\":{\"top\":-25,\"bottom\":25,\"left\":-25,\"right\":25,\"width\":50,\"height\":50,\"cumHeight\":0,\"cumWidth\":0},\"vertices\":[{\"angle\":1.570796,\"x\":25,\"y\":25,\"this\":\"tag\"},{\"angle\":1.570796,\"x\":-25,\"y\":25,\"this\":\"tag\"},{\"angle\":1.570796,\"x\":-25,\"y\":-25,\"this\":\"tag\"},{\"angle\":1.570796,\"x\":25,\"y\":-25,\"this\":\"tag\"}],\"edges\":[{\"index\":0,\"ends\":[[25,25],[-25,25]],\"patterns\":[{\"pattern\":4,\"proportion\":0.62,\"angle\":1.570796,\"atStart\":true,\"intersect\":false}],\"length\":50,\"joinedTo\":null,\"this\":\"tag\",\"handle\":\"tag\"},{\"index\":1,\"ends\":[[-25,25],[-25,-25]],\"patterns\":[{\"pattern\":0,\"proportion\":0.14,\"angle\":1.544793,\"atStart\":true,\"intersect\":false},{\"pattern\":1,\"proportion\":0.38,\"angle\":1.544793,\"atStart\":false,\"intersect\":false},{\"pattern\":2,\"proportion\":0.62,\"angle\":1.53679,\"atStart\":true,\"intersect\":false},{\"pattern\":3,\"proportion\":0.86,\"angle\":1.534789,\"atStart\":true,\"intersect\":false}],\"length\":50,\"joinedTo\":null,\"this\":\"tag\",\"handle\":\"tag\"},{\"index\":2,\"ends\":[[-25,-25],[25,-25]],\"patterns\":[{\"pattern\":4,\"proportion\":0.38,\"angle\":1.570796,\"atStart\":false,\"intersect\":false}],\"length\":50,\"joinedTo\":null,\"this\":\"tag\",\"handle\":\"tag\"},{\"index\":3,\"ends\":[[25,-25],[25,25]],\"patterns\":[{\"pattern\":3,\"proportion\":0.14,\"angle\":1.606804,\"atStart\":false,\"intersect\":false},{\"pattern\":2,\"proportion\":0.38,\"angle\":1.604803,\"atStart\":false,\"intersect\":false},{\"pattern\":1,\"proportion\":0.62,\"angle\":1.596799,\"atStart\":true,\"intersect\":false},{\"pattern\":0,\"proportion\":0.86,\"angle\":1.596799,\"atStart\":false,\"intersect\":false}],\"length\":50,\"joinedTo\":null,\"this\":\"tag\",\"handle\":\"tag\"}],\"patterns\":[{\"customIndex\":0,\"start\":{\"index\":1,\"proportion\":0.14,\"edge\":1,\"coords\":[-25,-18],\"angle\":1.544793,\"intersect\":false},\"end\":{\"index\":3,\"proportion\":0.86,\"edge\":3,\"coords\":[25,-18],\"angle\":1.596799,\"intersect\":false},\"template\":[[0.0131,0.5]],\"isSymmetric\":false,\"isCropped\":false,\"internalVertices\":[[0,-18.655]],\"allVertices\":[[-25,-18],[0,-18.655],[25,-18]],\"fullSegments\":[25.008579,25.008579],\"line\":\"M-25,-18L0,-18.655L25,-18\",\"this\":\"tag\",\"index\":0,\"locked\":false,\"visible\":true,\"selected\":false,\"callback\":null,\"lastUpdate\":null,\"sections\":[[{\"index\":1,\"proportion\":0.14,\"edge\":1,\"coords\":[-25,-18],\"angle\":1.544793,\"intersect\":false},{\"coords\":[0,-18.655],\"intersect\":false},{\"coords\":[6,-18.4978],\"relative\":0.24,\"relative2\":0.869956,\"intersect\":true,\"segmentIdx\":1,\"otherPatternIdx\":4,\"otherSegmentIdx\":3,\"otherIdx\":4}],[{\"coords\":[6,-18.4978],\"relative\":0.24,\"relative2\":0.869956,\"intersect\":true,\"segmentIdx\":1,\"otherPatternIdx\":4,\"otherSegmentIdx\":3,\"otherIdx\":4},{\"index\":3,\"proportion\":0.86,\"edge\":3,\"coords\":[25,-18],\"angle\":1.596799,\"intersect\":false}]],\"intersectedVertices\":[{\"intersect\":false,\"coords\":[-25,-18]},{\"intersect\":false,\"coords\":[0,-18.655]},{\"intersect\":true,\"coords\":[6,-18.4978]},{\"intersect\":false,\"coords\":[25,-18]}],\"intersectedSegments\":[[25.008579],[6.002059,19.00652]]},{\"customIndex\":1,\"start\":{\"index\":3,\"proportion\":0.62,\"edge\":3,\"coords\":[25,-6],\"angle\":1.596799,\"intersect\":false},\"end\":{\"index\":1,\"proportion\":0.38,\"edge\":1,\"coords\":[-25,-6],\"angle\":1.544793,\"intersect\":false},\"template\":[[-0.0131,0.5]],\"isSymmetric\":false,\"isCropped\":false,\"internalVertices\":[[0,-6.655]],\"allVertices\":[[25,-6],[0,-6.655],[-25,-6]],\"fullSegments\":[25.008579,25.008579],\"line\":\"M25,-6L0,-6.655L-25,-6\",\"this\":\"tag\",\"index\":1,\"locked\":false,\"visible\":true,\"selected\":false,\"callback\":null,\"lastUpdate\":null,\"sections\":[[{\"index\":3,\"proportion\":0.62,\"edge\":3,\"coords\":[25,-6],\"angle\":1.596799,\"intersect\":false},{\"coords\":[6,-6.4978],\"relative\":0.76,\"relative2\":0.6299560000000001,\"intersect\":true,\"segmentIdx\":0,\"otherPatternIdx\":4,\"otherSegmentIdx\":2,\"otherIdx\":4}],[{\"coords\":[6,-6.4978],\"relative\":0.76,\"relative2\":0.6299560000000001,\"intersect\":true,\"segmentIdx\":0,\"otherPatternIdx\":4,\"otherSegmentIdx\":2,\"otherIdx\":4},{\"coords\":[0,-6.655],\"intersect\":false},{\"index\":1,\"proportion\":0.38,\"edge\":1,\"coords\":[-25,-6],\"angle\":1.544793,\"intersect\":false}]],\"intersectedVertices\":[{\"intersect\":false,\"coords\":[25,-6]},{\"intersect\":true,\"coords\":[6,-6.4978]},{\"intersect\":false,\"coords\":[0,-6.655]},{\"intersect\":false,\"coords\":[-25,-6]}],\"intersectedSegments\":[[19.00652,6.002059],[25.008579]]},{\"customIndex\":2,\"start\":{\"index\":1,\"proportion\":0.62,\"edge\":1,\"coords\":[-25,6],\"angle\":1.53679,\"intersect\":false},\"end\":{\"index\":3,\"proportion\":0.38,\"edge\":3,\"coords\":[25,6],\"angle\":1.604803,\"intersect\":false},\"template\":[[0.017,0.5]],\"isSymmetric\":false,\"isCropped\":false,\"internalVertices\":[[0,5.15]],\"allVertices\":[[-25,6],[0,5.15],[25,6]],\"fullSegments\":[25.014446,25.014446],\"line\":\"M-25,6L0,5.15L25,6\",\"this\":\"tag\",\"index\":2,\"locked\":false,\"visible\":true,\"selected\":false,\"callback\":null,\"lastUpdate\":null,\"sections\":[[{\"index\":1,\"proportion\":0.62,\"edge\":1,\"coords\":[-25,6],\"angle\":1.53679,\"intersect\":false},{\"coords\":[0,5.15],\"intersect\":false},{\"coords\":[6,5.354],\"relative\":0.24,\"relative2\":0.39292000000000005,\"intersect\":true,\"segmentIdx\":1,\"otherPatternIdx\":4,\"otherSegmentIdx\":1,\"otherIdx\":4}],[{\"coords\":[6,5.354],\"relative\":0.24,\"relative2\":0.39292000000000005,\"intersect\":true,\"segmentIdx\":1,\"otherPatternIdx\":4,\"otherSegmentIdx\":1,\"otherIdx\":4},{\"index\":3,\"proportion\":0.38,\"edge\":3,\"coords\":[25,6],\"angle\":1.604803,\"intersect\":false}]],\"intersectedVertices\":[{\"intersect\":false,\"coords\":[-25,6]},{\"intersect\":false,\"coords\":[0,5.15]},{\"intersect\":true,\"coords\":[6,5.354]},{\"intersect\":false,\"coords\":[25,6]}],\"intersectedSegments\":[[25.014446],[6.003467,19.010979]]},{\"customIndex\":3,\"start\":{\"index\":1,\"proportion\":0.86,\"edge\":1,\"coords\":[-25,18],\"angle\":1.534789,\"intersect\":false},\"end\":{\"index\":3,\"proportion\":0.14,\"edge\":3,\"coords\":[25,18],\"angle\":1.606804,\"intersect\":false},\"template\":[[0.018,0.5]],\"isSymmetric\":false,\"isCropped\":false,\"internalVertices\":[[0,17.1]],\"allVertices\":[[-25,18],[0,17.1],[25,18]],\"fullSegments\":[25.016195,25.016195],\"line\":\"M-25,18L0,17.1L25,18\",\"this\":\"tag\",\"index\":3,\"locked\":false,\"visible\":true,\"selected\":false,\"callback\":null,\"lastUpdate\":null,\"sections\":[[{\"index\":1,\"proportion\":0.86,\"edge\":1,\"coords\":[-25,18],\"angle\":1.534789,\"intersect\":false},{\"coords\":[0,17.1],\"intersect\":false},{\"coords\":[6,17.316000000000003],\"relative\":0.24,\"relative2\":0.15367999999999998,\"intersect\":true,\"segmentIdx\":1,\"otherPatternIdx\":4,\"otherSegmentIdx\":0,\"otherIdx\":4}],[{\"coords\":[6,17.316000000000003],\"relative\":0.24,\"relative2\":0.15367999999999998,\"intersect\":true,\"segmentIdx\":1,\"otherPatternIdx\":4,\"otherSegmentIdx\":0,\"otherIdx\":4},{\"index\":3,\"proportion\":0.14,\"edge\":3,\"coords\":[25,18],\"angle\":1.606804,\"intersect\":false}]],\"intersectedVertices\":[{\"intersect\":false,\"coords\":[-25,18]},{\"intersect\":false,\"coords\":[0,17.1]},{\"intersect\":true,\"coords\":[6,17.316]},{\"intersect\":false,\"coords\":[25,18]}],\"intersectedSegments\":[[25.016195],[6.003887,19.012308]]},{\"customIndex\":4,\"start\":{\"index\":0,\"proportion\":0.62,\"edge\":0,\"coords\":[6,25],\"angle\":1.570796,\"intersect\":false},\"end\":{\"index\":2,\"proportion\":0.38,\"edge\":2,\"coords\":[6,-25],\"angle\":1.570796,\"intersect\":false},\"template\":[],\"isSymmetric\":false,\"isCropped\":false,\"internalVertices\":[],\"allVertices\":[[6,25],[6,-25]],\"fullSegments\":[50],\"line\":\"M6,25L6,-25\",\"this\":\"tag\",\"index\":4,\"locked\":false,\"visible\":true,\"selected\":false,\"callback\":null,\"lastUpdate\":null,\"sections\":[[{\"index\":0,\"proportion\":0.62,\"edge\":0,\"coords\":[6,25],\"angle\":1.570796,\"intersect\":false},{\"coords\":[6,17.316000000000003],\"relative\":0.15367999999999998,\"relative2\":0.24,\"intersect\":true,\"segmentIdx\":0,\"otherPatternIdx\":3,\"otherSegmentIdx\":0,\"otherIdx\":3}],[{\"coords\":[6,17.316000000000003],\"relative\":0.15367999999999998,\"relative2\":0.24,\"intersect\":true,\"segmentIdx\":0,\"otherPatternIdx\":3,\"otherSegmentIdx\":0,\"otherIdx\":3},{\"coords\":[6,5.353999999999999],\"relative\":0.39292000000000005,\"relative2\":0.24,\"intersect\":true,\"segmentIdx\":0,\"otherPatternIdx\":2,\"otherSegmentIdx\":0,\"otherIdx\":2}],[{\"coords\":[6,5.353999999999999],\"relative\":0.39292000000000005,\"relative2\":0.24,\"intersect\":true,\"segmentIdx\":0,\"otherPatternIdx\":2,\"otherSegmentIdx\":0,\"otherIdx\":2},{\"coords\":[6,-6.497800000000005],\"relative\":0.6299560000000001,\"relative2\":0.76,\"intersect\":true,\"segmentIdx\":0,\"otherPatternIdx\":1,\"otherSegmentIdx\":0,\"otherIdx\":1}],[{\"coords\":[6,-6.497800000000005],\"relative\":0.6299560000000001,\"relative2\":0.76,\"intersect\":true,\"segmentIdx\":0,\"otherPatternIdx\":1,\"otherSegmentIdx\":0,\"otherIdx\":1},{\"coords\":[6,-18.497799999999998],\"relative\":0.869956,\"relative2\":0.24,\"intersect\":true,\"segmentIdx\":0,\"otherPatternIdx\":0,\"otherSegmentIdx\":0,\"otherIdx\":0}],[{\"coords\":[6,-18.497799999999998],\"relative\":0.869956,\"relative2\":0.24,\"intersect\":true,\"segmentIdx\":0,\"otherPatternIdx\":0,\"otherSegmentIdx\":0,\"otherIdx\":0},{\"index\":2,\"proportion\":0.38,\"edge\":2,\"coords\":[6,-25],\"angle\":1.570796,\"intersect\":false}]],\"intersectedVertices\":[{\"intersect\":false,\"coords\":[6,25]},{\"intersect\":true,\"coords\":[6,17.316]},{\"intersect\":true,\"coords\":[6,5.354]},{\"intersect\":true,\"coords\":[6,-6.4978]},{\"intersect\":true,\"coords\":[6,-18.4978]},{\"intersect\":false,\"coords\":[6,-25]}],\"intersectedSegments\":[[7.684,11.962,11.8518,12,6.5022]]}],\"transform\":[[1,0,0],[0,1,0],[0,0,1]],\"origTransform\":[[1,0,0],[0,1,0],[0,0,1]],\"index\":0,\"this\":\"tag\",\"patternParams\":{\"index\":\"5\",\"param1\":67.5,\"param2\":1},\"customTemplate\":[{\"startEdge\":1,\"endEdge\":2,\"patternDepth\":1,\"patternInterval\":1,\"startProportion\":0.14,\"endProportion\":0.86,\"isSymmetric\":false,\"isCropped\":false,\"symmetrySpec\":\"noMirror\",\"edgesSpec\":\"manual\",\"applicableEdges\":[[1,3,false]],\"points\":[{\"transform\":[[1,0,0],[0,1,-18.655],[0,0,1]],\"this\":\"tag\"}],\"this\":\"tag\",\"allPoints\":[[-25,-18],[0,-18.655]]},{\"startEdge\":3,\"endEdge\":4,\"patternDepth\":1,\"patternInterval\":1,\"startProportion\":0.62,\"endProportion\":0.38,\"isSymmetric\":false,\"isCropped\":false,\"symmetrySpec\":\"noMirror\",\"edgesSpec\":\"manual\",\"applicableEdges\":[[3,1,false]],\"points\":[{\"transform\":[[1,0,0],[0,1,-6.655],[0,0,1]],\"this\":\"tag\"}],\"this\":\"tag\",\"allPoints\":[[25,-6],[0,-6.655]]},{\"startEdge\":1,\"endEdge\":2,\"patternDepth\":1,\"patternInterval\":1,\"startProportion\":0.62,\"endProportion\":0.38,\"isSymmetric\":false,\"isCropped\":false,\"symmetrySpec\":\"noMirror\",\"edgesSpec\":\"manual\",\"applicableEdges\":[[1,3,false]],\"points\":[{\"transform\":[[1,0,0],[0,1,5.15],[0,0,1]],\"this\":\"tag\"}],\"this\":\"tag\",\"allPoints\":[[-25,6],[0,5.15]]},{\"startEdge\":1,\"endEdge\":2,\"patternDepth\":1,\"patternInterval\":1,\"startProportion\":0.86,\"endProportion\":0.14,\"isSymmetric\":false,\"isCropped\":false,\"symmetrySpec\":\"noMirror\",\"edgesSpec\":\"manual\",\"applicableEdges\":[[1,3,false]],\"points\":[{\"transform\":[[1,0,0],[0,1,17.1],[0,0,1]],\"this\":\"tag\"}],\"this\":\"tag\",\"allPoints\":[[-25,18],[0,17.1]]},{\"startEdge\":0,\"endEdge\":1,\"patternDepth\":1,\"patternInterval\":1,\"startProportion\":0.62,\"endProportion\":0.38,\"isSymmetric\":false,\"isCropped\":false,\"symmetrySpec\":\"noMirror\",\"edgesSpec\":\"manual\",\"applicableEdges\":[[0,2,false]],\"points\":[],\"this\":\"tag\",\"allPoints\":[[6,25]]}]},{\"polygonID\":3,\"infer\":false,\"dimensions\":{\"top\":-25,\"bottom\":25,\"left\":-25,\"right\":25,\"width\":50,\"height\":50,\"cumHeight\":0,\"cumWidth\":0},\"vertices\":[{\"angle\":1.570796,\"x\":25,\"y\":25,\"this\":\"tag\"},{\"angle\":1.570796,\"x\":-25,\"y\":25,\"this\":\"tag\"},{\"angle\":1.570796,\"x\":-25,\"y\":-25,\"this\":\"tag\"},{\"angle\":1.570796,\"x\":25,\"y\":-25,\"this\":\"tag\"}],\"edges\":[{\"index\":0,\"ends\":[[25,25],[-25,25]],\"patterns\":[{\"pattern\":0,\"proportion\":0.62,\"angle\":1.570796,\"atStart\":true,\"intersect\":false}],\"length\":50,\"joinedTo\":null,\"this\":\"tag\",\"handle\":\"tag\"},{\"index\":1,\"ends\":[[-25,25],[-25,-25]],\"patterns\":[],\"length\":50,\"joinedTo\":null,\"this\":\"tag\",\"handle\":\"tag\"},{\"index\":2,\"ends\":[[-25,-25],[25,-25]],\"patterns\":[{\"pattern\":0,\"proportion\":0.38,\"angle\":1.570796,\"atStart\":false,\"intersect\":false}],\"length\":50,\"joinedTo\":null,\"this\":\"tag\",\"handle\":\"tag\"},{\"index\":3,\"ends\":[[25,-25],[25,25]],\"patterns\":[],\"length\":50,\"joinedTo\":null,\"this\":\"tag\",\"handle\":\"tag\"}],\"patterns\":[{\"customIndex\":0,\"start\":{\"index\":0,\"proportion\":0.62,\"edge\":0,\"coords\":[6,25],\"angle\":1.570796,\"intersect\":false},\"end\":{\"index\":2,\"proportion\":0.38,\"edge\":2,\"coords\":[6,-25],\"angle\":1.570796,\"intersect\":false},\"template\":[],\"isSymmetric\":false,\"isCropped\":false,\"internalVertices\":[],\"allVertices\":[[6,25],[6,-25]],\"fullSegments\":[50],\"line\":\"M6,25L6,-25\",\"this\":\"tag\",\"index\":0,\"locked\":false,\"visible\":true,\"selected\":false,\"callback\":null,\"lastUpdate\":null,\"sections\":[[{\"index\":0,\"proportion\":0.62,\"edge\":0,\"coords\":[6,25],\"angle\":1.570796,\"intersect\":false},{\"index\":2,\"proportion\":0.38,\"edge\":2,\"coords\":[6,-25],\"angle\":1.570796,\"intersect\":false}]],\"intersectedVertices\":[{\"intersect\":false,\"coords\":[6,25]},{\"intersect\":false,\"coords\":[6,-25]}],\"intersectedSegments\":[[50]]}],\"transform\":[[1,0,0],[0,1,0],[0,0,1]],\"origTransform\":[[1,0,0],[0,1,0],[0,0,1]],\"index\":1,\"this\":\"tag\",\"patternParams\":{\"index\":\"5\",\"param1\":67.5,\"param2\":1},\"customTemplate\":[{\"startEdge\":0,\"endEdge\":1,\"patternDepth\":1,\"patternInterval\":1,\"startProportion\":0.62,\"endProportion\":0.38,\"isSymmetric\":false,\"isCropped\":false,\"symmetrySpec\":\"noMirror\",\"edgesSpec\":\"manual\",\"applicableEdges\":[[0,2,false]],\"points\":[],\"this\":\"tag\",\"allPoints\":[[6,25]]}]}],\"cropData\":{\"vertices\":[],\"cropMode\":true},\"colorMap\":[{\"color\":{\"hex\":\"#F44336\",\"name\":\"Red\",\"id\":\"red\"},\"strips\":[]},{\"color\":{\"hex\":\"#E91E63\",\"name\":\"Pink\",\"id\":\"pink\"},\"strips\":[]},{\"color\":{\"hex\":\"#9c26b0\",\"name\":\"Purple\",\"id\":\"purple\"},\"strips\":[]},{\"color\":{\"hex\":\"#673AB7\",\"name\":\"Deep Purple\",\"id\":\"dpurple\"},\"strips\":[]},{\"color\":{\"hex\":\"#3F51B5\",\"name\":\"Indigo\",\"id\":\"indigo\"},\"strips\":[]},{\"color\":{\"hex\":\"#2196F3\",\"name\":\"Blue\",\"id\":\"blue\"},\"strips\":[]},{\"color\":{\"hex\":\"#03A9F4\",\"name\":\"Light Blue\",\"id\":\"lblue\"},\"strips\":[]},{\"color\":{\"hex\":\"#00BCD4\",\"name\":\"Cyan\",\"id\":\"cyan\"},\"strips\":[]},{\"color\":{\"hex\":\"#009688\",\"name\":\"Teal\",\"id\":\"teal\"},\"strips\":[]},{\"color\":{\"hex\":\"#4CAF50\",\"name\":\"Green\",\"id\":\"green\"},\"strips\":[]},{\"color\":{\"hex\":\"#8BC34A\",\"name\":\"Light Green\",\"id\":\"lgreen\"},\"strips\":[]},{\"color\":{\"hex\":\"#CDDC39\",\"name\":\"Lime\",\"id\":\"lime\"},\"strips\":[]},{\"color\":{\"hex\":\"#FFEB3B\",\"name\":\"Yellow\",\"id\":\"yellow\"},\"strips\":[]},{\"color\":{\"hex\":\"#FFC107\",\"name\":\"Amber\",\"id\":\"amber\"},\"strips\":[]},{\"color\":{\"hex\":\"#FF9800\",\"name\":\"Orange\",\"id\":\"orange\"},\"strips\":[]},{\"color\":{\"hex\":\"#FF5722\",\"name\":\"Deep Orange\",\"id\":\"dorange\"},\"strips\":[]},{\"color\":{\"hex\":\"#795548\",\"name\":\"Brown\",\"id\":\"brown\"},\"strips\":[]},{\"color\":{\"hex\":\"#9E9E9E\",\"name\":\"Grey\",\"id\":\"grey\"},\"strips\":[]},{\"color\":{\"hex\":\"#607D8B\",\"name\":\"Blue Grey\",\"id\":\"bgrey\"},\"strips\":[]}],\"canvasTransform\":[[2.231573,0,-337.364776],[0,2.231573,-339.976399],[0,0,1]],\"version\":0.3,\"stripViewParams\":{\"thickness\":5,\"extension\":0.3,\"outline\":true,\"stripHeight\":15,\"widthFactor\":1.2,\"interSpacing\":15,\"printHeight\":1620,\"printWidth\":2880}}",
+  "placed": [
+   [
+    [
+     {
+      "start": {"edge":1,"proportion":0.14,"angle":1.544793,"point":[-25,-18],"crosses":false},
+      "end": {"edge":3,"proportion":0.86,"angle":1.596799,"point":[25,-18],"crosses":false},
+      "corners": [[0,-18.655]],
+      "crossings": [{"point":[6,-18.4978],"segment":1,"t":0.24,"other":4}],
+      "stops": [[-25,-18,0],[0,-18.655,0],[6,-18.4978,1],[25,-18,0]],
+      "lengths": [[25.008579],[6.002059,19.00652]],
+      "template": 0
+     },
+     {
+      "start": {"edge":3,"proportion":0.62,"angle":1.596799,"point":[25,-6],"crosses":false},
+      "end": {"edge":1,"proportion":0.38,"angle":1.544793,"point":[-25,-6],"crosses":false},
+      "corners": [[0,-6.655]],
+      "crossings": [{"point":[6,-6.4978],"segment":0,"t":0.76,"other":4}],
+      "stops": [[25,-6,0],[6,-6.4978,1],[0,-6.655,0],[-25,-6,0]],
+      "lengths": [[19.00652,6.002059],[25.008579]],
+      "template": 1
+     },
+     {
+      "start": {"edge":1,"proportion":0.62,"angle":1.53679,"point":[-25,6],"crosses":false},
+      "end": {"edge":3,"proportion":0.38,"angle":1.604803,"point":[25,6],"crosses":false},
+      "corners": [[0,5.15]],
+      "crossings": [{"point":[6,5.354],"segment":1,"t":0.24,"other":4}],
+      "stops": [[-25,6,0],[0,5.15,0],[6,5.354,1],[25,6,0]],
+      "lengths": [[25.014446],[6.003467,19.010979]],
+      "template": 2
+     },
+     {
+      "start": {"edge":1,"proportion":0.86,"angle":1.534789,"point":[-25,18],"crosses":false},
+      "end": {"edge":3,"proportion":0.14,"angle":1.606804,"point":[25,18],"crosses":false},
+      "corners": [[0,17.1]],
+      "crossings": [{"point":[6,17.316],"segment":1,"t":0.24,"other":4}],
+      "stops": [[-25,18,0],[0,17.1,0],[6,17.316,1],[25,18,0]],
+      "lengths": [[25.016195],[6.003887,19.012308]],
+      "template": 3
+     },
+     {
+      "start": {"edge":0,"proportion":0.62,"angle":1.570796,"point":[6,25],"crosses":false},
+      "end": {"edge":2,"proportion":0.38,"angle":1.570796,"point":[6,-25],"crosses":false},
+      "corners": [],
+      "crossings": [
+       {"point":[6,17.316],"segment":0,"t":0.15368,"other":3},
+       {"point":[6,5.354],"segment":0,"t":0.39292,"other":2},
+       {"point":[6,-6.4978],"segment":0,"t":0.629956,"other":1},
+       {"point":[6,-18.4978],"segment":0,"t":0.869956,"other":0}
+      ],
+      "stops": [[6,25,0],[6,17.316,1],[6,5.354,1],[6,-6.4978,1],[6,-18.4978,1],[6,-25,0]],
+      "lengths": [[7.684,11.962,11.8518,12,6.5022]],
+      "template": 4
+     }
+    ]
+   ]
+  ],
+  "joins": [[]],
+  "stripViewOpened": true,
+  "alert": null,
+  "console": {"warning":0,"error":0,"assert":0},
+  "traced": {
+   "groups": [
+    [
+     {
+      "path": [{"tile":0,"strand":0,"source":0,"reversed":false}],
+      "closed": false,
+      "direction": true,
+      "extendedStart": false,
+      "extendedEnd": false,
+      "lengths": [[31,19]]
+     },
+     {
+      "path": [{"tile":0,"strand":4,"source":4,"reversed":false}],
+      "closed": false,
+      "direction": true,
+      "extendedStart": false,
+      "extendedEnd": false,
+      "lengths": [[7.684,11.316,12.4978,11.5022,7]]
+     },
+     {
+      "path": [{"tile":0,"strand":1,"source":1,"reversed":false}],
+      "closed": false,
+      "direction": false,
+      "extendedStart": false,
+      "extendedEnd": false,
+      "lengths": [[19.00652,6.002059],[25.008579]]
+     },
+     {
+      "path": [{"tile":0,"strand":2,"source":2,"reversed":false}],
+      "closed": false,
+      "direction": true,
+      "extendedStart": false,
+      "extendedEnd": false,
+      "lengths": [[31,19]]
+     },
+     {
+      "path": [{"tile":0,"strand":3,"source":3,"reversed":false}],
+      "closed": false,
+      "direction": false,
+      "extendedStart": false,
+      "extendedEnd": false,
+      "lengths": [[25.016195],[6.003887,19.012308]]
+     }
+    ]
+   ],
+   "longestStrip": 50.03239,
+   "shortestSegment": 6.002059,
+   "merged": [
+    {
+     "polygonID": 2,
+     "strands": [
+      {
+       "start": {"edge":1,"proportion":0.14,"angle":1.570796,"point":[-25,-18],"crosses":false},
+       "end": {"edge":3,"proportion":0.86,"angle":1.570796,"point":[25,-18],"crosses":false},
+       "corners": [],
+       "crossings": [{"point":[6,-18],"segment":0,"t":0.62,"other":4}],
+       "stops": [[-25,-18,0],[6,-18,1],[25,-18,0]],
+       "lengths": [[31,19]],
+       "template": 0
+      },
+      {
+       "start": {"edge":3,"proportion":0.62,"angle":1.596799,"point":[25,-6],"crosses":false},
+       "end": {"edge":1,"proportion":0.38,"angle":1.544793,"point":[-25,-6],"crosses":false},
+       "corners": [[0,-6.655]],
+       "crossings": [{"point":[6,-6.4978],"segment":0,"t":0.76,"other":4}],
+       "stops": [[25,-6,0],[6,-6.4978,1],[0,-6.655,0],[-25,-6,0]],
+       "lengths": [[19.00652,6.002059],[25.008579]],
+       "template": 1
+      },
+      {
+       "start": {"edge":1,"proportion":0.62,"angle":1.570796,"point":[-25,6],"crosses":false},
+       "end": {"edge":3,"proportion":0.38,"angle":1.570796,"point":[25,6],"crosses":false},
+       "corners": [],
+       "crossings": [{"point":[6,6],"segment":0,"t":0.62,"other":4}],
+       "stops": [[-25,6,0],[6,6,1],[25,6,0]],
+       "lengths": [[31,19]],
+       "template": 2
+      },
+      {
+       "start": {"edge":1,"proportion":0.86,"angle":1.534789,"point":[-25,18],"crosses":false},
+       "end": {"edge":3,"proportion":0.14,"angle":1.606804,"point":[25,18],"crosses":false},
+       "corners": [[0,17.1]],
+       "crossings": [{"point":[6,17.316],"segment":1,"t":0.24,"other":4}],
+       "stops": [[-25,18,0],[0,17.1,0],[6,17.316,1],[25,18,0]],
+       "lengths": [[25.016195],[6.003887,19.012308]],
+       "template": 3
+      },
+      {
+       "start": {"edge":0,"proportion":0.62,"angle":1.570796,"point":[6,25],"crosses":false},
+       "end": {"edge":2,"proportion":0.38,"angle":1.570796,"point":[6,-25],"crosses":false},
+       "corners": [],
+       "crossings": [
+        {"point":[6,17.316],"segment":0,"t":0.15368,"other":3},
+        {"point":[6,6],"segment":0,"t":0.38,"other":2},
+        {"point":[6,-6.4978],"segment":0,"t":0.629956,"other":1},
+        {"point":[6,-18],"segment":0,"t":0.86,"other":0}
+       ],
+       "stops": [[6,25,0],[6,17.316,1],[6,6,1],[6,-6.4978,1],[6,-18,1],[6,-25,0]],
+       "lengths": [[7.684,11.316,12.4978,11.5022,7]],
+       "template": 4
+      }
+     ]
+    }
+   ],
+   "cut": null,
+   "colors": [],
+   "cutTemplate": [
+    ["slit",42.2,12.5,42.2,20],
+    ["outline",5,5,65,5],
+    ["outline",5,20,65,20],
+    ["outline",5,6.875,5,20],
+    ["outline",65,5,65,18.125],
+    ["slit",14.2208,42.5,14.2208,50],
+    ["slit",27.8,35,27.8,42.5],
+    ["slit",42.79736,42.5,42.79736,50],
+    ["slit",56.6,35,56.6,42.5],
+    ["outline",5,35,65,35],
+    ["outline",5,50,65,50],
+    ["outline",5,36.875,5,50],
+    ["outline",65,35,65,48.125],
+    ["slit",27.807824,72.5,27.807824,80],
+    ["crease",35.010295,65,35.010295,80],
+    ["outline",5,65,65.02059,65],
+    ["outline",5,80,65.02059,80],
+    ["outline",5,66.875,5,80],
+    ["outline",65.02059,65,65.02059,78.125],
+    ["slit",42.2,102.5,42.2,110],
+    ["outline",5,95,65,95],
+    ["outline",5,110,65,110],
+    ["outline",5,96.875,5,110],
+    ["outline",65,95,65,108.125],
+    ["crease",35.019434,125,35.019434,140],
+    ["slit",42.224098,132.5,42.224098,140],
+    ["outline",5,125,65.038868,125],
+    ["outline",5,140,65.038868,140],
+    ["outline",5,126.875,5,140],
+    ["outline",65.038868,125,65.038868,138.125]
+   ]
+  },
+  "outlines": [
+   [
+    [[-96.6,79.4,-125,79.4,-125,84.6,-96.6,84.6],[-75,79.4,-91.4,79.4,-91.4,84.6,-75,84.6]],
+    [
+     [-96.6,119.824,-96.6,125,-91.4,125,-91.4,120.011],
+     [-96.6,96.035,-96.6,114.621,-91.4,114.808,-91.4,96.171],
+     [-91.4,75,-96.6,75,-96.6,90.833,-91.4,90.969]
+    ],
+    [[-100,90.744,-125.068,91.401,-124.932,96.599,-100,95.946,-75.068,96.599,-74.932,91.401]],
+    [[-96.6,103.4,-125,103.4,-125,108.6,-96.6,108.6],[-75,103.4,-91.4,103.4,-91.4,108.6,-75,108.6]],
+    [[-100,114.498,-125.094,115.402,-124.906,120.598,-100,119.702,-75.094,120.598,-74.906,115.402]]
+   ]
+  ],
+  "failure": null
+ }
+]

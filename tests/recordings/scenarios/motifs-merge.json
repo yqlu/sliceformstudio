@@ -1,0 +1,1350 @@
+{
+ "drawn": [
+  {
+   "about": "a turn of 3.9 degrees goes",
+   "slfm": "{\"polylist\":[],\"palette\":[{\"polygonID\":1,\"infer\":false,\"dimensions\":{\"top\":-25,\"bottom\":25,\"left\":-25,\"right\":25,\"width\":50,\"height\":50,\"cumWidth\":0,\"cumHeight\":0},\"vertices\":[{\"angle\":1.570796,\"x\":25,\"y\":25,\"this\":\"tag\"},{\"angle\":1.570796,\"x\":-25,\"y\":25,\"this\":\"tag\"},{\"angle\":1.570796,\"x\":-25,\"y\":-25,\"this\":\"tag\"},{\"angle\":1.570796,\"x\":25,\"y\":-25,\"this\":\"tag\"}],\"edges\":[{\"index\":0,\"ends\":[[25,25],[-25,25]],\"patterns\":[],\"length\":50,\"joinedTo\":null,\"this\":\"tag\"},{\"index\":1,\"ends\":[[-25,25],[-25,-25]],\"patterns\":[],\"length\":50,\"joinedTo\":null,\"this\":\"tag\"},{\"index\":2,\"ends\":[[-25,-25],[25,-25]],\"patterns\":[],\"length\":50,\"joinedTo\":null,\"this\":\"tag\"},{\"index\":3,\"ends\":[[25,-25],[25,25]],\"patterns\":[],\"length\":50,\"joinedTo\":null,\"this\":\"tag\"}],\"patterns\":[],\"transform\":[[1,0,0],[0,1,0],[0,0,1]],\"origTransform\":[[1,0,0],[0,1,0],[0,0,1]],\"index\":0,\"this\":\"tag\"}],\"cropData\":{\"vertices\":[],\"cropMode\":true},\"colorMap\":[],\"canvasTransform\":[[1,0,0],[0,1,0],[0,0,1]],\"version\":0.3,\"stripViewParams\":{\"thickness\":5,\"extension\":0.3,\"outline\":true,\"stripHeight\":15,\"widthFactor\":1.2,\"interSpacing\":15,\"printHeight\":1620,\"printWidth\":2880}}",
+   "palette": [{"polygonID":1,"vertices":[[25,25],[-25,25],[-25,-25],[25,-25]]}],
+   "steps": [
+    {"action":{"do":"place","tile":0}},
+    {"action":{"do":"open","tile":0}},
+    {"action":{"do":"motif","name":"Custom"}},
+    {"action":{"do":"symmetry","value":"noMirror"}},
+    {"action":{"do":"edgeList","text":"[[1,3]]"}},
+    {"action":{"do":"drag","template":0,"point":0,"by":[20,-9.15]}},
+    {
+     "action": {"do":"confirm"},
+     "palette": {
+      "polygonID": 1,
+      "motif": {
+       "name": "Custom",
+       "param1": 67.5,
+       "param2": 1,
+       "templates": [
+        {
+         "startEdge": 1,
+         "endEdge": 2,
+         "interval": 1,
+         "span": 1,
+         "startProportion": 0.5,
+         "endProportion": 0.5,
+         "symmetry": "noMirror",
+         "edges": "manual",
+         "applicableEdges": [[1,3,false]],
+         "points": [[0,0.85]],
+         "isSymmetric": false,
+         "isCropped": false
+        }
+       ]
+      },
+      "strands": [
+       {
+        "start": [1,0.5,1.604803],
+        "end": [3,0.5,1.53679],
+        "corners": [[0,0.85]],
+        "stops": [[-25,0,0],[0,0.85,0],[25,0,0]]
+       }
+      ]
+     },
+     "placed": [
+      {
+       "copies": [[0,0]],
+       "motif": {
+        "name": "Custom",
+        "param1": 67.5,
+        "param2": 1,
+        "templates": [
+         {
+          "startEdge": 1,
+          "endEdge": 2,
+          "interval": 1,
+          "span": 1,
+          "startProportion": 0.5,
+          "endProportion": 0.5,
+          "symmetry": "noMirror",
+          "edges": "manual",
+          "applicableEdges": [[1,3,false]],
+          "points": [[0,0.85]],
+          "isSymmetric": false,
+          "isCropped": false
+         }
+        ]
+       },
+       "strands": [
+        {
+         "start": [1,0.5,1.604803],
+         "end": [3,0.5,1.53679],
+         "corners": [[0,0.85]],
+         "stops": [[-25,0,0],[0,0.85,0],[25,0,0]]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "before": [
+    {
+     "start": {"edge":1,"proportion":0.5,"angle":1.604803,"point":[-25,0],"crosses":false},
+     "end": {"edge":3,"proportion":0.5,"angle":1.53679,"point":[25,0],"crosses":false},
+     "corners": [[0,0.85]],
+     "crossings": [],
+     "stops": [[-25,0,0],[0,0.85,0],[25,0,0]],
+     "lengths": [[25.014446],[25.014446]],
+     "template": 0
+    }
+   ],
+   "after": [
+    {
+     "start": {"edge":1,"proportion":0.5,"angle":1.570796,"point":[-25,0],"crosses":false},
+     "end": {"edge":3,"proportion":0.5,"angle":1.570796,"point":[25,0],"crosses":false},
+     "corners": [],
+     "crossings": [],
+     "stops": [[-25,0,0],[25,0,0]],
+     "lengths": [[50]],
+     "template": 0
+    }
+   ],
+   "strips": [
+    {
+     "path": [{"tile":0,"strand":0,"source":0,"reversed":false}],
+     "closed": false,
+     "direction": true,
+     "extendedStart": false,
+     "extendedEnd": false,
+     "lengths": [[50]]
+    }
+   ]
+  },
+  {
+   "about": "a turn of 4.1 degrees stays",
+   "slfm": "{\"polylist\":[],\"palette\":[{\"polygonID\":1,\"infer\":false,\"dimensions\":{\"top\":-25,\"bottom\":25,\"left\":-25,\"right\":25,\"width\":50,\"height\":50,\"cumWidth\":0,\"cumHeight\":0},\"vertices\":[{\"angle\":1.570796,\"x\":25,\"y\":25,\"this\":\"tag\"},{\"angle\":1.570796,\"x\":-25,\"y\":25,\"this\":\"tag\"},{\"angle\":1.570796,\"x\":-25,\"y\":-25,\"this\":\"tag\"},{\"angle\":1.570796,\"x\":25,\"y\":-25,\"this\":\"tag\"}],\"edges\":[{\"index\":0,\"ends\":[[25,25],[-25,25]],\"patterns\":[],\"length\":50,\"joinedTo\":null,\"this\":\"tag\"},{\"index\":1,\"ends\":[[-25,25],[-25,-25]],\"patterns\":[],\"length\":50,\"joinedTo\":null,\"this\":\"tag\"},{\"index\":2,\"ends\":[[-25,-25],[25,-25]],\"patterns\":[],\"length\":50,\"joinedTo\":null,\"this\":\"tag\"},{\"index\":3,\"ends\":[[25,-25],[25,25]],\"patterns\":[],\"length\":50,\"joinedTo\":null,\"this\":\"tag\"}],\"patterns\":[],\"transform\":[[1,0,0],[0,1,0],[0,0,1]],\"origTransform\":[[1,0,0],[0,1,0],[0,0,1]],\"index\":0,\"this\":\"tag\"}],\"cropData\":{\"vertices\":[],\"cropMode\":true},\"colorMap\":[],\"canvasTransform\":[[1,0,0],[0,1,0],[0,0,1]],\"version\":0.3,\"stripViewParams\":{\"thickness\":5,\"extension\":0.3,\"outline\":true,\"stripHeight\":15,\"widthFactor\":1.2,\"interSpacing\":15,\"printHeight\":1620,\"printWidth\":2880}}",
+   "palette": [{"polygonID":1,"vertices":[[25,25],[-25,25],[-25,-25],[25,-25]]}],
+   "steps": [
+    {"action":{"do":"place","tile":0}},
+    {"action":{"do":"open","tile":0}},
+    {"action":{"do":"motif","name":"Custom"}},
+    {"action":{"do":"symmetry","value":"noMirror"}},
+    {"action":{"do":"edgeList","text":"[[1,3]]"}},
+    {"action":{"do":"drag","template":0,"point":0,"by":[20,-9.1]}},
+    {
+     "action": {"do":"confirm"},
+     "palette": {
+      "polygonID": 1,
+      "motif": {
+       "name": "Custom",
+       "param1": 67.5,
+       "param2": 1,
+       "templates": [
+        {
+         "startEdge": 1,
+         "endEdge": 2,
+         "interval": 1,
+         "span": 1,
+         "startProportion": 0.5,
+         "endProportion": 0.5,
+         "symmetry": "noMirror",
+         "edges": "manual",
+         "applicableEdges": [[1,3,false]],
+         "points": [[0,0.9]],
+         "isSymmetric": false,
+         "isCropped": false
+        }
+       ]
+      },
+      "strands": [
+       {
+        "start": [1,0.5,1.606804],
+        "end": [3,0.5,1.534789],
+        "corners": [[0,0.9]],
+        "stops": [[-25,0,0],[0,0.9,0],[25,0,0]]
+       }
+      ]
+     },
+     "placed": [
+      {
+       "copies": [[0,0]],
+       "motif": {
+        "name": "Custom",
+        "param1": 67.5,
+        "param2": 1,
+        "templates": [
+         {
+          "startEdge": 1,
+          "endEdge": 2,
+          "interval": 1,
+          "span": 1,
+          "startProportion": 0.5,
+          "endProportion": 0.5,
+          "symmetry": "noMirror",
+          "edges": "manual",
+          "applicableEdges": [[1,3,false]],
+          "points": [[0,0.9]],
+          "isSymmetric": false,
+          "isCropped": false
+         }
+        ]
+       },
+       "strands": [
+        {
+         "start": [1,0.5,1.606804],
+         "end": [3,0.5,1.534789],
+         "corners": [[0,0.9]],
+         "stops": [[-25,0,0],[0,0.9,0],[25,0,0]]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "before": [
+    {
+     "start": {"edge":1,"proportion":0.5,"angle":1.606804,"point":[-25,0],"crosses":false},
+     "end": {"edge":3,"proportion":0.5,"angle":1.534789,"point":[25,0],"crosses":false},
+     "corners": [[0,0.9]],
+     "crossings": [],
+     "stops": [[-25,0,0],[0,0.9,0],[25,0,0]],
+     "lengths": [[25.016195],[25.016195]],
+     "template": 0
+    }
+   ],
+   "after": [
+    {
+     "start": {"edge":1,"proportion":0.5,"angle":1.606804,"point":[-25,0],"crosses":false},
+     "end": {"edge":3,"proportion":0.5,"angle":1.534789,"point":[25,0],"crosses":false},
+     "corners": [[0,0.9]],
+     "crossings": [],
+     "stops": [[-25,0,0],[0,0.9,0],[25,0,0]],
+     "lengths": [[25.016195],[25.016195]],
+     "template": 0
+    }
+   ],
+   "strips": [
+    {
+     "path": [{"tile":0,"strand":0,"source":0,"reversed":false}],
+     "closed": false,
+     "direction": true,
+     "extendedStart": false,
+     "extendedEnd": false,
+     "lengths": [[25.016195],[25.016195]]
+    }
+   ]
+  },
+  {
+   "about": "a turn of 3.9 degrees stays if the strand runs in the direction of -x",
+   "slfm": "{\"polylist\":[],\"palette\":[{\"polygonID\":1,\"infer\":false,\"dimensions\":{\"top\":-25,\"bottom\":25,\"left\":-25,\"right\":25,\"width\":50,\"height\":50,\"cumWidth\":0,\"cumHeight\":0},\"vertices\":[{\"angle\":1.570796,\"x\":25,\"y\":25,\"this\":\"tag\"},{\"angle\":1.570796,\"x\":-25,\"y\":25,\"this\":\"tag\"},{\"angle\":1.570796,\"x\":-25,\"y\":-25,\"this\":\"tag\"},{\"angle\":1.570796,\"x\":25,\"y\":-25,\"this\":\"tag\"}],\"edges\":[{\"index\":0,\"ends\":[[25,25],[-25,25]],\"patterns\":[],\"length\":50,\"joinedTo\":null,\"this\":\"tag\"},{\"index\":1,\"ends\":[[-25,25],[-25,-25]],\"patterns\":[],\"length\":50,\"joinedTo\":null,\"this\":\"tag\"},{\"index\":2,\"ends\":[[-25,-25],[25,-25]],\"patterns\":[],\"length\":50,\"joinedTo\":null,\"this\":\"tag\"},{\"index\":3,\"ends\":[[25,-25],[25,25]],\"patterns\":[],\"length\":50,\"joinedTo\":null,\"this\":\"tag\"}],\"patterns\":[],\"transform\":[[1,0,0],[0,1,0],[0,0,1]],\"origTransform\":[[1,0,0],[0,1,0],[0,0,1]],\"index\":0,\"this\":\"tag\"}],\"cropData\":{\"vertices\":[],\"cropMode\":true},\"colorMap\":[],\"canvasTransform\":[[1,0,0],[0,1,0],[0,0,1]],\"version\":0.3,\"stripViewParams\":{\"thickness\":5,\"extension\":0.3,\"outline\":true,\"stripHeight\":15,\"widthFactor\":1.2,\"interSpacing\":15,\"printHeight\":1620,\"printWidth\":2880}}",
+   "palette": [{"polygonID":1,"vertices":[[25,25],[-25,25],[-25,-25],[25,-25]]}],
+   "steps": [
+    {"action":{"do":"place","tile":0}},
+    {"action":{"do":"open","tile":0}},
+    {"action":{"do":"motif","name":"Custom"}},
+    {"action":{"do":"symmetry","value":"noMirror"}},
+    {"action":{"do":"edgeList","text":"[[3,1]]"}},
+    {"action":{"do":"drag","template":0,"point":0,"by":[20,-9.15]}},
+    {
+     "action": {"do":"confirm"},
+     "palette": {
+      "polygonID": 1,
+      "motif": {
+       "name": "Custom",
+       "param1": 67.5,
+       "param2": 1,
+       "templates": [
+        {
+         "startEdge": 3,
+         "endEdge": 4,
+         "interval": 1,
+         "span": 1,
+         "startProportion": 0.5,
+         "endProportion": 0.5,
+         "symmetry": "noMirror",
+         "edges": "manual",
+         "applicableEdges": [[3,1,false]],
+         "points": [[0,0.85]],
+         "isSymmetric": false,
+         "isCropped": false
+        }
+       ]
+      },
+      "strands": [
+       {
+        "start": [3,0.5,1.53679],
+        "end": [1,0.5,1.604803],
+        "corners": [[0,0.85]],
+        "stops": [[25,0,0],[0,0.85,0],[-25,0,0]]
+       }
+      ]
+     },
+     "placed": [
+      {
+       "copies": [[0,0]],
+       "motif": {
+        "name": "Custom",
+        "param1": 67.5,
+        "param2": 1,
+        "templates": [
+         {
+          "startEdge": 3,
+          "endEdge": 4,
+          "interval": 1,
+          "span": 1,
+          "startProportion": 0.5,
+          "endProportion": 0.5,
+          "symmetry": "noMirror",
+          "edges": "manual",
+          "applicableEdges": [[3,1,false]],
+          "points": [[0,0.85]],
+          "isSymmetric": false,
+          "isCropped": false
+         }
+        ]
+       },
+       "strands": [
+        {
+         "start": [3,0.5,1.53679],
+         "end": [1,0.5,1.604803],
+         "corners": [[0,0.85]],
+         "stops": [[25,0,0],[0,0.85,0],[-25,0,0]]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "before": [
+    {
+     "start": {"edge":3,"proportion":0.5,"angle":1.53679,"point":[25,0],"crosses":false},
+     "end": {"edge":1,"proportion":0.5,"angle":1.604803,"point":[-25,0],"crosses":false},
+     "corners": [[0,0.85]],
+     "crossings": [],
+     "stops": [[25,0,0],[0,0.85,0],[-25,0,0]],
+     "lengths": [[25.014446],[25.014446]],
+     "template": 0
+    }
+   ],
+   "after": [
+    {
+     "start": {"edge":3,"proportion":0.5,"angle":1.53679,"point":[25,0],"crosses":false},
+     "end": {"edge":1,"proportion":0.5,"angle":1.604803,"point":[-25,0],"crosses":false},
+     "corners": [[0,0.85]],
+     "crossings": [],
+     "stops": [[25,0,0],[0,0.85,0],[-25,0,0]],
+     "lengths": [[25.014446],[25.014446]],
+     "template": 0
+    }
+   ],
+   "strips": [
+    {
+     "path": [{"tile":0,"strand":0,"source":0,"reversed":false}],
+     "closed": false,
+     "direction": true,
+     "extendedStart": false,
+     "extendedEnd": false,
+     "lengths": [[25.014446],[25.014446]]
+    }
+   ]
+  },
+  {
+   "about": "in the direction of -x it goes if both segments are on the same side of the x axis",
+   "slfm": "{\"polylist\":[],\"palette\":[{\"polygonID\":1,\"infer\":false,\"dimensions\":{\"top\":-25,\"bottom\":25,\"left\":-25,\"right\":25,\"width\":50,\"height\":50,\"cumWidth\":0,\"cumHeight\":0},\"vertices\":[{\"angle\":1.570796,\"x\":25,\"y\":25,\"this\":\"tag\"},{\"angle\":1.570796,\"x\":-25,\"y\":25,\"this\":\"tag\"},{\"angle\":1.570796,\"x\":-25,\"y\":-25,\"this\":\"tag\"},{\"angle\":1.570796,\"x\":25,\"y\":-25,\"this\":\"tag\"}],\"edges\":[{\"index\":0,\"ends\":[[25,25],[-25,25]],\"patterns\":[],\"length\":50,\"joinedTo\":null,\"this\":\"tag\"},{\"index\":1,\"ends\":[[-25,25],[-25,-25]],\"patterns\":[],\"length\":50,\"joinedTo\":null,\"this\":\"tag\"},{\"index\":2,\"ends\":[[-25,-25],[25,-25]],\"patterns\":[],\"length\":50,\"joinedTo\":null,\"this\":\"tag\"},{\"index\":3,\"ends\":[[25,-25],[25,25]],\"patterns\":[],\"length\":50,\"joinedTo\":null,\"this\":\"tag\"}],\"patterns\":[],\"transform\":[[1,0,0],[0,1,0],[0,0,1]],\"origTransform\":[[1,0,0],[0,1,0],[0,0,1]],\"index\":0,\"this\":\"tag\"}],\"cropData\":{\"vertices\":[],\"cropMode\":true},\"colorMap\":[],\"canvasTransform\":[[1,0,0],[0,1,0],[0,0,1]],\"version\":0.3,\"stripViewParams\":{\"thickness\":5,\"extension\":0.3,\"outline\":true,\"stripHeight\":15,\"widthFactor\":1.2,\"interSpacing\":15,\"printHeight\":1620,\"printWidth\":2880}}",
+   "palette": [{"polygonID":1,"vertices":[[25,25],[-25,25],[-25,-25],[25,-25]]}],
+   "steps": [
+    {"action":{"do":"place","tile":0}},
+    {"action":{"do":"open","tile":0}},
+    {"action":{"do":"motif","name":"Custom"}},
+    {"action":{"do":"symmetry","value":"noMirror"}},
+    {"action":{"do":"edgeList","text":"[[3,1]]"}},
+    {"action":{"do":"drag","template":0,"point":0,"by":[20,-9.15]}},
+    {"action":{"do":"startOffset","value":0.1}},
+    {"action":{"do":"endOffset","value":0.1}},
+    {
+     "action": {"do":"confirm"},
+     "palette": {
+      "polygonID": 1,
+      "motif": {
+       "name": "Custom",
+       "param1": 67.5,
+       "param2": 1,
+       "templates": [
+        {
+         "startEdge": 3,
+         "endEdge": 4,
+         "interval": 1,
+         "span": 1,
+         "startProportion": 0.6,
+         "endProportion": 0.6,
+         "symmetry": "noMirror",
+         "edges": "manual",
+         "applicableEdges": [[3,1,false]],
+         "points": [[0,0.85]],
+         "isSymmetric": false,
+         "isCropped": false
+        }
+       ]
+      },
+      "strands": [
+       {
+        "start": [3,0.6,1.340773],
+        "end": [1,0.6,1.406052],
+        "corners": [[0,0.85]],
+        "stops": [[25,-5,0],[0,0.85,0],[-25,5,0]]
+       }
+      ]
+     },
+     "placed": [
+      {
+       "copies": [[0,0]],
+       "motif": {
+        "name": "Custom",
+        "param1": 67.5,
+        "param2": 1,
+        "templates": [
+         {
+          "startEdge": 3,
+          "endEdge": 4,
+          "interval": 1,
+          "span": 1,
+          "startProportion": 0.6,
+          "endProportion": 0.6,
+          "symmetry": "noMirror",
+          "edges": "manual",
+          "applicableEdges": [[3,1,false]],
+          "points": [[0,0.85]],
+          "isSymmetric": false,
+          "isCropped": false
+         }
+        ]
+       },
+       "strands": [
+        {
+         "start": [3,0.6,1.340773],
+         "end": [1,0.6,1.406052],
+         "corners": [[0,0.85]],
+         "stops": [[25,-5,0],[0,0.85,0],[-25,5,0]]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "before": [
+    {
+     "start": {"edge":3,"proportion":0.6,"angle":1.340773,"point":[25,-5],"crosses":false},
+     "end": {"edge":1,"proportion":0.6,"angle":1.406052,"point":[-25,5],"crosses":false},
+     "corners": [[0,0.85]],
+     "crossings": [],
+     "stops": [[25,-5,0],[0,0.85,0],[-25,5,0]],
+     "lengths": [[25.675329],[25.342109]],
+     "template": 0
+    }
+   ],
+   "after": [
+    {
+     "start": {"edge":3,"proportion":0.6,"angle":1.373519,"point":[25,-5],"crosses":false},
+     "end": {"edge":1,"proportion":0.6,"angle":1.373519,"point":[-25,5],"crosses":false},
+     "corners": [],
+     "crossings": [],
+     "stops": [[25,-5,0],[-25,5,0]],
+     "lengths": [[50.990195]],
+     "template": 0
+    }
+   ],
+   "strips": [
+    {
+     "path": [{"tile":0,"strand":0,"source":0,"reversed":false}],
+     "closed": false,
+     "direction": true,
+     "extendedStart": false,
+     "extendedEnd": false,
+     "lengths": [[50.990195]]
+    }
+   ]
+  },
+  {
+   "about": "three turns of 3 degrees the same way all go, although the strand turns by 9 degrees",
+   "slfm": "{\"polylist\":[],\"palette\":[{\"polygonID\":1,\"infer\":false,\"dimensions\":{\"top\":-25,\"bottom\":25,\"left\":-25,\"right\":25,\"width\":50,\"height\":50,\"cumWidth\":0,\"cumHeight\":0},\"vertices\":[{\"angle\":1.570796,\"x\":25,\"y\":25,\"this\":\"tag\"},{\"angle\":1.570796,\"x\":-25,\"y\":25,\"this\":\"tag\"},{\"angle\":1.570796,\"x\":-25,\"y\":-25,\"this\":\"tag\"},{\"angle\":1.570796,\"x\":25,\"y\":-25,\"this\":\"tag\"}],\"edges\":[{\"index\":0,\"ends\":[[25,25],[-25,25]],\"patterns\":[],\"length\":50,\"joinedTo\":null,\"this\":\"tag\"},{\"index\":1,\"ends\":[[-25,25],[-25,-25]],\"patterns\":[],\"length\":50,\"joinedTo\":null,\"this\":\"tag\"},{\"index\":2,\"ends\":[[-25,-25],[25,-25]],\"patterns\":[],\"length\":50,\"joinedTo\":null,\"this\":\"tag\"},{\"index\":3,\"ends\":[[25,-25],[25,25]],\"patterns\":[],\"length\":50,\"joinedTo\":null,\"this\":\"tag\"}],\"patterns\":[],\"transform\":[[1,0,0],[0,1,0],[0,0,1]],\"origTransform\":[[1,0,0],[0,1,0],[0,0,1]],\"index\":0,\"this\":\"tag\"}],\"cropData\":{\"vertices\":[],\"cropMode\":true},\"colorMap\":[],\"canvasTransform\":[[1,0,0],[0,1,0],[0,0,1]],\"version\":0.3,\"stripViewParams\":{\"thickness\":5,\"extension\":0.3,\"outline\":true,\"stripHeight\":15,\"widthFactor\":1.2,\"interSpacing\":15,\"printHeight\":1620,\"printWidth\":2880}}",
+   "palette": [{"polygonID":1,"vertices":[[25,25],[-25,25],[-25,-25],[25,-25]]}],
+   "steps": [
+    {"action":{"do":"place","tile":0}},
+    {"action":{"do":"open","tile":0}},
+    {"action":{"do":"motif","name":"Custom"}},
+    {"action":{"do":"symmetry","value":"noMirror"}},
+    {"action":{"do":"edgeList","text":"[[1,3]]"}},
+    {"action":{"do":"drag","template":0,"point":0,"by":[8,-8.9769]}},
+    {"action":{"do":"controlPoints","value":2}},
+    {"action":{"do":"drag","template":0,"point":1,"by":[22,-9.6858]}},
+    {"action":{"do":"controlPoints","value":3}},
+    {"action":{"do":"drag","template":0,"point":2,"by":[22,-10.3142]}},
+    {
+     "action": {"do":"confirm"},
+     "palette": {
+      "polygonID": 1,
+      "motif": {
+       "name": "Custom",
+       "param1": 67.5,
+       "param2": 1,
+       "templates": [
+        {
+         "startEdge": 1,
+         "endEdge": 2,
+         "interval": 1,
+         "span": 1,
+         "startProportion": 0.5,
+         "endProportion": 0.5,
+         "symmetry": "noMirror",
+         "edges": "manual",
+         "applicableEdges": [[1,3,false]],
+         "points": [[-12,1.0231],[0,1.3373],[12,1.0231]],
+         "isSymmetric": false,
+         "isCropped": false
+        }
+       ]
+      },
+      "strands": [
+       {
+        "start": [1,0.5,1.648876],
+        "end": [3,0.5,1.492717],
+        "corners": [[-12,1.0231],[0,1.3373],[12,1.0231]],
+        "stops": [[-25,0,0],[-12,1.0231,0],[0,1.3373,0],[12,1.0231,0],[25,0,0]]
+       }
+      ]
+     },
+     "placed": [
+      {
+       "copies": [[0,0]],
+       "motif": {
+        "name": "Custom",
+        "param1": 67.5,
+        "param2": 1,
+        "templates": [
+         {
+          "startEdge": 1,
+          "endEdge": 2,
+          "interval": 1,
+          "span": 1,
+          "startProportion": 0.5,
+          "endProportion": 0.5,
+          "symmetry": "noMirror",
+          "edges": "manual",
+          "applicableEdges": [[1,3,false]],
+          "points": [[-12,1.0231],[0,1.3373],[12,1.0231]],
+          "isSymmetric": false,
+          "isCropped": false
+         }
+        ]
+       },
+       "strands": [
+        {
+         "start": [1,0.5,1.648876],
+         "end": [3,0.5,1.492717],
+         "corners": [[-12,1.0231],[0,1.3373],[12,1.0231]],
+         "stops": [[-25,0,0],[-12,1.0231,0],[0,1.3373,0],[12,1.0231,0],[25,0,0]]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "before": [
+    {
+     "start": {"edge":1,"proportion":0.5,"angle":1.648876,"point":[-25,0],"crosses":false},
+     "end": {"edge":3,"proportion":0.5,"angle":1.492717,"point":[25,0],"crosses":false},
+     "corners": [[-12,1.0231],[0,1.3373],[12,1.0231]],
+     "crossings": [],
+     "stops": [[-25,0,0],[-12,1.0231,0],[0,1.3373,0],[12,1.0231,0],[25,0,0]],
+     "lengths": [[13.040197],[12.004113],[12.004113],[13.040197]],
+     "template": 0
+    }
+   ],
+   "after": [
+    {
+     "start": {"edge":1,"proportion":0.5,"angle":1.570796,"point":[-25,0],"crosses":false},
+     "end": {"edge":3,"proportion":0.5,"angle":1.570796,"point":[25,0],"crosses":false},
+     "corners": [],
+     "crossings": [],
+     "stops": [[-25,0,0],[25,0,0]],
+     "lengths": [[50]],
+     "template": 0
+    }
+   ],
+   "strips": [
+    {
+     "path": [{"tile":0,"strand":0,"source":0,"reversed":false}],
+     "closed": false,
+     "direction": true,
+     "extendedStart": false,
+     "extendedEnd": false,
+     "lengths": [[50]]
+    }
+   ]
+  },
+  {
+   "about": "of turns of 3, 10 and 3 degrees only the middle one stays",
+   "slfm": "{\"polylist\":[],\"palette\":[{\"polygonID\":1,\"infer\":false,\"dimensions\":{\"top\":-25,\"bottom\":25,\"left\":-25,\"right\":25,\"width\":50,\"height\":50,\"cumWidth\":0,\"cumHeight\":0},\"vertices\":[{\"angle\":1.570796,\"x\":25,\"y\":25,\"this\":\"tag\"},{\"angle\":1.570796,\"x\":-25,\"y\":25,\"this\":\"tag\"},{\"angle\":1.570796,\"x\":-25,\"y\":-25,\"this\":\"tag\"},{\"angle\":1.570796,\"x\":25,\"y\":-25,\"this\":\"tag\"}],\"edges\":[{\"index\":0,\"ends\":[[25,25],[-25,25]],\"patterns\":[],\"length\":50,\"joinedTo\":null,\"this\":\"tag\"},{\"index\":1,\"ends\":[[-25,25],[-25,-25]],\"patterns\":[],\"length\":50,\"joinedTo\":null,\"this\":\"tag\"},{\"index\":2,\"ends\":[[-25,-25],[25,-25]],\"patterns\":[],\"length\":50,\"joinedTo\":null,\"this\":\"tag\"},{\"index\":3,\"ends\":[[25,-25],[25,25]],\"patterns\":[],\"length\":50,\"joinedTo\":null,\"this\":\"tag\"}],\"patterns\":[],\"transform\":[[1,0,0],[0,1,0],[0,0,1]],\"origTransform\":[[1,0,0],[0,1,0],[0,0,1]],\"index\":0,\"this\":\"tag\"}],\"cropData\":{\"vertices\":[],\"cropMode\":true},\"colorMap\":[],\"canvasTransform\":[[1,0,0],[0,1,0],[0,0,1]],\"version\":0.3,\"stripViewParams\":{\"thickness\":5,\"extension\":0.3,\"outline\":true,\"stripHeight\":15,\"widthFactor\":1.2,\"interSpacing\":15,\"printHeight\":1620,\"printWidth\":2880}}",
+   "palette": [{"polygonID":1,"vertices":[[25,25],[-25,25],[-25,-25],[25,-25]]}],
+   "steps": [
+    {"action":{"do":"place","tile":0}},
+    {"action":{"do":"open","tile":0}},
+    {"action":{"do":"motif","name":"Custom"}},
+    {"action":{"do":"symmetry","value":"noMirror"}},
+    {"action":{"do":"edgeList","text":"[[1,3]]"}},
+    {"action":{"do":"drag","template":0,"point":0,"by":[8,-8.173]}},
+    {"action":{"do":"controlPoints","value":2}},
+    {"action":{"do":"drag","template":0,"point":1,"by":[22,-8.950099999999999]}},
+    {"action":{"do":"controlPoints","value":3}},
+    {"action":{"do":"drag","template":0,"point":2,"by":[22,-11.0499]}},
+    {
+     "action": {"do":"confirm"},
+     "palette": {
+      "polygonID": 1,
+      "motif": {
+       "name": "Custom",
+       "param1": 67.5,
+       "param2": 1,
+       "templates": [
+        {
+         "startEdge": 1,
+         "endEdge": 2,
+         "interval": 1,
+         "span": 1,
+         "startProportion": 0.5,
+         "endProportion": 0.5,
+         "symmetry": "noMirror",
+         "edges": "manual",
+         "applicableEdges": [[1,3,false]],
+         "points": [[-12,1.827],[0,2.8769],[12,1.827]],
+         "isSymmetric": false,
+         "isCropped": false
+        }
+       ]
+      },
+      "strands": [
+       {
+        "start": [1,0.5,1.710248],
+        "end": [3,0.5,1.431345],
+        "corners": [[-12,1.827],[0,2.8769],[12,1.827]],
+        "stops": [[-25,0,0],[-12,1.827,0],[0,2.8769,0],[12,1.827,0],[25,0,0]]
+       }
+      ]
+     },
+     "placed": [
+      {
+       "copies": [[0,0]],
+       "motif": {
+        "name": "Custom",
+        "param1": 67.5,
+        "param2": 1,
+        "templates": [
+         {
+          "startEdge": 1,
+          "endEdge": 2,
+          "interval": 1,
+          "span": 1,
+          "startProportion": 0.5,
+          "endProportion": 0.5,
+          "symmetry": "noMirror",
+          "edges": "manual",
+          "applicableEdges": [[1,3,false]],
+          "points": [[-12,1.827],[0,2.8769],[12,1.827]],
+          "isSymmetric": false,
+          "isCropped": false
+         }
+        ]
+       },
+       "strands": [
+        {
+         "start": [1,0.5,1.710248],
+         "end": [3,0.5,1.431345],
+         "corners": [[-12,1.827],[0,2.8769],[12,1.827]],
+         "stops": [[-25,0,0],[-12,1.827,0],[0,2.8769,0],[12,1.827,0],[25,0,0]]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "before": [
+    {
+     "start": {"edge":1,"proportion":0.5,"angle":1.710248,"point":[-25,0],"crosses":false},
+     "end": {"edge":3,"proportion":0.5,"angle":1.431345,"point":[25,0],"crosses":false},
+     "corners": [[-12,1.827],[0,2.8769],[12,1.827]],
+     "crossings": [],
+     "stops": [[-25,0,0],[-12,1.827,0],[0,2.8769,0],[12,1.827,0],[25,0,0]],
+     "lengths": [[13.127754],[12.045841],[12.045841],[13.127754]],
+     "template": 0
+    }
+   ],
+   "after": [
+    {
+     "start": {"edge":1,"proportion":0.5,"angle":1.685045,"point":[-25,0],"crosses":false},
+     "end": {"edge":3,"proportion":0.5,"angle":1.456548,"point":[25,0],"crosses":false},
+     "corners": [[0,2.8769]],
+     "crossings": [],
+     "stops": [[-25,0,0],[0,2.8769,0],[25,0,0]],
+     "lengths": [[25.164987],[25.164987]],
+     "template": 0
+    }
+   ],
+   "strips": [
+    {
+     "path": [{"tile":0,"strand":0,"source":0,"reversed":false}],
+     "closed": false,
+     "direction": true,
+     "extendedStart": false,
+     "extendedEnd": false,
+     "lengths": [[25.164987],[25.164987]]
+    }
+   ]
+  },
+  {
+   "about": "a corner within 1 px of one that goes, goes too, whatever its turn",
+   "slfm": "{\"polylist\":[],\"palette\":[{\"polygonID\":1,\"infer\":false,\"dimensions\":{\"top\":-25,\"bottom\":25,\"left\":-25,\"right\":25,\"width\":50,\"height\":50,\"cumWidth\":0,\"cumHeight\":0},\"vertices\":[{\"angle\":1.570796,\"x\":25,\"y\":25,\"this\":\"tag\"},{\"angle\":1.570796,\"x\":-25,\"y\":25,\"this\":\"tag\"},{\"angle\":1.570796,\"x\":-25,\"y\":-25,\"this\":\"tag\"},{\"angle\":1.570796,\"x\":25,\"y\":-25,\"this\":\"tag\"}],\"edges\":[{\"index\":0,\"ends\":[[25,25],[-25,25]],\"patterns\":[],\"length\":50,\"joinedTo\":null,\"this\":\"tag\"},{\"index\":1,\"ends\":[[-25,25],[-25,-25]],\"patterns\":[],\"length\":50,\"joinedTo\":null,\"this\":\"tag\"},{\"index\":2,\"ends\":[[-25,-25],[25,-25]],\"patterns\":[],\"length\":50,\"joinedTo\":null,\"this\":\"tag\"},{\"index\":3,\"ends\":[[25,-25],[25,25]],\"patterns\":[],\"length\":50,\"joinedTo\":null,\"this\":\"tag\"}],\"patterns\":[],\"transform\":[[1,0,0],[0,1,0],[0,0,1]],\"origTransform\":[[1,0,0],[0,1,0],[0,0,1]],\"index\":0,\"this\":\"tag\"}],\"cropData\":{\"vertices\":[],\"cropMode\":true},\"colorMap\":[],\"canvasTransform\":[[1,0,0],[0,1,0],[0,0,1]],\"version\":0.3,\"stripViewParams\":{\"thickness\":5,\"extension\":0.3,\"outline\":true,\"stripHeight\":15,\"widthFactor\":1.2,\"interSpacing\":15,\"printHeight\":1620,\"printWidth\":2880}}",
+   "palette": [{"polygonID":1,"vertices":[[25,25],[-25,25],[-25,-25],[25,-25]]}],
+   "steps": [
+    {"action":{"do":"place","tile":0}},
+    {"action":{"do":"open","tile":0}},
+    {"action":{"do":"motif","name":"Custom"}},
+    {"action":{"do":"symmetry","value":"noMirror"}},
+    {"action":{"do":"edgeList","text":"[[1,3]]"}},
+    {"action":{"do":"drag","template":0,"point":0,"by":[20,-9.7]}},
+    {"action":{"do":"controlPoints","value":2}},
+    {"action":{"do":"drag","template":0,"point":1,"by":[10.9,-9.950000000000001]}},
+    {"action":{"do":"controlPoints","value":3}},
+    {"action":{"do":"drag","template":0,"point":2,"by":[21.1,-2.3499999999999996]}},
+    {
+     "action": {"do":"confirm"},
+     "palette": {
+      "polygonID": 1,
+      "motif": {
+       "name": "Custom",
+       "param1": 67.5,
+       "param2": 1,
+       "templates": [
+        {
+         "startEdge": 1,
+         "endEdge": 2,
+         "interval": 1,
+         "span": 1,
+         "startProportion": 0.5,
+         "endProportion": 0.5,
+         "symmetry": "noMirror",
+         "edges": "manual",
+         "applicableEdges": [[1,3,false]],
+         "points": [[0,0.3],[0.9,0.35],[12,8]],
+         "isSymmetric": false,
+         "isCropped": false
+        }
+       ]
+      },
+      "strands": [
+       {
+        "start": [1,0.5,1.582797],
+        "end": [3,0.5,1.019256],
+        "corners": [[0,0.3],[0.9,0.35],[12,8]],
+        "stops": [[-25,0,0],[0,0.3,0],[12,8,0],[25,0,0]]
+       }
+      ]
+     },
+     "placed": [
+      {
+       "copies": [[0,0]],
+       "motif": {
+        "name": "Custom",
+        "param1": 67.5,
+        "param2": 1,
+        "templates": [
+         {
+          "startEdge": 1,
+          "endEdge": 2,
+          "interval": 1,
+          "span": 1,
+          "startProportion": 0.5,
+          "endProportion": 0.5,
+          "symmetry": "noMirror",
+          "edges": "manual",
+          "applicableEdges": [[1,3,false]],
+          "points": [[0,0.3],[0.9,0.35],[12,8]],
+          "isSymmetric": false,
+          "isCropped": false
+         }
+        ]
+       },
+       "strands": [
+        {
+         "start": [1,0.5,1.582797],
+         "end": [3,0.5,1.019256],
+         "corners": [[0,0.3],[0.9,0.35],[12,8]],
+         "stops": [[-25,0,0],[0,0.3,0],[12,8,0],[25,0,0]]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "before": [
+    {
+     "start": {"edge":1,"proportion":0.5,"angle":1.582797,"point":[-25,0],"crosses":false},
+     "end": {"edge":3,"proportion":0.5,"angle":1.019256,"point":[25,0],"crosses":false},
+     "corners": [[0,0.3],[0.9,0.35],[12,8]],
+     "crossings": [],
+     "stops": [[-25,0,0],[0,0.3,0],[12,8,0],[25,0,0]],
+     "lengths": [[25.0018],[0.901388],[13.48082],[15.264338]],
+     "template": 0
+    }
+   ],
+   "after": [
+    {
+     "start": {"edge":1,"proportion":0.5,"angle":1.783394,"point":[-25,0],"crosses":false},
+     "end": {"edge":3,"proportion":0.5,"angle":1.019256,"point":[25,0],"crosses":false},
+     "corners": [[12,8]],
+     "crossings": [],
+     "stops": [[-25,0,0],[12,8,0],[25,0,0]],
+     "lengths": [[37.854986],[15.264338]],
+     "template": 0
+    }
+   ],
+   "strips": [
+    {
+     "path": [{"tile":0,"strand":0,"source":0,"reversed":false}],
+     "closed": false,
+     "direction": true,
+     "extendedStart": false,
+     "extendedEnd": false,
+     "lengths": [[37.854986],[15.264338]]
+    }
+   ]
+  },
+  {
+   "about": "a crossing appears where two strands met in the corner",
+   "slfm": "{\"polylist\":[],\"palette\":[{\"polygonID\":1,\"infer\":false,\"dimensions\":{\"top\":-25,\"bottom\":25,\"left\":-25,\"right\":25,\"width\":50,\"height\":50,\"cumWidth\":0,\"cumHeight\":0},\"vertices\":[{\"angle\":1.570796,\"x\":25,\"y\":25,\"this\":\"tag\"},{\"angle\":1.570796,\"x\":-25,\"y\":25,\"this\":\"tag\"},{\"angle\":1.570796,\"x\":-25,\"y\":-25,\"this\":\"tag\"},{\"angle\":1.570796,\"x\":25,\"y\":-25,\"this\":\"tag\"}],\"edges\":[{\"index\":0,\"ends\":[[25,25],[-25,25]],\"patterns\":[],\"length\":50,\"joinedTo\":null,\"this\":\"tag\"},{\"index\":1,\"ends\":[[-25,25],[-25,-25]],\"patterns\":[],\"length\":50,\"joinedTo\":null,\"this\":\"tag\"},{\"index\":2,\"ends\":[[-25,-25],[25,-25]],\"patterns\":[],\"length\":50,\"joinedTo\":null,\"this\":\"tag\"},{\"index\":3,\"ends\":[[25,-25],[25,25]],\"patterns\":[],\"length\":50,\"joinedTo\":null,\"this\":\"tag\"}],\"patterns\":[],\"transform\":[[1,0,0],[0,1,0],[0,0,1]],\"origTransform\":[[1,0,0],[0,1,0],[0,0,1]],\"index\":0,\"this\":\"tag\"}],\"cropData\":{\"vertices\":[],\"cropMode\":true},\"colorMap\":[],\"canvasTransform\":[[1,0,0],[0,1,0],[0,0,1]],\"version\":0.3,\"stripViewParams\":{\"thickness\":5,\"extension\":0.3,\"outline\":true,\"stripHeight\":15,\"widthFactor\":1.2,\"interSpacing\":15,\"printHeight\":1620,\"printWidth\":2880}}",
+   "palette": [{"polygonID":1,"vertices":[[25,25],[-25,25],[-25,-25],[25,-25]]}],
+   "steps": [
+    {"action":{"do":"place","tile":0}},
+    {"action":{"do":"open","tile":0}},
+    {"action":{"do":"motif","name":"Custom"}},
+    {"action":{"do":"symmetry","value":"noMirror"}},
+    {"action":{"do":"edgeList","text":"[[1,3]]"}},
+    {"action":{"do":"drag","template":0,"point":0,"by":[20,-9.5]}},
+    {"action":{"do":"addTemplate"}},
+    {"action":{"do":"selectTemplate","template":1}},
+    {"action":{"do":"controlPoints","value":0}},
+    {"action":{"do":"edgeList","text":"[[2,0]]"}},
+    {
+     "action": {"do":"confirm"},
+     "palette": {
+      "polygonID": 1,
+      "motif": {
+       "name": "Custom",
+       "param1": 67.5,
+       "param2": 1,
+       "templates": [
+        {
+         "startEdge": 1,
+         "endEdge": 2,
+         "interval": 1,
+         "span": 1,
+         "startProportion": 0.5,
+         "endProportion": 0.5,
+         "symmetry": "noMirror",
+         "edges": "manual",
+         "applicableEdges": [[1,3,false]],
+         "points": [[0,0.5]],
+         "isSymmetric": false,
+         "isCropped": false
+        },
+        {
+         "startEdge": 2,
+         "endEdge": 3,
+         "interval": 1,
+         "span": 1,
+         "startProportion": 0.5,
+         "endProportion": 0.5,
+         "symmetry": "mirrorNoCrop",
+         "edges": "manual",
+         "applicableEdges": [[2,0,false]],
+         "points": [],
+         "isSymmetric": true,
+         "isCropped": false
+        }
+       ]
+      },
+      "strands": [
+       {
+        "start": [1,0.5,1.590798],
+        "end": [3,0.5,1.550795],
+        "corners": [[0,0.5]],
+        "stops": [[-25,0,0],[0,0.5,0],[25,0,0]]
+       },
+       {"start":[2,0.5,1.570796],"end":[0,0.5,1.570796],"corners":[],"stops":[[0,-25,0],[0,25,0]]}
+      ]
+     },
+     "placed": [
+      {
+       "copies": [[0,0]],
+       "motif": {
+        "name": "Custom",
+        "param1": 67.5,
+        "param2": 1,
+        "templates": [
+         {
+          "startEdge": 1,
+          "endEdge": 2,
+          "interval": 1,
+          "span": 1,
+          "startProportion": 0.5,
+          "endProportion": 0.5,
+          "symmetry": "noMirror",
+          "edges": "manual",
+          "applicableEdges": [[1,3,false]],
+          "points": [[0,0.5]],
+          "isSymmetric": false,
+          "isCropped": false
+         },
+         {
+          "startEdge": 2,
+          "endEdge": 3,
+          "interval": 1,
+          "span": 1,
+          "startProportion": 0.5,
+          "endProportion": 0.5,
+          "symmetry": "mirrorNoCrop",
+          "edges": "manual",
+          "applicableEdges": [[2,0,false]],
+          "points": [],
+          "isSymmetric": true,
+          "isCropped": false
+         }
+        ]
+       },
+       "strands": [
+        {
+         "start": [1,0.5,1.590798],
+         "end": [3,0.5,1.550795],
+         "corners": [[0,0.5]],
+         "stops": [[-25,0,0],[0,0.5,0],[25,0,0]]
+        },
+        {"start":[2,0.5,1.570796],"end":[0,0.5,1.570796],"corners":[],"stops":[[0,-25,0],[0,25,0]]}
+       ]
+      }
+     ]
+    }
+   ],
+   "before": [
+    {
+     "start": {"edge":1,"proportion":0.5,"angle":1.590798,"point":[-25,0],"crosses":false},
+     "end": {"edge":3,"proportion":0.5,"angle":1.550795,"point":[25,0],"crosses":false},
+     "corners": [[0,0.5]],
+     "crossings": [],
+     "stops": [[-25,0,0],[0,0.5,0],[25,0,0]],
+     "lengths": [[25.005],[25.005]],
+     "template": 0
+    },
+    {
+     "start": {"edge":2,"proportion":0.5,"angle":1.570796,"point":[0,-25],"crosses":false},
+     "end": {"edge":0,"proportion":0.5,"angle":1.570796,"point":[0,25],"crosses":false},
+     "corners": [],
+     "crossings": [],
+     "stops": [[0,-25,0],[0,25,0]],
+     "lengths": [[50]],
+     "template": 1
+    }
+   ],
+   "after": [
+    {
+     "start": {"edge":1,"proportion":0.5,"angle":1.570796,"point":[-25,0],"crosses":false},
+     "end": {"edge":3,"proportion":0.5,"angle":1.570796,"point":[25,0],"crosses":false},
+     "corners": [],
+     "crossings": [{"point":[0,0],"segment":0,"t":0.5,"other":1}],
+     "stops": [[-25,0,0],[0,0,1],[25,0,0]],
+     "lengths": [[25,25]],
+     "template": 0
+    },
+    {
+     "start": {"edge":2,"proportion":0.5,"angle":1.570796,"point":[0,-25],"crosses":false},
+     "end": {"edge":0,"proportion":0.5,"angle":1.570796,"point":[0,25],"crosses":false},
+     "corners": [],
+     "crossings": [{"point":[0,0],"segment":0,"t":0.5,"other":0}],
+     "stops": [[0,-25,0],[0,0,1],[0,25,0]],
+     "lengths": [[25,25]],
+     "template": 1
+    }
+   ],
+   "strips": [
+    {
+     "path": [{"tile":0,"strand":0,"source":0,"reversed":false}],
+     "closed": false,
+     "direction": true,
+     "extendedStart": false,
+     "extendedEnd": false,
+     "lengths": [[25,25]]
+    },
+    {
+     "path": [{"tile":0,"strand":1,"source":1,"reversed":false}],
+     "closed": false,
+     "direction": false,
+     "extendedStart": false,
+     "extendedEnd": false,
+     "lengths": [[25,25]]
+    }
+   ]
+  }
+ ],
+ "reordered": [
+  {
+   "about": "as loaded, nearly straight corners go",
+   "design": "gallery/girih_i",
+   "polygonID": 11,
+   "steps": [],
+   "before": [
+    {
+     "start": {"edge":5,"proportion":0.5,"angle":2.1834,"point":[-45.225425,14.694631],"crosses":true},
+     "end": {"edge":4,"proportion":0.5,"angle":0.958192,"point":[-17.274575,23.776413],"crosses":true},
+     "corners": [[-31.178671,19.015977]],
+     "crossings": [],
+     "stops": [[-45.225425,14.694631,1],[-31.178671,19.015977,0],[-17.274575,23.776413,1]],
+     "lengths": [[14.696439],[14.69645]],
+     "template": null
+    },
+    {
+     "start": {"edge":3,"proportion":0.5,"angle":2.1834,"point":[27.95085,9.081782],"crosses":true},
+     "end": {"edge":2,"proportion":0.5,"angle":0.958192,"point":[45.225425,-14.694631],"crosses":true},
+     "corners": [[36.401385,-2.942113]],
+     "crossings": [],
+     "stops": [[27.95085,9.081782,1],[36.401385,-2.942113,0],[45.225425,-14.694631,1]],
+     "lengths": [[14.696448],[14.69644]],
+     "template": null
+    },
+    {
+     "start": {"edge":2,"proportion":0.5,"angle":2.1834,"point":[45.225425,-14.694631],"crosses":true},
+     "end": {"edge":1,"proportion":0.5,"angle":0.958192,"point":[17.274575,-23.776413],"crosses":true},
+     "corners": [[31.178671,-19.015977]],
+     "crossings": [],
+     "stops": [[45.225425,-14.694631,1],[31.178671,-19.015977,0],[17.274575,-23.776413,1]],
+     "lengths": [[14.696439],[14.69645]],
+     "template": null
+    },
+    {
+     "start": {"edge":0,"proportion":0.5,"angle":2.1834,"point":[-27.95085,-9.081782],"crosses":true},
+     "end": {"edge":5,"proportion":0.5,"angle":0.958192,"point":[-45.225425,14.694631],"crosses":true},
+     "corners": [[-36.401385,2.942113]],
+     "crossings": [],
+     "stops": [[-27.95085,-9.081782,1],[-36.401385,2.942113,0],[-45.225425,14.694631,1]],
+     "lengths": [[14.696448],[14.69644]],
+     "template": null
+    },
+    {
+     "start": {"edge":4,"proportion":0.5,"angle":2.1834,"point":[-17.274575,23.776413],"crosses":true},
+     "end": {"edge":0,"proportion":0.5,"angle":0.958192,"point":[-27.95085,-9.081782],"crosses":true},
+     "corners": [[-17.558462,5.705091]],
+     "crossings": [],
+     "stops": [[-17.274575,23.776413,1],[-17.558462,5.705091,0],[-27.95085,-9.081782,1]],
+     "lengths": [[18.073552],[18.073554]],
+     "template": null
+    },
+    {
+     "start": {"edge":1,"proportion":0.5,"angle":2.1834,"point":[17.274575,-23.776413],"crosses":true},
+     "end": {"edge":3,"proportion":0.5,"angle":0.958192,"point":[27.95085,9.081782],"crosses":true},
+     "corners": [[17.558462,-5.705091]],
+     "crossings": [],
+     "stops": [[17.274575,-23.776413,1],[17.558462,-5.705091,0],[27.95085,9.081782,1]],
+     "lengths": [[18.073552],[18.073554]],
+     "template": null
+    }
+   ],
+   "after": [
+    {
+     "start": {"edge":5,"proportion":0.5,"angle":2.19938,"point":[-45.225425,14.694631],"crosses":true},
+     "end": {"edge":4,"proportion":0.5,"angle":0.942212,"point":[-17.274575,23.776413],"crosses":true},
+     "corners": [],
+     "crossings": [],
+     "stops": [[-45.225425,14.694631,1],[-17.274575,23.776413,1]],
+     "lengths": [[29.389263]],
+     "template": null
+    },
+    {
+     "start": {"edge":3,"proportion":0.5,"angle":2.19938,"point":[27.95085,9.081782],"crosses":true},
+     "end": {"edge":2,"proportion":0.5,"angle":0.942212,"point":[45.225425,-14.694631],"crosses":true},
+     "corners": [],
+     "crossings": [],
+     "stops": [[27.95085,9.081782,1],[45.225425,-14.694631,1]],
+     "lengths": [[29.389263]],
+     "template": null
+    },
+    {
+     "start": {"edge":2,"proportion":0.5,"angle":2.19938,"point":[45.225425,-14.694631],"crosses":true},
+     "end": {"edge":1,"proportion":0.5,"angle":0.942212,"point":[17.274575,-23.776413],"crosses":true},
+     "corners": [],
+     "crossings": [],
+     "stops": [[45.225425,-14.694631,1],[17.274575,-23.776413,1]],
+     "lengths": [[29.389263]],
+     "template": null
+    },
+    {
+     "start": {"edge":0,"proportion":0.5,"angle":2.19938,"point":[-27.95085,-9.081782],"crosses":true},
+     "end": {"edge":5,"proportion":0.5,"angle":0.942212,"point":[-45.225425,14.694631],"crosses":true},
+     "corners": [],
+     "crossings": [],
+     "stops": [[-27.95085,-9.081782,1],[-45.225425,14.694631,1]],
+     "lengths": [[29.389263]],
+     "template": null
+    },
+    {
+     "start": {"edge":4,"proportion":0.5,"angle":2.1834,"point":[-17.274575,23.776413],"crosses":true},
+     "end": {"edge":0,"proportion":0.5,"angle":0.958192,"point":[-27.95085,-9.081782],"crosses":true},
+     "corners": [[-17.558462,5.705091]],
+     "crossings": [],
+     "stops": [[-17.274575,23.776413,1],[-17.558462,5.705091,0],[-27.95085,-9.081782,1]],
+     "lengths": [[18.073552],[18.073554]],
+     "template": null
+    },
+    {
+     "start": {"edge":1,"proportion":0.5,"angle":2.1834,"point":[17.274575,-23.776413],"crosses":true},
+     "end": {"edge":3,"proportion":0.5,"angle":0.958192,"point":[27.95085,9.081782],"crosses":true},
+     "corners": [[17.558462,-5.705091]],
+     "crossings": [],
+     "stops": [[17.274575,-23.776413,1],[17.558462,-5.705091,0],[27.95085,9.081782,1]],
+     "lengths": [[18.073552],[18.073554]],
+     "template": null
+    }
+   ]
+  },
+  {
+   "about": "after Confirm the copies list their strands in another order than the palette, so the corners stay",
+   "design": "gallery/girih_i",
+   "polygonID": 11,
+   "steps": [
+    {"action":{"do":"open","tile":3}},
+    {
+     "action": {"do":"confirm"},
+     "palette": {
+      "polygonID": 11,
+      "motif": {"name":"Hankin","param1":54.9,"param2":0,"templates":null},
+      "strands": [
+       {
+        "start": [5,0.5,2.1834],
+        "end": [4,0.5,0.958192],
+        "corners": [[-31.178671,19.015977]],
+        "stops": [[-45.225425,14.694631,1],[-31.178671,19.015977,0],[-17.274575,23.776413,1]]
+       },
+       {
+        "start": [3,0.5,2.1834],
+        "end": [2,0.5,0.958192],
+        "corners": [[36.401385,-2.942113]],
+        "stops": [[27.95085,9.081782,1],[36.401385,-2.942113,0],[45.225425,-14.694631,1]]
+       },
+       {
+        "start": [2,0.5,2.1834],
+        "end": [1,0.5,0.958192],
+        "corners": [[31.178671,-19.015977]],
+        "stops": [[45.225425,-14.694631,1],[31.178671,-19.015977,0],[17.274575,-23.776413,1]]
+       },
+       {
+        "start": [0,0.5,2.1834],
+        "end": [5,0.5,0.958192],
+        "corners": [[-36.401385,2.942113]],
+        "stops": [[-27.95085,-9.081782,1],[-36.401385,2.942113,0],[-45.225425,14.694631,1]]
+       },
+       {
+        "start": [4,0.5,2.1834],
+        "end": [0,0.5,0.958192],
+        "corners": [[-17.558462,5.705091]],
+        "stops": [[-17.274575,23.776413,1],[-17.558462,5.705091,0],[-27.95085,-9.081782,1]]
+       },
+       {
+        "start": [1,0.5,2.1834],
+        "end": [3,0.5,0.958192],
+        "corners": [[17.558462,-5.705091]],
+        "stops": [[17.274575,-23.776413,1],[17.558462,-5.705091,0],[27.95085,9.081782,1]]
+       }
+      ]
+     },
+     "placed": [
+      {
+       "copies": [
+        [0,1],
+        [0,4],
+        [0,8],
+        [0,9],
+        [0,12],
+        [0,15],
+        [0,19],
+        [0,20],
+        [0,23],
+        [0,26],
+        [0,30],
+        [0,31],
+        [0,34],
+        [0,37],
+        [0,41],
+        [0,42],
+        [0,45],
+        [0,48],
+        [0,52],
+        [0,53],
+        [0,56],
+        [0,58],
+        [0,60],
+        [0,61],
+        [0,63],
+        [0,64],
+        [0,66],
+        [0,67],
+        [0,69],
+        [0,70]
+       ],
+       "motif": {"name":"Hankin","param1":54.9,"param2":0,"templates":null},
+       "strands": [
+        {
+         "start": [0,0.5,2.1834],
+         "end": [5,0.5,0.958192],
+         "corners": [[-36.401385,2.942113]],
+         "stops": [[-27.95085,-9.081782,1],[-36.401385,2.942113,0],[-45.225425,14.694631,1]]
+        },
+        {
+         "start": [4,0.5,0.958192],
+         "end": [5,0.5,2.1834],
+         "corners": [[-31.178671,19.015977]],
+         "stops": [[-17.274575,23.776413,1],[-31.178671,19.015977,0],[-45.225425,14.694631,1]]
+        },
+        {
+         "start": [2,0.5,0.958192],
+         "end": [3,0.5,2.1834],
+         "corners": [[36.401385,-2.942113]],
+         "stops": [[45.225425,-14.694631,1],[36.401385,-2.942113,0],[27.95085,9.081782,1]]
+        },
+        {
+         "start": [1,0.5,0.958192],
+         "end": [2,0.5,2.1834],
+         "corners": [[31.178671,-19.015977]],
+         "stops": [[17.274575,-23.776413,1],[31.178671,-19.015977,0],[45.225425,-14.694631,1]]
+        },
+        {
+         "start": [1,0.5,2.1834],
+         "end": [3,0.5,0.958192],
+         "corners": [[17.558462,-5.705091]],
+         "stops": [[17.274575,-23.776413,1],[17.558462,-5.705091,0],[27.95085,9.081782,1]]
+        },
+        {
+         "start": [0,0.5,0.958192],
+         "end": [4,0.5,2.1834],
+         "corners": [[-17.558462,5.705091]],
+         "stops": [[-27.95085,-9.081782,1],[-17.558462,5.705091,0],[-17.274575,23.776413,1]]
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "before": [
+    {
+     "start": {"edge":0,"proportion":0.5,"angle":2.1834,"point":[-27.95085,-9.081782],"crosses":true},
+     "end": {"edge":5,"proportion":0.5,"angle":0.958192,"point":[-45.225425,14.694631],"crosses":true},
+     "corners": [[-36.401385,2.942113]],
+     "crossings": [],
+     "stops": [[-27.95085,-9.081782,1],[-36.401385,2.942113,0],[-45.225425,14.694631,1]],
+     "lengths": [[14.696448],[14.69644]],
+     "template": null
+    },
+    {
+     "start": {"edge":4,"proportion":0.5,"angle":0.958192,"point":[-17.274575,23.776413],"crosses":true},
+     "end": {"edge":5,"proportion":0.5,"angle":2.1834,"point":[-45.225425,14.694631],"crosses":true},
+     "corners": [[-31.178671,19.015977]],
+     "crossings": [],
+     "stops": [[-17.274575,23.776413,1],[-31.178671,19.015977,0],[-45.225425,14.694631,1]],
+     "lengths": [[14.69645],[14.696439]],
+     "template": null
+    },
+    {
+     "start": {"edge":2,"proportion":0.5,"angle":0.958192,"point":[45.225425,-14.694631],"crosses":true},
+     "end": {"edge":3,"proportion":0.5,"angle":2.1834,"point":[27.95085,9.081782],"crosses":true},
+     "corners": [[36.401385,-2.942113]],
+     "crossings": [],
+     "stops": [[45.225425,-14.694631,1],[36.401385,-2.942113,0],[27.95085,9.081782,1]],
+     "lengths": [[14.69644],[14.696448]],
+     "template": null
+    },
+    {
+     "start": {"edge":1,"proportion":0.5,"angle":0.958192,"point":[17.274575,-23.776413],"crosses":true},
+     "end": {"edge":2,"proportion":0.5,"angle":2.1834,"point":[45.225425,-14.694631],"crosses":true},
+     "corners": [[31.178671,-19.015977]],
+     "crossings": [],
+     "stops": [[17.274575,-23.776413,1],[31.178671,-19.015977,0],[45.225425,-14.694631,1]],
+     "lengths": [[14.69645],[14.696439]],
+     "template": null
+    },
+    {
+     "start": {"edge":1,"proportion":0.5,"angle":2.1834,"point":[17.274575,-23.776413],"crosses":true},
+     "end": {"edge":3,"proportion":0.5,"angle":0.958192,"point":[27.95085,9.081782],"crosses":true},
+     "corners": [[17.558462,-5.705091]],
+     "crossings": [],
+     "stops": [[17.274575,-23.776413,1],[17.558462,-5.705091,0],[27.95085,9.081782,1]],
+     "lengths": [[18.073552],[18.073554]],
+     "template": null
+    },
+    {
+     "start": {"edge":0,"proportion":0.5,"angle":0.958192,"point":[-27.95085,-9.081782],"crosses":true},
+     "end": {"edge":4,"proportion":0.5,"angle":2.1834,"point":[-17.274575,23.776413],"crosses":true},
+     "corners": [[-17.558462,5.705091]],
+     "crossings": [],
+     "stops": [[-27.95085,-9.081782,1],[-17.558462,5.705091,0],[-17.274575,23.776413,1]],
+     "lengths": [[18.073554],[18.073552]],
+     "template": null
+    }
+   ],
+   "after": [
+    {
+     "start": {"edge":0,"proportion":0.5,"angle":2.1834,"point":[-27.95085,-9.081782],"crosses":true},
+     "end": {"edge":5,"proportion":0.5,"angle":0.958192,"point":[-45.225425,14.694631],"crosses":true},
+     "corners": [[-36.401385,2.942113]],
+     "crossings": [],
+     "stops": [[-27.95085,-9.081782,1],[-36.401385,2.942113,0],[-45.225425,14.694631,1]],
+     "lengths": [[14.696448],[14.69644]],
+     "template": null
+    },
+    {
+     "start": {"edge":4,"proportion":0.5,"angle":0.958192,"point":[-17.274575,23.776413],"crosses":true},
+     "end": {"edge":5,"proportion":0.5,"angle":2.1834,"point":[-45.225425,14.694631],"crosses":true},
+     "corners": [[-31.178671,19.015977]],
+     "crossings": [],
+     "stops": [[-17.274575,23.776413,1],[-31.178671,19.015977,0],[-45.225425,14.694631,1]],
+     "lengths": [[14.69645],[14.696439]],
+     "template": null
+    },
+    {
+     "start": {"edge":2,"proportion":0.5,"angle":0.958192,"point":[45.225425,-14.694631],"crosses":true},
+     "end": {"edge":3,"proportion":0.5,"angle":2.1834,"point":[27.95085,9.081782],"crosses":true},
+     "corners": [[36.401385,-2.942113]],
+     "crossings": [],
+     "stops": [[45.225425,-14.694631,1],[36.401385,-2.942113,0],[27.95085,9.081782,1]],
+     "lengths": [[14.69644],[14.696448]],
+     "template": null
+    },
+    {
+     "start": {"edge":1,"proportion":0.5,"angle":0.958192,"point":[17.274575,-23.776413],"crosses":true},
+     "end": {"edge":2,"proportion":0.5,"angle":2.1834,"point":[45.225425,-14.694631],"crosses":true},
+     "corners": [[31.178671,-19.015977]],
+     "crossings": [],
+     "stops": [[17.274575,-23.776413,1],[31.178671,-19.015977,0],[45.225425,-14.694631,1]],
+     "lengths": [[14.69645],[14.696439]],
+     "template": null
+    },
+    {
+     "start": {"edge":1,"proportion":0.5,"angle":2.1834,"point":[17.274575,-23.776413],"crosses":true},
+     "end": {"edge":3,"proportion":0.5,"angle":0.958192,"point":[27.95085,9.081782],"crosses":true},
+     "corners": [[17.558462,-5.705091]],
+     "crossings": [],
+     "stops": [[17.274575,-23.776413,1],[17.558462,-5.705091,0],[27.95085,9.081782,1]],
+     "lengths": [[18.073552],[18.073554]],
+     "template": null
+    },
+    {
+     "start": {"edge":0,"proportion":0.5,"angle":0.958192,"point":[-27.95085,-9.081782],"crosses":true},
+     "end": {"edge":4,"proportion":0.5,"angle":2.1834,"point":[-17.274575,23.776413],"crosses":true},
+     "corners": [[-17.558462,5.705091]],
+     "crossings": [],
+     "stops": [[-27.95085,-9.081782,1],[-17.558462,5.705091,0],[-17.274575,23.776413,1]],
+     "lengths": [[18.073554],[18.073552]],
+     "template": null
+    }
+   ]
+  }
+ ]
+}

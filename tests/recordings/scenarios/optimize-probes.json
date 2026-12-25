@@ -1,0 +1,3240 @@
+{
+ "totals": [
+  {
+   "name": "star angle: depth 2 needs at least 60 degrees",
+   "design": "starter/hexagons",
+   "constraints": [
+    {
+     "displayName": "Parallel",
+     "weight": 1,
+     "param": null,
+     "segments": [
+      {
+       "group": 0,
+       "tile": 0,
+       "strand": 0,
+       "vertexRange": [0,2],
+       "polygonID": 3,
+       "ends": [[632.500025,297.903813],[622.451874,260.403825]],
+       "patternHandles": [
+        {
+         "polygonID": 3,
+         "isCustom": false,
+         "customIdx": null,
+         "customTemplateIdx": null,
+         "intersectingIdx": 2,
+         "varied": true
+        }
+       ]
+      },
+      {
+       "group": 0,
+       "tile": 0,
+       "strand": 0,
+       "vertexRange": [2,4],
+       "polygonID": 3,
+       "ends": [[622.451874,260.403825],[594.999938,232.951944]],
+       "patternHandles": [
+        {
+         "polygonID": 3,
+         "isCustom": false,
+         "customIdx": null,
+         "customTemplateIdx": null,
+         "intersectingIdx": 2,
+         "varied": true
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "variables": [{"polygonID":3,"isCustom":false,"customIdx":null,"customTemplateIdx":null,"intersectingIdx":2}],
+   "loaded": {
+    "values": [29.9999727149],
+    "repulsion": [{"polygonID":3,"force":0.000926530216631}],
+    "strands": [{"polygonID":3,"crosses":["xxoxx","xxoxx","xxoxx","xxoxx","xxoxx","xxoxx"]}]
+   },
+   "start": {
+    "offset": [0],
+    "vector": [75],
+    "total": 30.0008992451,
+    "rejected": false,
+    "paletteChanged": 0,
+    "values": [29.9999727149],
+    "repulsion": [{"polygonID":3,"force":0.000926530216631}]
+   },
+   "probes": [
+    {
+     "offset": [0.1],
+     "vector": [75.1],
+     "total": 30.2009703079,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [30.1999976909],
+     "repulsion": [{"polygonID":3,"force":0.000972617022183}]
+    },
+    {
+     "offset": [-0.1],
+     "vector": [74.9],
+     "total": 29.8008798325,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [29.7999968965],
+     "repulsion": [{"polygonID":3,"force":0.0008829360293}]
+    },
+    {
+     "offset": [-5],
+     "vector": [70],
+     "total": 20.0001339287,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [20.0000176014],
+     "repulsion": [{"polygonID":3,"force":0.000116327307501}]
+    },
+    {
+     "offset": [-10],
+     "vector": [65],
+     "total": 10.0000255038,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [10.0000020372],
+     "repulsion": [{"polygonID":3,"force":0.0000234665894586}]
+    },
+    {
+     "offset": [-14.9],
+     "vector": [60.1],
+     "total": 0.199985596509,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [0.199979139375],
+     "repulsion": [{"polygonID":3,"force":0.00000645713463137}]
+    },
+    {
+     "offset": [-15.1],
+     "vector": [59.9],
+     "total": 10000000000,
+     "rejected": true,
+     "paletteChanged": 0,
+     "generated": [{"polygonID":3,"crosses":["xox","xox","xox","xox","xox","xox"]}]
+    },
+    {
+     "offset": [-30],
+     "vector": [45],
+     "total": 10000000000,
+     "rejected": true,
+     "paletteChanged": 0,
+     "generated": [{"polygonID":3,"crosses":["xox","xox","xox","xox","xox","xox"]}]
+    },
+    {
+     "offset": [5],
+     "vector": [80],
+     "total": 40.018114491,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [40.000009087],
+     "repulsion": [{"polygonID":3,"force":0.0181054039599}]
+    },
+    {
+     "offset": [10],
+     "vector": [85],
+     "total": 53.3659764314,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [49.999981049],
+     "repulsion": [{"polygonID":3,"force":3.36599538239}]
+    },
+    {
+     "offset": [14.9],
+     "vector": [89.9],
+     "total": 10000000000,
+     "rejected": true,
+     "paletteChanged": 0,
+     "generated": [{"polygonID":3,"crosses":["xox","xox","xox","xox","xox","xox"]}]
+    },
+    {
+     "offset": [40],
+     "vector": [115],
+     "total": 10000000000,
+     "rejected": true,
+     "paletteChanged": 0,
+     "generated": [
+      {
+       "polygonID": 3,
+       "crosses": ["xxxxxxoxxxxxx","xxxxxxoxxxxxx","xxxxxxoxxxxxx","xxxxxxoxxxxxx","xxxxxxoxxxxxx","xxxxxxoxxxxxx"]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "two Hankin angles: some angles leave the motif without strands",
+   "design": "starter/kitesdarts",
+   "constraints": [
+    {
+     "displayName": "Angle of",
+     "weight": 1,
+     "param": 60,
+     "segments": [
+      {
+       "group": 0,
+       "tile": 1,
+       "strand": 1,
+       "vertexRange": [0,1],
+       "polygonID": 6,
+       "ends": [[999.864311,177.211271],[986.653366,209.105222]],
+       "patternHandles": [
+        {
+         "polygonID": 6,
+         "isCustom": false,
+         "customIdx": null,
+         "customTemplateIdx": null,
+         "intersectingIdx": 1,
+         "varied": true
+        }
+       ]
+      },
+      {
+       "group": 0,
+       "tile": 0,
+       "strand": 3,
+       "vertexRange": [1,2],
+       "polygonID": 7,
+       "ends": [[999.864203,230.243755],[976.087815,209.936727]],
+       "patternHandles": [
+        {
+         "polygonID": 7,
+         "isCustom": false,
+         "customIdx": null,
+         "customTemplateIdx": null,
+         "intersectingIdx": 1,
+         "varied": true
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "variables": [
+    {"polygonID":6,"isCustom":false,"customIdx":null,"customTemplateIdx":null,"intersectingIdx":1},
+    {"polygonID":7,"isCustom":false,"customIdx":null,"customTemplateIdx":null,"intersectingIdx":1}
+   ],
+   "loaded": {
+    "values": [11.9999527472],
+    "repulsion": [{"polygonID":6,"force":8.77228053317e-8},{"polygonID":7,"force":0.00000267842883649}],
+    "strands": [{"polygonID":6,"crosses":["xox","xox","xox","xox"]},{"polygonID":7,"crosses":["xox","xox","xox","xox"]}]
+   },
+   "start": {
+    "offset": [0,0],
+    "vector": [22.5,22.5],
+    "total": 11.9999555133,
+    "rejected": false,
+    "paletteChanged": 0,
+    "values": [11.9999527472],
+    "repulsion": [{"polygonID":6,"force":8.77228053317e-8},{"polygonID":7,"force":0.00000267842883649}]
+   },
+   "probes": [
+    {
+     "offset": [5,0],
+     "vector": [27.5,22.5],
+     "total": 16.9999553819,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [16.9999525034],
+     "repulsion": [{"polygonID":6,"force":2.00083808941e-7},{"polygonID":7,"force":0.00000267842883649}]
+    },
+    {
+     "offset": [0,5],
+     "vector": [22.5,27.5],
+     "total": 7.00002862285,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [6.99995269698],
+     "repulsion": [{"polygonID":6,"force":8.77228053317e-8},{"polygonID":7,"force":0.0000758381443903}]
+    },
+    {
+     "offset": [-5,3],
+     "vector": [17.5,25.5],
+     "total": 32.0000623588,
+     "rejected": false,
+     "paletteChanged": 2,
+     "values": [32.0000460265],
+     "repulsion": [{"polygonID":6,"force":3.96288519511e-8},{"polygonID":7,"force":0.0000162926623329}]
+    },
+    {
+     "offset": [10,0],
+     "vector": [32.5,22.5],
+     "total": 21.9999548993,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [21.9999517772],
+     "repulsion": [{"polygonID":6,"force":4.43725976959e-7},{"polygonID":7,"force":0.00000267842883649}]
+    },
+    {
+     "offset": [17,0],
+     "vector": [39.5,22.5],
+     "total": "TypeError: Cannot read properties of undefined (reading 'intersectedVertices')",
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": ["TypeError: Cannot read properties of undefined (reading 'intersectedVertices')"],
+     "repulsion": [{"polygonID":6,"force":0},{"polygonID":7,"force":0.00000267842883649}]
+    },
+    {
+     "offset": [0,10],
+     "vector": [22.5,32.5],
+     "total": 2.05773166858,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [1.99995270262],
+     "repulsion": [{"polygonID":6,"force":8.77228053317e-8},{"polygonID":7,"force":0.0577788782308}]
+    },
+    {
+     "offset": [0,15],
+     "vector": [22.5,37.5],
+     "total": "TypeError: Cannot read properties of undefined (reading 'intersectedVertices')",
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": ["TypeError: Cannot read properties of undefined (reading 'intersectedVertices')"],
+     "repulsion": [{"polygonID":6,"force":8.77228053317e-8},{"polygonID":7,"force":0}]
+    },
+    {
+     "offset": [-22,0],
+     "vector": [0.5,22.5],
+     "total": 46.0000515881,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [46.0000489068],
+     "repulsion": [{"polygonID":6,"force":2.87488744028e-9},{"polygonID":7,"force":0.00000267842883649}]
+    },
+    {
+     "offset": [-22.5,-22.5],
+     "vector": [0,0],
+     "total": 59.999951657,
+     "rejected": false,
+     "paletteChanged": 2,
+     "values": [59.9999516505],
+     "repulsion": [{"polygonID":6,"force":2.64920914621e-9},{"polygonID":7,"force":3.90196271779e-9}]
+    },
+    {
+     "offset": [-30,0],
+     "vector": [-7.5,22.5],
+     "total": 54.0000506456,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [54.0000479665],
+     "repulsion": [{"polygonID":6,"force":6.99769842373e-10},{"polygonID":7,"force":0.00000267842883649}]
+    }
+   ]
+  },
+  {
+   "name": "rosette angle",
+   "design": "gallery/azura",
+   "constraints": [
+    {
+     "displayName": "Length of",
+     "weight": 1,
+     "param": 30,
+     "segments": [
+      {
+       "group": 0,
+       "tile": 0,
+       "strand": 0,
+       "vertexRange": [1,3],
+       "polygonID": 0,
+       "ends": [[701.220229,488.575226],[693.324635,446.208757]],
+       "patternHandles": [
+        {
+         "polygonID": 0,
+         "isCustom": false,
+         "customIdx": null,
+         "customTemplateIdx": null,
+         "intersectingIdx": 1,
+         "varied": true
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "variables": [{"polygonID":0,"isCustom":false,"customIdx":null,"customTemplateIdx":null,"intersectingIdx":1}],
+   "loaded": {
+    "values": [13.0959176666],
+    "repulsion": [{"polygonID":0,"force":0.00162329194461}],
+    "strands": [
+     {
+      "polygonID": 0,
+      "crosses": [
+       "xoxxoxxox",
+       "xoxxoxxox",
+       "xoxxoxxox",
+       "xoxxoxxox",
+       "xoxxoxxox",
+       "xoxxoxxox",
+       "xoxxoxxox",
+       "xoxxoxxox",
+       "xoxxoxxox"
+      ]
+     }
+    ]
+   },
+   "start": {
+    "offset": [0],
+    "vector": [20],
+    "total": 13.0975409585,
+    "rejected": false,
+    "paletteChanged": 0,
+    "values": [13.0959176666],
+    "repulsion": [{"polygonID":0,"force":0.00162329194461}]
+   },
+   "probes": [
+    {
+     "offset": [1],
+     "vector": [21],
+     "total": 12.3707720686,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [12.3695491279],
+     "repulsion": [{"polygonID":0,"force":0.00122294073979}]
+    },
+    {
+     "offset": [-1],
+     "vector": [19],
+     "total": 13.8650715562,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [13.8628788085],
+     "repulsion": [{"polygonID":0,"force":0.00219274762912}]
+    },
+    {
+     "offset": [10],
+     "vector": [30],
+     "total": 7.29510843983,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [7.29494057183],
+     "repulsion": [{"polygonID":0,"force":0.000167868000496}]
+    },
+    {
+     "offset": [-10],
+     "vector": [10],
+     "total": 23.2995360944,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [23.1778201681],
+     "repulsion": [{"polygonID":0,"force":0.121715926355}]
+    },
+    {
+     "offset": [-19],
+     "vector": [1],
+     "total": 10000000000,
+     "rejected": true,
+     "paletteChanged": 0,
+     "generated": [
+      {
+       "polygonID": 0,
+       "crosses": [
+        "xoxxoxxox",
+        "xoxxoxox",
+        "xoxxoxxox",
+        "xoxxxox",
+        "xoxxoxxox",
+        "xoxxxxox",
+        "xoxxoxxox",
+        "xoxxoxxox",
+        "xoxxoxxox"
+       ]
+      }
+     ]
+    },
+    {
+     "offset": [-21],
+     "vector": [-1],
+     "total": 10000000000,
+     "rejected": true,
+     "paletteChanged": 0,
+     "generated": [
+      {
+       "polygonID": 0,
+       "crosses": [
+        "xxxxxxxox",
+        "xxxxxxox",
+        "xxxxxxxox",
+        "xxxxxox",
+        "xxxxxxxox",
+        "xxxxxxox",
+        "xxxxxxxox",
+        "xxxxxxxox",
+        "xxxxxxxox"
+       ]
+      }
+     ]
+    },
+    {
+     "offset": [20],
+     "vector": [40],
+     "total": 3.83941663744,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [3.83937282589],
+     "repulsion": [{"polygonID":0,"force":0.0000438115406238}]
+    },
+    {
+     "offset": [25],
+     "vector": [45],
+     "total": 2.71058148757,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [2.71054398469],
+     "repulsion": [{"polygonID":0,"force":0.0000375028876574}]
+    },
+    {
+     "offset": [29],
+     "vector": [49],
+     "total": 2.03814735919,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [2.03809836229],
+     "repulsion": [{"polygonID":0,"force":0.0000489968983099}]
+    },
+    {
+     "offset": [31],
+     "vector": [51],
+     "total": 10000000000,
+     "rejected": true,
+     "paletteChanged": 0,
+     "generated": [
+      {
+       "polygonID": 0,
+       "crosses": ["xoxoxox","xoxoxox","xoxoxox","xoxoxox","xoxoxox","xoxoxox","xoxoxox","xoxoxox","xoxoxox"]
+      }
+     ]
+    },
+    {
+     "offset": [60],
+     "vector": [80],
+     "total": 10000000000,
+     "rejected": true,
+     "paletteChanged": 0,
+     "generated": [{"polygonID":0,"crosses":["xooox","xooox","xooox","xooox","xooox","xooox","xooox","xooox","xooox"]}]
+    }
+   ]
+  },
+  {
+   "name": "rosette and Hankin angles together: if only the rosette is refused, the Hankin tile still changes",
+   "design": "gallery/medallion",
+   "constraints": [
+    {
+     "displayName": "Equal length",
+     "weight": 1,
+     "param": null,
+     "segments": [
+      {
+       "group": 0,
+       "tile": 16,
+       "strand": 0,
+       "vertexRange": [0,1],
+       "polygonID": 5,
+       "ends": [[913.629798,524.805363],[898.195899,518.415233]],
+       "patternHandles": [
+        {
+         "polygonID": 5,
+         "isCustom": false,
+         "customIdx": null,
+         "customTemplateIdx": null,
+         "intersectingIdx": 1,
+         "varied": true
+        }
+       ]
+      },
+      {
+       "group": 0,
+       "tile": 0,
+       "strand": 0,
+       "vertexRange": [0,1],
+       "polygonID": 4,
+       "ends": [[870.933537,421.774498],[878.364557,404.096806]],
+       "patternHandles": [
+        {
+         "polygonID": 4,
+         "isCustom": false,
+         "customIdx": null,
+         "customTemplateIdx": null,
+         "intersectingIdx": 1,
+         "varied": true
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "variables": [
+    {"polygonID":5,"isCustom":false,"customIdx":null,"customTemplateIdx":null,"intersectingIdx":1},
+    {"polygonID":4,"isCustom":false,"customIdx":null,"customTemplateIdx":null,"intersectingIdx":1}
+   ],
+   "loaded": {
+    "values": [2.47158787141],
+    "repulsion": [{"polygonID":4,"force":8.15987095813e-8},{"polygonID":5,"force":0.00112617722362}],
+    "strands": [
+     {"polygonID":4,"crosses":["xox","xox","xox","xox"]},
+     {
+      "polygonID": 5,
+      "crosses": ["xoxxoxxox","xoxxoxxox","xoxxoxxox","xoxxoxxox","xoxxoxxox","xoxxoxxox","xoxxoxxox","xoxxoxxox"]
+     }
+    ]
+   },
+   "start": {
+    "offset": [0,0],
+    "vector": [22.5,22.2],
+    "total": 2.47271413023,
+    "rejected": false,
+    "paletteChanged": 1,
+    "values": [2.47158787141],
+    "repulsion": [{"polygonID":4,"force":8.15987095813e-8},{"polygonID":5,"force":0.00112617722362}]
+   },
+   "probes": [
+    {
+     "offset": [1,0],
+     "vector": [23.5,22.2],
+     "total": 2.66250328584,
+     "rejected": false,
+     "paletteChanged": 2,
+     "values": [2.66163014008],
+     "repulsion": [{"polygonID":4,"force":8.15987095813e-8},{"polygonID":5,"force":0.000873064158215}]
+    },
+    {
+     "offset": [0,1],
+     "vector": [22.5,23.2],
+     "total": 2.33593573535,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [2.33480946652],
+     "repulsion": [{"polygonID":4,"force":9.16052744077e-8},{"polygonID":5,"force":0.00112617722362}]
+    },
+    {
+     "offset": [-5,0],
+     "vector": [17.5,22.2],
+     "total": 1.37177002652,
+     "rejected": false,
+     "paletteChanged": 2,
+     "values": [1.36665341324],
+     "repulsion": [{"polygonID":4,"force":8.15987095813e-8},{"polygonID":5,"force":0.00511653167772}]
+    },
+    {
+     "offset": [0,-5],
+     "vector": [22.5,17.2],
+     "total": 3.28092129739,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [3.27979507449],
+     "repulsion": [{"polygonID":4,"force":4.56683375696e-8},{"polygonID":5,"force":0.00112617722362}]
+    },
+    {
+     "offset": [20,10],
+     "vector": [42.5,32.2],
+     "total": 3.8291835188,
+     "rejected": false,
+     "paletteChanged": 2,
+     "values": [3.82913594836],
+     "repulsion": [{"polygonID":4,"force":2.62764668519e-7},{"polygonID":5,"force":0.0000473076701712}]
+    },
+    {
+     "offset": [22,0],
+     "vector": [44.5,22.2],
+     "total": 4.98956471427,
+     "rejected": false,
+     "paletteChanged": 2,
+     "values": [4.98951814149],
+     "repulsion": [{"polygonID":4,"force":8.15987095813e-8},{"polygonID":5,"force":0.0000464911841219}]
+    },
+    {
+     "offset": [23,0],
+     "vector": [45.5,22.2],
+     "total": 10000000000,
+     "rejected": true,
+     "paletteChanged": 1,
+     "generated": [
+      {"polygonID":4,"crosses":["xox","xox","xox","xox"]},
+      {
+       "polygonID": 5,
+       "crosses": ["xoxoxox","xoxoxox","xoxoxox","xoxoxox","xoxoxox","xoxoxox","xoxoxox","xoxoxox"]
+      }
+     ]
+    },
+    {
+     "offset": [30,30],
+     "vector": [52.5,52.2],
+     "total": 10000000000,
+     "rejected": true,
+     "paletteChanged": 1,
+     "generated": [
+      {"polygonID":4,"crosses":["xox","xox","xox","xox"]},
+      {
+       "polygonID": 5,
+       "crosses": ["xoxoxox","xoxoxox","xoxoxox","xoxoxox","xoxoxox","xoxoxox","xoxoxox","xoxoxox"]
+      }
+     ]
+    },
+    {
+     "offset": [0,23],
+     "vector": [22.5,45.2],
+     "total": 0.97446718055,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [0.973339613301],
+     "repulsion": [{"polygonID":4,"force":0.00000139002569864},{"polygonID":5,"force":0.00112617722362}]
+    },
+    {
+     "offset": [0,40],
+     "vector": [22.5,62.2],
+     "total": 1.80197051927,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [1.80081817079],
+     "repulsion": [{"polygonID":4,"force":0.0000261712502406},{"polygonID":5,"force":0.00112617722362}]
+    },
+    {
+     "offset": [-22,0],
+     "vector": [0.5,22.2],
+     "total": 10000000000,
+     "rejected": true,
+     "paletteChanged": 1,
+     "generated": [
+      {"polygonID":4,"crosses":["xox","xox","xox","xox"]},
+      {
+       "polygonID": 5,
+       "crosses": ["xoxoxox","xoxoxox","xoxoxox","xoxoxox","xoxoxox","xoxoxox","xoxoxox","xoxoxox"]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "mirrorNoCrop next to a template whose control point is far outside the tile",
+   "design": "extra/optimize_example",
+   "constraints": [
+    {
+     "displayName": "Collinear",
+     "weight": 1,
+     "param": null,
+     "segments": [
+      {
+       "group": 0,
+       "tile": 1,
+       "strand": 0,
+       "vertexRange": [0,1],
+       "polygonID": 10,
+       "ends": [[284.164023,-97.617549],[298.197762,-97.497091]],
+       "patternHandles": [
+        {"polygonID":10,"isCustom":true,"customIdx":0,"customTemplateIdx":0,"intersectingIdx":1,"varied":true}
+       ]
+      },
+      {
+       "group": 0,
+       "tile": 2,
+       "strand": 5,
+       "vertexRange": [13,14],
+       "polygonID": 24,
+       "ends": [[264.113803,-98.826322],[284.164047,-97.617555]],
+       "patternHandles": [
+        {
+         "polygonID": 24,
+         "isCustom": true,
+         "customIdx": 0,
+         "customTemplateIdx": 0,
+         "intersectingIdx": 13,
+         "varied": false
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "displayName": "Angle of",
+     "weight": 1,
+     "param": 60,
+     "segments": [
+      {
+       "group": 0,
+       "tile": 1,
+       "strand": 0,
+       "vertexRange": [1,3],
+       "polygonID": 10,
+       "ends": [[298.197762,-97.497091],[308.651215,-118.978999]],
+       "patternHandles": [
+        {"polygonID":10,"isCustom":true,"customIdx":0,"customTemplateIdx":0,"intersectingIdx":1,"varied":true},
+        {"polygonID":10,"isCustom":true,"customIdx":0,"customTemplateIdx":1,"intersectingIdx":3,"varied":true}
+       ]
+      },
+      {
+       "group": 0,
+       "tile": 1,
+       "strand": 2,
+       "vertexRange": [6,8],
+       "polygonID": 10,
+       "ends": [[308.651213,-101.256098],[298.197764,-122.738008]],
+       "patternHandles": [
+        {"polygonID":10,"isCustom":true,"customIdx":0,"customTemplateIdx":1,"intersectingIdx":6,"varied":true},
+        {"polygonID":10,"isCustom":true,"customIdx":0,"customTemplateIdx":0,"intersectingIdx":8,"varied":true}
+       ]
+      }
+     ]
+    }
+   ],
+   "variables": [
+    {"polygonID":10,"isCustom":true,"customIdx":0,"customTemplateIdx":0,"intersectingIdx":1},
+    {"polygonID":10,"isCustom":true,"customIdx":0,"customTemplateIdx":1,"intersectingIdx":3}
+   ],
+   "loaded": {
+    "values": [0.724277547987,8.10336390691],
+    "repulsion": [{"polygonID":10,"force":8176.53701813}],
+    "strands": [{"polygonID":10,"crosses":["xoxoxxoxox","xoxoxxoxox","xoxoxxoxox","xoxoxxoxox","xox","xox","xox","xox"]}]
+   },
+   "start": {
+    "offset": [0,0,0,0],
+    "vector": [21.936859,-27.23809,23.624858,-3.407473],
+    "total": 8185.36465958,
+    "rejected": false,
+    "paletteChanged": 0,
+    "values": [0.724277547987,8.10336390691],
+    "repulsion": [{"polygonID":10,"force":8176.53701813}]
+   },
+   "probes": [
+    {
+     "offset": [1,0,0,0],
+     "vector": [22.936859,-27.23809,23.624858,-3.407473],
+     "total": 8181.01502022,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [1.17125622053,3.30739152482],
+     "repulsion": [{"polygonID":10,"force":8176.53637247}]
+    },
+    {
+     "offset": [0,1,0,0],
+     "vector": [21.936859,-26.23809,23.624858,-3.407473],
+     "total": 8186.61415716,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [1.6188223482,8.45703713355],
+     "repulsion": [{"polygonID":10,"force":8176.53829767}]
+    },
+    {
+     "offset": [0,0,1,0],
+     "vector": [21.936859,-27.23809,24.624858,-3.407473],
+     "total": 8190.13426345,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [0.724277547987,12.8710842646],
+     "repulsion": [{"polygonID":10,"force":8176.53890163}]
+    },
+    {
+     "offset": [0,0,0,1],
+     "vector": [21.936859,-27.23809,23.624858,-2.407473],
+     "total": 8185.03909238,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [0.724277547987,7.77804088662],
+     "repulsion": [{"polygonID":10,"force":8176.53677395}]
+    },
+    {
+     "offset": [0,-5,0,0],
+     "vector": [21.936859,-32.23809,23.624858,-3.407473],
+     "total": 8189.4554103,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [3.7484623313,6.70155966281],
+     "repulsion": [{"polygonID":10,"force":8179.00538831}]
+    },
+    {
+     "offset": [-10,0,0,0],
+     "vector": [11.936859,-27.23809,23.624858,-3.407473],
+     "total": 8232.54790278,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [3.74552505568,52.2523769669],
+     "repulsion": [{"polygonID":10,"force":8176.55000075}]
+    },
+    {
+     "offset": [0,10,0,0],
+     "vector": [21.936859,-17.23809,23.624858,-3.407473],
+     "total": 8200.18295473,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [9.66972555013,13.9168667123],
+     "repulsion": [{"polygonID":10,"force":8176.59636247}]
+    },
+    {
+     "offset": [0,0,0,10],
+     "vector": [21.936859,-27.23809,23.624858,6.592527],
+     "total": 10000000000,
+     "rejected": true,
+     "paletteChanged": 0,
+     "generated": [{"polygonID":10,"crosses":["xoxooxox","xoxooxox","xoxooxox","xoxooxox","xox","xox","xox","xox"]}]
+    },
+    {
+     "offset": [0,0,0,-10],
+     "vector": [21.936859,-27.23809,23.624858,-13.407473],
+     "total": 10000000000,
+     "rejected": true,
+     "paletteChanged": 0,
+     "generated": [{"polygonID":10,"crosses":["xoxxoox","xoxxoox","xoxxoox","xoxxoox","xox","xox","xox","xox"]}]
+    },
+    {
+     "offset": [0,0,10,0],
+     "vector": [21.936859,-27.23809,33.624858,-3.407473],
+     "total": 9011.56141634,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [0.724277547987,52.2523769669],
+     "repulsion": [{"polygonID":10,"force":8958.58476182}]
+    },
+    {
+     "offset": [0,0,-20,0],
+     "vector": [21.936859,-27.23809,3.624858,-3.407473],
+     "total": 10000000000,
+     "rejected": true,
+     "paletteChanged": 0,
+     "generated": [{"polygonID":10,"crosses":["xooxxoox","xooxxoox","xooxxoox","xooxxoox","xox","xox","xox","xox"]}]
+    }
+   ]
+  },
+  {
+   "name": "mirrorCrop: a point near its tile edge and past it, with constants at their default weights",
+   "design": "extra/optimize_example",
+   "constraints": [
+    {
+     "displayName": "Const Gradient",
+     "weight": 10,
+     "param": null,
+     "segments": [
+      {
+       "group": 0,
+       "tile": 0,
+       "strand": 0,
+       "vertexRange": [1,3],
+       "polygonID": 24,
+       "ends": [[219.545036,-119.095823],[218.526074,-142.515476]],
+       "patternHandles": [
+        {
+         "polygonID": 24,
+         "isCustom": true,
+         "customIdx": 0,
+         "customTemplateIdx": 0,
+         "intersectingIdx": 1,
+         "varied": false
+        },
+        {
+         "polygonID": 24,
+         "isCustom": true,
+         "customIdx": 0,
+         "customTemplateIdx": 1,
+         "intersectingIdx": 3,
+         "varied": false
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "displayName": "Const Length",
+     "weight": 1,
+     "param": null,
+     "segments": [
+      {
+       "group": 0,
+       "tile": 0,
+       "strand": 0,
+       "vertexRange": [1,3],
+       "polygonID": 24,
+       "ends": [[219.545036,-119.095823],[218.526074,-142.515476]],
+       "patternHandles": [
+        {
+         "polygonID": 24,
+         "isCustom": true,
+         "customIdx": 0,
+         "customTemplateIdx": 0,
+         "intersectingIdx": 1,
+         "varied": false
+        },
+        {
+         "polygonID": 24,
+         "isCustom": true,
+         "customIdx": 0,
+         "customTemplateIdx": 1,
+         "intersectingIdx": 3,
+         "varied": false
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "displayName": "Const Angle",
+     "weight": 10,
+     "param": null,
+     "segments": [
+      {
+       "group": 0,
+       "tile": 0,
+       "strand": 0,
+       "vertexRange": [1,3],
+       "polygonID": 24,
+       "ends": [[219.545036,-119.095823],[218.526074,-142.515476]],
+       "patternHandles": [
+        {
+         "polygonID": 24,
+         "isCustom": true,
+         "customIdx": 0,
+         "customTemplateIdx": 0,
+         "intersectingIdx": 1,
+         "varied": false
+        },
+        {
+         "polygonID": 24,
+         "isCustom": true,
+         "customIdx": 0,
+         "customTemplateIdx": 1,
+         "intersectingIdx": 3,
+         "varied": false
+        }
+       ]
+      },
+      {
+       "group": 0,
+       "tile": 0,
+       "strand": 0,
+       "vertexRange": [4,7],
+       "polygonID": 24,
+       "ends": [[206.214423,-141.59132],[212.990113,-189.260275]],
+       "patternHandles": [
+        {
+         "polygonID": 24,
+         "isCustom": true,
+         "customIdx": 0,
+         "customTemplateIdx": 2,
+         "intersectingIdx": 4,
+         "varied": false
+        },
+        {
+         "polygonID": 24,
+         "isCustom": true,
+         "customIdx": 0,
+         "customTemplateIdx": 3,
+         "intersectingIdx": 7,
+         "varied": false
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "displayName": "Parallel",
+     "weight": 1,
+     "param": null,
+     "segments": [
+      {
+       "group": 0,
+       "tile": 0,
+       "strand": 0,
+       "vertexRange": [13,14],
+       "polygonID": 24,
+       "ends": [[155.503336,-230.019173],[156.71209,-250.069418]],
+       "patternHandles": [
+        {
+         "polygonID": 24,
+         "isCustom": true,
+         "customIdx": 0,
+         "customTemplateIdx": 0,
+         "intersectingIdx": 13,
+         "varied": true
+        }
+       ]
+      },
+      {
+       "group": 0,
+       "tile": 1,
+       "strand": 1,
+       "vertexRange": [3,6],
+       "polygonID": 10,
+       "ends": [[339.67612,-132.280999],[339.676116,-87.954092]],
+       "patternHandles": [
+        {
+         "polygonID": 10,
+         "isCustom": true,
+         "customIdx": 0,
+         "customTemplateIdx": 1,
+         "intersectingIdx": 3,
+         "varied": false
+        },
+        {
+         "polygonID": 10,
+         "isCustom": true,
+         "customIdx": 0,
+         "customTemplateIdx": 1,
+         "intersectingIdx": 6,
+         "varied": false
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "variables": [{"polygonID":24,"isCustom":true,"customIdx":0,"customTemplateIdx":0,"intersectingIdx":13}],
+   "loaded": {
+    "values": [0,0,0,3.44996723547],
+    "repulsion": [{"polygonID":24,"force":1.27398231831}],
+    "strands": [
+     {
+      "polygonID": 24,
+      "crosses": [
+       "xoxooxxoxxooxox",
+       "xoxooxxoxxooxox",
+       "xoxooxxoxxooxox",
+       "xoxooxxoxxooxox",
+       "xoxooxxoxxooxox",
+       "xoxooxxoxxooxox",
+       "xoxooxxoxxooxox",
+       "xoxooxxoxxooxox",
+       "xoxooxxoxxooxox",
+       "xoxooxxoxxooxox",
+       "xoxooxxoxxooxox",
+       "xoxooxxoxxooxox"
+      ]
+     }
+    ]
+   },
+   "start": {
+    "offset": [0,0],
+    "vector": [-17.9683856964,84.3229942322],
+    "total": 4.72394955378,
+    "rejected": false,
+    "paletteChanged": 0,
+    "values": [0,0,0,3.44996723547],
+    "repulsion": [{"polygonID":24,"force":1.27398231831}]
+   },
+   "probes": [
+    {
+     "offset": [2.4171,0],
+     "vector": [-15.5512856964,84.3229942322],
+     "total": 645.584755355,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [58.5541603932,0.22856473806,5.85541603932,0.000648958959072],
+     "repulsion": [{"polygonID":24,"force":1.25977733242}]
+    },
+    {
+     "offset": [0,3],
+     "vector": [-17.9683856964,87.3229942322],
+     "total": 46.9427988314,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [2.8259054885,2.99748664145,0.28259054885,11.5970716043],
+     "repulsion": [{"polygonID":24,"force":1.2632802121}]
+    },
+    {
+     "offset": [0,7],
+     "vector": [-17.9683856964,91.3229942322],
+     "total": 102.230651676,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [5.72785474261,6.99490605126,0.572785474261,23.7170722851],
+     "repulsion": [{"polygonID":24,"force":8.51227117077}]
+    },
+    {
+     "offset": [0,8.5],
+     "vector": [-17.9683856964,92.8229942322],
+     "total": 121.997782288,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [6.62878243695,8.49410498054,0.662878243694,28.4751721955],
+     "repulsion": [{"polygonID":24,"force":12.1118983057}]
+    },
+    {
+     "offset": [0,9.5],
+     "vector": [-17.9683856964,93.8229942322],
+     "total": 136.704779176,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [7.18383374983,9.49361147268,0.718383374983,31.6630433064],
+     "repulsion": [{"polygonID":24,"force":16.5259531486}]
+    },
+    {
+     "offset": [0,20],
+     "vector": [-17.9683856964,104.322994232],
+     "total": 1678.67693553,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [11.4693172784,19.9898018535,1.14693172784,61.524648274],
+     "repulsion": [{"polygonID":24,"force":1470.99999534}]
+    },
+    {
+     "offset": [0,-10],
+     "vector": [-17.9683856964,74.3229942322],
+     "total": 246.420558333,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [18.5084673388,9.98352890572,1.85084673388,16.565765208],
+     "repulsion": [{"polygonID":24,"force":16.2781234927}]
+    },
+    {
+     "offset": [10,0],
+     "vector": [-7.96838569641,84.3229942322],
+     "total": 2519.74001651,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [227.057210953,2.44056811716,22.7057210953,18.4104123807],
+     "repulsion": [{"polygonID":24,"force":1.25971552827}]
+    },
+    {
+     "offset": [17.9,0],
+     "vector": [-0.0683856964111,84.3229942322],
+     "total": 4891775386790,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [364.40828975,6.6647837498,36.440828975,59.5635430615],
+     "repulsion": [{"polygonID":24,"force":4891775382720}]
+    },
+    {
+     "offset": [25,0],
+     "vector": [7.03161430359,84.3229942322],
+     "total": 10000000000,
+     "rejected": true,
+     "paletteChanged": 0,
+     "generated": [
+      {
+       "polygonID": 24,
+       "crosses": [
+        "xoxxooxxoxxooxxox",
+        "xoxxooxxoxxooxxox",
+        "xoxxooxxoxxooxxox",
+        "xoxxooxxoxxooxxox",
+        "xoxxooxxoxxooxxox",
+        "xoxxooxxoxxooxxox",
+        "xoxxooxxoxxooxxox",
+        "xoxxooxxoxxooxxox",
+        "xoxxooxxoxxooxxox",
+        "xoxxooxxoxxooxxox",
+        "xoxxooxxoxxooxxox",
+        "xoxxooxxoxxooxxox"
+       ]
+      }
+     ]
+    },
+    {
+     "offset": [-10,0],
+     "vector": [-27.9683856964,84.3229942322],
+     "total": 10000000000,
+     "rejected": true,
+     "paletteChanged": 0,
+     "generated": [
+      {
+       "polygonID": 24,
+       "crosses": [
+        "xxoooxxoxxoooxx",
+        "xxoooxxoxxoooxx",
+        "xxoooxxoxxoooxx",
+        "xxoooxxoxxoooxx",
+        "xxoooxxoxxoooxx",
+        "xxoooxxoxxoooxx",
+        "xxoooxxoxxoooxx",
+        "xxoooxxoxxoooxx",
+        "xxoooxxoxxoooxx",
+        "xxoooxxoxxoooxx",
+        "xxoooxxoxxoooxx",
+        "xxoooxxoxxoooxx"
+       ]
+      }
+     ]
+    },
+    {
+     "offset": [0,-20],
+     "vector": [-17.9683856964,64.3229942322],
+     "total": 10000000000,
+     "rejected": true,
+     "paletteChanged": 0,
+     "generated": [
+      {
+       "polygonID": 24,
+       "crosses": [
+        "xxooxxoxxooox",
+        "xxooxxoxxooox",
+        "xxooxxoxxooox",
+        "xxooxxoxxooox",
+        "xxooxxoxxooox",
+        "xxooxxoxxooox",
+        "xxooxxoxxooox",
+        "xxooxxoxxooox",
+        "xxooxxoxxooox",
+        "xxooxxoxxooox",
+        "xxooxxoxxooox",
+        "xxooxxoxxooox"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "bisect, with weights",
+   "design": "extra/optimize_example",
+   "constraints": [
+    {
+     "displayName": "Bisect",
+     "weight": 2.5,
+     "param": null,
+     "segments": [
+      {
+       "group": 0,
+       "tile": 0,
+       "strand": 0,
+       "vertexRange": [1,3],
+       "polygonID": 24,
+       "ends": [[219.545036,-119.095823],[218.526074,-142.515476]],
+       "patternHandles": [
+        {
+         "polygonID": 24,
+         "isCustom": true,
+         "customIdx": 0,
+         "customTemplateIdx": 0,
+         "intersectingIdx": 1,
+         "varied": false
+        },
+        {"polygonID":24,"isCustom":true,"customIdx":0,"customTemplateIdx":1,"intersectingIdx":3,"varied":true}
+       ]
+      },
+      {
+       "group": 0,
+       "tile": 0,
+       "strand": 9,
+       "vertexRange": [11,13],
+       "polygonID": 24,
+       "ends": [[223.505293,-141.181301],[210.913039,-121.408755]],
+       "patternHandles": [
+        {
+         "polygonID": 24,
+         "isCustom": true,
+         "customIdx": 0,
+         "customTemplateIdx": 1,
+         "intersectingIdx": 11,
+         "varied": true
+        },
+        {
+         "polygonID": 24,
+         "isCustom": true,
+         "customIdx": 0,
+         "customTemplateIdx": 0,
+         "intersectingIdx": 13,
+         "varied": false
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "displayName": "Const Angle",
+     "weight": 0.1,
+     "param": null,
+     "segments": [
+      {
+       "group": 0,
+       "tile": 0,
+       "strand": 0,
+       "vertexRange": [3,4],
+       "polygonID": 24,
+       "ends": [[218.526074,-142.515476],[206.214423,-141.59132]],
+       "patternHandles": [
+        {
+         "polygonID": 24,
+         "isCustom": true,
+         "customIdx": 0,
+         "customTemplateIdx": 1,
+         "intersectingIdx": 3,
+         "varied": false
+        },
+        {
+         "polygonID": 24,
+         "isCustom": true,
+         "customIdx": 0,
+         "customTemplateIdx": 2,
+         "intersectingIdx": 4,
+         "varied": false
+        }
+       ]
+      },
+      {
+       "group": 0,
+       "tile": 0,
+       "strand": 0,
+       "vertexRange": [4,7],
+       "polygonID": 24,
+       "ends": [[206.214423,-141.59132],[212.990113,-189.260275]],
+       "patternHandles": [
+        {
+         "polygonID": 24,
+         "isCustom": true,
+         "customIdx": 0,
+         "customTemplateIdx": 2,
+         "intersectingIdx": 4,
+         "varied": false
+        },
+        {
+         "polygonID": 24,
+         "isCustom": true,
+         "customIdx": 0,
+         "customTemplateIdx": 3,
+         "intersectingIdx": 7,
+         "varied": false
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "variables": [{"polygonID":24,"isCustom":true,"customIdx":0,"customTemplateIdx":1,"intersectingIdx":3}],
+   "loaded": {
+    "values": [6.29096893194,0],
+    "repulsion": [{"polygonID":24,"force":1.27398231831}],
+    "strands": [
+     {
+      "polygonID": 24,
+      "crosses": [
+       "xoxooxxoxxooxox",
+       "xoxooxxoxxooxox",
+       "xoxooxxoxxooxox",
+       "xoxooxxoxxooxox",
+       "xoxooxxoxxooxox",
+       "xoxooxxoxxooxox",
+       "xoxooxxoxxooxox",
+       "xoxooxxoxxooxox",
+       "xoxooxxoxxooxox",
+       "xoxooxxoxxooxox",
+       "xoxooxxoxxooxox",
+       "xoxooxxoxxooxox"
+      ]
+     }
+    ]
+   },
+   "start": {
+    "offset": [0,0],
+    "vector": [-18.987354,60.903336],
+    "total": 17.0014046482,
+    "rejected": false,
+    "paletteChanged": 0,
+    "values": [6.29096893194,0],
+    "repulsion": [{"polygonID":24,"force":1.27398231831}]
+   },
+   "probes": [
+    {
+     "offset": [1,0],
+     "vector": [-17.987354,60.903336],
+     "total": 79.1419773304,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [11.0043790031,0.321406814087],
+     "repulsion": [{"polygonID":24,"force":51.5988891412}]
+    },
+    {
+     "offset": [0,1],
+     "vector": [-18.987354,61.903336],
+     "total": 21.1122587399,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [7.10841484853,4.64573077839],
+     "repulsion": [{"polygonID":24,"force":2.87664854076}]
+    },
+    {
+     "offset": [-5,0],
+     "vector": [-23.987354,60.903336],
+     "total": 15.4583153637,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [5.9840666051,2.91090884886],
+     "repulsion": [{"polygonID":24,"force":0.207057966039}]
+    },
+    {
+     "offset": [0,5],
+     "vector": [-18.987354,65.903336],
+     "total": 344.379177727,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [10.2153845429,2.1550697421],
+     "repulsion": [{"polygonID":24,"force":318.625209395}]
+    },
+    {
+     "offset": [0,-5],
+     "vector": [-18.987354,55.903336],
+     "total": 7.34290091133,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [2.03476803193,21.4032980525],
+     "repulsion": [{"polygonID":24,"force":0.115651026256}]
+    },
+    {
+     "offset": [5,0],
+     "vector": [-13.987354,60.903336],
+     "total": 10000000000,
+     "rejected": true,
+     "paletteChanged": 0,
+     "generated": [
+      {
+       "polygonID": 24,
+       "crosses": [
+        "xoxoxxoxxoxxoxxoxox",
+        "xoxoxxoxxoxxoxxoxox",
+        "xoxoxxoxxoxxoxxoxox",
+        "xoxoxxoxxoxxoxxoxox",
+        "xoxoxxoxxoxxoxxoxox",
+        "xoxoxxoxxoxxoxxoxox",
+        "xoxoxxoxxoxxoxxoxox",
+        "xoxoxxoxxoxxoxxoxox",
+        "xoxoxxoxxoxxoxxoxox",
+        "xoxoxxoxxoxxoxxoxox",
+        "xoxoxxoxxoxxoxxoxox",
+        "xoxoxxoxxoxxoxxoxox"
+       ]
+      }
+     ]
+    },
+    {
+     "offset": [0,10],
+     "vector": [-18.987354,70.903336],
+     "total": 10000000000,
+     "rejected": true,
+     "paletteChanged": 0,
+     "generated": [
+      {
+       "polygonID": 24,
+       "crosses": [
+        "xoooxxoxxooox",
+        "xoooxxoxxooox",
+        "xoooxxoxxooox",
+        "xoooxxoxxooox",
+        "xoooxxoxxooox",
+        "xoooxxoxxooox",
+        "xoooxxoxxooox",
+        "xoooxxoxxooox",
+        "xoooxxoxxooox",
+        "xoooxxoxxooox",
+        "xoooxxoxxooox",
+        "xoooxxoxxooox"
+       ]
+      }
+     ]
+    },
+    {
+     "offset": [0,20],
+     "vector": [-18.987354,80.903336],
+     "total": 10000000000,
+     "rejected": true,
+     "paletteChanged": 0,
+     "generated": [
+      {
+       "polygonID": 24,
+       "crosses": [
+        "xooxoxxoxxoxoox",
+        "xooxoxxoxxoxoox",
+        "xooxoxxoxxoxoox",
+        "xooxoxxoxxoxoox",
+        "xooxoxxoxxoxoox",
+        "xooxoxxoxxoxoox",
+        "xooxoxxoxxoxoox",
+        "xooxoxxoxxoxoox",
+        "xooxoxxoxxoxoox",
+        "xooxoxxoxxoxoox",
+        "xooxoxxoxxoxoox",
+        "xooxoxxoxxoxoox"
+       ]
+      }
+     ]
+    },
+    {
+     "offset": [-30,0],
+     "vector": [-48.987354,60.903336],
+     "total": 10000000000,
+     "rejected": true,
+     "paletteChanged": 0,
+     "generated": [
+      {
+       "polygonID": 24,
+       "crosses": [
+        "xoxxoxoxxoxxoxoxxox",
+        "xoxxoxoxxoxxoxoxxox",
+        "xoxxoxoxxoxxoxoxxox",
+        "xoxxoxoxxoxxoxoxxox",
+        "xoxxoxoxxoxxoxoxxox",
+        "xoxxoxoxxoxxoxoxxox",
+        "xoxxoxoxxoxxoxoxxox",
+        "xoxxoxoxxoxxoxoxxox",
+        "xoxxoxoxxoxxoxoxxox",
+        "xoxxoxoxxoxxoxoxxox",
+        "xoxxoxoxxoxxoxoxxox",
+        "xoxxoxoxxoxxoxoxxox"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "mirrorNoCrop and mirrorCrop templates on a triangle",
+   "design": "gallery/brimstone",
+   "constraints": [
+    {
+     "displayName": "Parallel",
+     "weight": 1,
+     "param": null,
+     "segments": [
+      {
+       "group": 0,
+       "tile": 13,
+       "strand": 1,
+       "vertexRange": [0,1],
+       "polygonID": 8,
+       "ends": [[433.746158,242.045012],[419.3415,246.822095]],
+       "patternHandles": [{"polygonID":8,"isCustom":true,"customIdx":1,"customTemplateIdx":0,"intersectingIdx":1,"varied":true}]
+      },
+      {
+       "group": 0,
+       "tile": 13,
+       "strand": 0,
+       "vertexRange": [1,2],
+       "polygonID": 8,
+       "ends": [[439.656349,254.545038],[433.746208,267.045087]],
+       "patternHandles": [{"polygonID":8,"isCustom":true,"customIdx":0,"customTemplateIdx":0,"intersectingIdx":1,"varied":true}]
+      }
+     ]
+    }
+   ],
+   "variables": [
+    {"polygonID":8,"isCustom":true,"customIdx":1,"customTemplateIdx":0,"intersectingIdx":1},
+    {"polygonID":8,"isCustom":true,"customIdx":0,"customTemplateIdx":0,"intersectingIdx":1}
+   ],
+   "loaded": {
+    "values": [46.3474640895],
+    "repulsion": [{"polygonID":8,"force":0.0000174424395383}],
+    "strands": [{"polygonID":8,"crosses":["xox","xoox"]}]
+   },
+   "start": {
+    "offset": [0,0,0,0],
+    "vector": [-7.72296,7.187744,0,-13.127058],
+    "total": 46.3474815319,
+    "rejected": false,
+    "paletteChanged": 0,
+    "values": [46.3474640895],
+    "repulsion": [{"polygonID":8,"force":0.0000174424395383}]
+   },
+   "probes": [
+    {
+     "offset": [1,0,0,0],
+     "vector": [-6.72296,7.187744,0,-13.127058],
+     "total": 42.8412861727,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [42.841237099],
+     "repulsion": [{"polygonID":8,"force":0.0000490736754719}]
+    },
+    {
+     "offset": [0,1,0,0],
+     "vector": [-7.72296,8.187744,0,-13.127058],
+     "total": 47.4657194776,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [47.465702611],
+     "repulsion": [{"polygonID":8,"force":0.0000168666342573}]
+    },
+    {
+     "offset": [0,0,1,0],
+     "vector": [-7.72296,7.187744,1,-13.127058],
+     "total": 48.0094749056,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [48.0094571337],
+     "repulsion": [{"polygonID":8,"force":0.0000177718985541}]
+    },
+    {
+     "offset": [0,0,0,1],
+     "vector": [-7.72296,7.187744,0,-12.127058],
+     "total": 50.2072618243,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [50.2072435384],
+     "repulsion": [{"polygonID":8,"force":0.0000182858710404}]
+    },
+    {
+     "offset": [5,0,0,0],
+     "vector": [-2.72296,7.187744,0,-13.127058],
+     "total": 30.5928239859,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [30.5281920687],
+     "repulsion": [{"polygonID":8,"force":0.0646319171256}]
+    },
+    {
+     "offset": [0,6,0,0],
+     "vector": [-7.72296,13.187744,0,-13.127058],
+     "total": 52.2689474847,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [51.5181343388],
+     "repulsion": [{"polygonID":8,"force":0.750813145866}]
+    },
+    {
+     "offset": [0,12,0,0],
+     "vector": [-7.72296,19.187744,0,-13.127058],
+     "total": 78.0402118412,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [54.4398039443],
+     "repulsion": [{"polygonID":8,"force":23.6004078969}]
+    },
+    {
+     "offset": [-10,0,0,0],
+     "vector": [-17.72296,7.187744,0,-13.127058],
+     "total": 85.0889160837,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [84.6247347023],
+     "repulsion": [{"polygonID":8,"force":0.464181381336}]
+    },
+    {
+     "offset": [0,-25,0,0],
+     "vector": [-7.72296,-17.812256,0,-13.127058],
+     "total": 91.3127974428,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [88.963415219],
+     "repulsion": [{"polygonID":8,"force":2.34938222377}]
+    },
+    {
+     "offset": [0,0,0,20],
+     "vector": [-7.72296,7.187744,0,6.872942],
+     "total": 59.9333835813,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [59.9255185805],
+     "repulsion": [{"polygonID":8,"force":0.00786500077522}]
+    },
+    {
+     "offset": [0,0,30,0],
+     "vector": [-7.72296,7.187744,30,-13.127058],
+     "total": 392.727364354,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [63.7358773864],
+     "repulsion": [{"polygonID":8,"force":328.991486967}]
+    }
+   ]
+  },
+  {
+   "name": "noMirror: two points on top of each other, and strands made to cross",
+   "design": "gallery/dendrite",
+   "constraints": [
+    {
+     "displayName": "Perpendicular",
+     "weight": 1,
+     "param": null,
+     "segments": [
+      {
+       "group": 0,
+       "tile": 20,
+       "strand": 0,
+       "vertexRange": [0,1],
+       "polygonID": 10,
+       "ends": [[1324.550204,291.888773],[1345.700556,303.754022]],
+       "patternHandles": [
+        {"polygonID":10,"isCustom":true,"customIdx":0,"customTemplateIdx":0,"intersectingIdx":1,"varied":true}
+       ]
+      },
+      {
+       "group": 0,
+       "tile": 20,
+       "strand": 0,
+       "vertexRange": [1,2],
+       "polygonID": 10,
+       "ends": [[1345.700556,303.754022],[1373.073483,295.96173]],
+       "patternHandles": [
+        {"polygonID":10,"isCustom":true,"customIdx":0,"customTemplateIdx":0,"intersectingIdx":1,"varied":true},
+        {"polygonID":10,"isCustom":true,"customIdx":0,"customTemplateIdx":1,"intersectingIdx":2,"varied":true}
+       ]
+      }
+     ]
+    }
+   ],
+   "variables": [
+    {"polygonID":10,"isCustom":true,"customIdx":0,"customTemplateIdx":0,"intersectingIdx":1},
+    {"polygonID":10,"isCustom":true,"customIdx":0,"customTemplateIdx":1,"intersectingIdx":2}
+   ],
+   "loaded": {
+    "values": [44.8176336202],
+    "repulsion": [{"polygonID":10,"force":2.72404111625e-7}],
+    "strands": [{"polygonID":10,"crosses":["xoox","xoox"]}]
+   },
+   "start": {
+    "offset": [0,0,0,0],
+    "vector": [-14,-13,-23,14],
+    "total": 44.8176338926,
+    "rejected": false,
+    "paletteChanged": 0,
+    "values": [44.8176336202],
+    "repulsion": [{"polygonID":10,"force":2.72404111625e-7}]
+   },
+   "probes": [
+    {
+     "offset": [1,0,0,0],
+     "vector": [-13,-13,-23,14],
+     "total": 47.7958104003,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [47.7958101376],
+     "repulsion": [{"polygonID":10,"force":2.62739521577e-7}]
+    },
+    {
+     "offset": [0,1,0,0],
+     "vector": [-14,-12,-23,14],
+     "total": 47.5536988273,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [47.5536984793],
+     "repulsion": [{"polygonID":10,"force":3.47982899369e-7}]
+    },
+    {
+     "offset": [0,0,1,0],
+     "vector": [-14,-13,-22,14],
+     "total": 42.8870464792,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [42.8870461791],
+     "repulsion": [{"polygonID":10,"force":3.00131759154e-7}]
+    },
+    {
+     "offset": [0,0,0,1],
+     "vector": [-14,-13,-23,15],
+     "total": 44.2015739302,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [44.2015737118],
+     "repulsion": [{"polygonID":10,"force":2.18370703613e-7}]
+    },
+    {
+     "offset": [10,10,-10,-10],
+     "vector": [-4,-3,-33,4],
+     "total": 126.224307225,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [43.0092481489],
+     "repulsion": [{"polygonID":10,"force":83.2150590762}]
+    },
+    {
+     "offset": [0,-10,0,0],
+     "vector": [-14,-23,-23,14],
+     "total": 17.407448609,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [15.7180137624],
+     "repulsion": [{"polygonID":10,"force":1.68943484666}]
+    },
+    {
+     "offset": [-20,0,0,0],
+     "vector": [-34,-13,-23,14],
+     "total": 326.033294314,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [7.68503856266],
+     "repulsion": [{"polygonID":10,"force":318.348255752}]
+    },
+    {
+     "offset": [14,13,0,0],
+     "vector": [0,0,-23,14],
+     "total": 4.91414570611e+38,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [49.3288121272],
+     "repulsion": [{"polygonID":10,"force":4.91414570611e+38}]
+    },
+    {
+     "offset": [0,0,0,10],
+     "vector": [-14,-13,-23,24],
+     "total": 42.1539742767,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [40.0539919295],
+     "repulsion": [{"polygonID":10,"force":2.09998234718}]
+    },
+    {
+     "offset": [30,0,0,0],
+     "vector": [16,-13,-23,14],
+     "total": 2.83950733333,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [2.82350636014],
+     "repulsion": [{"polygonID":10,"force":0.0160009731874}]
+    },
+    {
+     "offset": [0,25,0,-25],
+     "vector": [-14,12,-23,-11],
+     "total": 10000000000,
+     "rejected": true,
+     "paletteChanged": 0,
+     "generated": [{"polygonID":10,"crosses":["xxooxx","xxooxx"]}]
+    }
+   ]
+  },
+  {
+   "name": "noMirror with one of its two edge pairs flipped",
+   "design": "gallery/lucky_7",
+   "constraints": [
+    {
+     "displayName": "Length ratio of",
+     "weight": 1,
+     "param": 1.5,
+     "segments": [
+      {
+       "group": 0,
+       "tile": 1,
+       "strand": 9,
+       "vertexRange": [1,4],
+       "polygonID": 21,
+       "ends": [[748.901283,-38.509892],[722.44909,-68.74062]],
+       "patternHandles": [
+        {"polygonID":21,"isCustom":true,"customIdx":2,"customTemplateIdx":0,"intersectingIdx":1,"varied":true},
+        {"polygonID":21,"isCustom":true,"customIdx":2,"customTemplateIdx":1,"intersectingIdx":4,"varied":true}
+       ]
+      },
+      {
+       "group": 0,
+       "tile": 1,
+       "strand": 9,
+       "vertexRange": [8,11],
+       "polygonID": 21,
+       "ends": [[669.310264,-94.63666],[642.832573,-126.68413]],
+       "patternHandles": [
+        {"polygonID":21,"isCustom":true,"customIdx":2,"customTemplateIdx":2,"intersectingIdx":8,"varied":true},
+        {
+         "polygonID": 21,
+         "isCustom": true,
+         "customIdx": 2,
+         "customTemplateIdx": 3,
+         "intersectingIdx": 11,
+         "varied": false
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "variables": [
+    {"polygonID":21,"isCustom":true,"customIdx":2,"customTemplateIdx":0,"intersectingIdx":1},
+    {"polygonID":21,"isCustom":true,"customIdx":2,"customTemplateIdx":1,"intersectingIdx":4},
+    {"polygonID":21,"isCustom":true,"customIdx":2,"customTemplateIdx":2,"intersectingIdx":8}
+   ],
+   "loaded": {
+    "values": [0.533694337291],
+    "repulsion": [{"polygonID":21,"force":0.00181827375784}],
+    "strands": [
+     {
+      "polygonID": 21,
+      "crosses": [
+       "xoxxoxxox",
+       "xoxxoxxox",
+       "xoxxoxxox",
+       "xoxxoxxox",
+       "xoxxoxxox",
+       "xoxxoxxox",
+       "xoxxoxxoxxoxxox",
+       "xoxxoxxoxxoxxox",
+       "xoxxoxxxoxxox",
+       "xoxxoxxxoxxox"
+      ]
+     }
+    ]
+   },
+   "start": {
+    "offset": [0,0,0,0,0,0],
+    "vector": [41.9665171579,-54.7674287426,22.891276,-19.415585,-23.166681,17.63854],
+    "total": 0.535512611049,
+    "rejected": false,
+    "paletteChanged": 0,
+    "values": [0.533694337291],
+    "repulsion": [{"polygonID":21,"force":0.00181827375784}]
+   },
+   "probes": [
+    {
+     "offset": [1,0,0,0,0,0],
+     "vector": [42.9665171579,-54.7674287426,22.891276,-19.415585,-23.166681,17.63854],
+     "total": 0.523826562842,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [0.52204170138],
+     "repulsion": [{"polygonID":21,"force":0.00178486146173}]
+    },
+    {
+     "offset": [0,1,0,0,0,0],
+     "vector": [41.9665171579,-53.7674287426,22.891276,-19.415585,-23.166681,17.63854],
+     "total": 0.556611852476,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [0.554795142138],
+     "repulsion": [{"polygonID":21,"force":0.00181671033756}]
+    },
+    {
+     "offset": [0,0,1,0,0,0],
+     "vector": [41.9665171579,-54.7674287426,23.891276,-19.415585,-23.166681,17.63854],
+     "total": 0.547015809955,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [0.544883163631],
+     "repulsion": [{"polygonID":21,"force":0.00213264632368}]
+    },
+    {
+     "offset": [0,0,0,0,1,0],
+     "vector": [41.9665171579,-54.7674287426,22.891276,-19.415585,-22.166681,17.63854],
+     "total": 0.54596643333,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [0.544253203985],
+     "repulsion": [{"polygonID":21,"force":0.00171322934519}]
+    },
+    {
+     "offset": [0,0,0,0,0,1],
+     "vector": [41.9665171579,-54.7674287426,22.891276,-19.415585,-23.166681,18.63854],
+     "total": 0.51437404303,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [0.512538003803],
+     "repulsion": [{"polygonID":21,"force":0.00183603922625}]
+    },
+    {
+     "offset": [-10,0,0,0,0,0],
+     "vector": [31.9665171579,-54.7674287426,22.891276,-19.415585,-23.166681,17.63854],
+     "total": 3.14236905814,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [0.622018818502],
+     "repulsion": [{"polygonID":21,"force":2.52035023963}]
+    },
+    {
+     "offset": [0,-24,0,0,0,0],
+     "vector": [41.9665171579,-78.7674287426,22.891276,-19.415585,-23.166681,17.63854],
+     "total": 443.862705638,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [0.000336184737083],
+     "repulsion": [{"polygonID":21,"force":443.862369453}]
+    },
+    {
+     "offset": [10,10,0,0,0,0],
+     "vector": [51.9665171579,-44.7674287426,22.891276,-19.415585,-23.166681,17.63854],
+     "total": 0.57381323242,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [0.572042616418],
+     "repulsion": [{"polygonID":21,"force":0.00177061600188}]
+    },
+    {
+     "offset": [0,0,10,0,0,0],
+     "vector": [41.9665171579,-54.7674287426,32.891276,-19.415585,-23.166681,17.63854],
+     "total": 10000000000,
+     "rejected": true,
+     "paletteChanged": 0,
+     "generated": [
+      {
+       "polygonID": 21,
+       "crosses": [
+        "xoxxoxxox",
+        "xoxxoxxox",
+        "xoxxoxxox",
+        "xoxxoxxox",
+        "xoxxoxxox",
+        "xoxxoxxox",
+        "xoxxoxoxxoxxox",
+        "xoxxoxoxxoxxox",
+        "xoxoxxxoxxox",
+        "xoxoxxxoxxox"
+       ]
+      }
+     ]
+    },
+    {
+     "offset": [0,0,0,0,30,0],
+     "vector": [41.9665171579,-54.7674287426,22.891276,-19.415585,6.833319,17.63854],
+     "total": 10000000000,
+     "rejected": true,
+     "paletteChanged": 0,
+     "generated": [
+      {
+       "polygonID": 21,
+       "crosses": [
+        "xoxxoxxox",
+        "xoxxoxxox",
+        "xoxxoxxox",
+        "xoxxoxxox",
+        "xoxxoxxox",
+        "xoxxoxxox",
+        "xoxxoxxoxxoxxox",
+        "xoxxoxxoxxoxxox",
+        "xoxxoxxoxxxox",
+        "xoxxoxxoxxxox"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "two templates on one tile, collinear through both midpoints",
+   "design": "gallery/foliage",
+   "constraints": [
+    {
+     "displayName": "Collinear",
+     "weight": 1,
+     "param": null,
+     "segments": [
+      {
+       "group": 0,
+       "tile": 0,
+       "strand": 6,
+       "vertexRange": [0,1],
+       "polygonID": 3,
+       "ends": [[642.500173,297.903854],[651.493872,293.413548]],
+       "patternHandles": [{"polygonID":3,"isCustom":true,"customIdx":1,"customTemplateIdx":0,"intersectingIdx":1,"varied":true}]
+      },
+      {
+       "group": 0,
+       "tile": 0,
+       "strand": 0,
+       "vertexRange": [2,4],
+       "polygonID": 3,
+       "ends": [[620.630713,285.654612],[620.404153,261.586217]],
+       "patternHandles": [
+        {"polygonID":3,"isCustom":true,"customIdx":0,"customTemplateIdx":0,"intersectingIdx":2,"varied":true},
+        {"polygonID":3,"isCustom":true,"customIdx":0,"customTemplateIdx":1,"intersectingIdx":4,"varied":true}
+       ]
+      }
+     ]
+    }
+   ],
+   "variables": [
+    {"polygonID":3,"isCustom":true,"customIdx":1,"customTemplateIdx":0,"intersectingIdx":1},
+    {"polygonID":3,"isCustom":true,"customIdx":0,"customTemplateIdx":0,"intersectingIdx":2},
+    {"polygonID":3,"isCustom":true,"customIdx":0,"customTemplateIdx":1,"intersectingIdx":4}
+   ],
+   "loaded": {
+    "values": [27.5592022101],
+    "repulsion": [{"polygonID":3,"force":1.10058477056}],
+    "strands": [
+     {
+      "polygonID": 3,
+      "crosses": [
+       "xxoxoxoxx",
+       "xxoxoxoxx",
+       "xxoxoxoxx",
+       "xxoxoxoxx",
+       "xxoxoxoxx",
+       "xxoxoxoxx",
+       "xooox",
+       "xooox",
+       "xooox",
+       "xooox",
+       "xooox",
+       "xooox"
+      ]
+     }
+    ]
+   },
+   "start": {
+    "offset": [0,0,0,0,0,0],
+    "vector": [18.993706,38.810961,-11.869431,31.052036,-12.118502,4.593059],
+    "total": 28.6597869807,
+    "rejected": false,
+    "paletteChanged": 0,
+    "values": [27.5592022101],
+    "repulsion": [{"polygonID":3,"force":1.10058477056}]
+   },
+   "probes": [
+    {
+     "offset": [1,0,0,0,0,0],
+     "vector": [19.993706,38.810961,-11.869431,31.052036,-12.118502,4.593059],
+     "total": 32.9807678538,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [28.2965284499],
+     "repulsion": [{"polygonID":3,"force":4.68423940387}]
+    },
+    {
+     "offset": [0,1,0,0,0,0],
+     "vector": [18.993706,39.810961,-11.869431,31.052036,-12.118502,4.593059],
+     "total": 28.7256078557,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [26.6685789068],
+     "repulsion": [{"polygonID":3,"force":2.05702894889}]
+    },
+    {
+     "offset": [0,0,1,0,0,0],
+     "vector": [18.993706,38.810961,-10.869431,31.052036,-12.118502,4.593059],
+     "total": 27.8817674223,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [26.8808564544],
+     "repulsion": [{"polygonID":3,"force":1.00091096794}]
+    },
+    {
+     "offset": [0,0,0,0,0,1],
+     "vector": [18.993706,38.810961,-11.869431,31.052036,-12.118502,5.593059],
+     "total": 28.6518028067,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [27.5512191893],
+     "repulsion": [{"polygonID":3,"force":1.10058361741}]
+    },
+    {
+     "offset": [0,5,0,0,0,0],
+     "vector": [18.993706,43.810961,-11.869431,31.052036,-12.118502,4.593059],
+     "total": 30.9191723433,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [23.2389922355],
+     "repulsion": [{"polygonID":3,"force":7.68018010782}]
+    },
+    {
+     "offset": [0,10,0,0,0,0],
+     "vector": [18.993706,48.810961,-11.869431,31.052036,-12.118502,4.593059],
+     "total": 207.501184605,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [19.2489613756],
+     "repulsion": [{"polygonID":3,"force":188.252223229}]
+    },
+    {
+     "offset": [0,0,0,5,0,0],
+     "vector": [18.993706,38.810961,-11.869431,36.052036,-12.118502,4.593059],
+     "total": 33.2543477271,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [32.2057573002],
+     "repulsion": [{"polygonID":3,"force":1.04859042691}]
+    },
+    {
+     "offset": [0,0,10,0,0,0],
+     "vector": [18.993706,38.810961,-1.869431,31.052036,-12.118502,4.593059],
+     "total": 28.3957399874,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [19.590519428],
+     "repulsion": [{"polygonID":3,"force":8.80522055942}]
+    },
+    {
+     "offset": [0,0,0,-10,0,0],
+     "vector": [18.993706,38.810961,-11.869431,21.052036,-12.118502,4.593059],
+     "total": 10000000000,
+     "rejected": true,
+     "paletteChanged": 0,
+     "generated": [
+      {
+       "polygonID": 3,
+       "crosses": [
+        "xxooxxx",
+        "xxooxxx",
+        "xxooxxx",
+        "xxooxxx",
+        "xxooxxx",
+        "xxooxxx",
+        "xooox",
+        "xooox",
+        "xooox",
+        "xooox",
+        "xooox",
+        "xooox"
+       ]
+      }
+     ]
+    },
+    {
+     "offset": [0,0,0,0,12,-4.5],
+     "vector": [18.993706,38.810961,-11.869431,31.052036,-0.118502,0.093059],
+     "total": 10000000000,
+     "rejected": true,
+     "paletteChanged": 0,
+     "generated": [
+      {
+       "polygonID": 3,
+       "crosses": [
+        "xxoxoxx",
+        "xxoxoxx",
+        "xxoxoxx",
+        "xxoxoxx",
+        "xxoxoxx",
+        "xxoxoxx",
+        "xooox",
+        "xooox",
+        "xooox",
+        "xooox",
+        "xooox",
+        "xooox"
+       ]
+      }
+     ]
+    },
+    {
+     "offset": [0,0,0,0,5,5],
+     "vector": [18.993706,38.810961,-11.869431,31.052036,-7.118502,9.593059],
+     "total": 34.5293360555,
+     "rejected": false,
+     "paletteChanged": 1,
+     "values": [33.3457403701],
+     "repulsion": [{"polygonID":3,"force":1.18359568536}]
+    }
+   ]
+  }
+ ],
+ "evaluate": {
+  "design": "extra/optimize_example",
+  "pairs": [
+   {
+    "name": "meet at a corner",
+    "segments": [{"group":0,"tile":0,"strand":0,"vertexRange":[0,1]},{"group":0,"tile":0,"strand":0,"vertexRange":[1,3]}],
+    "values": {
+     "parallel": 60.9587286049,
+     "perpendicular": 29.0412713951,
+     "collinear": {"firstFixed":20.4944772119,"secondFixed":17.5611584756,"bothVaried":21.9251254961},
+     "equalLength": 3.35516243196,
+     "bisect": "TypeError: Cannot read properties of undefined (reading 'relative')",
+     "constantAngle": 0,
+     "specificAngle": 0.95872860491,
+     "lengthRatio": 0.643127277947,
+     "lengthDiff": 1.64483756804,
+     "constantGradient": 0,
+     "constantLength": 0,
+     "specificGradient": 3.45003009638,
+     "specificLength": 0.0866474038789
+    }
+   },
+   {
+    "name": "cross near their ends",
+    "segments": [
+     {"group":0,"tile":0,"strand":0,"vertexRange":[1,3]},
+     {"group":0,"tile":0,"strand":9,"vertexRange":[11,13]}
+    ],
+    "values": {
+     "parallel": 34.9825442808,
+     "perpendicular": 55.0174557192,
+     "collinear": {"firstFixed":13.439818816,"secondFixed":13.4398189226,"bothVaried":44.7158496708},
+     "equalLength": 1.85918082707e-7,
+     "bisect": 6.29096893194,
+     "constantAngle": 0,
+     "specificAngle": 25.0174557192,
+     "lengthRatio": 0.499999992069,
+     "lengthDiff": 4.99999981408,
+     "constantGradient": 0,
+     "constantLength": 0,
+     "specificGradient": 57.5086985085,
+     "specificLength": 3.44180983584
+    }
+   },
+   {
+    "name": "cross in the middle of a tile",
+    "segments": [{"group":0,"tile":1,"strand":0,"vertexRange":[1,3]},{"group":0,"tile":1,"strand":2,"vertexRange":[6,8]}],
+    "values": {
+     "parallel": 51.8966360931,
+     "perpendicular": 38.1033639069,
+     "collinear": {"firstFixed":18.7992581342,"secondFixed":18.7992580739,"bothVaried":20.9069016726},
+     "equalLength": 7.67220171838e-8,
+     "bisect": 4.18044166434,
+     "constantAngle": 0,
+     "specificAngle": 8.10336390691,
+     "lengthRatio": 0.500000003211,
+     "lengthDiff": 4.99999992328,
+     "constantGradient": 0,
+     "constantLength": 0,
+     "specificGradient": 34.0516763315,
+     "specificLength": 3.89031248414
+    }
+   },
+   {
+    "name": "cross at a right angle",
+    "segments": [{"group":0,"tile":1,"strand":0,"vertexRange":[3,6]},{"group":0,"tile":1,"strand":1,"vertexRange":[3,6]}],
+    "values": {
+     "parallel": 90,
+     "perpendicular": 1.42108547152e-14,
+     "collinear": {"firstFixed":44.3269069792,"secondFixed":44.3269069792,"bothVaried":62.687713028},
+     "equalLength": 2.84217094304e-14,
+     "bisect": 17.722901043,
+     "constantAngle": 0,
+     "specificAngle": 30,
+     "lengthRatio": 0.5,
+     "lengthDiff": 5,
+     "constantGradient": 0,
+     "constantLength": 0,
+     "specificGradient": 29.999994737,
+     "specificLength": 24.3269069792
+    }
+   },
+   {
+    "name": "do not reach each other",
+    "segments": [
+     {"group":0,"tile":0,"strand":0,"vertexRange":[3,4]},
+     {"group":0,"tile":0,"strand":3,"vertexRange":[10,11]}
+    ],
+    "values": {
+     "parallel": 38.5854927192,
+     "perpendicular": 51.4145072808,
+     "collinear": {"firstFixed":248.351327759,"secondFixed":248.351325827,"bothVaried":23.3059105286},
+     "equalLength": 6.29893916582e-7,
+     "bisect": 10000000000,
+     "constantAngle": 0,
+     "specificAngle": 21.4145072808,
+     "lengthRatio": 0.500000051019,
+     "lengthDiff": 4.99999937011,
+     "constantGradient": 0,
+     "constantLength": 0,
+     "specificGradient": 25.7072257458,
+     "specificLength": 7.65371190397
+    }
+   },
+   {
+    "name": "share an end on a tile edge",
+    "segments": [
+     {"group":0,"tile":1,"strand":0,"vertexRange":[0,1]},
+     {"group":0,"tile":2,"strand":5,"vertexRange":[13,14]}
+    ],
+    "values": {
+     "parallel": 2.95822532095,
+     "perpendicular": 87.0417746791,
+     "collinear": {"firstFixed":1.03664183536,"secondFixed":0.724277547987,"bothVaried":0.853023099925},
+     "equalLength": 6.05239204104,
+     "bisect": "TypeError: Cannot read properties of undefined (reading 'relative')",
+     "constantAngle": 0,
+     "specificAngle": 57.0417746791,
+     "lengthRatio": 0.801314197404,
+     "lengthDiff": 1.05239204104,
+     "constantGradient": 0,
+     "constantLength": 0,
+     "specificGradient": 29.5082183597,
+     "specificLength": 5.96574463716
+    }
+   },
+   {
+    "name": "point the same way in different tiles",
+    "segments": [{"group":0,"tile":0,"strand":0,"vertexRange":[0,1]},{"group":0,"tile":3,"strand":1,"vertexRange":[0,1]}],
+    "values": {
+     "parallel": 89.9999830559,
+     "perpendicular": 0.0000169441451021,
+     "collinear": {"firstFixed":397.059474672,"secondFixed":437.45213031,"bothVaried":28.3735797022},
+     "equalLength": 0.0000101994871429,
+     "bisect": 10000000000,
+     "constantAngle": 0,
+     "specificAngle": 29.9999830559,
+     "lengthRatio": 0.499999492225,
+     "lengthDiff": 4.99998980051,
+     "constantGradient": 0,
+     "constantLength": 0,
+     "specificGradient": 3.45003009638,
+     "specificLength": 0.0866474038789
+    }
+   },
+   {
+    "name": "are the same segment",
+    "segments": [{"group":0,"tile":0,"strand":0,"vertexRange":[0,1]},{"group":0,"tile":0,"strand":0,"vertexRange":[0,1]}],
+    "values": {
+     "parallel": "NaN",
+     "perpendicular": "NaN",
+     "collinear": {"firstFixed":0,"secondFixed":0,"bothVaried":40.1732948078},
+     "equalLength": 0,
+     "bisect": "TypeError: Cannot read properties of undefined (reading 'relative')",
+     "constantAngle": "NaN",
+     "specificAngle": "NaN",
+     "lengthRatio": 0.5,
+     "lengthDiff": 5,
+     "constantGradient": 0,
+     "constantLength": 0,
+     "specificGradient": 3.45003009638,
+     "specificLength": 0.0866474038789
+    }
+   }
+  ]
+ },
+ "search": {
+  "oneVariable": [
+   {
+    "name": "parabola",
+    "formula": "(x - 3)^2",
+    "runs": [
+     {
+      "bracket": {
+       "start": 0,
+       "eps": 0.001,
+       "interval": [2.20480745824,5.7746363603],
+       "evaluations": 36,
+       "visited": [
+        0.001,
+        0,
+        0.001,
+        0,
+        0.002618,
+        0.001,
+        0.005235924,
+        0.002618,
+        0.009471725032,
+        0.005235924,
+        0.0163252511018,
+        0.009471725032,
+        0.0274142562827,
+        0.0163252511018,
+        0.0453562666654,
+        0.0274142562827,
+        0.0743864394646,
+        0.0453562666654,
+        0.121357259054,
+        0.0743864394646,
+        0.197356045149,
+        0.121357259054,
+        0.320322081051,
+        0.197356045149,
+        0.51928112714,
+        0.320322081051,
+        0.841196863713,
+        0.51928112714,
+        1.36205652549,
+        0.841196863713,
+        2.20480745824,
+        1.36205652549,
+        3.56837846743,
+        2.20480745824,
+        5.7746363603,
+        3.56837846743
+       ]
+      },
+      "goldsec": {"result":2.99996102688,"evaluations":36,"distinct":19}
+     },
+     {
+      "bracket": {
+       "start": 10,
+       "eps": 0.001,
+       "interval": [0.655638369042,6.43162153257],
+       "evaluations": 40,
+       "visited": [
+        10.001,
+        10,
+        9.999,
+        10,
+        9.999,
+        10,
+        9.997382,
+        9.999,
+        9.994764076,
+        9.997382,
+        9.99052827497,
+        9.994764076,
+        9.9836747489,
+        9.99052827497,
+        9.97258574372,
+        9.9836747489,
+        9.95464373333,
+        9.97258574372,
+        9.92561356054,
+        9.95464373333,
+        9.87864274095,
+        9.92561356054,
+        9.80264395485,
+        9.87864274095,
+        9.67967791895,
+        9.80264395485,
+        9.48071887286,
+        9.67967791895,
+        9.15880313629,
+        9.48071887286,
+        8.63794347451,
+        9.15880313629,
+        7.79519254176,
+        8.63794347451,
+        6.43162153257,
+        7.79519254176,
+        4.2253636397,
+        6.43162153257,
+        0.655638369042,
+        4.2253636397
+       ]
+      },
+      "goldsec": {"result":2.99986527394,"evaluations":38,"distinct":20}
+     },
+     {
+      "bracket": {"start":3,"eps":0.001,"interval":[3.001,2.999],"evaluations":4,"visited":[3.001,3,2.999,3]},
+      "goldsec": {"result":3,"evaluations":0,"distinct":0}
+     }
+    ]
+   },
+   {
+    "name": "absolute value",
+    "formula": "|x + 2|",
+    "runs": [
+     {
+      "bracket": {
+       "start": 0,
+       "eps": 0.001,
+       "interval": [-3.56837846743,-1.36205652549],
+       "evaluations": 36,
+       "visited": [
+        0.001,
+        0,
+        -0.001,
+        0,
+        -0.001,
+        0,
+        -0.002618,
+        -0.001,
+        -0.005235924,
+        -0.002618,
+        -0.009471725032,
+        -0.005235924,
+        -0.0163252511018,
+        -0.009471725032,
+        -0.0274142562827,
+        -0.0163252511018,
+        -0.0453562666654,
+        -0.0274142562827,
+        -0.0743864394646,
+        -0.0453562666654,
+        -0.121357259054,
+        -0.0743864394646,
+        -0.197356045149,
+        -0.121357259054,
+        -0.320322081051,
+        -0.197356045149,
+        -0.51928112714,
+        -0.320322081051,
+        -0.841196863713,
+        -0.51928112714,
+        -1.36205652549,
+        -0.841196863713,
+        -2.20480745824,
+        -1.36205652549,
+        -3.56837846743,
+        -2.20480745824
+       ]
+      },
+      "goldsec": {"result":-1.99996771058,"evaluations":34,"distinct":18}
+     },
+     {
+      "bracket": {
+       "start": -2.0005,
+       "eps": 0.001,
+       "interval": [-2.0005,-1.997882],
+       "evaluations": 6,
+       "visited": [-1.9995,-2.0005,-1.9995,-2.0005,-1.997882,-1.9995]
+      },
+      "goldsec": {"result":-2.00019097652,"evaluations":6,"distinct":4}
+     }
+    ]
+   },
+   {
+    "name": "two valleys",
+    "formula": "x^4 - 3 x^2 + x",
+    "runs": [
+     {
+      "bracket": {
+       "start": 0,
+       "eps": 0.001,
+       "interval": [-2.20480745824,-0.841196863713],
+       "evaluations": 34,
+       "visited": [
+        0.001,
+        0,
+        -0.001,
+        0,
+        -0.001,
+        0,
+        -0.002618,
+        -0.001,
+        -0.005235924,
+        -0.002618,
+        -0.009471725032,
+        -0.005235924,
+        -0.0163252511018,
+        -0.009471725032,
+        -0.0274142562827,
+        -0.0163252511018,
+        -0.0453562666654,
+        -0.0274142562827,
+        -0.0743864394646,
+        -0.0453562666654,
+        -0.121357259054,
+        -0.0743864394646,
+        -0.197356045149,
+        -0.121357259054,
+        -0.320322081051,
+        -0.197356045149,
+        -0.51928112714,
+        -0.320322081051,
+        -0.841196863713,
+        -0.51928112714,
+        -1.36205652549,
+        -0.841196863713,
+        -2.20480745824,
+        -1.36205652549
+       ]
+      },
+      "goldsec": {"result":-1.30070776378,"evaluations":32,"distinct":17}
+     },
+     {
+      "bracket": {
+       "start": 0.2,
+       "eps": 0.001,
+       "interval": [0.71928112714,1.56205652549],
+       "evaluations": 30,
+       "visited": [
+        0.201,
+        0.2,
+        0.201,
+        0.2,
+        0.202618,
+        0.201,
+        0.205235924,
+        0.202618,
+        0.209471725032,
+        0.205235924,
+        0.216325251102,
+        0.209471725032,
+        0.227414256283,
+        0.216325251102,
+        0.245356266665,
+        0.227414256283,
+        0.274386439465,
+        0.245356266665,
+        0.321357259054,
+        0.274386439465,
+        0.397356045149,
+        0.321357259054,
+        0.520322081051,
+        0.397356045149,
+        0.71928112714,
+        0.520322081051,
+        1.04119686371,
+        0.71928112714,
+        1.56205652549,
+        1.04119686371
+       ]
+      },
+      "goldsec": {"result":1.13080128154,"evaluations":30,"distinct":16}
+     },
+     {
+      "bracket": {
+       "start": 2,
+       "eps": 0.001,
+       "interval": [0.637943474513,1.48071887286],
+       "evaluations": 32,
+       "visited": [
+        2.001,
+        2,
+        1.999,
+        2,
+        1.999,
+        2,
+        1.997382,
+        1.999,
+        1.994764076,
+        1.997382,
+        1.99052827497,
+        1.994764076,
+        1.9836747489,
+        1.99052827497,
+        1.97258574372,
+        1.9836747489,
+        1.95464373333,
+        1.97258574372,
+        1.92561356054,
+        1.95464373333,
+        1.87864274095,
+        1.92561356054,
+        1.80264395485,
+        1.87864274095,
+        1.67967791895,
+        1.80264395485,
+        1.48071887286,
+        1.67967791895,
+        1.15880313629,
+        1.48071887286,
+        0.637943474513,
+        1.15880313629
+       ]
+      },
+      "goldsec": {"result":1.13089860106,"evaluations":28,"distinct":15}
+     }
+    ]
+   },
+   {
+    "name": "flat bottom",
+    "formula": "max(0, x^2 - 1)",
+    "runs": [
+     {
+      "bracket": {"start":0,"eps":0.001,"interval":[0.001,-0.001],"evaluations":4,"visited":[0.001,0,-0.001,0]},
+      "goldsec": {"result":0,"evaluations":0,"distinct":0}
+     },
+     {
+      "bracket": {
+       "start": 2,
+       "eps": 0.001,
+       "interval": [-1.56837846743,0.637943474513],
+       "evaluations": 36,
+       "visited": [
+        2.001,
+        2,
+        1.999,
+        2,
+        1.999,
+        2,
+        1.997382,
+        1.999,
+        1.994764076,
+        1.997382,
+        1.99052827497,
+        1.994764076,
+        1.9836747489,
+        1.99052827497,
+        1.97258574372,
+        1.9836747489,
+        1.95464373333,
+        1.97258574372,
+        1.92561356054,
+        1.95464373333,
+        1.87864274095,
+        1.92561356054,
+        1.80264395485,
+        1.87864274095,
+        1.67967791895,
+        1.80264395485,
+        1.48071887286,
+        1.67967791895,
+        1.15880313629,
+        1.48071887286,
+        0.637943474513,
+        1.15880313629,
+        -0.204807458238,
+        0.637943474513,
+        -1.56837846743,
+        -0.204807458238
+       ]
+      },
+      "goldsec": {"result":-0.999846657885,"evaluations":34,"distinct":18}
+     }
+    ]
+   },
+   {
+    "name": "wall",
+    "formula": "|x - 1|, or 10^10 when x > 0.5",
+    "runs": [
+     {
+      "bracket": {
+       "start": 0,
+       "eps": 0.001,
+       "interval": [0.197356045149,0.51928112714],
+       "evaluations": 26,
+       "visited": [
+        0.001,
+        0,
+        0.001,
+        0,
+        0.002618,
+        0.001,
+        0.005235924,
+        0.002618,
+        0.009471725032,
+        0.005235924,
+        0.0163252511018,
+        0.009471725032,
+        0.0274142562827,
+        0.0163252511018,
+        0.0453562666654,
+        0.0274142562827,
+        0.0743864394646,
+        0.0453562666654,
+        0.121357259054,
+        0.0743864394646,
+        0.197356045149,
+        0.121357259054,
+        0.320322081051,
+        0.197356045149,
+        0.51928112714,
+        0.320322081051
+       ]
+      },
+      "goldsec": {"result":0.499835999286,"evaluations":24,"distinct":13}
+     }
+    ]
+   },
+   {
+    "name": "levels off",
+    "formula": "e^(-x)",
+    "runs": [
+     {
+      "bracket": {
+       "start": 0,
+       "eps": 0.001,
+       "interval": "Error: stopped after 10000 evaluations",
+       "evaluations": 10000,
+       "visited": [
+        0.001,
+        0,
+        0.001,
+        0,
+        0.002618,
+        0.001,
+        0.005235924,
+        0.002618,
+        0.009471725032,
+        0.005235924,
+        0.0163252511018,
+        0.009471725032,
+        0.0274142562827,
+        0.0163252511018,
+        0.0453562666654,
+        0.0274142562827,
+        0.0743864394646,
+        0.0453562666654,
+        0.121357259054,
+        0.0743864394646,
+        0.197356045149,
+        0.121357259054,
+        0.320322081051,
+        0.197356045149,
+        0.51928112714,
+        0.320322081051,
+        0.841196863713,
+        0.51928112714,
+        1.36205652549,
+        0.841196863713,
+        2.20480745824,
+        1.36205652549,
+        3.56837846743,
+        2.20480745824,
+        5.7746363603,
+        3.56837846743,
+        9.34436163097,
+        5.7746363603,
+        15.1201771189,
+        9.34436163097,
+        24.4654465784,
+        15.1201771189,
+        39.5860925638,
+        24.4654465784,
+        64.0512977683,
+        39.5860925638,
+        103.635999789,
+        64.0512977683,
+        167.684047659,
+        103.635999789,
+        271.313789112,
+        167.684047659,
+        438.986710783,
+        271.313789112,
+        710.281498047,
+        438.986710783,
+        1149.23646384,
+        710.281498047,
+        1859.46559849,
+        1149.23646384
+       ]
+      }
+     }
+    ]
+   }
+  ],
+  "powell": [
+   {
+    "name": "shifted bowl",
+    "formula": "(x - 1)^2 + (y + 2)^2",
+    "start": [0,0],
+    "eps": 0.001,
+    "result": [1.00002185625,-1.99999725234],
+    "value": 4.85245423319e-10,
+    "evaluations": 90,
+    "lastVisited": [1.00002185625,-1.99999725234],
+    "visited": [
+     [0.0001,0],
+     [0,0],
+     [0.0002618,0],
+     [0.0005235924,0],
+     [0.0009471725032,0],
+     [0.00163252511018,0],
+     [0.00274142562827,0],
+     [0.00453562666654,0],
+     [0.00743864394646,0],
+     [0.0121357259054,0],
+     [0.0197356045149,0],
+     [0.0320322081051,0],
+     [0.051928112714,0],
+     [0.0841196863713,0],
+     [0.136205652549,0],
+     [0.220480745824,0],
+     [0.356837846743,0],
+     [0.57746363603,0],
+     [0.934436163097,0],
+     [1.51201771189,0],
+     [1.15501805491,0],
+     [0.934463293009,0],
+     [0.798089424043,0],
+     [1.01867131792,0],
+     [1.07076613586,0],
+     [0.98653097898,0],
+     [0.966630758525,0],
+     [0.998791824231,0],
+     [1.00639370844,0],
+     [0.994118541636,0],
+     [1.00170459472,0],
+     [0.997016413915,0],
+     [0.999913709655,0],
+     [1.0005919164,0],
+     [0.999479459438,0],
+     [1.00016695784,0],
+     [0.999742083827,0],
+     [1.00000465597,0],
+     [1.00007021703,0],
+     [0.999973495473,0],
+     [1.00002185625,0.0001],
+     [1.00002185625,0],
+     [1.00002185625,-0.0001],
+     [1.00002185625,-0.0002618],
+     [1.00002185625,-0.0005235924],
+     [1.00002185625,-0.0009471725032],
+     [1.00002185625,-0.00163252511018],
+     [1.00002185625,-0.00274142562827],
+     [1.00002185625,-0.00453562666654],
+     [1.00002185625,-0.00743864394646],
+     [1.00002185625,-0.0121357259054],
+     [1.00002185625,-0.0197356045149],
+     [1.00002185625,-0.0320322081051],
+     [1.00002185625,-0.051928112714],
+     [1.00002185625,-0.0841196863713],
+     [1.00002185625,-0.136205652549],
+     [1.00002185625,-0.220480745824],
+     [1.00002185625,-0.356837846743],
+     [1.00002185625,-0.57746363603],
+     [1.00002185625,-0.934436163097],
+     [1.00002185625,-1.51201771189],
+     [1.00002185625,-2.44654465784],
+     [1.00002185625,-3.95860925638],
+     [1.00002185625,-2.44661568189],
+     [1.00002185625,-3.02401128639],
+     [1.00002185625,-2.08959925735],
+     [1.00002185625,-1.86903413643],
+     [1.00002185625,-2.22597953152],
+     [1.00002185625,-2.00538727735],
+     [1.00002185625,-1.95329001262],
+     [1.00002185625,-2.03752912586],
+     [1.00002185625,-1.98546935388],
+     [1.00002185625,-2.01764229296],
+     [1.00002185625,-1.99775941661],
+     [1.00002185625,-1.99307800065],
+     [1.00002185625,-2.00068513365],
+     [1.00002185625,-2.00247343455],
+     [1.00002185625,-1.99956017146],
+     [1.00002185625,-1.99887704052],
+     [1.00002185625,-1.99999444208]
+    ]
+   },
+   {
+    "name": "tilted bowl",
+    "formula": "x^2 + x y + y^2 - 3 x",
+    "start": [5,5],
+    "eps": 0.001,
+    "result": [2.00000439094,-0.999986506828],
+    "value": -2.99999999974,
+    "evaluations": 282,
+    "lastVisited": [1.99993712529,-0.999912511334],
+    "visited": [
+     [5.0001,5],
+     [5,5],
+     [4.9999,5],
+     [4.9997382,5],
+     [4.9994764076,5],
+     [4.9990528275,5],
+     [4.99836747489,5],
+     [4.99725857437,5],
+     [4.99546437333,5],
+     [4.99256135605,5],
+     [4.98786427409,5],
+     [4.98026439549,5],
+     [4.96796779189,5],
+     [4.94807188729,5],
+     [4.91588031363,5],
+     [4.86379434745,5],
+     [4.77951925418,5],
+     [4.64316215326,5],
+     [4.42253636397,5],
+     [4.0655638369,5],
+     [3.48798228811,5],
+     [2.55345534216,5],
+     [1.04139074362,5],
+     [-1.40512977683,5],
+     [-5.36359997891,5],
+     [-1.40531571239,5],
+     [-2.9168935229,5],
+     [-0.470673846194,5],
+     [-1.9824376064,5],
+     [-1.04816760259,5],
+     [-0.82770703908,5],
+     [-1.18466919918,5],
+     [-0.96406658424,5],
+     [-0.911922974342,5],
+     [-0.996122154601,5],
+     [-1.01604101358,5],
+     [-0.983920816249,5],
+     [-1.0037710982,5],
+     [-1.00843200945,5],
+     [-1.00082451915,5],
+     [-0.999044051057,5],
+     [-1.00196536619,5],
+     [-1.00015999344,5],
+     [-0.99972418987,5],
+     [-1.00040419337,5],
+     [-0.999983951206,5],
+     [-0.999890666833,5],
+     [-1.00005711068,5],
+     [-0.999954248381,5],
+     [-1.00001781728,5],
+     [-0.99998603283,5.0001],
+     [-0.99998603283,5],
+     [-0.99998603283,4.9999],
+     [-0.99998603283,4.9997382],
+     [-0.99998603283,4.9994764076],
+     [-0.99998603283,4.9990528275],
+     [-0.99998603283,4.99836747489],
+     [-0.99998603283,4.99725857437],
+     [-0.99998603283,4.99546437333],
+     [-0.99998603283,4.99256135605],
+     [-0.99998603283,4.98786427409],
+     [-0.99998603283,4.98026439549],
+     [-0.99998603283,4.96796779189],
+     [-0.99998603283,4.94807188729],
+     [-0.99998603283,4.91588031363],
+     [-0.99998603283,4.86379434745],
+     [-0.99998603283,4.77951925418],
+     [-0.99998603283,4.64316215326],
+     [-0.99998603283,4.42253636397],
+     [-0.99998603283,4.0655638369],
+     [-0.99998603283,3.48798228811],
+     [-0.99998603283,2.55345534216],
+     [-0.99998603283,1.04139074362],
+     [-0.99998603283,-1.40512977683],
+     [-0.99998603283,1.04127582671],
+     [-0.99998603283,0.107049738625],
+     [-0.99998603283,-0.470602836278],
+     [-0.99998603283,0.463738177447],
+     [-0.99998603283,0.68440146106],
+     [-0.99998603283,0.327598096595]
+    ]
+   },
+   {
+    "name": "Rosenbrock",
+    "formula": "(1 - x)^2 + 100 (y - x^2)^2",
+    "start": [-1.2,1],
+    "eps": 0.001,
+    "result": [1.00000639565,1.00001255212],
+    "value": 4.66267821628e-11,
+    "evaluations": 950,
+    "lastVisited": [0.999973204964,0.999951939292],
+    "visited": [
+     [-1.1999,1],
+     [-1.2,1],
+     [-1.1997382,1],
+     [-1.1994764076,1],
+     [-1.1990528275,1],
+     [-1.19836747489,1],
+     [-1.19725857437,1],
+     [-1.19546437333,1],
+     [-1.19256135605,1],
+     [-1.18786427409,1],
+     [-1.18026439549,1],
+     [-1.16796779189,1],
+     [-1.14807188729,1],
+     [-1.11588031363,1],
+     [-1.06379434745,1],
+     [-0.979519254176,1],
+     [-0.843162153257,1],
+     [-0.927443651439,1],
+     [-0.979512849269,1],
+     [-1.01170838157,1],
+     [-0.959632778351,1],
+     [-0.991815501143,1],
+     [-0.999409688234,1],
+     [-0.987113441754,1],
+     [-0.994712522078,1],
+     [-0.996508708765,1],
+     [-0.993608306455,1],
+     [-0.995400755083,1],
+     [-0.994293021831,1],
+     [-0.99497760098,1],
+     [-0.995137850075,1],
+     [-0.994874997373,1],
+     [-0.995037440343,1],
+     [-0.994937050588,1],
+     [-0.994999091456,1],
+     [-0.994968071022,1.0001],
+     [-0.994968071022,1],
+     [-0.994968071022,0.9999],
+     [-0.994968071022,0.9997382],
+     [-0.994968071022,0.9994764076],
+     [-0.994968071022,0.999052827497],
+     [-0.994968071022,0.99836747489],
+     [-0.994968071022,0.997258574372],
+     [-0.994968071022,0.995464373333],
+     [-0.994968071022,0.992561356054],
+     [-0.994968071022,0.987864274095],
+     [-0.994968071022,0.980264395485],
+     [-0.994968071022,0.987863917116],
+     [-0.994968071022,0.984961834422],
+     [-0.994968071022,0.98965833879],
+     [-0.994968071022,0.99076693438],
+     [-0.994968071022,0.988972869711],
+     [-0.994968071022,0.990081601676],
+     [-0.994968071022,0.990343450864],
+     [-0.994968071022,0.989920051603],
+     [-0.994968071022,0.989820025213],
+     [-0.994968071022,0.989981679467],
+     [-0.994968071022,0.990019889548],
+     [-0.994868190463,0.989965084483],
+     [-0.994968071022,0.989969970575],
+     [-0.994706583718,0.989957178786],
+     [-0.994445104005,0.989944387367],
+     [-0.994022029829,0.989923690852],
+     [-0.993337495813,0.98989020389],
+     [-0.992229919775,0.989836021986],
+     [-0.990437861745,0.989748355666],
+     [-0.987538311853,0.98960651156],
+     [-0.989330506079,0.989694184543],
+     [-0.990437725549,0.989748349003],
+     [-0.988645887885,0.989660693463],
+     [-0.989753243561,0.989714864587],
+     [-0.990014767712,0.989727658179],
+     [-0.989591894023,0.989706971472],
+     [-0.989491991797,0.98970208432],
+     [-0.989653445388,0.989709982525],
+     [-0.989691608038,0.989711849417],
+     [-0.98964175103,0.989709410445],
+     [-0.994968071022,0.989969970575],
+     [-0.98964175103,0.989809410445],
+     [-0.98964175103,0.989709410445]
+    ]
+   },
+   {
+    "name": "creased, three variables",
+    "formula": "|x - 1| + 2 |y - x| + (z + y)^2",
+    "start": [0,0,0],
+    "eps": 0.001,
+    "result": [0,0,0],
+    "value": 1,
+    "evaluations": 9,
+    "lastVisited": [0,0,-0.0001],
+    "visited": [[0.0001,0,0],[0,0,0],[-0.0001,0,0],[0,0.0001,0],[0,0,0],[0,-0.0001,0],[0,0,0.0001],[0,0,0],[0,0,-0.0001]]
+   },
+   {
+    "name": "already at the minimum",
+    "formula": "x^2 + y^2",
+    "start": [0,0],
+    "eps": 0.001,
+    "result": [0,0],
+    "value": 0,
+    "evaluations": 6,
+    "lastVisited": [0,-0.0001],
+    "visited": [[0.0001,0],[0,0],[-0.0001,0],[0,0.0001],[0,0],[0,-0.0001]]
+   }
+  ]
+ }
+}

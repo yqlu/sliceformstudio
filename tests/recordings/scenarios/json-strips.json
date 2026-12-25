@@ -1,0 +1,283 @@
+{
+ "switchOpensStripView": true,
+ "templates": [
+  {
+   "name": "docs example",
+   "json": "[[[10,20,30,40],[10,20,30,40]],[[15,25,35,45],[45,35,25,15]]]",
+   "parameters": {"stripHeight":15,"widthFactor":1.2,"interSpacing":15,"printWidth":2880,"printHeight":1620},
+   "labels": {
+    "stripHeight": {"label":"15 px","tooltip":["15 px = 4.2 mm"]},
+    "widthFactor": {
+     "label": "1.2x",
+     "tooltip": [
+      "Total width: -Infinity px = -Infinity mm",
+      "Longest strip: 0 px = 0 mm",
+      "Shortest segment: Infinity px = Infinity mm"
+     ]
+    },
+    "interSpacing": {"label":"15 px","tooltip":["15 px = 4.2 mm"]},
+    "printWidth": {"label":"2880 px","tooltip":["2880 px = 812.8 mm"]},
+    "printHeight": {"label":"1620 px","tooltip":["1620 px = 457.2 mm"]}
+   },
+   "filename": "custom.svg",
+   "downloadedAs": "custom.svg",
+   "svgStart": "<?xml version='1.0' encoding='utf-8'?><svg width=\"2880\" height=\"1620\" version=\"1.1\" xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\">",
+   "lines": [
+    ["slit",17,12.5,17,20],
+    ["slit",41,5,41,12.5],
+    ["slit",77,12.5,77,20],
+    ["crease",125,5,125,20],
+    ["slit",137,5,137,12.5],
+    ["slit",161,12.5,161,20],
+    ["slit",197,5,197,12.5],
+    ["outline",5,5,245,5],
+    ["outline",5,20,245,20],
+    ["outline",5,6.875,5,20],
+    ["outline",245,5,245,18.125],
+    ["slit",23,42.5,23,50],
+    ["slit",53,35,53,42.5],
+    ["slit",95,42.5,95,50],
+    ["crease",149,35,149,50],
+    ["slit",203,35,203,42.5],
+    ["slit",245,42.5,245,50],
+    ["slit",275,35,275,42.5],
+    ["outline",5,35,293,35],
+    ["outline",5,50,293,50],
+    ["outline",5,36.875,5,50],
+    ["outline",293,35,293,48.125]
+   ],
+   "previewSameLines": true
+  },
+  {
+   "name": "docs example, every parameter changed",
+   "json": "[[[10,20,30,40],[10,20,30,40]],[[15,25,35,45],[45,35,25,15]]]",
+   "parameters": {"stripHeight":20,"widthFactor":2.5,"interSpacing":4,"printWidth":1500,"printHeight":800},
+   "labels": {
+    "stripHeight": {"label":"20 px","tooltip":["20 px = 5.6 mm"]},
+    "widthFactor": {
+     "label": "2.5x",
+     "tooltip": [
+      "Total width: -Infinity px = -Infinity mm",
+      "Longest strip: 0 px = 0 mm",
+      "Shortest segment: Infinity px = Infinity mm"
+     ]
+    },
+    "interSpacing": {"label":"4 px","tooltip":["4 px = 1.1 mm"]},
+    "printWidth": {"label":"1500 px","tooltip":["1500 px = 423.3 mm"]},
+    "printHeight": {"label":"800 px","tooltip":["800 px = 225.8 mm"]}
+   },
+   "filename": "custom.svg",
+   "downloadedAs": "custom.svg",
+   "svgStart": "<?xml version='1.0' encoding='utf-8'?><svg width=\"1500\" height=\"800\" version=\"1.1\" xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\">",
+   "lines": [
+    ["slit",30,15,30,25],
+    ["slit",80,5,80,15],
+    ["slit",155,15,155,25],
+    ["crease",255,5,255,25],
+    ["slit",280,5,280,15],
+    ["slit",330,15,330,25],
+    ["slit",405,5,405,15],
+    ["outline",5,5,505,5],
+    ["outline",5,25,505,25],
+    ["outline",5,7.5,5,25],
+    ["outline",505,5,505,22.5],
+    ["slit",42.5,39,42.5,49],
+    ["slit",105,29,105,39],
+    ["slit",192.5,39,192.5,49],
+    ["crease",305,29,305,49],
+    ["slit",417.5,29,417.5,39],
+    ["slit",505,39,505,49],
+    ["slit",567.5,29,567.5,39],
+    ["outline",5,29,605,29],
+    ["outline",5,49,605,49],
+    ["outline",5,31.5,5,49],
+    ["outline",605,29,605,46.5]
+   ],
+   "previewSameLines": true
+  },
+  {
+   "name": "docs example, no spacing and a sheet smaller than the strips",
+   "json": "[[[10,20,30,40],[10,20,30,40]],[[15,25,35,45],[45,35,25,15]]]",
+   "parameters": {"stripHeight":10,"widthFactor":1,"interSpacing":0,"printWidth":100,"printHeight":10},
+   "labels": {
+    "stripHeight": {"label":"10 px","tooltip":["10 px = 2.8 mm"]},
+    "widthFactor": {
+     "label": "1x",
+     "tooltip": [
+      "Total width: -Infinity px = -Infinity mm",
+      "Longest strip: 0 px = 0 mm",
+      "Shortest segment: Infinity px = Infinity mm"
+     ]
+    },
+    "interSpacing": {"label":"0 px","tooltip":["0 px = 0 mm"]},
+    "printWidth": {"label":"100 px","tooltip":["100 px = 28.2 mm"]},
+    "printHeight": {"label":"10 px","tooltip":["10 px = 2.8 mm"]}
+   },
+   "filename": "custom.svg",
+   "downloadedAs": "custom.svg",
+   "svgStart": "<?xml version='1.0' encoding='utf-8'?><svg width=\"100\" height=\"10\" version=\"1.1\" xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\">",
+   "lines": [
+    ["slit",15,10,15,15],
+    ["slit",35,5,35,10],
+    ["slit",65,10,65,15],
+    ["crease",105,5,105,15],
+    ["slit",115,5,115,10],
+    ["slit",135,10,135,15],
+    ["slit",165,5,165,10],
+    ["outline",5,5,205,5],
+    ["outline",5,15,205,15],
+    ["outline",5,6.25,5,15],
+    ["outline",205,5,205,13.75],
+    ["slit",20,20,20,25],
+    ["slit",45,15,45,20],
+    ["slit",80,20,80,25],
+    ["crease",125,15,125,25],
+    ["slit",170,15,170,20],
+    ["slit",205,20,205,25],
+    ["slit",230,15,230,20],
+    ["outline",5,15,245,15],
+    ["outline",5,25,245,25],
+    ["outline",5,16.25,5,25],
+    ["outline",245,15,245,23.75]
+   ],
+   "previewSameLines": true
+  },
+  {
+   "name": "one space",
+   "json": "[[[25]]]",
+   "parameters": {"stripHeight":15,"widthFactor":1.2,"interSpacing":15,"printWidth":2880,"printHeight":1620},
+   "labels": {
+    "stripHeight": {"label":"15 px","tooltip":["15 px = 4.2 mm"]},
+    "widthFactor": {
+     "label": "1.2x",
+     "tooltip": [
+      "Total width: -Infinity px = -Infinity mm",
+      "Longest strip: 0 px = 0 mm",
+      "Shortest segment: Infinity px = Infinity mm"
+     ]
+    },
+    "interSpacing": {"label":"15 px","tooltip":["15 px = 4.2 mm"]},
+    "printWidth": {"label":"2880 px","tooltip":["2880 px = 812.8 mm"]},
+    "printHeight": {"label":"1620 px","tooltip":["1620 px = 457.2 mm"]}
+   },
+   "filename": "custom.svg",
+   "downloadedAs": "custom.svg",
+   "svgStart": "<?xml version='1.0' encoding='utf-8'?><svg width=\"2880\" height=\"1620\" version=\"1.1\" xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\">",
+   "lines": [["outline",5,5,35,5],["outline",5,20,35,20],["outline",5,6.875,5,20],["outline",35,5,35,18.125]],
+   "previewSameLines": true
+  },
+  {
+   "name": "segments of one space only, then slits only",
+   "json": "[[[10],[20],[30]],[[10,20,30]]]",
+   "parameters": {"stripHeight":15,"widthFactor":1.2,"interSpacing":15,"printWidth":2880,"printHeight":1620},
+   "labels": {
+    "stripHeight": {"label":"15 px","tooltip":["15 px = 4.2 mm"]},
+    "widthFactor": {
+     "label": "1.2x",
+     "tooltip": [
+      "Total width: -Infinity px = -Infinity mm",
+      "Longest strip: 0 px = 0 mm",
+      "Shortest segment: Infinity px = Infinity mm"
+     ]
+    },
+    "interSpacing": {"label":"15 px","tooltip":["15 px = 4.2 mm"]},
+    "printWidth": {"label":"2880 px","tooltip":["2880 px = 812.8 mm"]},
+    "printHeight": {"label":"1620 px","tooltip":["1620 px = 457.2 mm"]}
+   },
+   "filename": "custom.svg",
+   "downloadedAs": "custom.svg",
+   "svgStart": "<?xml version='1.0' encoding='utf-8'?><svg width=\"2880\" height=\"1620\" version=\"1.1\" xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\">",
+   "lines": [
+    ["crease",17,5,17,20],
+    ["crease",41,5,41,20],
+    ["outline",5,5,77,5],
+    ["outline",5,20,77,20],
+    ["outline",5,6.875,5,20],
+    ["outline",77,5,77,18.125],
+    ["slit",17,42.5,17,50],
+    ["slit",41,35,41,42.5],
+    ["outline",5,35,77,35],
+    ["outline",5,50,77,50],
+    ["outline",5,36.875,5,50],
+    ["outline",77,35,77,48.125]
+   ],
+   "previewSameLines": true
+  },
+  {
+   "name": "a negative and a zero space are accepted",
+   "json": "[[[10,-4,0,12.5]]]",
+   "parameters": {"stripHeight":15,"widthFactor":1.2,"interSpacing":15,"printWidth":2880,"printHeight":1620},
+   "labels": {
+    "stripHeight": {"label":"15 px","tooltip":["15 px = 4.2 mm"]},
+    "widthFactor": {
+     "label": "1.2x",
+     "tooltip": [
+      "Total width: -Infinity px = -Infinity mm",
+      "Longest strip: 0 px = 0 mm",
+      "Shortest segment: Infinity px = Infinity mm"
+     ]
+    },
+    "interSpacing": {"label":"15 px","tooltip":["15 px = 4.2 mm"]},
+    "printWidth": {"label":"2880 px","tooltip":["2880 px = 812.8 mm"]},
+    "printHeight": {"label":"1620 px","tooltip":["1620 px = 457.2 mm"]}
+   },
+   "filename": "custom.svg",
+   "downloadedAs": "custom.svg",
+   "svgStart": "<?xml version='1.0' encoding='utf-8'?><svg width=\"2880\" height=\"1620\" version=\"1.1\" xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\">",
+   "lines": [
+    ["slit",17,12.5,17,20],
+    ["slit",12.2,5,12.2,12.5],
+    ["slit",12.2,12.5,12.2,20],
+    ["outline",5,5,27.2,5],
+    ["outline",5,20,27.2,20],
+    ["outline",5,6.875,5,20],
+    ["outline",27.2,5,27.2,18.125]
+   ],
+   "previewSameLines": true
+  }
+ ],
+ "validateStripFormat": [
+  {"json":"[[[10,20,30,40],[10,20,30,40]],[[15,25,35,45],[45,35,25,15]]]","valid":true},
+  {"json":"[[[1]]]","valid":true},
+  {"json":"[[[1,2],[3]],[[4]]]","valid":true},
+  {"json":"[[[0]]]","valid":true},
+  {"json":"[[[-5]]]","valid":true},
+  {"json":"[[[1e999]]]","valid":true},
+  {"json":"[]","valid":false},
+  {"json":"[[]]","valid":false},
+  {"json":"[[[]]]","valid":false},
+  {"json":"[[[1]],[]]","valid":false},
+  {"json":"[[[1],[]]]","valid":false},
+  {"json":"[1,2,3]","valid":false},
+  {"json":"[[1,2,3]]","valid":false},
+  {"json":"[[[\"1\"]]]","valid":false},
+  {"json":"[[[null]]]","valid":false},
+  {"json":"[[[1,[2]]]]","valid":false},
+  {"json":"[[[1,true]]]","valid":false},
+  {"json":"{\"0\":[[1]],\"length\":1}","valid":false},
+  {"json":"null","valid":false},
+  {"json":"5","valid":false},
+  {"json":"\"[[[1]]]\"","valid":false}
+ ],
+ "rejected": [
+  {
+   "json": "[[1,2,3]]",
+   "alert": "Unable to parse input as strip:[[1,2,3]]Please see the docs for more details on the format required.",
+   "uncaught": [],
+   "stripSvgInput": []
+  },
+  {
+   "json": "[]",
+   "alert": "Unable to parse input as strip:[]Please see the docs for more details on the format required.",
+   "uncaught": [],
+   "stripSvgInput": []
+  },
+  {
+   "json": "[[[1,2]]",
+   "alert": null,
+   "uncaught": ["uncaught: Expected ',' or ']' after array element in JSON at position 8 (line 1 column 9)"],
+   "stripSvgInput": []
+  },
+  {"json":"","alert":null,"uncaught":["uncaught: Unexpected end of JSON input"],"stripSvgInput":[]}
+ ]
+}

@@ -14,17 +14,32 @@ export const SETTING_RANGES: Readonly<Record<NumericSetting, ParameterRange>> = 
   printHeight: { initial: DEFAULT_SETTINGS.printHeight, min: 0, max: 3000, step: 10 },
 };
 
-/** Rounded and kept within the ranges, as the sliders do with typed values and with those in a file. */
-export function snapSettings(settings: StripSettings): StripSettings {
-  const snapped = (name: NumericSetting) => snapToRange(SETTING_RANGES[name], settings[name]);
+/**
+ * What designs keep, finer than any slider. Sizes of paper are shown in mm and stored in px: 0.001 px are 0.0003 mm, so
+ * that a size with a decimal or two is the same number again when it is read.
+ */
+const STORED_STEP = 0.001;
+
+/** Within the ranges, and otherwise as they are up to a few decimals. Rounding to steps is up to the sliders. */
+export const snapSettings = (settings: StripSettings): StripSettings =>
+  changeNumbers(settings, (range, value) => snapToRange({ ...range, step: STORED_STEP }, value));
+
+/** What the sliders of the legacy app make of the values in its files. */
+export const snapToSliders = (settings: StripSettings): StripSettings => changeNumbers(settings, snapToRange);
+
+function changeNumbers(
+  settings: StripSettings,
+  change: (range: ParameterRange, value: number) => number,
+): StripSettings {
+  const changed = (name: NumericSetting) => change(SETTING_RANGES[name], settings[name]);
   return {
-    thickness: snapped('thickness'),
-    extension: snapped('extension'),
+    thickness: changed('thickness'),
+    extension: changed('extension'),
     outline: settings.outline,
-    stripHeight: snapped('stripHeight'),
-    widthFactor: snapped('widthFactor'),
-    interSpacing: snapped('interSpacing'),
-    printWidth: snapped('printWidth'),
-    printHeight: snapped('printHeight'),
+    stripHeight: changed('stripHeight'),
+    widthFactor: changed('widthFactor'),
+    interSpacing: changed('interSpacing'),
+    printWidth: changed('printWidth'),
+    printHeight: changed('printHeight'),
   };
 }

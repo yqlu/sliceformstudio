@@ -8,3 +8,9 @@ www
 public/images
 public/css/*-sprite.less
 public/slfm_files/gallery
+
+# New app
+dist
+.astro
+test-results
+playwright-report

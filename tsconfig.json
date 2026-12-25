@@ -1,0 +1,17 @@
+{
+  "extends": "astro/tsconfigs/strictest",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "jsxImportSource": "react",
+    "allowImportingTsExtensions": true,
+    "allowJs": false,
+    "checkJs": false,
+    "noEmit": true,
+    "paths": {
+      "@core/*": ["./src/core/*"],
+      "@editor/*": ["./src/editor/*"]
+    }
+  },
+  "include": [".astro/types.d.ts", "astro.config.ts", "src/**/*"],
+  "exclude": ["dist", "www", "public", "build", "node_modules"]
+}

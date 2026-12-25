@@ -1,3 +1,16 @@
 # Test data is compared byte for byte, so never convert line endings.
 tests/corpus/** -text
 tests/recordings/** -text
+
+# New code uses LF on every platform, which is what Biome checks for.
+*.ts text eol=lf
+*.tsx text eol=lf
+*.js text eol=lf
+*.astro text eol=lf
+*.css text eol=lf
+*.json text eol=lf
+*.yml text eol=lf
+
+# Legacy sources keep whatever they have.
+public/** !eol
+build/** !eol

@@ -5,6 +5,7 @@ import { snapSettings } from '../../../src/core/model/settings.ts';
 import { layOutStrips } from '../../../src/core/trace/cutTemplate.ts';
 import { fromMm } from '../../../src/core/trace/paper.ts';
 import type { StripLengths } from '../../../src/core/trace/strip.ts';
+import { fileNameFrom } from '../../../src/editor/files/fileName.ts';
 import { fittingMessage, problemMessage, problemsOf } from '../../../src/editor/strips/template/problems.ts';
 import { rulerTicks } from '../../../src/editor/strips/template/rulerTicks.ts';
 import { COMMON_SHEETS, commonSheet, lyingLike } from '../../../src/editor/strips/template/sheets.ts';
@@ -19,6 +20,24 @@ test.each([
   [null, 'festival_not_painted'],
 ])('the file for strips in %s is called %s', (color, name) => {
   expect(templateName('festival', color === null ? null : hexColor(color))).toBe(name);
+});
+
+test.each([
+  ['Latin', 'a'.repeat(250)],
+  ['Cyrillic', 'ж'.repeat(100)],
+  ['Japanese', '星'.repeat(66)],
+])('the color is still in the name of the file if the design has a very long %s one', (_, design) => {
+  for (const [color, ending] of [
+    ['#F44336', '_red'],
+    ['#673AB7', '_deep_purple'],
+  ] as const) {
+    const name = templateName(design, hexColor(color));
+    expect(name.endsWith(ending)).toBe(true);
+    expect(design).toContain(name.slice(0, -ending.length));
+    expect(name.length).toBeGreaterThan(60);
+    // Nothing is cut off anymore when it is saved.
+    expect(fileNameFrom(name)).toBe(name);
+  }
 });
 
 describe('the ruler', () => {

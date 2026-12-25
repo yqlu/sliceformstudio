@@ -46,7 +46,8 @@ export function findSides(
   if (!closed) return null;
   let choices: readonly Choice[] = [closed];
   for (const group of groups.filter(isFree)) {
-    choices = extend(choices, (choice) => withGuesses(choice, group, guesses));
+    const possible = guesses(group.length);
+    choices = extend(choices, (choice) => withGuesses(choice, group, possible));
   }
   const inOrder = ({ lengths }: Choice) =>
     outline.lengths.map((_, side) => defined(lengths.get(side), 'length'));
@@ -112,10 +113,10 @@ const withLength = (
 
 const withGuesses = (
   choice: Choice,
-  { sides, length }: EqualSides,
-  guesses: (length: number) => readonly Guess<ExactLength>[],
+  { sides }: EqualSides,
+  possible: readonly Guess<ExactLength>[],
 ): readonly Choice[] =>
-  guesses(length).map((guess) => ({
+  possible.map((guess) => ({
     ...withLength(choice, sides, guess),
     isCertain: choice.isCertain || guess.doubt < NO_DOUBT,
   }));
@@ -131,8 +132,9 @@ function closeOutline(
 ): Choice | null {
   let choices: readonly Choice[] = [{ lengths: new Map(), missing: [], doubt: 0, isCertain: false }];
   for (const group of groups) {
+    const possible = guesses(group.length);
     choices = extend(choices, (choice) => {
-      const known = withGuesses(choice, group, guesses);
+      const known = withGuesses(choice, group, possible);
       const missing = [...choice.missing, ...group.sides];
       if (missing.length > 2) return known;
       return [...known, { ...choice, missing, doubt: choice.doubt + MAX_DOUBT * group.sides.length }];

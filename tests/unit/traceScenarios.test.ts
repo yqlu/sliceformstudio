@@ -13,6 +13,7 @@ import { generateStrands } from '../../src/core/pattern/generate.ts';
 import { cutTemplate } from '../../src/core/trace/cutTemplate.ts';
 import { outlineStrips } from '../../src/core/trace/outline.ts';
 import { OutlineCache } from '../../src/core/trace/outlineCache.ts';
+import type { StripLengths } from '../../src/core/trace/strip.ts';
 import type { StrandTable } from '../../src/core/trace/traceGroup.ts';
 import { expectLengths, LENGTH_TOLERANCE } from '../support/compare.ts';
 import { type EditorStep, importMotif } from '../support/pattern.ts';
@@ -68,13 +69,30 @@ describe('small designs that show one thing each', () => {
    */
   const TURNED = ['loop creased at the seam', 'loop straight at the seam', 'loop without creases'];
   const isTurned = ({ name }: TracedDesign) => TURNED.includes(name);
+  /**
+   * What the recorded lengths of a loop are now, if it runs straight on at its seam. The first length belongs to
+   * the end of the loop, just before the recorded tab. So the loop starts after it, and so does the new tab.
+   */
+  const LENGTHS: Readonly<Record<string, (recorded: StripLengths) => StripLengths>> = {
+    'loop straight at the seam': ([first = [], second = [], ...others]) => {
+      const [last = []] = others.splice(-2);
+      return [second, ...others, [(last[0] ?? 0) + (first[0] ?? 0)], second];
+    },
+    // The recorded tab is all of the loop once more. One length is enough.
+    'loop without creases': ([[first = 0, second = 0, third = 0] = []]) => [[second, third + first, second]],
+  };
 
-  test.each(designs.filter(isTurned))('$name, the other way up', ({ input, traced, outlines }) => {
+  test.each(designs.filter(isTurned))('$name, the other way up', ({ name, input, traced, outlines }) => {
     const { design, storedStrands } = openStored(input);
     const recorded = defined(traced, 'trace').groups;
-    // The recorded direction of a loop is that of the section at its seam, so it says the same for both.
+    const lengthsNow = LENGTHS[name] ?? ((lengths) => lengths);
     const turned = recorded.map((strips) =>
-      strips.map((strip) => (strip.closed ? strip : { ...strip, direction: !strip.direction })),
+      strips.map((strip) =>
+        strip.closed
+          ? // The recorded direction is that of the section at the seam, so it says the same for both.
+            { ...strip, lengths: lengthsNow(strip.lengths) }
+          : { ...strip, direction: !strip.direction },
+      ),
     );
     expectRecordedStrips(design, storedStrands, turned);
 
@@ -136,6 +154,24 @@ describe('small designs that show one thing each', () => {
       segments: lengths.map((segment) => segment.length),
     }));
   };
+
+  test('a loop has no crease where it runs straight on, and its tab is not longer than it has to be', () => {
+    const loopOf = (name: string) => {
+      const { input } = defined(
+        designs.find((design) => design.name === name),
+        name,
+      );
+      const { design, storedStrands } = openStored(input);
+      const lengths = traceAll(design, storedStrands)[0]?.strips.find((strip) => strip.closed)?.lengths;
+      return lengths?.map((segment) => segment.map((length) => Number(length.toFixed(2))));
+    };
+    expect(loopOf('loop straight at the seam')).toEqual([
+      ...[[18.03], [7.21, 10.82], [20]],
+      ...[[18.03], [7.21, 10.82], [20]],
+      [18.03],
+    ]);
+    expect(loopOf('loop without creases')).toEqual([[50, 50, 50]]);
+  });
 
   // The next two make the legacy app fail, so there is nothing to compare with.
   test('loop of one strand is a closed strip with a tab', () => {

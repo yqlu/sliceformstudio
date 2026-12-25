@@ -4,7 +4,8 @@ import type { Strand } from '../pattern/strand.ts';
 
 /**
  * Outer array: split at creases. Inner array: split at slits. Also the JSON strip input format.
- * Closed strips repeat their first segment at the end, as a tab to glue the loop shut.
+ * Closed strips start at a crease or slit and go round to it again. Then they repeat their first segment, or
+ * only its first length if they have no other segments, as a tab to glue the loop shut.
  */
 export type StripLengths = readonly (readonly number[])[];
 

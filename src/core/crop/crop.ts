@@ -10,7 +10,7 @@ import { cutStrand, isInside } from './cutStrand.ts';
 import { convexHull } from './hull.ts';
 import { partOf } from './strandPart.ts';
 
-export { type CropSpot, cropPointPosition, cropSpots } from './cropPoints.ts';
+export { allCropPoints, type CropSpot, cropPointPosition, cropSpots } from './cropPoints.ts';
 
 /** Corners of the convex hull, in order. */
 export interface CropRegion {

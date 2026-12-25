@@ -16,11 +16,11 @@ import {
   tileDefId,
   tileId,
 } from '../brand.ts';
-import { cropRegion } from '../crop/crop.ts';
+import { allCropPoints, cropPointPosition, cropRegion } from '../crop/crop.ts';
 import { TOLERANCE } from '../geometry/numeric.ts';
 import { lieOnEachOther, placeLine } from '../geometry/segment.ts';
-import { type Affine, apply, compose, type Point, rotation, type Space } from '../geometry/space.ts';
-import { alongEdge, direction, distance, midpoint, scale, subtract } from '../geometry/vector.ts';
+import { type Affine, apply, compose, rotation, type Space } from '../geometry/space.ts';
+import { alongEdge, direction, distance, scale, subtract } from '../geometry/vector.ts';
 import { mergeSameColors } from '../model/colors.ts';
 import {
   type ColorGroup,
@@ -175,18 +175,16 @@ function convert(file: LegacyDocument, newId: () => string): Result<ImportedDesi
     });
   }
 
-  const byId = new Map([...defs.values()].map((def) => [def.id, def]));
-  const design: Design = {
+  const uncropped: Design = {
     palette,
     groups,
-    crop: {
-      enabled: file.cropData?.cropMode ?? true,
-      points: importCropPoints(file.cropData?.vertices ?? [], groups, byId),
-    },
+    crop: { enabled: file.cropData?.cropMode ?? true, points: [] },
     colors: importColors(file, renumbered, newId),
     settings: importSettings(file.stripViewParams ?? {}),
     view: affine(file.canvasTransform),
   };
+  const points = importCropPoints(file.cropData?.vertices ?? [], uncropped);
+  const design: Design = { ...uncropped, crop: { ...uncropped.crop, points } };
   return ok({ storedStrands: stored, design: { ...design, colors: colorsWithParts(design) } });
 }
 
@@ -379,32 +377,11 @@ function importJoins(
 /** Files store crop points as canvas coordinates, so find the tile feature that is there. */
 function importCropPoints(
   saved: readonly { readonly x: number; readonly y: number }[],
-  groups: readonly MeasuredGroup[],
-  defs: ReadonlyMap<TileDefId, TileDef>,
+  design: Design,
 ): readonly CropPoint[] {
   if (saved.length === 0) return [];
-  const candidates: { readonly point: CropPoint; readonly at: Point<'canvas'> }[] = [];
-  for (const kind of ['vertex', 'edgeMidpoint', 'center'] as const) {
-    for (const group of groups) {
-      for (const { id: tile, def, toGroup } of group.tiles) {
-        const place = compose(group.toCanvas, toGroup);
-        const { shape } = defined(defs.get(def), 'tile definition');
-        if (kind === 'vertex') {
-          shapeVertices(shape).forEach((at, vertex) => {
-            candidates.push({ point: { kind, tile, vertex }, at: apply(place, at) });
-          });
-        } else if (kind === 'edgeMidpoint') {
-          const lines = shapeEdges(shape);
-          lines.forEach((line, i) => {
-            const edge = { tile, edge: edgeIndex(i, lines.length) };
-            candidates.push({ point: { kind, edge }, at: apply(place, midpoint(line)) });
-          });
-        } else {
-          candidates.push({ point: { kind, tile }, at: apply(place, { x: 0, y: 0 }) });
-        }
-      }
-    }
-  }
+  const index = indexDesign(design);
+  const candidates = allCropPoints(index).map((point) => ({ point, at: cropPointPosition(index, point) }));
   const chosen = new Set<CropPoint>();
   for (const target of saved) {
     let best: CropPoint | null = null;

@@ -4,7 +4,7 @@ Found while recording the legacy app in phase 1 of the rebuild. Line numbers ref
 
 Phase 2 of the rebuild copies the legacy behaviour so that every difference from the recordings is a porting mistake. The fixes come after that, each in its own commit with a test that states the new behaviour. A recording is never edited: a test that now expects something else says so and why.
 
-The decisions below are defaults. The author can overrule any of them.
+The author agreed with the decisions below on 2026-12-25 and can change any of them.
 
 ## Core: fix in phase 2.5
 

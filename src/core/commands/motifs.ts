@@ -1,6 +1,7 @@
 import { edgeIndex, err, ok, type Result, type TileDefId, type TileId } from '../brand.ts';
 import type { Design, Group } from '../model/design.ts';
 import { indexDesign, type PlacedTile } from '../model/designIndex.ts';
+import { sameData } from '../model/sameData.ts';
 import { shapeEdges } from '../model/shape.ts';
 import type { Motif } from '../model/tile.ts';
 import { generateStrands } from '../pattern/generate.ts';
@@ -9,22 +10,30 @@ import { placeStrands } from '../pattern/place.ts';
 import { type EdgeEnd, edgeEnds, type StrandSpec } from '../pattern/strand.ts';
 import type { CommandError } from './command.ts';
 import { allTiles } from './groups.ts';
-import { forgetStrands } from './references.ts';
+import { moveColors } from './moveColors.ts';
 
-/** Every copy gets the strands of the new motif, also those that had strands of their own. */
+/**
+ * Every copy gets the strands of the new motif, also those that had strands of their own. A definition that has
+ * the motif already isn't touched, and neither are its copies.
+ */
 export function setMotifs(
   design: Design,
   motifs: readonly { readonly def: TileDefId; readonly motif: Motif }[],
 ): Result<Design, CommandError> {
   const index = indexDesign(design);
   if (!motifs.every(({ def }) => index.hasDef(def))) return err({ kind: 'notFound' });
-  const changed = new Map(motifs.map(({ def, motif }) => [def, motif]));
-  const copies = allTiles(index).filter(({ def }) => changed.has(def.id));
+  const changed = new Map(
+    motifs
+      .filter(({ def, motif }) => !sameData(index.def(def).motif, motif))
+      .map(({ def, motif }) => [def, motif]),
+  );
+  if (changed.size === 0) return ok(design);
   const palette = design.palette.map((def) => {
     const motif = changed.get(def.id);
     return motif ? { ...def, motif } : def;
   });
-  return ok(replaceStrands({ ...design, palette }, new Map(copies.map(({ id }) => [id, []]))));
+  const copies = allTiles(index).filter(({ def }) => changed.has(def.id));
+  return ok(replaceStrands(design, palette, new Map(copies.map(({ id }) => [id, []]))));
 }
 
 /**
@@ -45,7 +54,7 @@ export function inferMotifs(design: Design): Result<Design, CommandError> {
     // The legacy app gives up on all remaining tiles if a tile has exactly two ends that can't be paired.
     inferred.set(id, inferStrands(def.shape, across) ?? []);
   }
-  return ok(replaceStrands(design, inferred));
+  return ok(replaceStrands(design, design.palette, inferred));
 }
 
 function endsOn(
@@ -57,8 +66,12 @@ function endsOn(
   return edgeEnds(strands, shapeEdges(def.shape).length);
 }
 
-/** An empty list leaves a tile with the strands of its definition. */
-function replaceStrands(design: Design, strands: ReadonlyMap<TileId, readonly StrandSpec[]>): Design {
+/** An empty list leaves a tile with the strands of its definition. Colors go over to the new strands. */
+function replaceStrands(
+  design: Design,
+  palette: Design['palette'],
+  strands: ReadonlyMap<TileId, readonly StrandSpec[]>,
+): Design {
   const replaced = <T extends { readonly id: TileId; readonly ownStrands?: readonly StrandSpec[] }>(
     tile: T,
   ) => {
@@ -73,5 +86,5 @@ function replaceStrands(design: Design, strands: ReadonlyMap<TileId, readonly St
         ? { ...group, tiles: group.tiles.map(replaced) }
         : { ...group, tiles: group.tiles.map(replaced) },
   );
-  return forgetStrands({ ...design, groups }, new Set(strands.keys()));
+  return moveColors(design, { ...design, palette, groups }, new Set(strands.keys()));
 }

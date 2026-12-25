@@ -84,12 +84,8 @@ type ColorList = readonly string[];
 
 /** Steps where strips now have other colors than in the legacy app. */
 const CHANGED: Readonly<Record<string, { readonly why: string; readonly now: ColorList | 'as painted' }>> = {
-  'paint-edit merge, step 8': {
-    why: 'Strips 6 and 14 were put together from several. The larger share wins, not the earlier color.',
-    now: ['#F44336 0.7', '#2196F3 0.6 0.1 0.2', '#4CAF50 0.0 0.5 0.11', '#FFC107 0.14 0.8 0.17'],
-  },
   'paint-groups breakAndJoin, step 13': {
-    why: 'Strip 0 was put together from a longer blue piece and a shorter red one.',
+    why: 'Strip 0 was put together from a longer blue piece and a shorter red one. The larger share wins.',
     now: ['#F44336 0.1', '#2196F3 0.0', '#4CAF50 0.14 0.5', '#FFC107 0.9'],
   },
   'paint-crop cropAndUncrop, step 7': {
@@ -117,6 +113,8 @@ class PaintReplay {
   #isTraced = false;
   #file = '';
   #painted: RecordedColors = [];
+  /** After an edit, colors depend on the command. commandsColors.test.ts compares them. */
+  #isEdited = false;
 
   constructor(session: string, text: string) {
     this.#session = session;
@@ -182,6 +180,7 @@ class PaintReplay {
       where,
     ).toEqual(strips);
     const found = recolorStrips(this.#design.colors, this.#traced);
+    if (this.#isEdited) return;
     const mine = recordedForm(found, this.#traced);
     const change = CHANGED[`${this.#session}, ${where}`];
     if (change) {
@@ -206,7 +205,6 @@ class PaintReplay {
     }));
   }
 
-  /** Every copy gets new strands, so the colors on them are gone. */
   #edit(polygonID: number, strands: readonly PlacedStrand[]): void {
     const id = definitionsOf(this.#text, this.#design).get(polygonID);
     const def = defined(
@@ -225,12 +223,8 @@ class PaintReplay {
       }),
     );
     this.#strands = new Map([...this.#strands, [def.id, placeStrands(def.shape, specs)]]);
-    const index = indexDesign(this.#design);
-    const colors = this.#design.colors.map((color) => ({
-      ...color,
-      strips: color.strips.map((strip) => strip.filter(({ tile }) => index.tile(tile).def.id !== def.id)),
-    }));
-    this.#design = { ...this.#design, colors };
+    this.#design = { ...this.#design, colors: [] };
+    this.#isEdited = true;
   }
 
   #regroup(action: Step['do'], groups: readonly RecordedGroup[]): void {

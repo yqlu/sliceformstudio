@@ -1,3 +1,4 @@
+import { changeStrips } from '../model/colors.ts';
 import type { ColorGroup, PaintedStrand, StrandRef } from '../model/design.ts';
 import { byStrand, type NamedStrip, namedStrips, strandKey } from '../trace/recolor.ts';
 import type { TracedGroup } from '../trace/strip.ts';
@@ -38,10 +39,7 @@ export function findPaintedPieces(
       return pieces.filter(({ of }) => painted.has(of)).map((piece) => piece.strand);
     });
   };
-  return colors.flatMap((color): readonly ColorGroup[] => {
-    const found = color.strips.map(withParts).filter((strip) => strip.length > 0);
-    return found.length > 0 ? [{ ...color, strips: found }] : [];
-  });
+  return changeStrips(colors, withParts);
 }
 
 /** The strip with the most strands that are on the list, and then with the fewest that are not. */

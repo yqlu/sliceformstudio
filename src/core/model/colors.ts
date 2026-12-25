@@ -1,6 +1,6 @@
 import type { HexColor } from '../brand.ts';
 import type { StrandPart } from '../pattern/strand.ts';
-import type { ColorGroup } from './design.ts';
+import type { ColorGroup, PaintedStrand } from './design.ts';
 
 export const isPart = ([from, to]: StrandPart): boolean => 0 <= from && from <= to && to <= 1;
 
@@ -13,3 +13,14 @@ export function mergeSameColors(colors: readonly ColorGroup[]): readonly ColorGr
   }
   return [...merged.values()];
 }
+
+type PaintedStrip = readonly PaintedStrand[];
+
+/** Strips that end up without strands go away, and so do colors without strips. */
+export const changeStrips = (
+  colors: readonly ColorGroup[],
+  change: (strip: PaintedStrip) => PaintedStrip,
+): readonly ColorGroup[] =>
+  colors
+    .map((color) => ({ ...color, strips: color.strips.map(change).filter((strip) => strip.length > 0) }))
+    .filter(({ strips }) => strips.length > 0);

@@ -305,7 +305,7 @@ describe('colors', () => {
       ),
     }));
 
-  test('a new motif takes them off the strands of its tiles, and strips without other strands lose theirs', () => {
+  test('a new motif takes them off strands between edges that it does not connect', () => {
     const recorded =
       recordedScenario<Record<string, { steps: { do: { kind: string }; after?: { file?: string } }[] }>>(
         'paint-edit',

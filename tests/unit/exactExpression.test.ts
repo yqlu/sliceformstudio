@@ -258,6 +258,11 @@ describe('a typed list', () => {
     ]);
   });
 
+  test('can have any number of entries', () => {
+    const list = parseList(Array(500).fill('-(1 + phi)').join());
+    expect(list.ok && list.value).toHaveLength(500);
+  });
+
   test.each<[string, ExpressionError['kind'], number]>([
     ['{"0": 1}', 'unexpected', 0],
     ['[', 'unexpected', 1],

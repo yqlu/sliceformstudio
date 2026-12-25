@@ -102,6 +102,8 @@ describe('nothing is suggested', () => {
     // 19/6 and 23/6.
     '3.17',
     '3.83',
+    // 3*sqrt(2) - 3.
+    '1.243',
   ])('for a length of %s', (typed) => {
     expect(suggested(`[1, ${typed}, 1, ${typed}]`)).toEqual([]);
   });

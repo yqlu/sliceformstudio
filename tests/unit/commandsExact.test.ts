@@ -279,18 +279,16 @@ test('a merged group is not exact with some joins too many and as many missing',
 });
 
 /** Two squares next to each other, joined as not planar at these edges. */
-const halfPixelApart = ([a, b]: readonly [number, number]): Design =>
+const halfPixelApart = (...links: readonly (readonly [number, number])[]): Design =>
   squaresAt(
     [
       [0, 0],
       [1.01, 0],
     ],
-    [
-      [
-        [0, a],
-        [1, b],
-      ],
-    ],
+    links.map(([a, b]) => [
+      [0, a],
+      [1, b],
+    ]),
   );
 
 describe('joining two edges of one exact group', () => {
@@ -340,6 +338,9 @@ describe('a copy', () => {
     expect(kinds(design)).toEqual(['exact', 'measured']);
     expect(joinsAt(design, 0)).toEqual([`[[0,${RIGHT}],[1,${LEFT}],false]`]);
     expect(joinsAt(design, 1)).toEqual([`[[0,${RIGHT}],[1,${LEFT}],true]`]);
+    // The others stay as they are.
+    const both = copyOf(halfPixelApart([RIGHT, LEFT], [LEFT, RIGHT]));
+    expect(joinsAt(both, 1)).toEqual([`[[0,${RIGHT}],[1,${LEFT}],true]`, `[[0,${LEFT}],[1,${RIGHT}],false]`]);
   });
 });
 

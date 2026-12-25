@@ -308,6 +308,16 @@ describe('a copy', () => {
     [1, 2, 4, 5].forEach((steps, i) => {
       expectCopySteps(design, 0, i + 2, steps, `copy ${i + 1}`);
     });
+
+    // Here a square is one step from the second tile of the group.
+    const moving = { def: defAt(design, 1), edge: edgeIndex(0, 6) };
+    const alone = { ...design, groups: design.groups.slice(0, 1) };
+    const fixed = edgeAt(alone, [0, 0, 1]);
+    const pair = mustRun(alone, { kind: 'joinEdges', fixed, moving, planar: true }, newId);
+    const { e, f } = indexDesign(pair).toCanvas(tileAt(pair, 0, 1));
+    const at = translation<'group', 'canvas'>(e + 10, f + 25);
+    const three = mustRun(pair, { kind: 'placeTile', def: defAt(design, 0), at }, newId);
+    expectCopySteps(copyOf(three, 0), 0, 2, 2, 'copy of two tiles');
   });
 
   test('lands in the same place at every zoom level', () => {

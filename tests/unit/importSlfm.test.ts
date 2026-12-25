@@ -4,6 +4,7 @@ import { apply } from '../../src/core/geometry/space.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
 import { edgeLengthOf, shapeEdges, shapeVertices } from '../../src/core/model/shape.ts';
 import { validateDesign } from '../../src/core/model/validate.ts';
+import { placeAbsolute } from '../../src/core/pattern/place.ts';
 import { edgeEnds } from '../../src/core/pattern/strand.ts';
 import { importSlfm } from '../../src/core/slfm/importSlfm.ts';
 import {
@@ -15,12 +16,15 @@ import {
   idSource,
   openCorpus,
 } from '../support/compare.ts';
-import { DESIGNS, recordedDesign } from '../support/recordings.ts';
+import { corpusText, DESIGNS, recordedDesign } from '../support/recordings.ts';
 
-// Opening a painted design renumbers its strands with generateStrands, which is still a stub.
-const PAINTED = ['extra/altair_colored', 'extra/bourgoin_colored'];
+/** Opening a painted design renumbers its strands with generateStrands, which is still a stub. */
+const isPainted = (name: string): boolean =>
+  (JSON.parse(corpusText(name)).colorMap ?? []).some(
+    (color: { strips: unknown[] }) => color.strips.length > 0,
+  );
 
-describe.each(DESIGNS.filter((name) => !PAINTED.includes(name)))('%s', (name) => {
+describe.each(DESIGNS.filter((name) => !isPainted(name)))('%s', (name) => {
   const { design, storedStrands } = openCorpus(name);
   const recorded = recordedDesign(name);
 
@@ -29,7 +33,8 @@ describe.each(DESIGNS.filter((name) => !PAINTED.includes(name)))('%s', (name) =>
   });
 
   test('has the recorded palette, with the same strands and crossings', () => {
-    expect(design.palette).toHaveLength(recorded.palette.length);
+    // Definitions that a version 0.2 file only has on its placed tiles come after the recorded ones.
+    expect(design.palette.length).toBeGreaterThanOrEqual(recorded.palette.length);
     recorded.palette.forEach((tile, i) => {
       const def = defined(design.palette[i], 'definition');
       const edges = shapeEdges(def.shape);
@@ -64,11 +69,8 @@ describe.each(DESIGNS.filter((name) => !PAINTED.includes(name)))('%s', (name) =>
       wanted.tiles.forEach((tile, t) => {
         const mine = defined(tiles[t], 'tile');
         expectAffine(mine.toGroup, tile.transform, 1e-6, `tile ${t}`);
-        expectSame(
-          mine.def.id,
-          design.palette[recorded.palette.findIndex((p) => p.polygonID === tile.polygonID)]?.id,
-          `tile ${t}`,
-        );
+        const inPalette = recorded.palette.findIndex((p) => p.polygonID === tile.polygonID);
+        if (inPalette >= 0) expectSame(mine.def.id, design.palette[inPalette]?.id, `tile ${t}`);
       });
       const joins = index.joins(group.id).map(({ a, b, planar }) => {
         const ends = [a, b].map((edge) => [index.tile(edge.tile).position, edge.edge]);
@@ -80,6 +82,30 @@ describe.each(DESIGNS.filter((name) => !PAINTED.includes(name)))('%s', (name) =>
       expect(joins.sort()).toEqual(
         wanted.joins.map(({ a, b, planar }) => JSON.stringify([[a, b], planar])).sort(),
       );
+    });
+  });
+
+  test('keeps strands that only one placed tile has', () => {
+    const index = indexDesign(design);
+    const wanted = design.groups.map(
+      (group, g) => recorded.inferred?.[g] ?? index.tiles(group.id).map(() => null),
+    );
+    design.groups.forEach((group, g) => {
+      index.tiles(group.id).forEach(({ tile, def }, t) => {
+        const strands = wanted[g]?.[t] ?? null;
+        expect(tile.ownStrands !== undefined, `tile ${t} has its own strands`).toBe(Boolean(strands?.length));
+        if (!strands || !tile.ownStrands) return;
+        const placed = placeAbsolute(def.shape, tile.ownStrands);
+        expect(placed).toHaveLength(strands.length);
+        strands.forEach((strand, s) => {
+          expectStrand(
+            defined(placed[s], 'strand'),
+            strand,
+            shapeEdges(def.shape).length,
+            `tile ${t} strand ${s}`,
+          );
+        });
+      });
     });
   });
 
@@ -117,4 +143,23 @@ test('refuses files it cannot read, without throwing', () => {
   expect(open('[]')).toEqual({ ok: false, error: { kind: 'unsupportedVersion', version: undefined } });
   expect(open('{"version":0.1}')).toEqual({ ok: false, error: { kind: 'unsupportedVersion', version: 0.1 } });
   expect(open('{"version":0.3}')).toMatchObject({ ok: false, error: { kind: 'malformed' } });
+});
+
+test('opens a file whose group has lost its position', () => {
+  const { design } = openCorpus('broken/lost_position_v02');
+  expect(validateDesign(design)).toEqual([]);
+  expect(design.palette).toHaveLength(4);
+  expect(design.groups).toHaveLength(1);
+  expect(design.groups[0]?.toCanvas).toEqual({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 });
+});
+
+test('says so when a file does not contain the shapes it uses', () => {
+  const opened = importSlfm(corpusText('broken/missing_tile_definitions'), idSource());
+  expect(opened).toEqual({ ok: false, error: { kind: 'missingTileDef' } });
+});
+
+test('takes shapes from placed tiles when a version 0.2 palette lacks them', () => {
+  const { design } = openCorpus('old/irregular_v02');
+  expect(design.palette.map((def) => shapeVertices(def.shape).length)).toEqual([7, 5, 5, 6, 8, 7, 4]);
+  expect(design.groups).toHaveLength(10);
 });

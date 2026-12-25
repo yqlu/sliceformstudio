@@ -14,7 +14,7 @@ const ORIGIN = `http://localhost:${PORT}`;
 export type DesignName = `${string}/${string}`;
 
 export function corpusNames(): DesignName[] {
-  return ['starter', 'gallery', 'extra'].flatMap((folder) =>
+  return ['starter', 'gallery', 'extra', 'old'].flatMap((folder) =>
     readdirSync(join(CORPUS, folder))
       .filter((file) => file.endsWith('.slfm'))
       .sort()

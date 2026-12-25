@@ -33,12 +33,27 @@ const wanted = (name: string) =>
 async function recordDesign(session: Session, name: DesignName): Promise<void> {
   const app = await session.open();
   try {
-    await app.load(corpusText(name));
+    const text = corpusText(name);
+    await app.load(text);
+    const isVersion02 = JSON.parse(text).version === 0.2;
+    // Version 0.2 tiles come without the crossings that strip view has needed since July 2017, so the app
+    // cannot trace them. Rebuild them the way it does for newer files.
+    if (isVersion02) {
+      await app.run(
+        '_.each(polylist, function (g) { _.each(g.tiles, function (t) { polygonAddPatternMetadata(t); }); });',
+      );
+    }
     const design = await app.read<object>('recorder.design()');
+    // Only version 0.2 stores inferred strands, one set per placed tile.
+    const inferred = isVersion02
+      ? await app.read<object[]>(
+          'recorder.list(polylist, (g) => recorder.list(g.tiles, (t) => (t.infer ? recorder.list(t.patterns, recorder.strand) : null)))',
+        )
+      : undefined;
     await app.openStripView();
     const traced = await app.read<object>('recorder.traced()');
     const outlines = await app.read<unknown>('recorder.outlines()');
-    writeRecording(out, `designs/${name}`, { ...design, traced, console: app.console });
+    writeRecording(out, `designs/${name}`, { ...design, inferred, traced, console: app.console });
     // Kept apart because they are large and only one test needs them.
     writeRecording(out, `outlines/${name}`, outlines);
   } catch (error) {

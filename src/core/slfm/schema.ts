@@ -2,11 +2,21 @@ import { z } from 'zod';
 
 // The parts of a legacy save file that are not derived from other parts. Everything else is ignored.
 
-const matrix = z.tuple([
+const goodMatrix = z.tuple([
   z.tuple([z.number(), z.number(), z.number()]),
   z.tuple([z.number(), z.number(), z.number()]),
   z.unknown(),
 ]);
+// A bug in an early version saved NaN, which JSON turns into null. Put such a tile at the origin.
+const nullRow = z.tuple([z.null(), z.null(), z.null()]);
+const lostMatrix = z.tuple([nullRow, nullRow, z.unknown()]).transform(
+  (): z.infer<typeof goodMatrix> => [
+    [1, 0, 0],
+    [0, 1, 0],
+    [0, 0, 1],
+  ],
+);
+const matrix = z.union([goodMatrix, lostMatrix]);
 export type LegacyMatrix = z.infer<typeof matrix>;
 
 const coords = z.tuple([z.number(), z.number()]);

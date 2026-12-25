@@ -48,6 +48,8 @@ import {
 export type ImportError =
   | { readonly kind: 'notJson' }
   | { readonly kind: 'unsupportedVersion'; readonly version: unknown }
+  /** A placed tile whose shape is nowhere in the file. Happened when a definition in use was deleted. */
+  | { readonly kind: 'missingTileDef' }
   | { readonly kind: 'malformed'; readonly path: string };
 
 export interface ImportedDesign {
@@ -81,16 +83,19 @@ export function importSlfm(text: string, newId: () => string): Result<ImportedDe
 function convert(file: LegacyDocument, newId: () => string): Result<ImportedDesign, ImportError> {
   const defs = new Map<number, TileDef>();
   const stored = new Map<TileDefId, readonly Strand[]>();
-  const palette = file.palette.map((tile): TileDef | null => {
-    if (!edgesExist(tile)) return null;
+  const palette: TileDef[] = [];
+  const addDef = (tile: LegacyTile): boolean => {
+    if (!edgesExist(tile)) return false;
     const shape: TileShape = { kind: 'measured', vertices: tile.vertices.map(({ x, y }) => ({ x, y })) };
     const def = { id: tileDefId(newId()), shape, motif: importMotif(tile, shape) };
+    palette.push(def);
     defs.set(tile.polygonID, def);
     stored.set(def.id, importStrands(tile.patterns, shape));
-    return def;
-  });
-  const badTile = palette.indexOf(null);
-  if (badTile >= 0) return err({ kind: 'malformed', path: `palette.${badTile}.patterns` });
+    return true;
+  };
+  for (const [i, tile] of file.palette.entries()) {
+    if (!addDef(tile)) return err({ kind: 'malformed', path: `palette.${i}.patterns` });
+  }
 
   const groups: MeasuredGroup[] = [];
   // For each tile as the file numbers them, how its strands are numbered now.
@@ -108,8 +113,12 @@ function convert(file: LegacyDocument, newId: () => string): Result<ImportedDesi
   for (const [g, group] of file.polylist.entries()) {
     const tiles: MeasuredTile[] = [];
     for (const [t, placed] of group.tiles.entries()) {
+      // Version 0.2 let people delete a definition that was still in use, but placed tiles have their own copy.
+      if (!defs.has(placed.polygonID) && isFullTile(placed) && !addDef(placed)) {
+        return err({ kind: 'malformed', path: `polylist.${g}.tiles.${t}.patterns` });
+      }
       const def = defs.get(placed.polygonID);
-      if (!def) return err({ kind: 'malformed', path: `polylist.${g}.tiles.${t}.polygonID` });
+      if (!def) return err({ kind: 'missingTileDef' });
       const ownStrands = importOwnStrands(placed, def, defined(stored.get(def.id), 'stored strands'));
       if (ownStrands === 'malformed')
         return err({ kind: 'malformed', path: `polylist.${g}.tiles.${t}.patterns` });
@@ -147,7 +156,7 @@ function convert(file: LegacyDocument, newId: () => string): Result<ImportedDesi
   return ok({
     storedStrands: stored,
     design: {
-      palette: palette.filter((def) => def !== null),
+      palette,
       groups,
       crop: {
         enabled: file.cropData?.cropMode ?? true,
@@ -168,6 +177,9 @@ const affine = <A extends Space, B extends Space>([x, y]: LegacyMatrix): Affine<
   e: x[2],
   f: y[2],
 });
+
+const isFullTile = (placed: LegacyPlacement): placed is LegacyPlacement & LegacyTile =>
+  placed.vertices !== undefined && placed.patterns !== undefined;
 
 const edgesExist = (tile: Pick<LegacyTile, 'patterns' | 'vertices'>): boolean =>
   tile.patterns.every((p) =>
@@ -198,13 +210,14 @@ function importOwnStrands(
   def: TileDef,
   defStrands: readonly Strand[],
 ): readonly StrandSpec[] | null | 'malformed' {
-  if (!placed.patterns || !placed.vertices) return null;
+  if (!isFullTile(placed)) return null;
   if (!edgesExist({ patterns: placed.patterns, vertices: placed.vertices })) return 'malformed';
   if (placed.vertices.length !== shapeVertices(def.shape).length) return 'malformed';
   const own = importStrands(placed.patterns, def.shape);
   const same =
     own.length === defStrands.length && matchStrands(own, defStrands).every((match) => match !== null);
-  if (same) return null;
+  const fromMotif = def.motif.kind !== 'none' && def.motif.kind !== 'infer';
+  if (own.length === 0 || (same && fromMotif)) return null;
   const sides = placed.vertices.length;
   return placed.patterns.map((strand) => ({
     start: { edge: edgeIndex(strand.start.edge, sides), proportion: strand.start.proportion },

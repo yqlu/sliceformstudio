@@ -138,6 +138,8 @@ export interface RecordedState {
   readonly crop: RecordedCrop;
 }
 export interface RecordedDesign extends RecordedState {
+  /** Version 0.2 only: [group][tile], the strands of tiles whose motif is inferred, else null. */
+  readonly inferred?: readonly (readonly (readonly RecordedStrand[] | null)[])[];
   readonly traced: RecordedTrace;
 }
 /** [group][strip][polygon] as x, y, x, y, … */
@@ -146,7 +148,7 @@ export type RecordedOutlines = readonly (readonly (readonly (readonly number[])[
 const TESTS = fileURLToPath(new URL('../', import.meta.url));
 
 /** "starter/hexagons", "gallery/strata", … */
-export const DESIGNS: readonly string[] = ['starter', 'gallery', 'extra'].flatMap((folder) =>
+export const DESIGNS: readonly string[] = ['starter', 'gallery', 'extra', 'old'].flatMap((folder) =>
   readdirSync(`${TESTS}corpus/${folder}`)
     .filter((file) => file.endsWith('.slfm'))
     .sort()

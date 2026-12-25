@@ -2,7 +2,9 @@ import { defined, err, ok, type Result, type TileDefId, type TileId } from '../b
 import { ringOf } from '../exact/cyclotomicRing.ts';
 import { commonSize, type RingSize, rotationStep } from '../exact/ring.ts';
 import { bestFit } from '../geometry/fit.ts';
+import { vertexMean } from '../geometry/polygon.ts';
 import { apply, compose } from '../geometry/space.ts';
+import { distance } from '../geometry/vector.ts';
 import type { EdgeRef, ExactGroup, Join, MeasuredGroup } from '../model/design.ts';
 import { edgeKey } from '../model/designIndex.ts';
 import {
@@ -17,11 +19,16 @@ import { type KnownShape, sizeOfShape } from '../model/exactShape.ts';
 import type { Reading } from './shape.ts';
 import type { TileProblem, TileReading, TileReadings } from './tile.ts';
 
-/**
- * px. The most that a vertex may move when a group gets exact positions, which is 0.07 mm on paper. Corrections of
- * shapes add up across a design.
- */
+/** px. How far any vertex may move when a group gets exact positions, which is 0.07 mm on paper. */
 const GROUP_TOLERANCE = 0.25;
+/**
+ * How much farther a vertex may move for every px that it is away from the middle of its group.
+ *
+ * Corrections of shapes add up: 1.62 for φ makes such sides 0.12% too long, and tiles that were joined one by one are
+ * off by about as much again. Designs like that are what exact positions are for. Nothing but the size of the whole
+ * changes a little, because each tile keeps its shape within SHAPE_TOLERANCE and the joins stay the same.
+ */
+const TOLERANCE_PER_PX = 0.0025;
 
 /** Why a group keeps measured positions. */
 export type MeasuredReason =
@@ -39,7 +46,7 @@ export type MeasuredReason =
   | { readonly kind: 'stacked'; readonly edges: readonly EdgeRef[] }
   /** These edges lie on each other and are not joined, or only by a join that isn't planar. */
   | { readonly kind: 'notJoined'; readonly joins: readonly Join[] }
-  /** A vertex would move by this many px. */
+  /** A vertex would move by this many px, which is too much for where it is. */
   | { readonly kind: 'moved'; readonly by: number };
 
 export interface RebuiltGroup {
@@ -52,7 +59,8 @@ const MAX_TRIES = 50;
 
 /**
  * Gives a group exact positions, with the most likely shapes that fit together. Shapes that are `certain` stay as they
- * are. If no choice fits, the result is about the first one.
+ * are. If no choice fits, the result is about the first one. A choice that moves vertices by more than GROUP_TOLERANCE
+ * only counts if all others do as well.
  */
 export function rebuildGroup(
   group: MeasuredGroup,
@@ -74,20 +82,30 @@ export function rebuildGroup(
   }
   const [first = new Map(), ...others] = choices;
   if (unknown.length > 0) return { result: err({ kind: 'unknownShape', tiles: unknown }), readings: first };
-  const result = putTogether(group, first);
-  if (result.ok) return { result, readings: first };
+  let best = { found: putTogether(group, first), readings: first };
   for (const readings of others) {
-    const other = putTogether(group, readings);
-    if (other.ok) return { result: other, readings };
+    if (hardlyMoves(best.found)) break;
+    const found = putTogether(group, readings);
+    if (hardlyMoves(found) || (found.ok && !best.found.ok)) best = { found, readings };
   }
-  return { result, readings: first };
+  const { found, readings } = best;
+  return { result: found.ok ? ok(found.value.group) : found, readings };
 }
+
+interface Assembled {
+  readonly group: ExactGroup;
+  /** px. How far the vertex that moves the most is from where it was. */
+  readonly moved: number;
+}
+
+const hardlyMoves = (found: Result<Assembled, MeasuredReason>): boolean =>
+  found.ok && found.value.moved <= GROUP_TOLERANCE;
 
 /** Puts the tiles together again, by following the joins from the first one. The group stays where it was. */
 function putTogether(
   { id, toCanvas, tiles, planarJoins, nonPlanarJoins }: MeasuredGroup,
   readings: ReadonlyMap<TileDefId, Reading>,
-): Result<ExactGroup, MeasuredReason> {
+): Result<Assembled, MeasuredReason> {
   const readingOf = (def: TileDefId) => defined(readings.get(def), 'reading');
   const ring = commonSize([...new Set(tiles.map(({ def }) => readingOf(def).shape))].map(sizeOfShape));
   if (!ring) return err({ kind: 'ringTooLarge' });
@@ -116,8 +134,13 @@ function putTogether(
     readingOf(def).measured.map((vertex) => apply(toGroup, vertex)),
   );
   const { place, farthest } = bestFit(exact, saved);
-  if (farthest > GROUP_TOLERANCE) return err({ kind: 'moved', by: farthest });
-  return ok({
+  const middle = vertexMean(saved);
+  const tooFar = saved
+    .map((vertex, i) => ({ vertex, by: distance(vertex, apply(place, defined(exact[i], 'vertex'))) }))
+    .filter(({ vertex, by }) => by > GROUP_TOLERANCE + TOLERANCE_PER_PX * distance(vertex, middle));
+  if (tooFar.length > 0)
+    return err({ kind: 'moved', by: tooFar.reduce((most, { by }) => Math.max(most, by), 0) });
+  const group: ExactGroup = {
     kind: 'exact',
     id,
     ring,
@@ -130,7 +153,8 @@ function putTogether(
       ...(ownStrands ? { ownStrands } : {}),
     })),
     nonPlanarJoins,
-  });
+  };
+  return ok({ group, moved: farthest });
 }
 
 /** Starts with one tile and puts every other one against a tile that it is joined to. */

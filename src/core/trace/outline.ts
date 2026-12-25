@@ -2,7 +2,7 @@ import type { TileId } from '../brand.ts';
 import { defined } from '../brand.ts';
 import type { Point } from '../geometry/space.ts';
 import { samePlace } from '../geometry/vector.ts';
-import type { Design } from '../model/design.ts';
+import type { Design, StripSettings } from '../model/design.ts';
 import { type DesignIndex, indexDesign } from '../model/designIndex.ts';
 import { shapeEdges } from '../model/shape.ts';
 import { edgeEnds } from '../pattern/strand.ts';
@@ -16,19 +16,26 @@ import { extendSections, type StripPoint, sectionsOfPath } from './sections.ts';
 import type { StripOutline, TracedGroup } from './strip.ts';
 import type { TileStrands } from './tileStrands.ts';
 
+/** For each strip, in strip order, its visible pieces and what covers their ends. */
+export type StripPieces = readonly (readonly PieceShape[])[];
+
 /** One outline per strip, in strip order. */
-export function outlineStrips(design: Design, traced: TracedGroup): readonly StripOutline[] {
-  const { thickness, extension } = design.settings;
+export const outlineStrips = (design: Design, traced: TracedGroup): readonly StripOutline[] =>
+  outlinePieces(piecesOf(design, traced), design.settings);
+
+/** The part that takes the width. Finding the pieces takes almost as long, so keep them for the next width. */
+export function outlinePieces(
+  strips: StripPieces,
+  { thickness }: Pick<StripSettings, 'thickness'>,
+): readonly StripOutline[] {
   const outline = pieceOutliner(halfWidthFor(thickness));
-  return pieceShapes(indexDesign(design), traced, extension).map((pieces) => pieces.flatMap(outline));
+  return strips.map((pieces) => pieces.flatMap(outline));
 }
 
-/** For each strip, its visible pieces and what covers their ends. */
-function pieceShapes(
-  index: DesignIndex,
-  traced: TracedGroup,
-  extension: number,
-): readonly (readonly PieceShape[])[] {
+/** The same for every width. */
+export function piecesOf(design: Design, traced: TracedGroup): StripPieces {
+  const index = indexDesign(design);
+  const { extension } = design.settings;
   const tiles = tracedTiles(index, traced);
   const strips = traced.strips.map((strip) => {
     const path = pathOf(strip, tiles);

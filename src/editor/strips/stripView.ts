@@ -3,7 +3,7 @@ import { contains } from '../../core/geometry/polygon.ts';
 import { distanceToSegment } from '../../core/geometry/segment.ts';
 import { type Affine, apply, invert, type Point } from '../../core/geometry/space.ts';
 import type { Design } from '../../core/model/design.ts';
-import { outlineStrips } from '../../core/trace/outline.ts';
+import { outlinePieces, piecesOf, type StripPieces } from '../../core/trace/outline.ts';
 import { recolorStrips, type StripRef } from '../../core/trace/recolor.ts';
 import type { Strip, StripOutline, TracedGroup } from '../../core/trace/strip.ts';
 import { traceDesign } from '../../core/trace/traceDesign.ts';
@@ -62,18 +62,20 @@ function remembered<T>(): (dependsOn: readonly unknown[], make: () => T) => T {
 }
 
 const traced = remembered<readonly TracedGroup[]>();
+const pieces = remembered<readonly StripPieces[]>();
 const drawn = remembered<readonly (readonly DrawnStrip[])[]>();
 const shown = remembered<StripView>();
 
 /**
- * With 1,160 tiles, tracing takes about 40 ms and outlining 100 ms. Painting needs neither, and a new width only the
- * outlines.
+ * With 1,160 tiles, tracing, finding the pieces and outlining them take about 50 ms each. Painting needs none of that, and a
+ * new width only the last.
  */
 export function stripViewOf(design: Design): StripView {
   const { palette, groups, crop, colors, settings } = design;
   const trace = traced([palette, groups, crop, settings.extension], () => traceDesign(design));
-  const drawing = drawn([trace, settings.thickness], () =>
-    trace.map((group) => outlineStrips(design, group).map(drawnStrip)),
+  const inPieces = pieces([trace], () => trace.map((group) => piecesOf(design, group)));
+  const drawing = drawn([inPieces, settings.thickness], () =>
+    inPieces.map((strips) => outlinePieces(strips, settings).map(drawnStrip)),
   );
   return shown([drawing, colors, settings], () => assemble(design, trace, drawing));
 }

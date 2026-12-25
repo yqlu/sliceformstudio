@@ -13,7 +13,7 @@ import { generateStrands } from '../../src/core/pattern/generate.ts';
 import { cutTemplate } from '../../src/core/trace/cutTemplate.ts';
 import { outlineStrips } from '../../src/core/trace/outline.ts';
 import { OutlineCache } from '../../src/core/trace/outlineCache.ts';
-import type { StripLengths } from '../../src/core/trace/strip.ts';
+import type { StripLengths, StripOutline } from '../../src/core/trace/strip.ts';
 import type { StrandTable } from '../../src/core/trace/traceGroup.ts';
 import { expectLengths, LENGTH_TOLERANCE } from '../support/compare.ts';
 import { type EditorStep, importMotif } from '../support/pattern.ts';
@@ -27,6 +27,7 @@ import {
   type RecordedStrip,
   type RecordedTrace,
   recordedScenario,
+  type XY,
 } from '../support/recordings.ts';
 import {
   definitionsOf,
@@ -62,6 +63,7 @@ describe('small designs that show one thing each', () => {
     ...recordedScenario<{ readonly designs: readonly TracedDesign[] }>('over-under').designs,
   ];
 
+  const THREE = 'threeThroughOnePoint';
   /**
    * Here the legacy app counts the crossings of a strip wrongly. Now that they are right, over and under are
    * swapped where the strips cross. That changes the recorded direction only of the strips listed, because it is
@@ -140,7 +142,26 @@ describe('small designs that show one thing each', () => {
     expectCutTemplate(cutTemplate(lengths, openStored(input).design.settings), recorded);
   });
 
-  const asRecorded = traceable.filter(({ name }) => !(name in TURNED));
+  test('three strands through one point are only drawn differently where they meet', () => {
+    // All of them have a section of length 0 there. The legacy app draws it as a square that is as large as a strip
+    // is wide, whichever way the strands run.
+    const { input, outlines } = defined(
+      designs.find(({ name }) => name === THREE),
+      THREE,
+    );
+    const { design, storedStrands } = openStored(input);
+    const recorded = defined(outlines, 'outlines');
+    const drawn = outlinesOf(design, storedStrands);
+    const all: readonly XY[] = [
+      [0, 0],
+      [0, 1],
+      [0, 2],
+    ];
+    expectOutlines(drawn, recorded, 0.1, all);
+    expectOutlines(drawn, recorded, 2.61);
+  });
+
+  const asRecorded = traceable.filter(({ name }) => !(name in TURNED) && name !== THREE);
   test.each(asRecorded)('$name', ({ input, traced, outlines }) => {
     const { design, storedStrands } = openStored(input);
     const recorded = defined(traced, 'trace');
@@ -417,6 +438,25 @@ interface SliderStep {
 }
 type SliderRun = { readonly steps: readonly SliderStep[] };
 
+/**
+ * Strips without extensions have their ends twice. Where another strip goes under such an end, the legacy app
+ * cuts a square out of it that is as large as a strip is wide, whichever way the strips run. Here every strip
+ * goes under at one of its ends, so one of its pieces is different.
+ */
+function expectOneOtherPiece(
+  outlines: readonly (readonly StripOutline[])[],
+  recorded: RecordedOutlines,
+): void {
+  outlines.flat().forEach((outline, s) => {
+    const pieces = defined(recorded.flat()[s], 'recorded outline');
+    expect(outlineDistance(outline, pieces)).toBeLessThan(2.61);
+    const others = outline.filter((piece) =>
+      pieces.every((other) => outlineDistance([piece], [other]) > 0.1),
+    );
+    expect(others).toHaveLength(1);
+  });
+}
+
 describe('thickness and extension', () => {
   const { movingSliders, tracingWithoutExtension } =
     recordedScenario<Readonly<Record<'movingSliders' | 'tracingWithoutExtension', SliderRun>>>(
@@ -447,7 +487,9 @@ describe('thickness and extension', () => {
       });
       compared.lengths++;
       if (!redrawn) continue;
-      expectOutlines(outlinesOf(changed, storedStrands), after.outlines, 0.1);
+      const outlines = outlinesOf(changed, storedStrands);
+      if (after.settings.extension > 0) expectOutlines(outlines, after.outlines, 0.1);
+      else expectOneOtherPiece(outlines, after.outlines);
       compared.outlines++;
     }
     expect(compared).toEqual(wanted);

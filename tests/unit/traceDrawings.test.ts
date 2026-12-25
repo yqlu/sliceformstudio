@@ -4,6 +4,7 @@ import { describe, expect, test } from 'vitest';
 import { defined, edgeIndex } from '../../src/core/brand.ts';
 import type { CropPoint, Design } from '../../src/core/model/design.ts';
 import { outlineStrips } from '../../src/core/trace/outline.ts';
+import type { StripOutline } from '../../src/core/trace/strip.ts';
 import type { StrandTable } from '../../src/core/trace/traceGroup.ts';
 import type { XY } from '../support/recordings.ts';
 import { outlineDistance, traceAll } from '../support/trace.ts';
@@ -490,6 +491,68 @@ describe('strips that the legacy app cuts wrongly', () => {
   });
 });
 
+const roundedOutline = (outline: StripOutline = []): readonly (readonly number[])[] =>
+  outline.map((polygon) => polygon.flatMap(({ x, y }) => [Number(x.toFixed(1)), Number(y.toFixed(1))]));
+
+test('a loop that crosses one strip twice goes under it once', () => {
+  // The loop runs around the corner that four tiles share, 40 px away from it.
+  const { strips, outlines } = trace(
+    drawDesign([
+      square(0, 0, [
+        [
+          [60, 100],
+          [60, 60],
+          [100, 60],
+        ],
+        [
+          [0, 80],
+          [100, 80],
+        ],
+      ]),
+      square(100, 0, [
+        [
+          [100, 60],
+          [140, 60],
+          [140, 100],
+        ],
+        [
+          [100, 80],
+          [200, 80],
+        ],
+      ]),
+      square(0, 100, [
+        [
+          [60, 100],
+          [60, 140],
+          [100, 140],
+        ],
+      ]),
+      square(100, 100, [
+        [
+          [140, 100],
+          [140, 140],
+          [100, 140],
+        ],
+      ]),
+    ]),
+  );
+  // It crosses the level strip at (60, 80) and (140, 80).
+  expect(strips.map(({ closed, over }) => ({ closed, over }))).toEqual([
+    { closed: true, over: true },
+    { closed: false, over: false },
+  ]);
+  const loop = [
+    ...[137.4, 82.6, 142.6, 82.6, 142.6, 142.6, 57.4, 142.6, 57.4, 57.4, 142.6, 57.4],
+    ...[142.6, 77.4, 137.4, 77.4, 137.4, 62.6, 62.6, 62.6, 62.6, 137.4, 137.4, 137.4],
+  ];
+  const level = [
+    [0, 77.4, 57.4, 77.4, 57.4, 82.6, 0, 82.6],
+    [62.6, 77.4, 200, 77.4, 200, 82.6, 62.6, 82.6],
+  ];
+  expect(outlineDistance(defined(outlines[0], 'outline'), [loop])).toBeLessThan(0.002);
+  expect(outlineDistance(defined(outlines[1], 'outline'), level)).toBeLessThan(0.002);
+});
+
 describe('strands that return to the edge they started from', () => {
   const paths = ({ strips }: ReturnType<typeof trace>) =>
     strips.map(({ path, closed }) => ({ path, closed }));
@@ -581,7 +644,14 @@ describe('strands that return to the edge they started from', () => {
       ...[[36.056], [40], [36.056, 36.056], [40]],
       [36.056, 36.056],
     ]);
-    expect(traced.outlines[0]).not.toEqual([]);
+    // It crosses itself at (100, 50). There, the part that goes under is cut on both sides of the other one, which
+    // runs from the bottom left to the top right.
+    expect(roundedOutline(traced.outlines[0])).toEqual([
+      [
+        ...[132.6, 74.9, 128.3, 72, 100, 53.1, 104.7, 50, 127.4, 65.1, 127.4, 34.9],
+        ...[67.4, 74.9, 67.4, 25.1, 71.4, 27.8, 100, 46.9, 95.3, 50, 72.6, 34.9, 72.6, 65.1, 132.6, 25.1],
+      ],
+    ]);
   });
 
   test('a petal alone at the outside sticks out where it crosses itself', () => {

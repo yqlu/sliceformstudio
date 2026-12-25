@@ -11,7 +11,7 @@ import type { Polyline } from './clipper.ts';
 import { Crossings } from './crossings.ts';
 import { nonPlanarTest } from './nonPlanar.ts';
 import type { OutlineCache } from './outlineCache.ts';
-import { halfWidthFor, type PieceShape, pieceOutline, withoutDoubledEnd } from './pieceOutline.ts';
+import { halfWidthFor, type PieceShape, pieceOutline } from './pieceOutline.ts';
 import { type Piece, passesOver, visiblePieces } from './pieces.ts';
 import { extendSections, type StripPoint, sectionsOfStrips } from './sections.ts';
 import type { StripOutline, TracedGroup } from './strip.ts';
@@ -61,10 +61,13 @@ export function pieceShapes(
   return pieces.map((ofStrip) =>
     ofStrip.map((asTraced, i) => {
       const piece = endingShort(asTraced);
+      const line = middleLine(piece);
+      const passesOverOwn = (end: StripPoint | null | undefined) =>
+        line.slice(1, -1).some((point) => end && samePlace(point, end.at));
       const shape = {
-        line: withoutDoubledEnd(middleLine(piece)),
-        coversStart: comesBackTo(piece[0], piece.slice(1)),
-        coversEnd: comesBackTo(piece.at(-1), piece.slice(0, -1)),
+        line,
+        coversStart: passesOverOwn(piece[0]),
+        coversEnd: passesOverOwn(piece.at(-1)),
         startCover: middleLine(endingShort(cover(piece[0]))),
         endCover: middleLine(endingShort(cover(piece.at(-1)))),
       };
@@ -76,11 +79,17 @@ export function pieceShapes(
   );
 }
 
-const middleLine = (piece: Piece): Polyline =>
-  piece.flatMap((point): readonly Point<'group'>[] => (point ? [point.at] : []));
-
-const comesBackTo = (end: StripPoint | null | undefined, others: Piece): boolean =>
-  others.some((point) => end && point && samePlace(point.at, end.at));
+/**
+ * Without points that are there twice. The end of a strip without extensions is one, and so are two crossings
+ * of three strands in one point.
+ */
+function middleLine(piece: Piece): Polyline {
+  const line = piece.flatMap((point): readonly Point<'group'>[] => (point ? [point.at] : []));
+  return line.filter((point, i) => {
+    const before = line[i - 1];
+    return !before || !samePlace(before, point, 1e-6);
+  });
+}
 
 /**
  * Turned so that the shorter end segment comes last. Then pieces that are the same up to moving and turning

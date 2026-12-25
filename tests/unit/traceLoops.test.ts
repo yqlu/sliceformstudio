@@ -3,7 +3,7 @@ import { defined, edgeIndex, type TileId } from '../../src/core/brand.ts';
 import { distance } from '../../src/core/geometry/vector.ts';
 import type { StrandEnd } from '../../src/core/pattern/strand.ts';
 import { outlineStrips } from '../../src/core/trace/outline.ts';
-import type { Strip, TracedGroup } from '../../src/core/trace/strip.ts';
+import type { Strip, StripLengths, TracedGroup } from '../../src/core/trace/strip.ts';
 import { corpusText, recordedScenario } from '../support/recordings.ts';
 import { openStored, traceAll } from '../support/trace.ts';
 import { type DrawnTile, drawDesign } from '../support/traceDrawing.ts';
@@ -188,37 +188,37 @@ const rectangle = (from: number, to: number): DrawnTile['corners'] => [
   [from, 100],
 ];
 
-test('a loop of one strand that runs straight on where it closes', () => {
-  // The left edge of the only tile is joined to its right edge.
-  const { design, strands } = drawDesign([
-    {
-      corners: [
-        [0, 0],
-        [100, 0],
-        [100, 100],
-        [0, 100],
-      ],
-      strands: [
-        [
-          [0, 50],
-          [100, 50],
-        ],
-        [
-          [30, 0],
-          [30, 100],
-        ],
-        [
-          [70, 0],
-          [70, 100],
-        ],
-      ],
-    },
-  ]);
+/** The lengths of a level strand that is a loop, because the left edge of its tile is joined to the right edge. */
+function lengthsOfLevelLoop(...others: DrawnTile['strands']): StripLengths | undefined {
+  const level: DrawnTile['strands'][number] = [
+    [0, 50],
+    [100, 50],
+  ];
+  const { design, strands } = drawDesign([{ corners: rectangle(0, 100), strands: [level, ...others] }]);
   const [group] = design.groups;
   if (group?.kind !== 'measured') throw new Error('Expected a measured group');
   const tile = defined(group.tiles[0], 'tile').id;
   const nonPlanarJoins = [{ a: { tile, edge: edgeIndex(1, 4) }, b: { tile, edge: edgeIndex(3, 4) } }];
   const [traced] = traceAll({ ...design, groups: [{ ...group, nonPlanarJoins }] }, strands);
   const [loop] = defined(traced, 'group').strips;
-  expect(loop).toMatchObject({ closed: true, lengths: [[40, 60, 40]] });
+  expect(loop?.closed).toBe(true);
+  return loop?.lengths;
+}
+
+/** Crosses the level strand at `x`. */
+const across = (x: number, slope = 0): DrawnTile['strands'][number] => [
+  [x - slope, 0],
+  [x + slope, 100],
+];
+
+test('a loop of one strand that runs straight on where it closes', () => {
+  expect(lengthsOfLevelLoop(across(30), across(70))).toEqual([[40, 60, 40]]);
+});
+
+test('a loop that three strips cross at one point does not start between their slits', () => {
+  expect(lengthsOfLevelLoop(across(30), across(30, 10), across(70))).toEqual([[40, 60, 0, 40]]);
+  expect(lengthsOfLevelLoop(across(30), across(30, 10), across(30, 20))).toEqual([[100, 0, 0, 100]]);
+  expect(lengthsOfLevelLoop(across(30), across(30.2, 10), across(70))).toEqual([
+    [39.8, 60, expect.closeTo(0.2, 6), 39.8],
+  ]);
 });

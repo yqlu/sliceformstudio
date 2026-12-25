@@ -1,7 +1,7 @@
 import { defined } from '../brand.ts';
 import { near } from '../geometry/numeric.ts';
 import type { StrandEnd } from '../pattern/strand.ts';
-import { LEAST_CREASE, SAME } from '../tolerances.ts';
+import { APART, LEAST_CREASE, SAME } from '../tolerances.ts';
 import {
   bouncesBetween,
   crossesAtEnds,
@@ -91,6 +91,11 @@ function closeLoop(lengths: StripLengths, seam: Joint): StripLengths {
   // If there is a slit right on the crease, whichever is listed first, the loop starts behind both.
   if (length < SAME.place && (rest.length > 0 ? seam === 'crease' : seam === 'slit' && others.length > 0)) {
     return closeLoop(rest.length > 0 ? [rest, ...others] : others, 'creasedSlit');
+  }
+  // Two slits at one place belong together. Between them, there would be nothing to glue.
+  const goesOn = [...rest, ...others.flat()].some((other) => other >= APART);
+  if (length < APART && seam === 'slit' && rest.length > 0 && goesOn) {
+    return closeLoop(join([rest, ...others], 'slit', [[length]]), 'slit');
   }
   // A slit right at the end of the paper would have nothing to hold on to.
   const upToCrease = defined(first.at(-1), 'last length') < SAME.place ? first.slice(0, -1) : first;

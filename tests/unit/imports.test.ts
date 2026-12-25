@@ -37,12 +37,15 @@ function findCircle(graph: ReadonlyMap<string, Iterable<string>>): readonly stri
   return null;
 }
 
-function foldersOf(imports: Imports): ReadonlyMap<string, ReadonlySet<string>> {
+function foldersOf(
+  imports: Imports,
+  folderOf: (file: string) => string = posix.dirname,
+): ReadonlyMap<string, ReadonlySet<string>> {
   const folders = new Map<string, Set<string>>();
   for (const [file, imported] of imports) {
-    const folder = posix.dirname(file);
+    const folder = folderOf(file);
     const others = folders.get(folder) ?? new Set();
-    for (const other of imported.map(posix.dirname)) if (other !== folder) others.add(other);
+    for (const other of imported.map(folderOf)) if (other !== folder) others.add(other);
     folders.set(folder, others);
   }
   return folders;
@@ -71,6 +74,13 @@ describe('imports in the editor', () => {
   test('never go in circles between files', () => {
     expect(editor.size).toBeGreaterThan(4);
     expect(findCircle(editor)).toBeNull();
+  });
+
+  test('never go in circles between folders', () => {
+    const partOf = (file: string) =>
+      file.startsWith('core/') ? 'core' : posix.dirname(file).split('/', 2).join('/');
+    expect(foldersOf(editor, partOf).size).toBeGreaterThan(8);
+    expect(findCircle(foldersOf(editor, partOf))).toBeNull();
   });
 
   test('of the shared parts in ui stay in ui, except for ranges', () => {

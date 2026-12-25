@@ -101,6 +101,7 @@ export function createEditorStore(newId: () => string): EditorStore {
           opened: opened + 1,
           dialog: null,
           panel: null,
+          opening: null,
           switches: switchesFor(design),
         })),
       markSaved: (fileName) => set(({ design }) => ({ saved: design, fileName })),

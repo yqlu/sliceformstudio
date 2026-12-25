@@ -1,0 +1,16 @@
+import { editorStore } from '../store/editorStore.ts';
+import type { Action } from './action.ts';
+
+export const undo: Action = {
+  label: 'Undo',
+  keys: ['mod+z'],
+  isEnabled: ({ past }) => past.length > 0,
+  run: () => editorStore.getState().undo(),
+};
+
+export const redo: Action = {
+  label: 'Redo',
+  keys: ['mod+shift+z', 'mod+y'],
+  isEnabled: ({ future }) => future.length > 0,
+  run: () => editorStore.getState().redo(),
+};

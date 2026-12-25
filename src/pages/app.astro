@@ -1,10 +1,35 @@
 ---
+import Editor from '../editor/Editor.tsx';
 ---
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Sliceform Studio</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Editor – Sliceform Studio</title>
+    <meta
+      name="description"
+      content="Design Islamic star patterns from tiles and turn them into paper strips to cut and weave."
+    />
+    <meta name="theme-color" content="#f3f5f8" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   </head>
-  <body></body>
+  <body>
+    <Editor client:only="react">
+      <!-- The same areas as in the editor, so that nothing jumps when it appears. -->
+      <div slot="fallback" class="flex h-dvh flex-col" aria-hidden="true">
+        <div class="h-bar shrink-0 border-line border-b bg-table"></div>
+        <div class="flex min-h-0 flex-1 flex-col-reverse column:flex-row">
+          <div
+            class="h-palette-strip shrink-0 border-line border-t bg-table column:h-auto column:w-palette column:border-t-0 column:border-r"
+          >
+          </div>
+          <div class="flex-1 bg-canvas"></div>
+        </div>
+      </div>
+      <noscript slot="fallback">
+        <p class="fixed inset-0 m-auto h-fit w-fit p-6">Sliceform Studio needs JavaScript. Turn it on and reload this page.</p>
+      </noscript>
+    </Editor>
+  </body>
 </html>

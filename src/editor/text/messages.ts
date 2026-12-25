@@ -52,6 +52,20 @@ export function openMessage(error: OpenError, name: string): string {
   }
 }
 
+export type LoadError = 'notInGallery' | 'notLoaded';
+
+/** What to say when a design from the gallery doesn't arrive. */
+export function loadMessage(error: LoadError, name: string): string {
+  switch (error) {
+    case 'notInGallery':
+      return `There is no design called “${name}” in the gallery. Check the address, or pick a design from the gallery.`;
+    case 'notLoaded':
+      return `“${name}” couldn’t be loaded. Check your connection and reload this page.`;
+    default:
+      return assertNever(error);
+  }
+}
+
 export function regularTileMessage(error: RegularTileError): string {
   switch (error.kind) {
     case 'sidesOutOfRange':

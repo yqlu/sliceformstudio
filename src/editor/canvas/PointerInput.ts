@@ -36,6 +36,8 @@ export class PointerInput {
   readonly #touches = new Set<number>();
   #active: ActivePress | null = null;
   #lastClick: PointerEvent | null = null;
+  /** The last one that was let go beside the canvas, or on something in front of it. */
+  #lastElsewhere: PointerEvent | null = null;
   #isSpaceHeld = false;
 
   constructor(container: HTMLElement, options: PointerInputOptions) {
@@ -72,6 +74,7 @@ export class PointerInput {
     return event.button === MIDDLE || (event.button === 0 && !event.ctrlKey);
   }
 
+  /** Ends what is pressed or dragged, as if it had never begun. */
   cancel(): void {
     this.#active?.drag?.cancel();
     this.#active = null;
@@ -85,7 +88,11 @@ export class PointerInput {
         return;
       }
     }
+    // A finger can come down while the mouse drags something.
+    this.cancel();
     if (event.button !== 0 || this.#isSpaceHeld) return;
+    // The first click of a double click has closed what was here, and the second one isn't meant for the canvas.
+    if (isRightAfter(this.#lastElsewhere, event)) return;
     const from = this.#pointer(event);
     this.#active = {
       pointerId: event.pointerId,
@@ -102,6 +109,11 @@ export class PointerInput {
       return;
     }
     if (event.pointerId !== active.pointerId) return;
+    // The button was let go where the page couldn't hear it. A pen has none while it is over the canvas.
+    if (event.buttons === 0 && event.pointerType === 'mouse') {
+      this.cancel();
+      return;
+    }
     let { drag } = active;
     if (!drag) {
       if (isSamePlace(active.from.event, event)) return;
@@ -120,10 +132,15 @@ export class PointerInput {
   #up(event: PointerEvent): void {
     this.#touches.delete(event.pointerId);
     const active = this.#active;
-    if (active?.pointerId !== event.pointerId) return;
+    if (active?.pointerId !== event.pointerId) {
+      const isOnCanvas = event.target instanceof Node && this.#container.contains(event.target);
+      this.#lastElsewhere = isOnCanvas ? null : event;
+      return;
+    }
     this.#active = null;
     if (active.drag) active.drag.drop(this.#pointer(event));
-    else active.press.click?.(this.#isDoubleClick(event));
+    // A quick move that leaves the canvas at once is only heard here.
+    else if (isSamePlace(active.from.event, event)) active.press.click?.(this.#isDoubleClick(event));
     // What is under the mouse can be something else now.
     if (event.pointerType !== 'touch' && this.#options.viewport().isOver(event)) {
       this.#hover(this.#pointer(event));
@@ -133,7 +150,7 @@ export class PointerInput {
   #isDoubleClick(event: PointerEvent): boolean {
     const last = this.#lastClick;
     this.#lastClick = event;
-    return last !== null && event.timeStamp - last.timeStamp < DOUBLE_CLICK && isSamePlace(last, event);
+    return isRightAfter(last, event);
   }
 
   #lost(event: PointerEvent): void {
@@ -142,9 +159,9 @@ export class PointerInput {
   }
 
   #keyDown(event: KeyboardEvent): void {
-    if (this.#active?.drag) {
+    if (this.#active) {
       if (event.key === 'Escape') this.cancel();
-      // A shortcut could change what is being dragged.
+      // A shortcut could change what is pressed or being dragged.
       event.stopPropagation();
       event.preventDefault();
       return;
@@ -175,3 +192,7 @@ export class PointerInput {
     return { at, target, precision, screenPx: 1 / viewport.zoom, event };
   }
 }
+
+/** Whether both can be parts of one double click. */
+const isRightAfter = (last: PointerEvent | null, event: PointerEvent): boolean =>
+  last !== null && event.timeStamp - last.timeStamp < DOUBLE_CLICK && isSamePlace(last, event);

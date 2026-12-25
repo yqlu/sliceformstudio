@@ -17,7 +17,7 @@ import { showDragged } from './DraggedTile.tsx';
 
 /** Brings a copy of a tile to the canvas. If it is held by an edge, letting go near another edge joins the two. */
 export function dragFromCard(def: TileDef, edge: EdgeIndex | null, viewport: Viewport): Follower {
-  const { design, run, switches } = editorStore.getState();
+  const { design, opened, run, switches } = editorStore.getState();
   // The pointer is in the middle of the tile or of the edge.
   const held: Point<'group'> =
     edge === null
@@ -42,7 +42,8 @@ export function dragFromCard(def: TileDef, edge: EdgeIndex | null, viewport: Vie
     },
     drop: (event) => {
       stop();
-      if (!viewport.isOver(event)) return;
+      // The tile went away with its design.
+      if (editorStore.getState().opened !== opened || !viewport.isOver(event)) return;
       // The next key is for the new tile.
       viewport.focus();
       const fixed = edgeNear(event);

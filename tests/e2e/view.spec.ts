@@ -143,4 +143,25 @@ test.describe('with fingers', () => {
     expect(pinched.middle.x).toBeCloseTo(x, 0);
     await expect(editor.button('Undo')).toBeDisabled();
   });
+
+  test('one that rests beside the canvas doesn’t count', async ({ editor }) => {
+    await editor.open('girih_ii');
+    const [before, from] = [await editor.bounds(), await emptyPlace(editor)];
+    const thumb = { x: 100, y: 500 };
+    await editor.touch([
+      { from: thumb, to: thumb },
+      { from, to: { x: from.x + 50, y: from.y + 30 } },
+    ]);
+    await settled(editor);
+    const moved = await editor.bounds();
+    expect(moved.middle.x - before.middle.x).toBeCloseTo(50, 0);
+    expect(moved.middle.y - before.middle.y).toBeCloseTo(30, 0);
+    expect(moved.right - moved.left).toBeCloseTo(before.right - before.left, 0);
+    // The buttons go on from there.
+    const zoom = await editor.zoom();
+    await editor.button('Zoom in').tap();
+    expect(await editor.zoom()).toBeCloseTo(zoom * 1.4, -1);
+    const larger = await editor.bounds();
+    expect(larger.right - larger.left).toBeCloseTo((before.right - before.left) * 1.4, 0);
+  });
 });

@@ -42,6 +42,16 @@ describe('a free place', () => {
     freePlace(large, middle, 80);
     expect(performance.now() - start).toBeLessThan(200);
   });
+
+  test.each([100_000, 30])('is found as quickly beside a tile of a huge radius, for one of %d', (radius) => {
+    const middle = { x: 0, y: 0 };
+    const huge = { ...defined(scene.tiles[0], 'tile'), middle, radius: 100_000 };
+    const start = performance.now();
+    const place = freePlace({ ...scene, tiles: [huge] }, middle, radius);
+    expect(performance.now() - start).toBeLessThan(200);
+    expect(distance(place, middle)).toBeGreaterThan(huge.radius + radius);
+    expect(distance(place, middle)).toBeLessThan(1.2 * (huge.radius + radius));
+  });
 });
 
 describe('turning a group', () => {

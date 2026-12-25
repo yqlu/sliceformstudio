@@ -40,7 +40,12 @@ export function Canvas() {
       tool: () => tools[editorStore.getState().mode.kind],
     });
     setCurrentViewport(viewport);
+    const unsubscribe = editorStore.subscribe((state, before) => {
+      // What is being dragged isn't there any more.
+      if (state.opened !== before.opened) input.cancel();
+    });
     return () => {
+      unsubscribe();
       setCurrentViewport(null);
       input.destroy();
       viewport.destroy();

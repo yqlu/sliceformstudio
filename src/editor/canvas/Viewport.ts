@@ -65,6 +65,7 @@ export class Viewport {
       })
       .on('zoom', ({ transform }: { readonly transform: ZoomTransform }) => this.#follow(transform))
       .on('end', () => this.#settle());
+    parts.container.addEventListener('touchstart', countOwnTouches, { capture: true, passive: true });
     this.#selection = select(parts.container);
     // A double click is two clicks on tiles, and nothing else.
     this.#selection.call(this.#zoom).on('dblclick.zoom', null);
@@ -76,6 +77,7 @@ export class Viewport {
   destroy(): void {
     this.#resizing.disconnect();
     this.#selection.on('.zoom', null);
+    this.#parts.container.removeEventListener('touchstart', countOwnTouches, { capture: true });
   }
 
   /** Right now, also in the middle of a gesture. */
@@ -198,6 +200,14 @@ export class Viewport {
     if (this.#isFitted) this.fit();
     else this.panBy((width - before.width) / 2, (height - before.height) / 2);
   }
+}
+
+/**
+ * d3-zoom takes all fingers on the page for its own, also one that rests beside the canvas. Those on the canvas have the
+ * container as their target, because nothing in it takes the pointer.
+ */
+function countOwnTouches(event: TouchEvent): void {
+  Object.defineProperty(event, 'touches', { value: event.targetTouches });
 }
 
 function setLineWidths({ style }: SVGGElement, zoom: number): void {

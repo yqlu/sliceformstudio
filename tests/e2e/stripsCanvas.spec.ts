@@ -414,11 +414,13 @@ test.describe('strips that can’t be put together', () => {
     await expect(page.getByText('At 2 places, two strips are on the same level')).toBeVisible();
     await expect(page.getByText(/2 places where two strips can’t be put together/)).toBeAttached();
 
-    // Each click brings the next one to the middle, and after the last one it starts over.
+    // Each click brings the next one to the middle of what the bars leave, and after the last one it starts over.
     const canvas = await editor.canvasBox();
+    const bars = await page.locator('[data-canvas-bars]').boundingBox();
+    const free = { x: canvas.middle.x, y: (canvas.y + (bars?.y ?? 0)) / 2 };
     const show = editor.button('Show the next place');
     const inTheMiddle = (number: number) =>
-      expect.poll(async () => far(await ringAt(editor, number), canvas.middle)).toBeLessThan(2);
+      expect.poll(async () => far(await ringAt(editor, number), free)).toBeLessThan(2);
     await show.click();
     await inTheMiddle(0);
     await expect(said(editor)).toHaveText('Place 1 of 2');
@@ -426,6 +428,27 @@ test.describe('strips that can’t be put together', () => {
     await inTheMiddle(1);
     await show.click();
     await inTheMiddle(0);
+  });
+
+  test('can be seen on a small screen too', async ({ editor, page }) => {
+    await editor.openText(conflictText(), 'conflict');
+    await switchTo(page, 'Strips');
+    for (const [width, height] of [
+      [667, 375],
+      [320, 480],
+      [360, 640],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await editor.button('Show the place').click();
+      const ring = await ringAt(editor, 0);
+      const isFree = ({ x, y }: Place) =>
+        Array.from({ length: 16 }, (_, i) => (i * Math.PI) / 8).every((angle) =>
+          document
+            .elementFromPoint(x + 10 * Math.cos(angle), y + 10 * Math.sin(angle))
+            ?.matches('[data-canvas]'),
+        );
+      expect(await page.evaluate(isFree, ring), `${width} x ${height}`).toBe(true);
+    }
   });
 
   test('keep their ring in sight on red strips and when zooming', async ({ editor, page }) => {

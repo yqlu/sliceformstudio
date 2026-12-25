@@ -1,5 +1,6 @@
 import { pickedStripOf, shownDesign } from '../store/editorState.ts';
 import { useEditor } from '../store/editorStore.ts';
+import { allConflicts } from '../tracing/conflicts.ts';
 import { stripViewOf } from '../tracing/stripView.ts';
 import { KeysLine, NextStep } from '../ui/hint.tsx';
 import { ConflictBar } from './ConflictBar.tsx';
@@ -10,10 +11,12 @@ export function StripsBars() {
   if (view.strips.length === 0) return null;
   // The last color is for strips that aren't painted.
   const isPainted = view.colors.length > 1;
+  const hasConflicts = allConflicts(view).length > 0;
   return (
     <>
       <ConflictBar view={view} />
-      {!isPainted && <PaintingHint />}
+      {/* On a small screen, both together would cover most of the canvas. */}
+      {!isPainted && !hasConflicts && <PaintingHint />}
       <KeysHint />
     </>
   );

@@ -1,5 +1,5 @@
 import { TriangleAlert } from 'lucide-react';
-import { useState } from 'react';
+import { type MouseEvent, useState } from 'react';
 import { EDGE_UNIT } from '../../core/geometry/numeric.ts';
 import { currentViewport } from '../canvas/Viewport.ts';
 import { allConflicts } from '../tracing/conflicts.ts';
@@ -18,9 +18,11 @@ export function ConflictBar({ view }: { readonly view: StripView }) {
   const number = next % count;
   const place = places[number];
   if (!place) return null;
-  const show = () => {
+  const show = ({ currentTarget }: MouseEvent) => {
     const { x, y } = place;
-    currentViewport()?.fitTo({ left: x - AROUND, right: x + AROUND, top: y - AROUND, bottom: y + AROUND });
+    const around = { left: x - AROUND, right: x + AROUND, top: y - AROUND, bottom: y + AROUND };
+    const bars = currentTarget.closest('[data-canvas-bars]');
+    currentViewport()?.fitTo(around, bars?.clientHeight);
     announce(`Place ${number + 1} of ${count}`);
     setNext(number + 1);
   };

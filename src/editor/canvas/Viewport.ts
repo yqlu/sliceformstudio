@@ -130,12 +130,15 @@ export class Viewport {
     this.#isFitted = true;
   }
 
-  /** Puts a part of the canvas in the middle, as large as it can be. */
-  fitTo(box: Box): void {
+  /**
+   * Puts a part of the canvas in the middle, as large as it can be. `covered` is how many px at the bottom lie behind
+   * something. The middle is that of the rest then.
+   */
+  fitTo(box: Box, covered = 0): void {
     const { width, height } = this.#size;
     const room = (size: number) => size * (1 - 2 * FIT_MARGIN);
     const scale = Math.min(room(width) / (box.right - box.left), room(height) / (box.bottom - box.top));
-    this.#center(box, Number.isFinite(scale) ? Math.min(MAX_FIT_ZOOM, scale) : 1);
+    this.#center(box, Number.isFinite(scale) ? Math.min(MAX_FIT_ZOOM, scale) : 1, covered);
   }
 
   /** At 1:1. The middle of the canvas stays where it is, unless nobody would see anything of the design then. */
@@ -180,10 +183,10 @@ export class Viewport {
     const { width, height } = this.#size;
     return k * right + x > 0 && k * left + x < width && k * bottom + y > 0 && k * top + y < height;
   }
-  #center({ left, right, top, bottom }: Box, zoom: number): void {
+  #center({ left, right, top, bottom }: Box, zoom: number, covered = 0): void {
     const { width, height } = this.#size;
     const [x, y] = [(left + right) / 2, (top + bottom) / 2];
-    const to = zoomIdentity.translate(width / 2 - zoom * x, height / 2 - zoom * y).scale(zoom);
+    const to = zoomIdentity.translate(width / 2 - zoom * x, (height - covered) / 2 - zoom * y).scale(zoom);
     this.#zoom.transform(this.#selection, to);
   }
 

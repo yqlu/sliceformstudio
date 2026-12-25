@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { REGULAR_SIDES, regularTileDef } from '../../core/commands/newTileDef.ts';
 import type { ParameterRange } from '../../core/model/parameterRange.ts';
+import { REGULAR_SIDES, regularTileDef } from '../../core/typed/newTileDef.ts';
 import { TileDrawing } from '../drawing/TileDrawing.tsx';
 import { editorStore, newId } from '../store/editorStore.ts';
 import { tileName } from '../text/names.ts';

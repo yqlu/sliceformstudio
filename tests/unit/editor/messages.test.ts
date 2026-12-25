@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import type { CommandError } from '../../../src/core/commands/command.ts';
-import { regularTileDef, typedTileDef } from '../../../src/core/commands/newTileDef.ts';
 import { openDesign } from '../../../src/core/file/openDesign.ts';
+import { regularTileDef, typedTileDef } from '../../../src/core/typed/newTileDef.ts';
 import {
   commandMessage,
   openMessage,

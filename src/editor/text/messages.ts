@@ -1,12 +1,12 @@
 import { assertNever } from '../../core/brand.ts';
 import type { CommandError } from '../../core/commands/command.ts';
+import type { OpenError } from '../../core/file/openDesign.ts';
 import {
   REGULAR_SIDES,
   type RegularTileError,
   type TypedTile,
   type TypedTileError,
-} from '../../core/commands/newTileDef.ts';
-import type { OpenError } from '../../core/file/openDesign.ts';
+} from '../../core/typed/newTileDef.ts';
 
 // Everything that can go wrong, in words that say what to do about it.
 

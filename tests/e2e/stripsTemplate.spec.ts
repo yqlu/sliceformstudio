@@ -61,7 +61,7 @@ test('the template of a color has its strips, says what they need, and becomes a
   await expect(numberFor(dialog, 'Strips')).toHaveText('16');
   await expect(numberFor(dialog, 'Longest strip')).toHaveText('378.5 mm');
   await expect(numberFor(dialog, 'Shortest distance between cuts')).toHaveText('3.1 mm');
-  await expect(numberFor(dialog, 'Finished piece')).toHaveText('218.3 × 218.3 mm, 4.2 mm high');
+  await expect(numberFor(dialog, 'Finished piece')).toHaveText('217.6 × 217.6 mm, 4.2 mm high');
   await expect(dialog.getByText('All 16 strips fit on the sheet.')).toBeVisible();
 
   await expect(field(dialog, 'File name')).toHaveValue('festival_colored_yellow');
@@ -108,6 +108,20 @@ test('Enter in the name saves the file under that name', async ({ editor, page }
   // The design is still there, and has its own name.
   await expect(editor.canvas.locator('path[data-strip]')).toHaveCount(50);
   await expect(page.getByRole('banner').getByRole('textbox')).toHaveValue('festival_colored');
+});
+
+test('the finished piece is as large with every width that strips are drawn with', async ({
+  editor,
+  page,
+}) => {
+  await openStrips(editor, 'medallion');
+  for (const width of ['0', '15']) {
+    await page.getByRole('textbox', { name: 'Strip width', exact: true }).fill(width);
+    const dialog = await openTemplate(editor, 'Not painted');
+    await expect(numberFor(dialog, 'Finished piece')).toHaveText('69.8 × 69.8 mm, 4.2 mm high');
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+  }
 });
 
 test('strips that aren’t painted have a template too', async ({ editor }) => {

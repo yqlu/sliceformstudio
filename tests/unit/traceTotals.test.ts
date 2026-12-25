@@ -2,7 +2,6 @@ import { expect, test } from 'vitest';
 import { defined } from '../../src/core/brand.ts';
 import { cutTemplate } from '../../src/core/trace/cutTemplate.ts';
 import { finishedSize } from '../../src/core/trace/finishedSize.ts';
-import { outlineStrips } from '../../src/core/trace/outline.ts';
 import { stripTotals } from '../../src/core/trace/stripTotals.ts';
 import { corpusText, type RecordedCutLine, recordedScenario, type XY } from '../support/recordings.ts';
 import { expectCutTemplate, openStored, traceAll } from '../support/trace.ts';
@@ -28,8 +27,8 @@ test('the sizes and lines that the download dialog shows for one color', () => {
   const traceWith = (extension: number) => {
     const changed = { ...design, settings: { ...design.settings, extension } };
     const [group] = traceAll(changed, storedStrands);
-    const { strips } = defined(group, 'group');
-    return { strips, outlines: outlineStrips(changed, defined(group, 'group')) };
+    const traced = defined(group, 'group');
+    return { strips: traced.strips, finished: defined(finishedSize(changed, [traced]), 'size') };
   };
   const px = (text: string | undefined) => Number(/([\d.]+) px/.exec(text ?? '')?.[1]);
 
@@ -49,9 +48,8 @@ test('the sizes and lines that the download dialog shows for one color', () => {
     expect(longestStrip * widthFactor).toBeCloseTo(px(longest), 1);
     expect(shortestSegment * widthFactor).toBeCloseTo(px(shortest), 1);
     // The legacy app measures along the axes of the group, and this tiling fits into a smaller box if it is turned.
-    const size = defined(finishedSize([traced.outlines]), 'size');
-    expect(size.length * widthFactor).toBeLessThan(px(width));
-    expect(size.length * widthFactor).toBeGreaterThan(0.9 * px(width));
+    expect(traced.finished.length * widthFactor).toBeLessThan(px(width));
+    expect(traced.finished.length * widthFactor).toBeGreaterThan(0.9 * px(width));
   }
 });
 

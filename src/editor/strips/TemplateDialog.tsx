@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo } from 'react';
 import type { HexColor } from '../../core/brand.ts';
 import { layOutStrips } from '../../core/trace/cutTemplate.ts';
 import { finishedSize } from '../../core/trace/finishedSize.ts';
@@ -21,9 +21,10 @@ const close = () => editorStore.getState().showDialog(null);
 /** The sheet with all strips of one color, or of those without one, for a cutter. */
 export function TemplateDialog({ color }: { readonly color: HexColor | null }) {
   const view = stripViewOf(useEditor(shownDesign));
-  const { settings } = view.design;
-  // Nothing in here changes what strips look like.
-  const [finished] = useState(() => finishedSize(outlinesOf(view)));
+  const { design, traced } = view;
+  const { settings } = design;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: with other strips, there are other traced ones too
+  const finished = useMemo(() => finishedSize(design, traced), [traced]);
   const strips = stripsOf(view, color);
   const lengths = strips.map((strip) => strip.lengths);
   const placed = layOutStrips(lengths, settings);
@@ -57,12 +58,6 @@ export function TemplateDialog({ color }: { readonly color: HexColor | null }) {
 
 const stripsOf = ({ colors }: StripView, color: HexColor | null) =>
   colors.find((one) => one.color === color)?.strips.map(({ strip }) => strip) ?? [];
-
-/** For each group. */
-const outlinesOf = ({ design, strips }: StripView) =>
-  design.groups.map(({ id }) =>
-    strips.filter(({ ref }) => ref.group === id).map(({ drawn }) => drawn.outline),
-  );
 
 function explanation(loops: number): string {
   const lines =

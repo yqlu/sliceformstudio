@@ -25,7 +25,12 @@ import {
   LENGTH_TOLERANCE,
   openText,
 } from '../support/compare.ts';
-import { type RecordedStrand, type RecordedTrace, recordedScenario } from '../support/recordings.ts';
+import {
+  corpusText,
+  type RecordedStrand,
+  type RecordedTrace,
+  recordedScenario,
+} from '../support/recordings.ts';
 import { expectRecordedStrips, generatedStrands } from '../support/trace.ts';
 
 type Action =
@@ -315,6 +320,26 @@ test('an inferred tile that no strand arrives at is empty, but not listed', () =
   for (const tile of [0, 4]) expect(canvas.strands(0, tile)).toHaveLength(0);
   // One strand arrives at tile 4, and none at tile 0.
   expect(canvas.unpaired()).toEqual([4]);
+});
+
+test('strands that run parallel are not paired, although rounded angles make them meet far away', () => {
+  // Two sides of the outer triangles are joined, and the strands that arrive there run in the same direction.
+  // They used to be paired, with a corner 240,000 px away.
+  const newId = idSource('new');
+  const { design: start } = openText(corpusText('gallery/royalty'));
+  const triangle = defined(
+    start.palette.find(({ shape }) => shapeEdges(shape).length === 3),
+    'triangle',
+  );
+  const motifs = [{ def: triangle.id, motif: { kind: 'infer' } }] as const;
+  const empty = mustRun(start, { kind: 'setMotifs', motifs }, newId);
+  const design = mustRun(empty, { kind: 'inferMotifs' }, newId);
+  const triangles = indexDesign(design)
+    .tiles(groupAt(design, 0))
+    .filter(({ def }) => def.id === triangle.id);
+  expect(triangles).toHaveLength(8);
+  expect(triangles.map(({ tile }) => tile.ownStrands)).toEqual(triangles.map(() => []));
+  expect(unpairedTiles(design)).toEqual(triangles.map(({ id }) => id));
 });
 
 test('an inferred tile that was joined later is not listed, because it can be inferred now', () => {

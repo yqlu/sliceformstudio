@@ -1,6 +1,6 @@
 import { defined } from '../brand.ts';
 import { near, TOLERANCE } from '../geometry/numeric.ts';
-import { intersect, type Meeting } from '../geometry/segment.ts';
+import { distanceToSegment, intersect } from '../geometry/segment.ts';
 import type { Point } from '../geometry/space.ts';
 import { cross, distance, dot, type Line, samePlace, scale, subtract } from '../geometry/vector.ts';
 import {
@@ -22,7 +22,8 @@ export function withEveryCrossing(strands: readonly Strand[]): readonly Strand[]
     strands.map(({ vertices }) => vertices),
     ({ meeting, own, other }) => {
       const [here, there] = [spotOn(strands, own, meeting.t), spotOn(strands, other, meeting.u)];
-      if (!isOnBoth(meeting) || meetAtEnds(meeting.point, here.end, there.end)) return false;
+      if (!isOn(meeting.point, here.segments[0]) || !isOn(meeting.point, there.segments[0])) return false;
+      if (meetAtEnds(meeting.point, here.end, there.end)) return false;
       if (!passThrough(here, there)) return isWorthCrossing(here, there);
       // Rounding can put a crossing in a corner on both sides of it.
       const place = `${own.strand}/${here.name} ${other.strand}/${there.name}`;
@@ -42,7 +43,7 @@ interface Spot {
   /** The same for both segments at a corner. */
   readonly name: string;
   /** The one that meets the other strand, and at a corner also the one on its other side. */
-  readonly segments: readonly Line<'tile'>[];
+  readonly segments: readonly [Line<'tile'>, ...Line<'tile'>[]];
   /** The end of the strand, if that is what is near. */
   readonly end: StrandEnd | null;
   /** Where the strand goes on from here, back to its start and ahead to its end. */
@@ -68,9 +69,14 @@ function spotOn(strands: readonly Strand[], { strand, segment }: SegmentRef, t: 
   };
 }
 
-/** Rounding can put a meeting in a corner just past the ends of both segments. */
-const isOnBoth = ({ t, u }: Meeting<'tile'>): boolean =>
-  [t, u].every((position) => -1e-6 < position && position < 1 + 1e-6);
+/**
+ * px. A strand can run along a crop line at this distance, and then a strand that is cut there ends just beside it.
+ * Rounding does the same in corners.
+ */
+const ON_LINE = 0.02;
+
+/** Segments that are parallel but for rounding meet anywhere, so look at both when they are said to meet. */
+const isOn = (point: Point<'tile'>, line: Line<'tile'>): boolean => distanceToSegment(point, line) < ON_LINE;
 
 /** Whether a strand comes from one side of the other and leaves on its other side, seen from a little way off. */
 function passThrough(here: Spot, there: Spot): boolean {
@@ -95,21 +101,19 @@ function angleFrom(a: Point<'tile'>, b: Point<'tile'>): number {
  * to the corner, it only just touches the strand, and slits would be in the way. Otherwise both count.
  */
 function isWorthCrossing(here: Spot, there: Spot): boolean {
-  const others = here.segments
-    .flatMap((one, i) =>
-      there.segments.flatMap((other, j) => (i + j === 0 ? [] : (intersect(one, other) ?? []))),
-    )
-    .filter(isOnBoth);
+  const others = here.segments.flatMap((one, i) =>
+    there.segments.flatMap((other, j) => {
+      const meeting = i + j === 0 ? null : intersect(one, other);
+      return meeting && isOn(meeting.point, one) && isOn(meeting.point, other) ? [meeting] : [];
+    }),
+  );
   return others.length === 0 || others.some(({ kind }) => kind === 'crossing');
 }
-
-/** px */
-const AT_END = 0.01;
 
 /** Whether two strands meet where both of them end, so that the ends say whether they cross. */
 function meetAtEnds(at: Point<'tile'>, one: StrandEnd | null, other: StrandEnd | null): boolean {
   if (one === null || other === null) return false;
-  const areHere = [one, other].every((end) => distance(end.point, at) < AT_END);
+  const areHere = [one, other].every((end) => distance(end.point, at) < ON_LINE);
   if (one.edge === null && other.edge === null) return areHere && one.crosses && other.crosses;
   return areHere || isSamePlace(one, other);
 }

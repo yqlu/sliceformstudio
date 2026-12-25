@@ -39,6 +39,11 @@ export const stripsOf = ({ canvas }: EditorPage): Promise<readonly StripOnScreen
       const corners = pieces.map((piece) =>
         [...piece.matchAll(/[ML](\S+?) ([^ML]+)/g)].map(([, x, y]) => new DOMPoint(Number(x), Number(y))),
       );
+      // The mouse is only ever at whole px, and strips are a few px wide.
+      const isWellInside = ({ x, y }: DOMPoint) =>
+        [-1, 0, 1].every((by) =>
+          [new DOMPoint(x + by, y), new DOMPoint(x, y + by)].every((place) => path.isPointInFill(place)),
+        );
       // Halfway between two corners that are across from each other, in the first piece where that is inside.
       const inside = corners
         .flatMap((piece) =>
@@ -46,7 +51,7 @@ export const stripsOf = ({ canvas }: EditorPage): Promise<readonly StripOnScreen
             piece.slice(i + 1).map((b) => new DOMPoint((a.x + b.x) / 2, (a.y + b.y) / 2)),
           ),
         )
-        .find((place) => path.isPointInFill(place));
+        .find(isWellInside);
       const { x, y } = (inside ?? new DOMPoint()).matrixTransform(toWindow);
       return { key: path.dataset.strip ?? '', color: getComputedStyle(path).fill, on: { x, y } };
     }),

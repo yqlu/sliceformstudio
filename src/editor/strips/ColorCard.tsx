@@ -1,0 +1,128 @@
+import { ChevronRight, Pencil, Scissors } from 'lucide-react';
+import { Fragment, memo, useEffect, useRef } from 'react';
+import type { HexColor } from '../../core/brand.ts';
+import type { StripSettings } from '../../core/model/design.ts';
+import { editorStore } from '../store/editorStore.ts';
+import { IconButton } from '../ui/icon-button.tsx';
+import type { CardDrag } from './places.ts';
+import { LANDING } from './rowDrag.tsx';
+import { lengthOf, StripRow } from './StripRow.tsx';
+import { SwatchBox } from './SwatchBox.tsx';
+import type { ColorOfStrips, StripKey } from './stripView.ts';
+import { colorName } from './swatches.ts';
+import { stripCount } from './texts.ts';
+
+interface ColorCardProps extends ColorOfStrips {
+  readonly isBrush: boolean;
+  /** The strip under the pointer on the canvas has this color. */
+  readonly isUnderPointer: boolean;
+  readonly isOpen: boolean;
+  /** The picker is there for this color. */
+  readonly isChanging: boolean;
+  readonly drag: CardDrag | null;
+  readonly settings: Pick<StripSettings, 'widthFactor'>;
+  readonly onToggle: (color: HexColor | null) => void;
+  readonly onChange: (card: ColorOfStrips, button: HTMLElement) => void;
+  readonly onUnpaint: (strip: StripKey, button: HTMLElement) => void;
+}
+
+/** A color, which can be the brush, and the strips that have it. */
+export const ColorCard = memo(function ColorCard(props: ColorCardProps) {
+  const { color, strips, isBrush, isUnderPointer, isOpen, isChanging, drag } = props;
+  const { settings, onToggle, onChange, onUnpaint } = props;
+  const name = colorName(color);
+  const count = stripCount(strips.length, color === null ? 'no strips' : 'no strips yet');
+  const { setBrush, showDialog } = editorStore.getState();
+  const header = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (isBrush) header.current?.scrollIntoView({ block: 'nearest' });
+  }, [isBrush]);
+  const isLit = drag?.isLit ?? false;
+  return (
+    <li data-color={color ?? ''} className="border-line border-b">
+      <div
+        ref={header}
+        {...(isLit ? LANDING : {})}
+        className={`flex flex-wrap items-center pr-1 max-column:flex-nowrap ${isOpen ? 'sticky top-0 z-1 bg-table' : 'relative'} ${isLit ? 'outline-2 outline-accent -outline-offset-2' : ''}`}
+      >
+        {(isUnderPointer || isLit) && (
+          <span className="pointer-events-none absolute inset-y-0 left-0 z-1 w-1 bg-accent" />
+        )}
+        <button
+          type="button"
+          aria-pressed={isBrush}
+          aria-label={`${name}, ${count}`}
+          onClick={() => setBrush(color)}
+          className="absolute inset-0 -outline-offset-2 transition-colors hover:bg-hover aria-pressed:bg-accent-soft"
+        />
+        <span className="pointer-events-none relative flex h-control min-w-0 basis-full items-center gap-2 pl-3 max-column:flex-1 max-column:basis-0">
+          <SwatchBox color={color} />
+          <span className="truncate font-medium">{name}</span>
+        </span>
+        {strips.length > 0 ? (
+          <button
+            type="button"
+            aria-expanded={isOpen}
+            aria-label={`${count}: ${name}`}
+            onClick={() => onToggle(color)}
+            className="group relative ml-1 flex h-control items-center gap-2.5 rounded-control pr-2 pl-2.5 text-ink-muted -outline-offset-2 transition-colors hover:bg-hover"
+          >
+            <ChevronRight className="size-icon group-aria-expanded:rotate-90" aria-hidden />
+            {count}
+          </button>
+        ) : (
+          <span className="pointer-events-none relative flex h-control items-center pl-10 text-ink-muted">
+            {count}
+          </span>
+        )}
+        <span className="pointer-events-none flex-1 max-column:hidden" />
+        {color !== null && (
+          <span className="relative">
+            <IconButton
+              icon={Pencil}
+              label={`Change ${name}`}
+              side="right"
+              data-pencil
+              aria-expanded={isChanging}
+              onClick={({ currentTarget }) => onChange({ color, strips }, currentTarget)}
+            />
+          </span>
+        )}
+        {strips.length > 0 && (
+          <span className="relative">
+            <IconButton
+              icon={Scissors}
+              label={`Cutting template: ${name}`}
+              side="right"
+              onClick={() => showDialog({ kind: 'template', color })}
+            />
+          </span>
+        )}
+      </div>
+      {isOpen && (
+        // What gets the keyboard is never scrolled behind the header.
+        <ol
+          aria-label={`${count}: ${name}`}
+          className="**:scroll-mt-[calc(2*var(--spacing-control))] max-column:**:scroll-mt-control"
+        >
+          {strips.map((strip, i) => (
+            <Fragment key={strip.key}>
+              {drag?.landing === i && <Landing />}
+              <StripRow
+                strip={strip.key}
+                number={strip.number}
+                length={lengthOf(strip, settings)}
+                isLifted={drag?.lifted === strip.key}
+                onUnpaint={color === null ? null : onUnpaint}
+              />
+            </Fragment>
+          ))}
+          {drag?.landing === strips.length && <Landing />}
+        </ol>
+      )}
+    </li>
+  );
+});
+
+/** The room for a strip that someone drags. */
+const Landing = () => <li {...LANDING} aria-hidden className="h-control bg-accent-soft" />;

@@ -19,14 +19,25 @@ import type { StripLengths } from './strip.ts';
 /** How paper goes on from one length to the next. A creased slit is a slit right on a crease. */
 type Joint = 'slit' | 'crease' | 'creasedSlit' | 'straight';
 
+/** Without extensions. The other functions here take the result, so that it is worked out only once. */
+export function lengthsOfPath({ steps, closed }: Path): StripLengths {
+  const [first, ...others] = steps;
+  let before = defined(first, 'first strand');
+  let lengths = lengthsOfStep(before);
+  for (const step of others) {
+    lengths = join(lengths, jointOf(before, step), lengthsOfStep(step));
+    before = step;
+  }
+  return closed ? closeLoop(lengths, jointOf(before, defined(first, 'first strand'))) : lengths;
+}
+
 /**
  * Which ends of a strip are extended: those of an open one that are at a crossing, or so close behind one that its slit would
  * be at the very end of the paper. What a crop leaves behind a slit has to hold more, because the design didn't make it so short.
  */
-export function extendedEnds(path: CroppedPath): AtEnds {
+export function extendedEnds(path: CroppedPath, lengths: StripLengths): AtEnds {
   if (path.closed) return { start: false, end: false };
   const crosses = crossesAtEnds(path);
-  const lengths = lengthsWithoutExtensions(path);
   const least = (isCut: boolean) => (isCut ? LEAST_BEHIND_SLIT : APART);
   const fromEnd = lengths.map((segment) => segment.toReversed()).toReversed();
   return {
@@ -47,14 +58,18 @@ function beforeFirstSlit(lengths: StripLengths): number {
 }
 
 /** Whether nothing holds a strip, because it crosses no other one. */
-export const isLoose = (path: Path): boolean => {
+export const isLoose = (path: Path, lengths: StripLengths): boolean => {
   const crosses = crossesAtEnds(path);
-  return !crosses.start && !crosses.end && lengthsWithoutExtensions(path).every(({ length }) => length === 1);
+  return !crosses.start && !crosses.end && lengths.every(({ length }) => length === 1);
 };
 
 /** The lengths of a strip that is `extended` at some of its ends. `extension` is in px. */
-export function lengthsOfPath(path: Path, extended: AtEnds, extension: number): StripLengths {
-  const lengths = lengthsWithoutExtensions(path);
+export function withExtensions(
+  path: Path,
+  lengths: StripLengths,
+  extended: AtEnds,
+  extension: number,
+): StripLengths {
   const crosses = crossesAtEnds(path);
   const [first, last] = [defined(path.steps[0], 'first strand'), defined(path.steps.at(-1), 'last strand')];
   const ends = { start: entryOf(first), end: exitOf(last) };
@@ -63,17 +78,6 @@ export function lengthsOfPath(path: Path, extended: AtEnds, extension: number): 
     jointWith(crosses[end], ends[end].bend !== undefined && extension > 0);
   const fromStart = extended.start ? join([[extension]], jointAt('start'), lengths) : lengths;
   return extended.end ? join(fromStart, jointAt('end'), [[extension]]) : fromStart;
-}
-
-function lengthsWithoutExtensions({ steps, closed }: Path): StripLengths {
-  const [first, ...others] = steps;
-  let before = defined(first, 'first strand');
-  let lengths = lengthsOfStep(before);
-  for (const step of others) {
-    lengths = join(lengths, jointOf(before, step), lengthsOfStep(step));
-    before = step;
-  }
-  return closed ? closeLoop(lengths, jointOf(before, defined(first, 'first strand'))) : lengths;
 }
 
 function jointOf(from: Step, to: Step): Joint {

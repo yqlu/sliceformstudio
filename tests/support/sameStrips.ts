@@ -8,7 +8,7 @@ import { indexDesign } from '../../src/core/model/designIndex.ts';
 import { DesignStrands, type StrandTable } from '../../src/core/pattern/strandsIn.ts';
 import { pathOf } from '../../src/core/trace/path.ts';
 import type { Strip, TracedGroup } from '../../src/core/trace/strip.ts';
-import { lengthsOfPath } from '../../src/core/trace/stripLengths.ts';
+import { lengthsOfPath, withExtensions } from '../../src/core/trace/stripLengths.ts';
 import { strandsToTrace } from '../../src/core/trace/tileStrands.ts';
 import { expectSame } from './compare.ts';
 import { type Passage, passagesOf } from './passages.ts';
@@ -52,7 +52,8 @@ export function writtenLike(wanted: TracedWith, actual: TracedWith, tolerance: n
     const again = pathOf({ ...original, path }, tiles);
     const { start, end } = original.extended;
     const extended = isBackwards(path, original) ? { start: end, end: start } : original.extended;
-    const lengths = lengthsOfPath(again, extended, design.settings.extension * EDGE_UNIT);
+    const extension = design.settings.extension * EDGE_UNIT;
+    const lengths = withExtensions(again, lengthsOfPath(again), extended, extension);
     return { index: stripIndex(i), path, closed, startsOver, extended, lengths };
   });
   expect(new Set(originals).size).toBe(originals.length);

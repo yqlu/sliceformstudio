@@ -32,10 +32,12 @@ export function strandsToTrace(
 ): readonly TileStrands[] {
   const known = new Map<SharedStrands, Pick<TileStrands, 'strands' | 'ends'>>();
   const uncropped = (shared: SharedStrands): Pick<TileStrands, 'strands' | 'ends'> => {
+    const before = known.get(shared);
+    if (before) return before;
     const { def, strands } = shared;
     // Inferred strands keep even their slightest creases.
     const merged = isDrawn(def) ? mergeNearParallel(strands, def.shape) : strands;
-    const result = known.get(shared) ?? {
+    const result = {
       strands: withEveryCrossing(merged),
       ends: edgeEnds(merged, shapeEdges(def.shape).length),
     };

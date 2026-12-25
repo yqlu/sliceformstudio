@@ -8,8 +8,8 @@ import { decideOverUnder, findConflicts } from './overUnder.ts';
 import { pairStrandEnds } from './pairEnds.ts';
 import type { CroppedPath } from './path.ts';
 import { sectionsOfPath } from './sections.ts';
-import type { Strip, TracedGroup } from './strip.ts';
-import { extendedEnds, isLoose, lengthsOfPath } from './stripLengths.ts';
+import type { Strip, StripLengths, TracedGroup } from './strip.ts';
+import { extendedEnds, isLoose, lengthsOfPath, withExtensions } from './stripLengths.ts';
 import type { TileStrands } from './tileStrands.ts';
 
 /**
@@ -24,8 +24,10 @@ export function traceStrips(
   tiles: readonly TileStrands[],
   extension: number,
 ): Pick<TracedGroup, 'strips' | 'conflicts'> {
-  const isScrap = (path: CroppedPath) => (path.isCut.start || path.isCut.end) && isLoose(path);
-  const paths = followStrands(tiles, pairStrandEnds(joined, tiles)).filter((path) => !isScrap(path));
+  const found = followStrands(tiles, pairStrandEnds(joined, tiles))
+    .map((path) => ({ path, lengths: lengthsOfPath(path) }))
+    .filter(({ path, lengths }) => !((path.isCut.start || path.isCut.end) && isLoose(path, lengths)));
+  const paths = found.map(({ path }) => path);
   const byId = new Map(tiles.map((tile) => [tile.placed.id, tile]));
   const inSections = paths.map((path) => ({ path, sections: sectionsOfPath(path) }));
   const crossings = new Crossings(index, byId, inSections);
@@ -33,7 +35,7 @@ export function traceStrips(
   return {
     strips: order.map((strip, position) =>
       toStrip(
-        defined(paths[strip], 'path'),
+        defined(found[strip], 'path'),
         position,
         defined(startsOver[strip], 'decision'),
         extension * EDGE_UNIT,
@@ -43,9 +45,19 @@ export function traceStrips(
   };
 }
 
-function toStrip(path: CroppedPath, position: number, startsOver: boolean, extension: number): Strip {
+interface MeasuredPath {
+  readonly path: CroppedPath;
+  readonly lengths: StripLengths;
+}
+
+function toStrip(
+  { path, lengths }: MeasuredPath,
+  position: number,
+  startsOver: boolean,
+  extension: number,
+): Strip {
   const { steps, closed } = path;
-  const extended = extendedEnds(path);
+  const extended = extendedEnds(path, lengths);
   return {
     index: stripIndex(position),
     path: steps.map(({ tile, strand, reversed }) => ({
@@ -55,6 +67,6 @@ function toStrip(path: CroppedPath, position: number, startsOver: boolean, exten
     closed,
     startsOver,
     extended,
-    lengths: lengthsOfPath(path, extended, extension),
+    lengths: withExtensions(path, lengths, extended, extension),
   };
 }

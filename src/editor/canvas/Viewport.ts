@@ -139,6 +139,13 @@ export class Viewport {
     if (box && !this.#isInView(box)) this.#center(box, 1);
   }
 
+  /** Whether `reveal` can bring all of a box into view, or only a part because it is too large at this zoom. */
+  hasRoomFor({ left, right, top, bottom }: Box): boolean {
+    const { width, height } = this.#size;
+    const isEnough = (room: number, size: number) => size * this.zoom <= room - 2 * REVEAL_MARGIN;
+    return isEnough(width, right - left) && isEnough(height, bottom - top);
+  }
+
   /** Moves the view no further than it takes to have all of a box in it. */
   reveal({ left, right, top, bottom }: Box): void {
     const { k, x, y } = this.#transform;

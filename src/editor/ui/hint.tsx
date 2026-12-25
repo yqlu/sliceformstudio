@@ -1,0 +1,23 @@
+import type { ReactNode } from 'react';
+
+/** Above the bars, and it doesn't catch the pointer. */
+const LINE = 'basis-full text-balance text-center text-ink-muted';
+const TEXT = 'inline-block rounded-control bg-canvas/95 px-2 py-0.5';
+
+interface HintProps {
+  readonly children: ReactNode;
+}
+
+/** What to do next. Someone who uses the keyboard on the canvas sees the keys instead. */
+export const NextStep = ({ children }: HintProps) => (
+  <p className={`${LINE} keyboard-on-canvas:hidden`}>
+    <span className={TEXT}>{children}</span>
+  </p>
+);
+
+/** For those who got here with the keyboard. Screen readers read out the help of the canvas instead. */
+export const KeysLine = ({ children }: HintProps) => (
+  <p aria-hidden className={`${LINE} hidden keyboard-on-canvas:block`}>
+    <span className={TEXT}>{children}</span>
+  </p>
+);

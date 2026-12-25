@@ -3,10 +3,7 @@ import { waitingEdge } from '../canvas/joinable.ts';
 import { selectionOf } from '../store/editorState.ts';
 import { useEditor } from '../store/editorStore.ts';
 import type { Selection } from '../store/mode.ts';
-
-/** A line of its own above the bars, which doesn't catch the pointer. */
-const LINE = 'basis-full text-balance text-center text-ink-muted';
-const TEXT = 'inline-block rounded-control bg-canvas/95 px-2 py-0.5';
+import { KeysLine, NextStep } from '../ui/hint.tsx';
 
 /** What to do next with what is on the canvas. */
 export const CanvasHints = () => (
@@ -24,22 +21,12 @@ function JoiningHint() {
     return groups.length > 1 && !isJoined && waitingEdge(selectionOf(state)) === null;
   });
   if (!isNeeded) return null;
-  return (
-    <p className={`${LINE} keyboard-on-canvas:hidden`}>
-      <span className={TEXT}>Pick an edge of each tile to join them, or drag one edge onto the other.</span>
-    </p>
-  );
+  return <NextStep>Pick an edge of each tile to join them, or drag one edge onto the other.</NextStep>;
 }
 
-/** For those who got here with the keyboard. Screen readers read out the help of the canvas instead. */
 function KeysHint() {
   const text = useEditor((state) => (state.design.groups.length > 0 ? keysFor(selectionOf(state)) : null));
-  if (text === null) return null;
-  return (
-    <p aria-hidden className={`${LINE} hidden keyboard-on-canvas:block`}>
-      <span className={TEXT}>{text}</span>
-    </p>
-  );
+  return text === null ? null : <KeysLine>{text}</KeysLine>;
 }
 
 function keysFor({ kind }: Selection): string {

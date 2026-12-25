@@ -2,6 +2,7 @@
 // what it made of them is quoted here.
 import { describe, expect, test } from 'vitest';
 import { defined, edgeIndex } from '../../src/core/brand.ts';
+import { contains } from '../../src/core/geometry/polygon.ts';
 import type { CropPoint, Design } from '../../src/core/model/design.ts';
 import { outlineStrips } from '../../src/core/trace/outline.ts';
 import type { StripOutline } from '../../src/core/trace/strip.ts';
@@ -639,6 +640,29 @@ describe('strips that end less than a pixel behind a crossing', () => {
     expect(strips).toHaveLength(2);
   });
 
+  test('also right next to a strand that runs along the crop line', () => {
+    // The level strand is 0.005 px outside, which still counts as inside, and the other one is cut just before it.
+    const { strips, outlines } = trace(
+      croppedInTheMiddle(
+        [
+          [
+            [0, 50.005],
+            [100, 50.005],
+          ],
+          [
+            [50, 0],
+            [50, 100],
+          ],
+        ],
+        [],
+      ),
+    );
+    expect(strips.map(({ lengths }) => lengths)).toEqual([[[50, 50]], [[50, 15]]]);
+    // It sticks out to the other side.
+    const lowest = Math.max(...defined(outlines[1], 'outline').flatMap((part) => part.map(({ y }) => y)));
+    expect(lowest).toBeCloseTo(65, 3);
+  });
+
   test('from either end, and only there', () => {
     const [one, other] = crossingAt(49.2, 100);
     const drawn = croppedInTheMiddle(
@@ -655,6 +679,39 @@ describe('strips that end less than a pixel behind a crossing', () => {
       { start: false, end: false },
     ]);
   });
+});
+
+test('a strand that crosses itself has a gap where it goes under', () => {
+  // The level strand crosses its loop, so it goes over and under itself in different pieces.
+  const knot: readonly XY[] = [
+    [20, 100],
+    [80, 40],
+    [80, 20],
+    [20, 20],
+    [20, 40],
+    [80, 100],
+  ];
+  const { strips, outlines } = trace(
+    drawDesign([
+      square(0, 0, [
+        knot,
+        [
+          [0, 50],
+          [100, 50],
+        ],
+      ]),
+    ]),
+  );
+  expect(strips[0]?.lengths.map((segment) => segment.length)).toEqual([3, 1, 1, 1, 3]);
+  // It crosses itself at (50, 70). Only the piece that goes over is there, and not the ends of the two under it.
+  for (const [x, y] of [
+    [51, 70],
+    [49, 70],
+    [50, 71],
+    [50, 69],
+  ] as const) {
+    expect(outlines[0]?.filter((part) => contains(part, { x, y }))).toHaveLength(1);
+  }
 });
 
 describe('strands that return to the edge they started from', () => {

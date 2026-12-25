@@ -72,6 +72,17 @@ test('a file with every field opens as the same design as one of today', () => {
   expect(palette.filter(({ motif }) => motif.kind === 'custom')).toHaveLength(3);
 });
 
+test('a cropped group that a damaged matrix mirrors can still be saved and opened again', () => {
+  const file = JSON.parse(textOf('festival_colored'));
+  for (const { toCanvas } of file.groups) {
+    toCanvas.a *= -1;
+    toCanvas.c *= -1;
+  }
+  const design = expectSameAfterSaving(openSaved(JSON.stringify(file)));
+  expect(design.groups.map(({ crop }) => crop?.corners.length)).toEqual([4]);
+  expect(stripsByPlace(design)).toHaveLength(50);
+});
+
 test('damage is found as in a file of today', () => {
   const changed = (change: (file: ReturnType<typeof JSON.parse>) => void) => {
     const file = JSON.parse(textOf('every_field'));

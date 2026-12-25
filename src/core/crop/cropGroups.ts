@@ -8,10 +8,11 @@ export function cropGroups(
   points: readonly Point<'canvas'>[],
   isOn: boolean,
 ): readonly Group[] {
-  const corners = polygonAround(convexHull(points));
-  if (!corners) return groups;
+  const hull = convexHull(points);
   return groups.map((group) => {
     const toGroup = invert(group.toCanvas);
-    return { ...group, crop: { corners: corners.map((corner) => apply(toGroup, corner)), isOn } };
+    // A damaged file can have a matrix that mirrors, and then the corners would go round the other way.
+    const corners = polygonAround(hull.map((corner) => apply(toGroup, corner)));
+    return corners ? { ...group, crop: { corners, isOn } } : group;
   });
 }

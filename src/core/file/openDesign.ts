@@ -42,14 +42,24 @@ export function openDesign(text: string, newId: () => string): Result<Design, Op
   if (isLegacy(version)) {
     const imported = importSlfm(text, newId);
     if (!imported.ok) return imported;
-    // Otherwise a damaged file could open, and then be refused after it was saved.
-    const saved = checkedDesign(designInFile(imported.value));
-    return saved.ok ? ok(settleColors(imported.value)) : saved;
+    const whole = checkedAsSaved(imported.value);
+    return whole.ok ? ok(settleColors(whole.value)) : whole;
   }
   if (version === FIRST_TEST_VERSION) return err({ kind: 'earlierBeta', flaw: null });
   if (version !== FILE_VERSION) return err({ kind: 'newerVersion', version: version ?? '' });
-  const design = (isOlderBeta(file.value) ? readOlderBeta : checkedDesign)(file.value);
+  const design = isOlderBeta(file.value) ? convertedBeta(file.value) : checkedDesign(file.value);
   if (!design.ok) return err({ kind: 'earlierBeta', flaw: design.error });
   const opened = withNewIds({ ...design.value, settings: snapSettings(design.value.settings) }, newId);
   return ok(settleColors(opened));
+}
+
+function convertedBeta(json: unknown): Result<Design, Flaw> {
+  const read = readOlderBeta(json);
+  return read.ok ? checkedAsSaved(read.value) : read;
+}
+
+/** For what was made of an older file. A damaged one could open otherwise, and then be refused after it was saved. */
+function checkedAsSaved(design: Design): Result<Design, Flaw> {
+  const saved = checkedDesign(designInFile(design));
+  return saved.ok ? ok(design) : saved;
 }

@@ -3,14 +3,14 @@ import { describe, expect, test } from 'vitest';
 import { colorGroupId, defined, degrees, edgeIndex, hexColor, type TileDefId } from '../../src/core/brand.ts';
 import { unpairedTiles } from '../../src/core/commands/infer.ts';
 import { regularTileDef } from '../../src/core/commands/newTileDef.ts';
+import { contains } from '../../src/core/geometry/polygon.ts';
 import { apply, identity, type Point } from '../../src/core/geometry/space.ts';
 import { cross, distance, dot, subtract } from '../../src/core/geometry/vector.ts';
 import { type Design, EMPTY_DESIGN } from '../../src/core/model/design.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
-import { shapeEdges } from '../../src/core/model/shape.ts';
+import { shapeEdges, shapeVertices } from '../../src/core/model/shape.ts';
 import type { CustomTemplate, Motif } from '../../src/core/model/tile.ts';
 import { generateStrands } from '../../src/core/pattern/generate.ts';
-import { cornersInside } from '../../src/core/pattern/inside.ts';
 import { placeStrands } from '../../src/core/pattern/place.ts';
 import { type Strand, type StrandSpec, strandLengths } from '../../src/core/pattern/strand.ts';
 import { recolorStrips, strandsOf } from '../../src/core/trace/recolor.ts';
@@ -347,8 +347,10 @@ test('strands that arrive at any place and angle go straight on, and are traced 
         { def: inferred, motif: { kind: 'infer' } },
       ] as const;
       const empty = mustRun(start, { kind: 'setMotifs', motifs }, newId);
-      const { shape } = defined(empty.palette[0], 'definition');
-      fc.pre(cornersInside(shape, defined(generatedStrands(empty).get(plain), 'strands')));
+      // A strand that leaves its tile arrives at the edge from the wrong side.
+      const def = defined(empty.palette[0], 'definition');
+      const corners = generateStrands(def).flatMap(({ vertices }) => vertices.slice(1, -1));
+      fc.pre(corners.every((corner) => contains(shapeVertices(def.shape), corner)));
       const design = mustRun(empty, { kind: 'inferMotifs' }, newId);
       const index = indexDesign(design);
       const { strips, strands } = traceGroup(design, groupAt(design, 0), generatedStrands(design));

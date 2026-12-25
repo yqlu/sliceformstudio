@@ -1,0 +1,398 @@
+import * as fc from 'fast-check';
+import { describe, expect, test } from 'vitest';
+import {
+  colorGroupId,
+  defined,
+  degrees,
+  edgeIndex,
+  hexColor,
+  radians,
+  strandIndex,
+} from '../../src/core/brand.ts';
+import { typedTileDef } from '../../src/core/commands/newTileDef.ts';
+import { exactLength, lengthValue } from '../../src/core/exact/length.ts';
+import { piFraction } from '../../src/core/exact/ring.ts';
+import { apply, compose, identity, rotation, scaling, translation } from '../../src/core/geometry/space.ts';
+import { distance } from '../../src/core/geometry/vector.ts';
+import { type Design, EMPTY_DESIGN, type MeasuredGroup } from '../../src/core/model/design.ts';
+import { indexDesign } from '../../src/core/model/designIndex.ts';
+import { isKnown } from '../../src/core/model/exactShape.ts';
+import { shapeVertices } from '../../src/core/model/shape.ts';
+import type { Motif } from '../../src/core/model/tile.ts';
+import { validateDesign } from '../../src/core/model/validate.ts';
+import { generateStrands } from '../../src/core/pattern/generate.ts';
+import { recognizeDesign } from '../../src/core/recognize/design.ts';
+import { groupAt, mustRun, rebuild, tileAt } from '../support/commands.ts';
+import { idSource, openCorpus, openExact } from '../support/compare.ts';
+
+const SQUARE = ['', '[90,90,90,90]'] as const;
+const rectangle = (length: number) => [`[${length},1,${length},1]`, ''] as const;
+/** With this angle at vertices 1 and 3. */
+const rhombus = (angle: number) => ['', `[${angle},${180 - angle},${angle},${180 - angle}]`] as const;
+
+/** Tiles as someone types them, and the first one on the canvas. */
+function typedPalette(...tiles: readonly (readonly [lengths: string, angles: string])[]): Design {
+  const newId = idSource('def');
+  const palette = tiles.map(([lengths, angles]) => {
+    const def = typedTileDef({ lengths, angles }, newId);
+    if (!def.ok) throw new Error(JSON.stringify(def.error));
+    return def.value;
+  });
+  const design = { ...EMPTY_DESIGN, palette };
+  return mustRun(design, { kind: 'placeTile', def: defined(palette[0], 'tile').id, at: identity() }, newId);
+}
+
+/** Adds tiles to the group by joining them in measured positions. */
+function join(
+  design: Design,
+  ...joins: readonly {
+    readonly to: readonly [tile: number, edge: number];
+    readonly add: readonly [def: number, edge: number];
+  }[]
+): Design {
+  const newId = idSource('new');
+  return joins.reduce((before, { to, add }) => {
+    const onto = tileAt(before, 0, to[0]);
+    const def = defined(before.palette[add[0]], 'tile');
+    const sides = (of: typeof def) => shapeVertices(of.shape).length;
+    const fixed = { tile: onto.id, edge: edgeIndex(to[1], sides(onto.def)) };
+    const moving = { def: def.id, edge: edgeIndex(add[1], sides(def)) };
+    return mustRun(before, { kind: 'joinEdges', fixed, moving, planar: true }, newId);
+  }, design);
+}
+
+/** Six tiles around a hole that has the shape of a triangle, with sides of φ, φ and 1. */
+function ringOfSix(phi: number): Design {
+  const palette = typedPalette(rectangle(phi), rhombus(144), rhombus(108), SQUARE);
+  return join(
+    palette,
+    { to: [0, 3], add: [1, 1] },
+    { to: [1, 0], add: [0, 1] },
+    { to: [2, 3], add: [2, 1] },
+    { to: [3, 0], add: [3, 1] },
+    { to: [4, 3], add: [2, 1] },
+  );
+}
+
+/** The tiling in starter/kitesdarts, made of typed tiles that are joined one by one, as in the legacy app. */
+function kitesAndDarts(phi: number): Design {
+  const { palette } = typedPalette(
+    [`[${phi},1,1,${phi}]`, '[72,144,72,72]'],
+    [`[1,${phi},${phi},1]`, '[36,72,36,216]'],
+  );
+  const { design: file } = openCorpus('starter/kitesdarts');
+  const typed = file.palette.map((def, i) => ({ ...def, shape: defined(palette[i], 'tile').shape }));
+  return rebuild({ ...file, palette: typed }, idSource('new')).design;
+}
+
+/** Three squares in an L shape and one that closes the corner. */
+const fourSquares = join(
+  typedPalette(SQUARE),
+  { to: [0, 1], add: [0, 3] },
+  { to: [1, 2], add: [0, 0] },
+  { to: [2, 3], add: [0, 1] },
+);
+
+const measuredGroup = (design: Design): MeasuredGroup => {
+  const [group] = design.groups;
+  if (group?.kind !== 'measured') throw new Error('Not measured');
+  return group;
+};
+const withGroup = (design: Design, change: Partial<MeasuredGroup>): Design => ({
+  ...design,
+  groups: [{ ...measuredGroup(design), ...change }],
+});
+const reasonOf = (design: Design) => recognizeDesign(design).measured.get(groupAt(design, 0));
+
+/** px. The largest distance between the same vertex of two designs with the same tiles. */
+function farthestApart(a: Design, b: Design): number {
+  const [one, other] = [indexDesign(a), indexDesign(b)];
+  return Math.max(
+    ...a.groups
+      .flatMap((group) => one.tiles(group.id))
+      .flatMap((tile) => {
+        const same = other.tile(tile.id);
+        const vertices = shapeVertices(same.def.shape);
+        return shapeVertices(tile.def.shape).map((vertex, i) =>
+          distance(
+            apply(one.toCanvas(tile), vertex),
+            apply(other.toCanvas(same), defined(vertices[i], 'vertex')),
+          ),
+        );
+      }),
+  );
+}
+
+describe('a group gets exact positions', () => {
+  test('if all of its joins close', () => {
+    const { design, measured } = recognizeDesign(fourSquares);
+    expect(measured.size).toBe(0);
+    const [group] = design.groups;
+    expect(group).toMatchObject({ kind: 'exact', ring: { order: 2, denominator: 1 } });
+    expect(group?.tiles.map(({ id }) => id)).toEqual(fourSquares.groups[0]?.tiles.map(({ id }) => id));
+    expect(indexDesign(design).joins(groupAt(design, 0))).toHaveLength(4);
+    expect(farthestApart(fourSquares, design)).toBeLessThan(1e-5);
+  });
+
+  test('wherever it is, and stays there', async () => {
+    const { groups: plain } = recognizeDesign(ringOfSix(1.618034)).design;
+    const pose = fc
+      .tuple(...[4, 3000, 3000].map((max) => fc.double({ min: -max, max, noNaN: true })))
+      .map(([angle = 0, x = 0, y = 0]) =>
+        compose(translation<'canvas'>(x, y), rotation<'group', 'canvas'>(angle)),
+      );
+    await fc.assert(
+      fc.property(pose, (toCanvas) => {
+        const moved = withGroup(ringOfSix(1.618034), { toCanvas });
+        const { design } = recognizeDesign(moved);
+        expect(farthestApart(moved, design)).toBeLessThan(1e-4);
+        const [group] = design.groups;
+        expect(group).toEqual({ ...plain[0], toCanvas: group?.toCanvas });
+      }),
+      { numRuns: 50 },
+    );
+  });
+
+  test('with the length that closes it, although another one is more likely', () => {
+    // Rectangles and rhombuses close with any length. That it is φ only shows when all six are put together.
+    const typed = ringOfSix(1.62);
+    expect(indexDesign(typed).joins(groupAt(typed, 0))).toHaveLength(6);
+    const { design, measured } = recognizeDesign(typed);
+    expect(measured.size).toBe(0);
+    const [{ shape } = { shape: undefined }] = design.palette;
+    const phi = exactLength(0, [{ coeff: 1, angle: piFraction(1, 5) }]);
+    expect(shape).toMatchObject({ kind: 'exact', lengths: [phi, exactLength(1), phi, exactLength(1)] });
+    expect(farthestApart(typed, design)).toBeLessThan(0.15);
+
+    // On its own, a rectangle is as long as it was typed.
+    const alone = recognizeDesign(typedPalette(rectangle(1.62))).design.palette[0]?.shape;
+    expect(alone?.kind === 'exact' && alone.lengths.map(lengthValue)).toEqual([1.62, 1, 1.62, 1]);
+  });
+
+  test('with φ in place of 1.617 in a whole tiling of kites and darts', () => {
+    const wanted = openExact('starter/kitesdarts');
+    const design = kitesAndDarts(1.617);
+    const recognized = recognizeDesign(design).design;
+    expect(recognized.palette.map(({ shape }) => shape)).toEqual(wanted.palette.map(({ shape }) => shape));
+    expect(recognized.groups.map(({ kind }) => kind)).toEqual(['exact']);
+    const joins = (of: Design) => indexDesign(of).joins(groupAt(of, 0)).length;
+    expect(joins(recognized)).toBe(joins(wanted));
+    expect(farthestApart(design, recognized)).toBeGreaterThan(0.1);
+  });
+});
+
+describe('a group stays measured, and nothing about it changes,', () => {
+  /** The same as before, except that shapes which are the same to the last digit are written down exactly. */
+  const expectUnchanged = (before: Design) => {
+    const { design } = recognizeDesign(before);
+    expect(design.groups[0]?.kind).toBe('measured');
+    expect(measuredGroup(design).planarJoins).toEqual(measuredGroup(before).planarJoins);
+    expect(measuredGroup(design).nonPlanarJoins).toEqual(measuredGroup(before).nonPlanarJoins);
+    expect(farthestApart(before, design)).toBeLessThan(1e-5);
+    expect(validateDesign(design)).toEqual([]);
+  };
+
+  test('if a tile has no exact shape', () => {
+    const design = join(typedPalette(SQUARE, ['[1,1.23456,1,1.23456]', '']), { to: [0, 0], add: [1, 0] });
+    const other = defined(design.palette[1], 'tile').id;
+    expect(reasonOf(design)).toEqual({ kind: 'unknownShape', tiles: [{ def: other, problem: 'sides' }] });
+    expectUnchanged(design);
+    // The square is one anyway.
+    expect(recognizeDesign(design).design.palette.map(({ shape }) => shape.kind)).toEqual([
+      'regular',
+      'measured',
+    ]);
+  });
+
+  test('if a length is close to φ, but not close enough for the tiles to fit together', () => {
+    const design = ringOfSix(1.61);
+    const reason = reasonOf(design);
+    expect(reason?.kind).toBe('gaps');
+    expect(reason?.kind === 'gaps' && reason.joins).toHaveLength(1);
+    expectUnchanged(design);
+  });
+
+  test('if two edges have nearly the same length. Then no tile is corrected either', () => {
+    // The first tile is corrected to 0.76537 as long as nothing speaks against it, see gallery/medallion.
+    const triangle = ['[1,0.7652,1]', '[67.5,67.5,45]'] as const;
+    const alone = recognizeDesign(typedPalette(triangle)).design;
+    expect(alone.palette[0]?.shape.kind).toBe('exact');
+    expect(alone.groups[0]?.kind).toBe('exact');
+    const design = join(typedPalette(triangle, rectangle(0.77)), { to: [0, 1], add: [1, 0] });
+    expect(reasonOf(design)?.kind).toBe('gaps');
+    expectUnchanged(design);
+    expect(recognizeDesign(design).design.palette.map(({ shape }) => shape.kind)).toEqual([
+      'measured',
+      'exact',
+    ]);
+  });
+
+  test('if the correction of a length adds up to too much', () => {
+    const design = kitesAndDarts(1.62);
+    console.log('REASON', JSON.stringify(reasonOf(design)));
+    const reason = reasonOf(design);
+    expect(reason?.kind === 'moved' && reason.by).toBeGreaterThan(0.25);
+    expect(reason?.kind === 'moved' && reason.by).toBeLessThan(0.5);
+    expectUnchanged(design);
+  });
+
+  test('if it would take too many numbers', () => {
+    const sides = (n: number) =>
+      ['', JSON.stringify(Array.from({ length: n }, () => 180 - 360 / n))] as const;
+    const design = join(typedPalette(sides(16), sides(17)), { to: [0, 0], add: [1, 0] });
+    expect(reasonOf(design)).toEqual({ kind: 'ringTooLarge' });
+    expectUnchanged(design);
+  });
+
+  test('if not all of its tiles are connected by planar joins', () => {
+    const { planarJoins } = measuredGroup(fourSquares);
+    const [first] = fourSquares.groups[0]?.tiles ?? [];
+    const loose = planarJoins.filter(({ a, b }) => a.tile !== first?.id && b.tile !== first?.id);
+    const design = withGroup(fourSquares, { planarJoins: loose });
+    expect(reasonOf(design)).toEqual({ kind: 'notConnected' });
+    expectUnchanged(design);
+  });
+
+  test('if edges lie on each other and are not joined, because then they would be', () => {
+    const { planarJoins } = measuredGroup(fourSquares);
+    const [last] = planarJoins.slice(-1);
+    const design = withGroup(fourSquares, { planarJoins: planarJoins.slice(0, -1) });
+    const reason = reasonOf(design);
+    expect(reason?.kind).toBe('notJoined');
+    const ends = reason?.kind === 'notJoined' ? reason.joins.flatMap(({ a, b }) => [a, b]) : [];
+    expect(new Set(ends)).toEqual(new Set([last?.a, last?.b]));
+    expectUnchanged(design);
+    // The same goes for edges that are joined as if they weren't in the same place.
+    const nonPlanar = withGroup(design, { nonPlanarJoins: defined(last && [last], 'join') });
+    expect(reasonOf(nonPlanar)?.kind).toBe('notJoined');
+    expectUnchanged(nonPlanar);
+  });
+
+  test('if tiles are stacked', () => {
+    // Once round the corner, and on top of the first tile.
+    const { planarJoins, tiles } = measuredGroup(fourSquares);
+    const [first, last] = [defined(tiles[0], 'first'), defined(tiles[3], 'last')];
+    const copy = { ...first, id: defined(idSource('copy')(), 'id') as typeof first.id };
+    const moved = planarJoins.map((join) => {
+      const onCopy = (end: typeof join.a) => (end.tile === first.id ? { ...end, tile: copy.id } : end);
+      const touchesLast = join.a.tile === last.id || join.b.tile === last.id;
+      return touchesLast ? { a: onCopy(join.a), b: onCopy(join.b) } : join;
+    });
+    const design = withGroup(fourSquares, { tiles: [...tiles, copy], planarJoins: moved });
+    expect(validateDesign(design)).toEqual([]);
+    const reason = reasonOf(design);
+    expect(reason?.kind === 'stacked' && reason.edges).toHaveLength(4);
+    expectUnchanged(design);
+  });
+
+  test('if a tile is not where its joins say', () => {
+    const { tiles } = measuredGroup(fourSquares);
+    const shifted = (by: number) =>
+      withGroup(fourSquares, {
+        tiles: tiles.map((tile, i) =>
+          i === 3 ? { ...tile, toGroup: compose(translation<'group'>(by, 0), tile.toGroup) } : tile,
+        ),
+      });
+    expect(reasonOf(shifted(0.1))).toBeUndefined();
+    const reason = reasonOf(shifted(0.6));
+    expect(reason).toMatchObject({ kind: 'moved' });
+    // The others give way a little.
+    expect(reason?.kind === 'moved' && reason.by).toBeCloseTo(0.45, 1);
+    expectUnchanged(shifted(0.6));
+    const larger = withGroup(fourSquares, {
+      tiles: tiles.map((tile) => ({ ...tile, toGroup: compose(scaling<'group'>(1.02), tile.toGroup) })),
+    });
+    expect(reasonOf(larger)?.kind).toBe('moved');
+  });
+});
+
+describe('what is on a tile stays there', () => {
+  /** A rhombus with a motif that has no symmetry, as if a file had it in another frame than its exact shape. */
+  function turnedRhombus(motif: Motif): Design {
+    const design = join(typedPalette(rhombus(72)), { to: [0, 0], add: [0, 2] });
+    const by = rotation<'tile'>(1);
+    return {
+      ...design,
+      palette: design.palette.map((def) => ({
+        ...def,
+        motif,
+        turn: radians(3),
+        shape: { kind: 'measured', vertices: shapeVertices(def.shape).map((vertex) => apply(by, vertex)) },
+      })),
+      groups: [
+        {
+          ...measuredGroup(design),
+          tiles: measuredGroup(design).tiles.map((tile) => ({
+            ...tile,
+            toGroup: compose(tile.toGroup, rotation<'tile'>(-1)),
+          })),
+        },
+      ],
+    };
+  }
+
+  test('the way it is turned in the palette', () => {
+    const before = turnedRhombus({ kind: 'none' });
+    const { design } = recognizeDesign(before);
+    expect(farthestApart(before, design)).toBeLessThan(1e-5);
+    const [{ turn, shape } = { turn: undefined, shape: undefined }] = design.palette;
+    expect(shape && isKnown(shape)).toBe(true);
+    // 3 + 1, less a full turn.
+    expect(turn).toBeCloseTo(4 - 2 * Math.PI, 6);
+  });
+
+  test('strands of its own', () => {
+    const before = turnedRhombus({ kind: 'infer' });
+    const [tile] = measuredGroup(before).tiles;
+    const end = (edge: number) => ({ edge: edgeIndex(edge, 4), proportion: 0.5 });
+    const strands = (x: number, y: number) => [
+      { start: end(0), end: end(2), path: { kind: 'absolute' as const, points: [{ x, y }] } },
+    ];
+    const own = withGroup(before, {
+      tiles: measuredGroup(before).tiles.map((other) =>
+        other === tile ? { ...other, ownStrands: strands(10, 0) } : other,
+      ),
+    });
+    const { design } = recognizeDesign(own);
+    expect(design.groups[0]?.kind).toBe('exact');
+    const [first, second] = design.groups[0]?.tiles ?? [];
+    expect(second?.ownStrands).toBeUndefined();
+    expect(first?.ownStrands).toHaveLength(1);
+    const path = first?.ownStrands?.[0]?.path;
+    const [corner] = path?.kind === 'absolute' ? path.points : [];
+    const at = (of: Design, point: { x: number; y: number }) =>
+      apply(indexDesign(of).toCanvas(tileAt(of, 0, 0)), point);
+    expect(distance(at(design, defined(corner, 'corner')), at(own, { x: 10, y: 0 }))).toBeLessThan(1e-5);
+  });
+
+  test('colors', () => {
+    const before = turnedRhombus({ kind: 'hankin', angle: degrees(50), offset: 0.1 });
+    const tile = tileAt(before, 0, 1).id;
+    const color = {
+      id: colorGroupId('color'),
+      color: defined(hexColor('#f00'), 'color'),
+      name: 'Red',
+      strips: [[{ tile, strand: strandIndex(1), part: [0, 0.25] as const }]],
+    };
+    const { design } = recognizeDesign({ ...before, colors: [color] });
+    const [painted] = design.colors[0]?.strips[0] ?? [];
+    const midway = (of: Design, strand: number, end: number) => {
+      const placed = tileAt(of, 0, 1);
+      const { vertices } = defined(generateStrands(placed.def)[strand], 'strand');
+      return apply(indexDesign(of).toCanvas(placed), defined(vertices.at(end), 'vertex'));
+    };
+    const { strand, part } = defined(painted, 'strand');
+    // The painted end of the strand is where it was.
+    const end = part?.[0] === 0 ? 0 : -1;
+    expect(part).toEqual(end === 0 ? [0, 0.25] : [0.75, 1]);
+    expect(distance(midway(design, strand, end), midway(before, 1, 0))).toBeLessThan(1e-5);
+  });
+});
+
+test('recognizing a design again changes nothing', () => {
+  for (const before of [fourSquares, ringOfSix(1.62), ringOfSix(1.61)]) {
+    const once = recognizeDesign(before);
+    const twice = recognizeDesign(once.design);
+    expect(twice).toEqual(once);
+  }
+});

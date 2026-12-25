@@ -48,6 +48,7 @@ import type {
 import { edgePairs } from '../pattern/customTemplate.ts';
 import { generateStrands } from '../pattern/generate.ts';
 import { finishStrands, matchStrands, type Strand } from '../pattern/strand.ts';
+import { recognizeDesign } from '../recognize/design.ts';
 import { type StrandTable, traceGroup } from '../trace/traceGroup.ts';
 import { findPaintedPieces } from './paintedPieces.ts';
 import {
@@ -69,7 +70,8 @@ export type ImportError =
   | { readonly kind: 'missingTileDef' }
   | { readonly kind: 'malformed'; readonly path: string };
 
-export interface ImportedDesign {
+export interface MeasuredImport {
+  /** With the positions and shapes as they are in the file. */
   readonly design: Design;
   /** Strands exactly as the file stored them. Never part of Design, which only keeps the motif. */
   readonly storedStrands: StrandTable;
@@ -78,8 +80,17 @@ export interface ImportedDesign {
 /** Oldest version whose files the app opens. */
 const MIN_VERSION = 0.2;
 
-/** Opens a file saved by the legacy app, version 0.2 or 0.3. */
-export function importSlfm(text: string, newId: () => string): Result<ImportedDesign, ImportError> {
+/**
+ * Opens a file saved by the legacy app, version 0.2 or 0.3. Groups get exact positions wherever that is possible
+ * without a visible change.
+ */
+export function importSlfm(text: string, newId: () => string): Result<Design, ImportError> {
+  const read = importMeasured(text, newId);
+  return read.ok ? ok(recognizeDesign(read.value.design).design) : read;
+}
+
+/** Reads a file literally. */
+export function importMeasured(text: string, newId: () => string): Result<MeasuredImport, ImportError> {
   let json: unknown;
   try {
     json = JSON.parse(text);
@@ -97,7 +108,7 @@ export function importSlfm(text: string, newId: () => string): Result<ImportedDe
   return convert(parsed.data, newId);
 }
 
-function convert(file: LegacyDocument, newId: () => string): Result<ImportedDesign, ImportError> {
+function convert(file: LegacyDocument, newId: () => string): Result<MeasuredImport, ImportError> {
   const defs = new Map<LegacyTileId, TileDef>();
   const stored = new Map<TileDefId, readonly Strand[]>();
   const palette: TileDef[] = [];

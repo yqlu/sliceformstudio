@@ -31,7 +31,7 @@ import { indexDesign } from '../../src/core/model/designIndex.ts';
 import { shapeEdges } from '../../src/core/model/shape.ts';
 import type { Motif, TileDef } from '../../src/core/model/tile.ts';
 import { mustRun, run } from '../support/commands.ts';
-import { expectAffine, expectNear, idSource, openCorpus } from '../support/compare.ts';
+import { expectAffine, expectNear, idSource, openCorpus, openExact } from '../support/compare.ts';
 
 const SEED = { seed: 20150729 };
 
@@ -356,9 +356,10 @@ test('any sequence of commands keeps the design valid, never throws and changes 
   expect(allKinds).toBe(true);
   const starts: readonly Design[] = [
     { ...EMPTY_DESIGN, palette: [...EXACT_TILES, RECTANGLE] },
-    ...['starter/6434', 'gallery/brimstone_colored', 'old/decagons_infer_v02', 'gallery/foliage'].map(
-      (name) => openCorpus(name).design,
+    ...['starter/6434', 'gallery/brimstone_colored', 'old/decagons_infer_v02', 'gallery/foliage'].flatMap(
+      (name) => [openCorpus(name).design, openExact(name)],
     ),
+    openExact('old/cylinder_v02'),
   ];
   const done = new Map<string, number>();
   await fc.assert(

@@ -5,7 +5,7 @@ import { cropRegion } from '../../src/core/crop/crop.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
 import { validateDesign } from '../../src/core/model/validate.ts';
 import { generateStrands } from '../../src/core/pattern/generate.ts';
-import { type ImportError, importSlfm } from '../../src/core/slfm/importSlfm.ts';
+import { type ImportError, importMeasured, importSlfm } from '../../src/core/slfm/importSlfm.ts';
 import { recolorStrips } from '../../src/core/trace/recolor.ts';
 import { idSource, openText } from '../support/compare.ts';
 import { corpusText, recordedScenario } from '../support/recordings.ts';
@@ -58,7 +58,7 @@ describe('files that the legacy app has trouble with', () => {
       return;
     }
     if (!opened.ok) throw new Error('Refused');
-    const { groups } = opened.value.design;
+    const { groups } = opened.value;
     expect(groups.map(({ tiles }) => tiles.length)).toEqual(
       after.groups.map(({ polygonIDs }) => polygonIDs.length),
     );
@@ -141,15 +141,19 @@ test('a damaged file is refused or gives a design that everything else can work 
           else at[key] = JSON.parse(json);
         });
       }
-      const result = openFile(JSON.stringify(file));
-      if (!result.ok) return;
+      const text = JSON.stringify(file);
+      const [exact, measured] = [openFile(text), importMeasured(text, idSource())];
+      expect(exact.ok).toBe(measured.ok);
+      if (!exact.ok || !measured.ok) return;
       opened++;
-      const { design, storedStrands } = result.value;
-      expect(validateDesign(design)).toEqual([]);
-      cropRegion(indexDesign(design));
-      const generated = new Map(design.palette.map((def) => [def.id, generateStrands(def)]));
-      for (const strands of [storedStrands, generated])
-        recolorStrips(design.colors, traceAll(design, strands));
+      const { design, storedStrands } = measured.value;
+      recolorStrips(design.colors, traceAll(design, storedStrands));
+      for (const either of [design, exact.value]) {
+        expect(validateDesign(either)).toEqual([]);
+        cropRegion(indexDesign(either));
+        const generated = new Map(either.palette.map((def) => [def.id, generateStrands(def)]));
+        recolorStrips(either.colors, traceAll(either, generated));
+      }
     }),
     { numRuns: 400, seed: 1 },
   );

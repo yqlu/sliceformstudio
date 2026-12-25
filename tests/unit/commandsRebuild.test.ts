@@ -5,7 +5,7 @@ import type { Design } from '../../src/core/model/design.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
 import { shapeVertices } from '../../src/core/model/shape.ts';
 import { rebuild } from '../support/commands.ts';
-import { expectNear, idSource, openCorpus } from '../support/compare.ts';
+import { expectNear, idSource, openCorpus, openExact } from '../support/compare.ts';
 import { DESIGNS } from '../support/recordings.ts';
 
 /** px */
@@ -22,9 +22,12 @@ const joinsOf = (design: Design, name: (tile: TileId) => TileId): readonly strin
     })
     .sort();
 
-describe('joining tiles from the palette one by one makes the recorded design', () => {
+describe.each([
+  { positions: 'measured', open: (name: string) => openCorpus(name).design },
+  { positions: 'exact', open: openExact },
+])('joining tiles from the palette one by one makes the design with $positions positions', ({ open }) => {
   test.each(DESIGNS)('%s', (name) => {
-    const { design } = openCorpus(name);
+    const design = open(name);
     const { design: again, copies } = rebuild(design, idSource('new'));
     const [index, indexAgain] = [indexDesign(design), indexDesign(again)];
     const copyOf = (tile: TileId) => defined(copies.get(tile), 'copy');

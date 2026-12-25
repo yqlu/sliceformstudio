@@ -9,6 +9,8 @@ A `.slfm` file is JSON. The new app writes version 1: the `Design` type in `src/
 
 The legacy app can't open version 1.
 
+The editor also keeps designs in the storage of the browser. Those are files of version 1 too, but `compactText` writes them: without layout and with the ids of the session, because it runs every few seconds while someone works.
+
 ## What is in a file
 
 - **Everything the user made, and nothing that follows from it.** Strands, crossings, strips, outlines and lengths are computed when they are needed. So are the joins of an exact group. That is why files are much smaller than the legacy ones: about an eighth of the size for most, and far less for version 0.2.

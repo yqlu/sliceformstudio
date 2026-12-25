@@ -3,9 +3,17 @@ import type { CommandError } from '../../../src/core/commands/command.ts';
 import { openDesign } from '../../../src/core/file/openDesign.ts';
 import { regularTileDef, typedTileDef } from '../../../src/core/typed/newTileDef.ts';
 import {
+  CANNOT_KEEP,
+  changedMessage,
   commandMessage,
+  copyMessage,
+  DROP_MESSAGES,
+  fileMessage,
+  keptMessage,
+  notKeptMessage,
   openMessage,
   regularTileMessage,
+  savedMessage,
   typedTileMessage,
 } from '../../../src/editor/text/messages.ts';
 import { idSource } from '../../support/compare.ts';
@@ -49,11 +57,27 @@ describe('a file that can’t be opened', () => {
     expect(messageFor(text)).toMatch(words);
     expect(messageFor(text)).toContain('“star”');
   });
+  test('one with the right ending is damaged, whatever is left of it', () => {
+    for (const text of ['', '{"version": 1, "palette": [']) {
+      const opened = openDesign(text, idSource());
+      if (opened.ok) throw new Error('This file opens');
+      expectPlain(openMessage(opened.error, 'star.slfm'));
+      expect(openMessage(opened.error, 'star.slfm')).toMatch(/“star\.slfm” is damaged.*get it again/);
+    }
+  });
   test('one that lost the shapes of its tiles', () => {
     expect(messageFor(corpusText('broken/missing_tile_definitions'))).toMatch(
       /shape of one of its tiles is missing/,
     );
   });
+});
+
+test('what can happen to files is said in whole sentences', () => {
+  for (const kind of ['tooLarge', 'unreadable', 'removed'] as const) expectPlain(fileMessage(kind, 'star'));
+  for (const outcome of ['saved', 'broken', 'notLoaded'] as const) expectPlain(savedMessage(outcome, 'star'));
+  for (const message of [copyMessage, keptMessage, notKeptMessage]) expectPlain(message('star'));
+  expectPlain(changedMessage({ name: 'star', changedAt: 0 }));
+  for (const text of [...Object.values(DROP_MESSAGES), CANNOT_KEEP]) expectPlain(text);
 });
 
 describe('a tile that can’t be made', () => {

@@ -3,6 +3,8 @@ import { useEffect } from 'react';
 import { ACTIONS } from './actions/all.ts';
 import { listenToKeyboard } from './actions/keyboard.ts';
 import { Canvas } from './canvas/Canvas.tsx';
+import { DropTarget } from './files/DropTarget.tsx';
+import { keeper } from './files/keepWork.ts';
 import { openTemplate, templateIn } from './files/template.ts';
 import { Dialogs } from './frame/Dialogs.tsx';
 import { EmptyCanvas } from './frame/EmptyCanvas.tsx';
@@ -20,6 +22,7 @@ if (template !== null) void openTemplate(template);
 
 export default function Editor() {
   useEffect(() => listenToKeyboard(ACTIONS, editorStore), []);
+  useEffect(() => keeper.start(), []);
   return (
     <TooltipProvider>
       <div className="flex h-dvh flex-col">
@@ -35,6 +38,7 @@ export default function Editor() {
         </main>
       </div>
       <Dialogs />
+      <DropTarget />
       <Notices />
     </TooltipProvider>
   );

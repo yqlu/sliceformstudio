@@ -7,6 +7,7 @@ import {
   type TypedTile,
   type TypedTileError,
 } from '../../core/typed/newTileDef.ts';
+import { timeAgo } from './time.ts';
 
 // Everything that can go wrong, in words that say what to do about it.
 
@@ -31,11 +32,13 @@ export function commandMessage(error: CommandError): string {
   }
 }
 
-/** What to say when a file can't be opened. `name` is the name of the file. */
+/** What to say when a file can't be opened. `name` is the name of the file, or of the design if it isn't from a file. */
 export function openMessage(error: OpenError, name: string): string {
   switch (error.kind) {
     case 'notJson':
-      return `“${name}” isn’t a Sliceform Studio design. Choose a file that ends in .slfm.`;
+      return /\.(slfm|wlpr)$/i.test(name)
+        ? `“${name}” is damaged. Part of it may have been lost when it was downloaded or copied, so get it again.`
+        : `“${name}” isn’t a Sliceform Studio design. Choose a file that ends in .slfm.`;
     case 'unsupportedVersion':
       return typeof error.version === 'number'
         ? `“${name}” was saved by version ${error.version} of the app, which is too old to open.`
@@ -49,6 +52,59 @@ export function openMessage(error: OpenError, name: string): string {
       return `“${name}” is damaged and can’t be opened. Open an earlier copy if you have one.`;
     default:
       return assertNever(error);
+  }
+}
+
+/** What can be wrong with a file or a stored design before anyone looks at what is in it. */
+export type FileError = 'tooLarge' | 'unreadable' | 'removed';
+
+export function fileMessage(error: FileError, name: string): string {
+  switch (error) {
+    case 'tooLarge':
+      return `“${name}” is too large to be a Sliceform Studio design. Choose a file that ends in .slfm.`;
+    case 'unreadable':
+      return `“${name}” can’t be read. If it is a folder, choose a file in it. Otherwise check that the file still exists.`;
+    case 'removed':
+      return `“${name}” is no longer kept in this browser. Someone removed it in another tab.`;
+    default:
+      return assertNever(error);
+  }
+}
+
+/** What to say when someone opens a stored design that another tab keeps up to date. */
+export const copyMessage = (name: string): string =>
+  `“${name}” is open in another tab, so you go on with a copy here.`;
+
+/** What to say when something is dropped that isn't one file. */
+export const DROP_MESSAGES = {
+  several: 'Only one design can be open at a time. Drop a single file.',
+  noFile: 'That isn’t a file. Drop a design that ends in .slfm.',
+} as const;
+
+export const CANNOT_KEEP =
+  'This browser can’t keep your changes, because its storage is full or turned off. Save the design as a file before you leave.';
+
+/** What to say when another design takes the place of one with changes. */
+export const keptMessage = (name: string): string => `“${name}” is kept. You find it under Open.`;
+/** The same if it can't be kept, before it is gone. */
+export const notKeptMessage = (name: string): string =>
+  `The changes to “${name}” aren’t saved. Save it as a file, or go on without them.`;
+
+/** What to say when a design from the gallery opens that someone has changed before. */
+export const changedMessage = ({ name, changedAt }: { readonly name: string; readonly changedAt: number }) =>
+  `You changed “${name}” ${timeAgo(changedAt)}. This is the original.`;
+
+/** What to say after saving. `name` is the name of the file. */
+export function savedMessage(outcome: 'saved' | 'broken' | 'notLoaded', name: string): string {
+  switch (outcome) {
+    case 'saved':
+      return `Saved as “${name}”.`;
+    case 'broken':
+      return `This design couldn’t be saved properly, so leave it open. Please send the file “${name}” to info@sliceformstudio.com, and we will find out why.`;
+    case 'notLoaded':
+      return `“${name}” isn’t saved, because part of the editor couldn’t be loaded. Check your connection and save again.`;
+    default:
+      return assertNever(outcome);
   }
 }
 

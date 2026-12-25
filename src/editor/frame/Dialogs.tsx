@@ -6,6 +6,9 @@ import { useEditor } from '../store/editorStore.ts';
 const NewDesignDialog = lazy(async () => ({
   default: (await import('../files/NewDesignDialog.tsx')).NewDesignDialog,
 }));
+const OpenDesignDialog = lazy(async () => ({
+  default: (await import('../files/OpenDesignDialog.tsx')).OpenDesignDialog,
+}));
 const NewTileDialog = lazy(async () => ({
   default: (await import('../palette/NewTileDialog.tsx')).NewTileDialog,
 }));
@@ -20,6 +23,8 @@ function contentOf(dialog: Dialog) {
   switch (dialog.kind) {
     case 'newDesign':
       return <NewDesignDialog />;
+    case 'openDesign':
+      return <OpenDesignDialog />;
     case 'newTile':
       return <NewTileDialog />;
     default:

@@ -40,6 +40,7 @@ export function createEditorStore(newId: () => string): EditorStore {
       future: [],
       saved: EMPTY_DESIGN,
       fileName: UNTITLED,
+      keptAs: null,
       opened: 0,
       mode: { kind: 'tiles', selection: NOTHING },
       preview: null,
@@ -91,20 +92,23 @@ export function createEditorStore(newId: () => string): EditorStore {
         set({ past: [...past, design], future: later, ...withDesign({ ...next, view: design.view }) });
       },
 
-      open: (design, fileName) =>
+      open: (design, fileName, { keptAs, isSaved } = { keptAs: null, isSaved: true }) =>
         set(({ opened }) => ({
           ...withDesign(design, NOTHING),
           past: [],
           future: [],
-          saved: design,
+          saved: isSaved ? design : EMPTY_DESIGN,
           fileName,
+          keptAs,
           opened: opened + 1,
           dialog: null,
           panel: null,
           opening: null,
           switches: switchesFor(design),
         })),
-      markSaved: (fileName) => set(({ design }) => ({ saved: design, fileName })),
+      rename: (fileName) => set({ fileName }),
+      markSaved: () => set(({ design }) => ({ saved: design })),
+      setKeptAs: (keptAs) => set({ keptAs }),
 
       select: (selection) => set(({ mode, design }) => ({ mode: withSelection(mode, selection, design) })),
       showDialog: (dialog) => set({ dialog }),

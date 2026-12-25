@@ -14,12 +14,15 @@ export interface DocumentState {
   readonly saved: Design;
   /** Without the ending. */
   readonly fileName: string;
+  /** Names the copy in the storage of this browser that is kept up to date. null if there is none yet. */
+  readonly keptAs: string | null;
   /** Counts the designs that were opened, so that the canvas knows when to show all of a new one. */
   readonly opened: number;
 }
 
 /** The dialog in front of the editor. Which component shows it is in frame/Dialogs.tsx. */
-export type Dialog = { readonly kind: 'newDesign' } | { readonly kind: 'newTile' };
+export type Dialog =
+  { readonly kind: 'newDesign' } | { readonly kind: 'openDesign' } | { readonly kind: 'newTile' };
 
 /** What the panel on the right shows. Which component does that is in frame/SidePanel.tsx. */
 export type Panel = { readonly kind: 'motif'; readonly def: TileDefId };
@@ -61,6 +64,13 @@ export interface SessionState {
   readonly opening: string | null;
 }
 
+/** What is known about a design that comes from the storage of this browser. */
+export interface OpenedCopy {
+  readonly keptAs: string | null;
+  /** Whether it was in this state when it was last saved as a file. */
+  readonly isSaved: boolean;
+}
+
 export interface EditorActions {
   /**
    * Changes the design, and ends a preview. Several commands at once are one undo step. If one of them is refused,
@@ -77,9 +87,12 @@ export interface EditorActions {
   readonly setView: (view: Design['view']) => void;
   readonly undo: () => void;
   readonly redo: () => void;
-  /** Starts over with another design. Whether changes to this one get lost is up to the caller. */
-  readonly open: (design: Design, fileName: string) => void;
-  readonly markSaved: (fileName: string) => void;
+  /** Starts over with another design. files/openInstead.ts makes sure that no changes to this one get lost. */
+  readonly open: (design: Design, fileName: string, copy?: OpenedCopy) => void;
+  /** Not an undo step, and no reason to save. */
+  readonly rename: (fileName: string) => void;
+  readonly markSaved: () => void;
+  readonly setKeptAs: (keptAs: string | null) => void;
 
   readonly select: (selection: Selection) => void;
   readonly showDialog: (dialog: Dialog | null) => void;
@@ -97,14 +110,24 @@ export const shownDesign = ({ preview, design }: Pick<EditorState, 'preview' | '
 
 export const selectionOf = ({ mode }: Pick<EditorState, 'mode'>): Selection => mode.selection;
 
-/** The view doesn't count: nobody wants to be asked about that. */
-export function hasUnsavedChanges({ design, saved }: Pick<EditorState, 'design' | 'saved'>): boolean {
+/** Whether nothing has changed from one state of a design to another. The view doesn't count: nobody would miss that. */
+export function isUnchanged(before: Design, now: Design): boolean {
   // A command only replaces the parts that it changes, and undo brings the old ones back.
   return (
-    design.palette !== saved.palette ||
-    design.groups !== saved.groups ||
-    design.crop !== saved.crop ||
-    design.colors !== saved.colors ||
-    design.settings !== saved.settings
+    before.palette === now.palette &&
+    before.groups === now.groups &&
+    before.crop === now.crop &&
+    before.colors === now.colors &&
+    before.settings === now.settings
   );
 }
+
+/** Since it was opened or saved as a file. */
+export const hasUnsavedChanges = ({ design, saved }: Pick<EditorState, 'design' | 'saved'>): boolean =>
+  !isUnchanged(saved, design);
+
+/** Nobody has opened or made anything yet. */
+export const isAtStart = (state: EditorState): boolean => {
+  const { palette, groups } = shownDesign(state);
+  return state.opened === 0 && state.opening === null && palette.length === 0 && groups.length === 0;
+};

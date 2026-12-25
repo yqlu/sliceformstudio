@@ -8,7 +8,12 @@ import { type Design, EMPTY_DESIGN } from '../../../src/core/model/design.ts';
 import { DesignIndex, indexDesign } from '../../../src/core/model/designIndex.ts';
 import type { TileDef } from '../../../src/core/model/tile.ts';
 import { createEditorStore } from '../../../src/editor/store/createEditorStore.ts';
-import { hasUnsavedChanges, selectionOf, shownDesign } from '../../../src/editor/store/editorState.ts';
+import {
+  hasUnsavedChanges,
+  isAtStart,
+  selectionOf,
+  shownDesign,
+} from '../../../src/editor/store/editorState.ts';
 import { keepSelection, NOTHING, type Selection } from '../../../src/editor/store/mode.ts';
 import { idSource } from '../../support/compare.ts';
 import { galleryText } from '../../support/largeDesign.ts';
@@ -305,11 +310,42 @@ describe('opening and saving', () => {
     now().undo();
     expect(hasUnsavedChanges(now())).toBe(false);
     now().redo();
-    now().markSaved('saved');
+    now().markSaved();
     expect(hasUnsavedChanges(now())).toBe(false);
-    expect(now().fileName).toBe('saved');
     now().undo();
     expect(hasUnsavedChanges(now())).toBe(true);
+  });
+
+  test('a design that was changed before it was kept in the browser isn’t in a file yet', () => {
+    const { now } = editor();
+    now().open(WITH_TILES, 'star', { keptAs: 'a', isSaved: false });
+    expect(now()).toMatchObject({ keptAs: 'a', fileName: 'star' });
+    expect(hasUnsavedChanges(now())).toBe(true);
+    now().open(WITH_TILES, 'star', { keptAs: 'a', isSaved: true });
+    expect(hasUnsavedChanges(now())).toBe(false);
+    now().open(WITH_TILES, 'star');
+    expect(now().keptAs).toBeNull();
+  });
+
+  test('another name is no change to the design', () => {
+    const { now } = editor();
+    now().rename('moon');
+    expect(now()).toMatchObject({ fileName: 'moon', past: [] });
+    expect(hasUnsavedChanges(now())).toBe(false);
+  });
+
+  test('ways to start are offered until there is something', () => {
+    const { getState: now } = createEditorStore(idSource('new'));
+    expect(isAtStart(now())).toBe(true);
+    now().setOpening('star');
+    expect(isAtStart(now())).toBe(false);
+    now().setOpening(null);
+    now().run({ kind: 'addTileDef', def: SQUARE });
+    expect(isAtStart(now())).toBe(false);
+    now().undo();
+    expect(isAtStart(now())).toBe(true);
+    now().open(EMPTY_DESIGN, 'untitled');
+    expect(isAtStart(now())).toBe(false);
   });
 
   test('every part of a design except the view counts as a change', () => {

@@ -3,8 +3,9 @@ import type { EdgeIndex } from '../../core/brand.ts';
 import { apply } from '../../core/geometry/space.ts';
 import { shapeEdges, shapeVertices } from '../../core/model/shape.ts';
 import type { TileDef } from '../../core/model/tile.ts';
+import type { Strand } from '../../core/pattern/strand.ts';
 import { boxAround } from './box.ts';
-import { matrix, motifPath, polygonPath, segmentsPath } from './paths.ts';
+import { matrix, motifPath, polygonPath, segmentsPath, strandsPath } from './paths.ts';
 import { turnOf } from './turn.ts';
 
 /** px around the drawing, for the width of its lines. */
@@ -25,12 +26,14 @@ interface TileDrawingProps {
   readonly def: TileDef;
   /** px, for both sides. Tiles that would be smaller at 1:1 are drawn at 1:1. */
   readonly size: number;
+  /** Instead of those that its motif makes. */
+  readonly strands?: readonly Strand[] | undefined;
   readonly marks?: readonly EdgeMark[];
   readonly ref?: Ref<SVGSVGElement>;
 }
 
 /** A tile with its strands, turned as in the palette. */
-export function TileDrawing({ def, size, marks = [], ref }: TileDrawingProps) {
+export function TileDrawing({ def, size, strands, marks = [], ref }: TileDrawingProps) {
   const turn = turnOf(def);
   const corners = shapeVertices(def.shape).map((corner) => apply(turn, corner));
   const box = boxAround(corners);
@@ -49,7 +52,7 @@ export function TileDrawing({ def, size, marks = [], ref }: TileDrawingProps) {
     >
       <path d={polygonPath(corners)} className="fill-tile stroke-edge-free" strokeWidth={1.25 / scale} />
       <path
-        d={motifPath(def)}
+        d={strands ? strandsPath(strands) : motifPath(def)}
         transform={matrix(turn)}
         className="stroke-strand"
         strokeWidth={1.5 / scale}

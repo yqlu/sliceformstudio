@@ -26,6 +26,19 @@ export type Dialog = { readonly kind: 'newDesign' } | { readonly kind: 'newTile'
 /** What the panel on the right shows. Which component does that is in frame/SidePanel.tsx. */
 export type Panel = { readonly kind: 'motif'; readonly def: TileDefId };
 
+/** Changes in a panel that can be seen on the canvas but aren't part of the design yet. */
+export interface Draft {
+  /** What they do to the design. It is shown like that, also after the design itself has changed. */
+  readonly commands: readonly Command[];
+  /** Whether work gets lost if they are dropped. */
+  readonly isUnsaved: boolean;
+  /** Goes one step back within the draft. null if the last thing that was changed is the design. */
+  readonly undo: (() => void) | null;
+  readonly redo: (() => void) | null;
+  /** Makes them part of the design, or says why that can't be. */
+  readonly apply: () => void;
+}
+
 export interface Switches {
   /** Joined edges lie on each other. If off, edges are linked where they are and nothing moves. */
   readonly planar: boolean;
@@ -52,7 +65,8 @@ export interface NoticeAction {
 /** Never saved. */
 export interface SessionState {
   readonly mode: EditorMode;
-  /** Shown instead of the design while a dialog or a drag tries something. */
+  readonly draft: Draft | null;
+  /** Shown instead of the design while there is a draft, or while a dialog or a drag tries something. */
   readonly preview: Design | null;
   readonly dialog: Dialog | null;
   readonly panel: Panel | null;
@@ -65,7 +79,7 @@ export interface SessionState {
 
 export interface EditorActions {
   /**
-   * Changes the design, and ends a preview. Several commands at once are one undo step. If one of them is refused,
+   * Changes the design, and ends what is tried out. Several commands at once are one undo step. If one of them is refused,
    * none counts and the user is told why. What is selected stays selected if it is still there, unless `select`
    * says otherwise. Changes with the same `step` right after each other are one undo step, for keys that repeat.
    */
@@ -74,8 +88,9 @@ export interface EditorActions {
     select?: (changed: Design) => Selection,
     step?: string,
   ) => Result<Design, CommandError>;
-  /** Shows what commands would do to the design. Shows the design itself if they are refused or null. */
+  /** Shows what commands would do to the design with its draft. Shows only those if they are refused or null. */
   readonly tryOut: (command: Command | readonly Command[] | null) => Result<Design, CommandError>;
+  readonly setDraft: (draft: Draft | null) => void;
   /** Not an undo step. */
   readonly setView: (view: Design['view']) => void;
   readonly undo: () => void;
@@ -102,13 +117,21 @@ export const shownDesign = ({ preview, design }: Pick<EditorState, 'preview' | '
 export const selectionOf = ({ mode }: Pick<EditorState, 'mode'>): Selection => mode.selection;
 
 /** The view doesn't count: nobody wants to be asked about that. */
-export function hasUnsavedChanges({ design, saved }: Pick<EditorState, 'design' | 'saved'>): boolean {
+export const hasUnsavedChanges = ({
+  design,
+  saved,
+  draft,
+}: Pick<EditorState, 'design' | 'saved'> & Partial<Pick<EditorState, 'draft'>>): boolean =>
+  !sameContent(design, saved) || (draft?.isUnsaved ?? false);
+
+/** Whether nothing but the view was changed between two states of a design. */
+export function sameContent(a: Design, b: Design): boolean {
   // A command only replaces the parts that it changes, and undo brings the old ones back.
   return (
-    design.palette !== saved.palette ||
-    design.groups !== saved.groups ||
-    design.crop !== saved.crop ||
-    design.colors !== saved.colors ||
-    design.settings !== saved.settings
+    a.palette === b.palette &&
+    a.groups === b.groups &&
+    a.crop === b.crop &&
+    a.colors === b.colors &&
+    a.settings === b.settings
   );
 }

@@ -2,6 +2,8 @@ import { editorStore } from '../store/editorStore.ts';
 
 /** Downloads the design as a file. */
 export async function saveFile(): Promise<void> {
+  // What is saved is what is on the screen.
+  editorStore.getState().draft?.apply();
   const { saveDesign } = await import('../../core/file/saveDesign.ts');
   const { design, fileName, markSaved } = editorStore.getState();
   const link = document.createElement('a');

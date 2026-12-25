@@ -1,14 +1,20 @@
 import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
-import { defined, edgeIndex, groupId, tileDefId, tileId } from '../../../src/core/brand.ts';
+import { defined, degrees, edgeIndex, groupId, tileDefId, tileId } from '../../../src/core/brand.ts';
 import type { Command } from '../../../src/core/commands/command.ts';
 import { openDesign } from '../../../src/core/file/openDesign.ts';
 import { compose, identity, translation } from '../../../src/core/geometry/space.ts';
 import { type Design, EMPTY_DESIGN } from '../../../src/core/model/design.ts';
 import { DesignIndex, indexDesign } from '../../../src/core/model/designIndex.ts';
-import type { TileDef } from '../../../src/core/model/tile.ts';
+import type { Motif, TileDef } from '../../../src/core/model/tile.ts';
 import { createEditorStore } from '../../../src/editor/store/createEditorStore.ts';
-import { hasUnsavedChanges, selectionOf, shownDesign } from '../../../src/editor/store/editorState.ts';
+import {
+  type Draft,
+  type EditorState,
+  hasUnsavedChanges,
+  selectionOf,
+  shownDesign,
+} from '../../../src/editor/store/editorState.ts';
 import { keepSelection, NOTHING, type Selection } from '../../../src/editor/store/mode.ts';
 import { idSource } from '../../support/compare.ts';
 import { galleryText } from '../../support/largeDesign.ts';
@@ -119,6 +125,76 @@ describe('changing the design', () => {
     expect(now().past).toHaveLength(200);
     for (let i = 0; i < 203; i++) now().undo();
     expect(now().design.groups).toHaveLength(3);
+  });
+});
+
+describe('a draft', () => {
+  const star: Motif = { kind: 'star', angle: degrees(60), depth: 1 };
+  const draftOf = (motif: Motif): Draft => ({
+    commands: [{ kind: 'setMotifs', motifs: [{ def: SQUARE.id, motif }] }],
+    isUnsaved: true,
+    undo: null,
+    redo: null,
+    apply: () => {},
+  });
+  const shown = (state: EditorState) => shownDesign(state).palette[0]?.motif;
+
+  test('is on top of the design, whatever happens to that', () => {
+    const { now } = editor();
+    now().setDraft(draftOf(star));
+    expect(shown(now())).toEqual(star);
+    expect(now().design).toBe(WITH_TILES);
+    now().run(place(SQUARE));
+    now().run({ kind: 'deleteTileDef', def: SQUARE.id });
+    now().undo();
+    now().redo();
+    expect(shown(now())).toEqual(star);
+    expect(shownDesign(now()).groups).toHaveLength(1);
+    expect(now().design.palette).toBe(WITH_TILES.palette);
+    now().setDraft(null);
+    expect(now().preview).toBeNull();
+  });
+
+  test('is below what someone tries out, and stays when that ends', () => {
+    const { now } = editor();
+    now().setDraft(draftOf(star));
+    now().tryOut(place(SQUARE));
+    expect(shownDesign(now()).groups).toHaveLength(1);
+    expect(shown(now())).toEqual(star);
+    now().tryOut(null);
+    expect(shownDesign(now()).groups).toHaveLength(0);
+    expect(shown(now())).toEqual(star);
+  });
+
+  test('that does nothing isn’t shown', () => {
+    const { now } = editor();
+    now().setDraft(draftOf(SQUARE.motif));
+    expect(now().preview).toBeNull();
+  });
+
+  test('has undo and redo for itself if it wants them', () => {
+    const { now } = editor();
+    now().run(place(SQUARE));
+    const done: string[] = [];
+    const steps = { undo: () => void done.push('undo'), redo: () => void done.push('redo') };
+    now().setDraft({ ...draftOf(star), ...steps });
+    now().undo();
+    now().redo();
+    expect(done).toEqual(['undo', 'redo']);
+    expect(now().design.groups).toHaveLength(1);
+    now().setDraft(draftOf(star));
+    now().undo();
+    expect(now().design.groups).toHaveLength(0);
+  });
+
+  test('goes away with its design, and counts as not saved until then', () => {
+    const { now } = editor();
+    expect(hasUnsavedChanges(now())).toBe(false);
+    now().setDraft(draftOf(star));
+    expect(hasUnsavedChanges(now())).toBe(true);
+    now().open(WITH_TILES, 'other');
+    expect(now()).toMatchObject({ draft: null, preview: null });
+    expect(hasUnsavedChanges(now())).toBe(false);
   });
 });
 

@@ -1,20 +1,168 @@
+import { CircleAlert } from 'lucide-react';
+import { useLayoutEffect, useMemo, useState } from 'react';
+import { useStore } from 'zustand/react';
 import type { TileDefId } from '../../core/brand.ts';
-import { TileDrawing } from '../drawing/TileDrawing.tsx';
+import { generateStrands } from '../../core/pattern/generate.ts';
 import { shownDesign } from '../store/editorState.ts';
 import { editorStore, useEditor } from '../store/editorStore.ts';
-import { MOTIF_NAMES, tileName } from '../text/names.ts';
+import { tileName } from '../text/names.ts';
+import { Button } from '../ui/button.tsx';
 import { Panel } from '../ui/panel.tsx';
+import { CustomFields, type Section } from './CustomFields.tsx';
+import { type MotifDraft, MotifDrafts } from './draft.ts';
+import { inferredCopies } from './inferred.ts';
+import { MotifChoice } from './MotifChoice.tsx';
+import { MotifDrawing } from './MotifDrawing.tsx';
+import { inferredMessages, problemMessage } from './messages.ts';
+import { ParameterFields } from './ParameterFields.tsx';
+import { problemOf } from './problem.ts';
+import { changeTemplates, moveControlPoint } from './templates.ts';
 
-/** The motif of a tile definition. */
-export function MotifPanel({ def: id }: { readonly def: TileDefId }) {
-  const def = useEditor((state) => shownDesign(state).palette.find((other) => other.id === id));
-  if (!def) return null;
+const drafts = new MotifDrafts(editorStore);
+
+/** Edits the motif of a tile. All copies on the canvas follow, but only Apply changes the design. */
+export function MotifPanel({ def }: { readonly def: TileDefId }) {
+  const [draft, setDraft] = useState<MotifDraft | null>(null);
+  // Before anything is painted.
+  useLayoutEffect(() => {
+    const opened = drafts.open(def);
+    setDraft(opened);
+    return opened?.follow();
+  }, [def]);
+  return draft && <MotifEditor draft={draft} />;
+}
+
+const LARGE = 'column:h-[clamp(11rem,33dvh,18rem)]';
+/** So that both sliders are in view below it, also on a small laptop. */
+const LEAVES_ROOM = 'column:h-[clamp(11rem,calc(100dvh-36.5rem),18rem)]';
+
+/** They stay open for the next tile too. */
+let lastOpenSections: readonly Section[] = [];
+
+function MotifEditor({ draft }: { readonly draft: MotifDraft }) {
+  const state = useStore(draft.state);
+  const { def, motif, selected, tried } = state;
+  const [openSections, setOpenSections] = useState(lastOpenSections);
+  const toggle = (section: Section, isOpen: boolean) => {
+    const others = openSections.filter((other) => other !== section);
+    lastOpenSections = isOpen ? [...others, section] : others;
+    setOpenSections(lastOpenSections);
+  };
+
+  const drafted = useMemo(() => ({ ...def, motif }), [def, motif]);
+  const problem = useMemo(() => problemOf(drafted), [drafted]);
+  const shown = useMemo(() => (tried ? { ...def, motif: tried } : drafted), [def, tried, drafted]);
+  const copies = useInferredCopies(def.id, shown.motif.kind === 'infer');
+  const templates = motif.kind === 'custom' ? motif.templates : [];
+
+  const close = () => editorStore.getState().showPanel(null);
   return (
-    <Panel title={tileName(def.shape)} onClose={() => editorStore.getState().showPanel(null)}>
-      <div className="flex justify-center rounded-control border border-line bg-canvas p-4">
-        <TileDrawing def={def} size={240} />
+    <Panel
+      title={tileName(def.shape)}
+      onClose={close}
+      problem={
+        problem && (
+          <p className="flex gap-2">
+            <CircleAlert className="mt-px size-icon shrink-0 text-danger" aria-hidden />
+            {problemMessage(problem, templates.length)}
+          </p>
+        )
+      }
+      actions={
+        <>
+          <Button
+            onClick={() => {
+              draft.cancel();
+              close();
+            }}
+          >
+            Cancel
+          </Button>
+          <Button
+            look="main"
+            disabled={problem?.kind === 'leavesTile'}
+            onClick={({ currentTarget }) => {
+              const isUnread = goToMistake(currentTarget.closest('section'));
+              if (!isUnread && draft.apply()) close();
+            }}
+          >
+            {motif.kind === 'infer' && def.motif.kind === 'infer' ? 'Infer again' : 'Apply'}
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-4">
+        <MotifChoice draft={draft} state={state} />
+        {/* It stays in view while its settings are scrolled. On a phone, sliders come first, as the canvas is close by. */}
+        <div
+          className={`sticky -top-4 z-1 -mx-4 -my-2 bg-table px-4 py-2 ${motif.kind === 'custom' ? '' : 'max-column:order-last'}`}
+        >
+          <div
+            className={`h-44 rounded-control border border-line bg-canvas ${motif.kind === 'custom' ? LARGE : LEAVES_ROOM}`}
+          >
+            <MotifDrawing
+              def={shown}
+              strands={copies?.example ?? generateStrands(shown)}
+              selected={tried ? [] : selected}
+              hasNumbers={!tried && motif.kind === 'custom' && openSections.includes('edges')}
+              onPick={(template, isAdded) => draft.pick(template, isAdded)}
+              onMovePoint={(template, point, to) =>
+                draft.change(
+                  {
+                    kind: 'custom',
+                    templates: changeTemplates(templates, [template], (it) =>
+                      moveControlPoint(def.shape, it, point, to),
+                    ),
+                  },
+                  `point ${template} ${point}`,
+                  selected,
+                )
+              }
+            />
+          </div>
+        </div>
+        {motif.kind === 'custom' ? (
+          <CustomFields
+            shape={def.shape}
+            templates={templates}
+            selected={selected}
+            openSections={openSections}
+            onToggle={toggle}
+            onSelect={(next) => draft.select(next)}
+            onChange={(...change) => draft.change(...change)}
+          />
+        ) : motif.kind === 'infer' ? (
+          <div className="flex flex-col gap-2">
+            <p>Each copy on the canvas continues the strands of the tiles that it is joined to.</p>
+            {copies && inferredMessages(copies).map((message) => <p key={message}>{message}</p>)}
+          </div>
+        ) : motif.kind === 'none' ? null : (
+          <ParameterFields
+            def={def}
+            motif={motif}
+            onChange={(next, setting) => draft.change(next, setting)}
+          />
+        )}
       </div>
-      <p className="mt-3 text-ink-muted">Motif: {MOTIF_NAMES[def.motif.kind]}</p>
     </Panel>
   );
+}
+
+/** Otherwise, what was typed there would be lost without a word. False if there is no mistake. */
+function goToMistake(panel: Element | null): boolean {
+  const field = panel?.querySelector<HTMLElement>('input[aria-invalid=true]');
+  if (!field) return false;
+  const section = field.closest('details');
+  if (section) section.open = true;
+  field.focus();
+  return true;
+}
+
+/** null unless the canvas shows this tile with an inferred motif. */
+function useInferredCopies(def: TileDefId, isInferred: boolean) {
+  const design = useEditor((state) => (isInferred ? shownDesign(state) : null));
+  return useMemo(() => {
+    const isShown = design?.palette.some(({ id, motif }) => id === def && motif.kind === 'infer');
+    return design && isShown ? inferredCopies(design, def) : null;
+  }, [design, def]);
 }

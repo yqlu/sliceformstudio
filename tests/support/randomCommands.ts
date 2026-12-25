@@ -10,12 +10,12 @@ import {
   tileId,
 } from '../../src/core/brand.ts';
 import type { Command } from '../../src/core/commands/command.ts';
-import { regularTileDef, typedTileDef } from '../../src/core/commands/newTileDef.ts';
 import { type Affine, compose, identity, rotation, translation } from '../../src/core/geometry/space.ts';
 import type { CropPoint, Design, EdgeRef } from '../../src/core/model/design.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
 import { shapeEdges } from '../../src/core/model/shape.ts';
 import type { Motif, TileDef } from '../../src/core/model/tile.ts';
+import { regularTileDef, typedTileDef } from '../../src/core/typed/newTileDef.ts';
 import { idSource, openCorpus } from './compare.ts';
 
 function made(result: { ok: true; value: TileDef } | { ok: false; error: unknown }): TileDef {

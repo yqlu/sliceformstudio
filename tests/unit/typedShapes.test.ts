@@ -1,12 +1,6 @@
 import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { defined } from '../../src/core/brand.ts';
-import {
-  REGULAR_SIDES,
-  regularTileDef,
-  type TypedTileError,
-  typedTileDef,
-} from '../../src/core/commands/newTileDef.ts';
 import { exactLength, UNIT } from '../../src/core/exact/length.ts';
 import { piFraction } from '../../src/core/exact/ring.ts';
 import { toRadians } from '../../src/core/geometry/numeric.ts';
@@ -19,6 +13,12 @@ import {
   walkPolygon,
 } from '../../src/core/model/shape.ts';
 import type { ExactShape, TileDef } from '../../src/core/model/tile.ts';
+import {
+  REGULAR_SIDES,
+  regularTileDef,
+  type TypedTileError,
+  typedTileDef,
+} from '../../src/core/typed/newTileDef.ts';
 import { expectNear, expectPoint, idSource } from '../support/compare.ts';
 import { recordedScenario, type XY } from '../support/recordings.ts';
 

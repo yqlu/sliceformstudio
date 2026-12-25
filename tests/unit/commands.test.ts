@@ -11,7 +11,6 @@ import {
   tileId,
 } from '../../src/core/brand.ts';
 import type { Command } from '../../src/core/commands/command.ts';
-import { regularTileDef, typedTileDef } from '../../src/core/commands/newTileDef.ts';
 import { compose, identity, scaling, translation } from '../../src/core/geometry/space.ts';
 import {
   type ColorGroup,
@@ -24,6 +23,7 @@ import {
 import { indexDesign } from '../../src/core/model/designIndex.ts';
 import type { Motif } from '../../src/core/model/tile.ts';
 import { validateDesign } from '../../src/core/model/validate.ts';
+import { regularTileDef, typedTileDef } from '../../src/core/typed/newTileDef.ts';
 import {
   edgeAt,
   expectCopySteps,

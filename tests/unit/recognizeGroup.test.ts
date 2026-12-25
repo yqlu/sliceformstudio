@@ -11,7 +11,6 @@ import {
   strandIndex,
   tileId,
 } from '../../src/core/brand.ts';
-import { typedTileDef } from '../../src/core/commands/newTileDef.ts';
 import { exactLength, lengthValue } from '../../src/core/exact/length.ts';
 import { piFraction } from '../../src/core/exact/ring.ts';
 import { apply, compose, identity, rotation, scaling, translation } from '../../src/core/geometry/space.ts';
@@ -25,6 +24,7 @@ import { validateDesign } from '../../src/core/model/validate.ts';
 import { generateStrands } from '../../src/core/pattern/generate.ts';
 import { recognizeDesign } from '../../src/core/recognize/design.ts';
 import { namedStrips, recolorStrips } from '../../src/core/trace/recolor.ts';
+import { typedTileDef } from '../../src/core/typed/newTileDef.ts';
 import { groupAt, mustRun, rebuild, tileAt } from '../support/commands.ts';
 import { idSource, openCorpus, openExact } from '../support/compare.ts';
 import { writtenLike } from '../support/sameStrips.ts';

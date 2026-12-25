@@ -1,7 +1,6 @@
 import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { defined, tileDefId } from '../../src/core/brand.ts';
-import { typedTileDef } from '../../src/core/commands/newTileDef.ts';
 import { closingLengths } from '../../src/core/exact/closing.ts';
 import { ringOf } from '../../src/core/exact/cyclotomicRing.ts';
 import { exactLength, lengthValue, lengthVector, UNIT } from '../../src/core/exact/length.ts';
@@ -17,6 +16,7 @@ import type { ExactShape } from '../../src/core/model/tile.ts';
 import { recognizeDesign } from '../../src/core/recognize/design.ts';
 import { guessAngle, guessLength } from '../../src/core/recognize/guess.ts';
 import { recognizeShape } from '../../src/core/recognize/shape.ts';
+import { typedTileDef } from '../../src/core/typed/newTileDef.ts';
 import { idSource } from '../support/compare.ts';
 import { sizeOf } from '../support/exact.ts';
 

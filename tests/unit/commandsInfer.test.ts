@@ -2,7 +2,6 @@ import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { colorGroupId, defined, degrees, edgeIndex, hexColor, type TileDefId } from '../../src/core/brand.ts';
 import { unpairedTiles } from '../../src/core/commands/infer.ts';
-import { regularTileDef } from '../../src/core/commands/newTileDef.ts';
 import { contains } from '../../src/core/geometry/polygon.ts';
 import { apply, identity, type Point } from '../../src/core/geometry/space.ts';
 import { add, cross, distance, dot, subtract } from '../../src/core/geometry/vector.ts';
@@ -16,6 +15,7 @@ import { type Strand, strandLengths } from '../../src/core/pattern/strand.ts';
 import { recolorStrips, strandsOf } from '../../src/core/trace/recolor.ts';
 import type { Strip } from '../../src/core/trace/strip.ts';
 import { traceGroup } from '../../src/core/trace/traceGroup.ts';
+import { regularTileDef } from '../../src/core/typed/newTileDef.ts';
 import { type EdgeAt, edgeAt, groupAt, mustRun, tileAt } from '../support/commands.ts';
 import {
   expectLengths,

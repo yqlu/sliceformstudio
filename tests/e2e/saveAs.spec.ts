@@ -107,6 +107,8 @@ test.describe('Save as with the window of the system', () => {
     await page.evaluate(() => (window.isReadOnly = false));
 
     await editor.button('Save as').click();
+    await expect.poll(async () => tilesIn(await page.evaluate(() => window.disk['one.slfm']))).toBe(202);
+    await expect(page.getByRole('banner')).not.toContainText(/Not saved|Kept in this browser/);
     await page.evaluate((text) => (window.disk['one.slfm'] = text ?? ''), before);
     await nameField(page).fill('two');
     await nameField(page).press('Enter');
@@ -116,7 +118,8 @@ test.describe('Save as with the window of the system', () => {
     await nameField(page).press('Enter');
     await editor.button('New').click();
     await editor.button('Hexagons').click();
-    await expect(nameField(page)).toHaveValue('Hexagons');
+    // The name is there while the design is still on its way.
+    await expect.poll(async () => (await editor.groups()).flat().length).toBe(7);
     expect((await downloadBy(page, () => editor.button('Save').click())).name).toBe('Hexagons.slfm');
     expect(await page.evaluate(() => window.disk['one.slfm'])).toBe(before);
   });

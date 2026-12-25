@@ -10,6 +10,20 @@ import { setMotifs } from './motifs.ts';
 import { setColors, setCrop, setSettings } from './strips.ts';
 import { addTileDef, deleteTileDef, duplicateTileDef } from './tileDefs.ts';
 
+/** One after the other. If one is refused, none counts. */
+export function executeAll(
+  design: Design,
+  commands: readonly Command[],
+  newId: () => string,
+): Result<Design, CommandError> {
+  let result: Result<Design, CommandError> = ok(design);
+  for (const command of commands) {
+    if (!result.ok) break;
+    result = execute(result.value, command, newId);
+  }
+  return result;
+}
+
 /** `newId` must return a different string each time. */
 export function execute(design: Design, command: Command, newId: () => string): Result<Design, CommandError> {
   switch (command.kind) {

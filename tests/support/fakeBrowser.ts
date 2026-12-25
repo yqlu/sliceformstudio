@@ -1,0 +1,42 @@
+import { vi } from 'vitest';
+
+/** Like localStorage, but with as little room as a test needs. Methods aren't among its own keys, as in a browser. */
+export class FakeStorage {
+  readonly #room: number;
+  constructor(characters = Number.POSITIVE_INFINITY) {
+    this.#room = characters;
+  }
+  getItem(key: string): string | null {
+    const value: unknown = Reflect.get(this, key);
+    return typeof value === 'string' ? value : null;
+  }
+  setItem(key: string, value: string): void {
+    const others = Object.entries(this).filter(([other]) => other !== key);
+    const used = others.reduce((sum, [name, text]) => sum + name.length + text.length, key.length);
+    if (used + value.length > this.#room) throw new DOMException('No room left', 'QuotaExceededError');
+    Reflect.set(this, key, value);
+  }
+  removeItem(key: string): void {
+    Reflect.deleteProperty(this, key);
+  }
+}
+
+/** The parts of a browser that keeping designs needs. */
+export function fakeBrowser(storage = new FakeStorage()) {
+  const window = new EventTarget();
+  const document = Object.assign(new EventTarget(), { hidden: false });
+  vi.stubGlobal('window', window);
+  vi.stubGlobal('document', document);
+  vi.stubGlobal('localStorage', storage);
+  return { window, document, storage };
+}
+
+/** What a browser does where a page may not store anything: touching localStorage is an error already. */
+export function blockStorage(): void {
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    get: () => {
+      throw new DOMException('Access is denied', 'SecurityError');
+    },
+  });
+}

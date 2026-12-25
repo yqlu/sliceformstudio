@@ -46,6 +46,9 @@
   --text-field: 0.8125rem;
   --text-title: 0.9375rem;
   --text-title--line-height: 1.25rem;
+  /* Only where nothing has been started yet. */
+  --text-heading: 1.25rem;
+  --text-heading--line-height: 1.75rem;
 
   --spacing: 0.25rem;
   --spacing-control: 2rem;
@@ -55,6 +58,7 @@
   --spacing-palette-strip: 9.5rem;
   --spacing-panel: 24rem;
   --spacing-dialog: 27rem;
+  --spacing-dialog-wide: 50rem;
   --spacing-icon: 1rem;
   --spacing-tile-drawing: 4.5rem;
 

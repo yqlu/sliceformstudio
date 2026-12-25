@@ -12,6 +12,7 @@ import {
   type Draft,
   type EditorState,
   hasUnsavedChanges,
+  isAtStart,
   selectionOf,
   shownDesign,
 } from '../../../src/editor/store/editorState.ts';
@@ -132,7 +133,7 @@ describe('a draft', () => {
   const star: Motif = { kind: 'star', angle: degrees(60), depth: 1 };
   const draftOf = (motif: Motif): Draft => ({
     commands: [{ kind: 'setMotifs', motifs: [{ def: SQUARE.id, motif }] }],
-    isUnsaved: true,
+    unsaved: [{ kind: 'setMotifs', motifs: [{ def: SQUARE.id, motif }] }],
     undo: null,
     redo: null,
     apply: () => {},
@@ -407,11 +408,42 @@ describe('opening and saving', () => {
     now().undo();
     expect(hasUnsavedChanges(now())).toBe(false);
     now().redo();
-    now().markSaved('saved');
+    now().markSaved();
     expect(hasUnsavedChanges(now())).toBe(false);
-    expect(now().fileName).toBe('saved');
     now().undo();
     expect(hasUnsavedChanges(now())).toBe(true);
+  });
+
+  test('a design that was changed before it was kept in the browser isn’t in a file yet', () => {
+    const { now } = editor();
+    now().open(WITH_TILES, 'star', { keptAs: 'a', isSaved: false });
+    expect(now()).toMatchObject({ keptAs: 'a', fileName: 'star' });
+    expect(hasUnsavedChanges(now())).toBe(true);
+    now().open(WITH_TILES, 'star', { keptAs: 'a', isSaved: true });
+    expect(hasUnsavedChanges(now())).toBe(false);
+    now().open(WITH_TILES, 'star');
+    expect(now().keptAs).toBeNull();
+  });
+
+  test('another name is no change to the design', () => {
+    const { now } = editor();
+    now().rename('moon');
+    expect(now()).toMatchObject({ fileName: 'moon', past: [] });
+    expect(hasUnsavedChanges(now())).toBe(false);
+  });
+
+  test('ways to start are offered until there is something', () => {
+    const { getState: now } = createEditorStore(idSource('new'));
+    expect(isAtStart(now())).toBe(true);
+    now().setOpening('star');
+    expect(isAtStart(now())).toBe(false);
+    now().setOpening(null);
+    now().run({ kind: 'addTileDef', def: SQUARE });
+    expect(isAtStart(now())).toBe(false);
+    now().undo();
+    expect(isAtStart(now())).toBe(true);
+    now().open(EMPTY_DESIGN, 'untitled');
+    expect(isAtStart(now())).toBe(false);
   });
 
   test('every part of a design except the view counts as a change', () => {
@@ -472,7 +504,7 @@ describe('a step with a name', () => {
 
   test('begins again after a change to a draft, but not whenever the draft follows the design', () => {
     const steps = now().past.length;
-    const draft = { commands: [], isUnsaved: true, undo: null, redo: null, apply: () => {} };
+    const draft = { commands: [], unsaved: [], undo: null, redo: null, apply: () => {} };
     move(12, 'move');
     now().setDraft(draft);
     move(13, 'move');

@@ -12,6 +12,8 @@ export interface Action {
   readonly onlyOnCanvas?: boolean;
   /** Holding the keys down doesn't do it again. */
   readonly onlyOnce?: boolean;
+  /** Keys with "mod+" also count while someone types. For those that mean nothing in a text but something to the browser. */
+  readonly alsoWhileTyping?: boolean;
   /** Always, if left out. */
   readonly isEnabled?: (state: EditorState) => boolean;
   readonly run: () => void;

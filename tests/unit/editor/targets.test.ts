@@ -196,6 +196,15 @@ describe('the scene', () => {
     expect(sceneOf(more).tiles).toHaveLength(2);
   });
 
+  test('stays the same while another one is shown, as with a motif that isn’t applied yet', () => {
+    const [design, shown] = [build(place(0)), build(place(100))];
+    const scenes = [sceneOf(design), sceneOf(shown)];
+    expect(sceneOf(design)).toBe(scenes[0]);
+    expect(sceneOf(shown)).toBe(scenes[1]);
+    expect(sceneOf(shown)).toBe(scenes[1]);
+    expect(sceneOf(design)).toBe(scenes[0]);
+  });
+
   test('its bounds are those of all corners, wherever the groups are', () => {
     expect(boundsOf(sceneOf(EMPTY_DESIGN))).toBeNull();
     const box = defined(boundsOf(sceneOf(build(place(0), place(300, -100)))), 'bounds');

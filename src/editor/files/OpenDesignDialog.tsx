@@ -1,0 +1,33 @@
+import { useRef } from 'react';
+import { editorStore } from '../store/editorStore.ts';
+import { Button } from '../ui/button.tsx';
+import { Dialog } from '../ui/dialog.tsx';
+import { KeptDesigns, useKeptDesigns } from './KeptDesigns.tsx';
+import { chooseFile } from './openFile.ts';
+
+export function OpenDesignDialog() {
+  const chooser = useRef<HTMLButtonElement>(null);
+  const designs = useKeptDesigns();
+  return (
+    <Dialog
+      title="Open a design"
+      size="wide"
+      onClose={() => editorStore.getState().showDialog(null)}
+      initialFocus={chooser}
+    >
+      <div className="flex flex-wrap items-center gap-3">
+        <Button ref={chooser} look="main" onClick={chooseFile}>
+          Choose a file
+        </Button>
+        <p className="text-ink-muted pointer-coarse:hidden">or drop one anywhere on this page</p>
+      </div>
+      <h3 className="mt-6 font-semibold">Kept in this browser</h3>
+      <p className="mb-1 text-ink-muted">
+        {designs.length > 0
+          ? 'The last designs that you changed here. Save those as a file that you want to keep for good.'
+          : 'Nothing yet. Designs that you change stay here, even if you leave without saving them.'}
+      </p>
+      <KeptDesigns designs={designs} />
+    </Dialog>
+  );
+}

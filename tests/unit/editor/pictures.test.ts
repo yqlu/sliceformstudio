@@ -1,0 +1,53 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { describe, expect, test } from 'vitest';
+import { EMPTY_DESIGN } from '../../../src/core/model/design.ts';
+import { PICTURE_COLORS, pictureOf } from '../../../src/editor/files/picture.ts';
+import { STARTER_CATEGORIES, starterUrl } from '../../../src/editor/files/starters.ts';
+import { largeStrata } from '../../support/largeDesign.ts';
+import { corpusText } from '../../support/recordings.ts';
+import { openSaved } from '../../support/savedFile.ts';
+
+const starters = STARTER_CATEGORIES.flatMap((category) => category.starters);
+const count = (text: string, part: string) => text.split(part).length - 1;
+
+test('every tiling to start with is offered once, under its own name', () => {
+  const files = readdirSync('static/slfm_files/starter').sort();
+  expect(starters.map(({ file }) => `${file}.slfm`).sort()).toEqual(files);
+  expect(new Set(starters.map(({ name }) => name)).size).toBe(files.length);
+});
+
+describe('the picture of a design', () => {
+  test.each(starters)('$name has all its tiles and is small', (starter) => {
+    const design = openSaved(readFileSync(`static/${starterUrl(starter, 'slfm')}`, 'utf8'));
+    const picture = pictureOf(design) ?? '';
+    const tiles = design.groups.flatMap((group) => group.tiles.map(({ id }) => id));
+    expect(count(picture, '<use ')).toBe(tiles.length);
+    // One closed outline for each.
+    expect(count(picture, 'Z')).toBe(tiles.length);
+    expect(picture.length).toBeLessThan(15_000);
+    expect(picture).not.toMatch(/NaN|undefined|Infinity/);
+  });
+
+  test('shows strands that only one copy of a tile has', () => {
+    const picture = pictureOf(openSaved(corpusText('old/5star_infer_v02'))) ?? '';
+    expect(count(picture, '<use ')).toBe(11);
+    expect(count(picture, '<path ')).toBeGreaterThan(5);
+  });
+
+  test('has thinner lines if there are many tiles', () => {
+    const widthIn = (picture: string | null) => Number(/stroke-width="([\d.]+)"/.exec(picture ?? '')?.[1]);
+    expect(widthIn(pictureOf(openSaved(corpusText('starter/hexagons'))))).toBe(1);
+    expect(widthIn(pictureOf(largeStrata()))).toBe(0.3);
+  });
+
+  test('is none if there is nothing on the canvas', () => {
+    expect(pictureOf(EMPTY_DESIGN)).toBeNull();
+  });
+
+  test('has the colors of the canvas', () => {
+    const css = readFileSync('src/editor/theme.css', 'utf8');
+    for (const [name, color] of Object.entries(PICTURE_COLORS)) {
+      expect(css).toContain(`--color-${name}: ${color};`);
+    }
+  });
+});

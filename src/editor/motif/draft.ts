@@ -117,9 +117,11 @@ export class MotifDraft {
   follow(): () => void {
     this.#isFollowing = true;
     this.#publish();
+    const { opened } = this.#store.getState();
     const unsubscribe = this.#store.subscribe((state, before) => {
       if (!this.#isFollowing) return;
-      if (state.opened !== before.opened) this.#end();
+      // Not compared with `before`: if someone who hears of it first changes something, that is already the new design.
+      if (state.opened !== opened) this.#end();
       else if (state.panel?.def !== this.#def.id) this.#left();
       else if (state.design !== before.design) this.#designChanged(state.design);
     });
@@ -278,7 +280,7 @@ export class MotifDraft {
     const { design, past, future, setDraft } = this.#store.getState();
     setDraft({
       commands: this.#commandsFor(tried ?? motif),
-      isUnsaved: this.#isUnsaved,
+      unsaved: this.#isUnsaved ? this.#commandsFor(motif) : null,
       undo: isUndoNext(this.#steps, design, past.length) ? () => this.#move(stepBack) : null,
       redo: isRedoNext(this.#steps, design, future.length) ? () => this.#move(stepOn) : null,
       apply: () => this.#isUnsaved && this.apply(),

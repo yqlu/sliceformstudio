@@ -5,8 +5,8 @@ import type { Design } from '../model/design.ts';
 import { snapSettings } from '../model/settings.ts';
 import { validateDesign } from '../model/validate.ts';
 import { type ImportError, importSlfm } from '../slfm/importSlfm.ts';
+import { FILE_VERSION } from './compactText.ts';
 import { withNewIds } from './ids.ts';
-import { FILE_VERSION } from './saveDesign.ts';
 import { designSchema } from './schema.ts';
 
 export type OpenError =

@@ -16,7 +16,7 @@ test('a design from the gallery opens with all of it in view, in the middle', as
   expect(bounds.bottom).toBeLessThan(canvas.y + canvas.height);
   // As large as it can be, too.
   expect(bounds.bottom - bounds.top).toBeGreaterThan(canvas.height * 0.85);
-  await expect(page.getByText('girih_ii')).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Name of the design' })).toHaveValue('girih_ii');
   await expect(editor.palette.getByRole('listitem')).toHaveCount(opened.ok ? opened.value.palette.length : 0);
 });
 
@@ -45,16 +45,6 @@ test('nobody is asked to start a design while one is on its way', async ({ edito
   expect(await editor.groups()).toHaveLength(1);
   const texts: readonly string[] = await page.evaluate(() => Reflect.get(window, 'texts'));
   expect(texts.filter((text) => text.includes('Start a design'))).toEqual([]);
-});
-
-test('without a design there is a first step', async ({ editor, page }) => {
-  await editor.open();
-  await expect(page).toHaveTitle('Editor – Sliceform Studio');
-  await expect(page.getByRole('heading', { name: 'Start a design' })).toBeVisible();
-  await editor.button('Add a tile').click();
-  await page.getByRole('dialog', { name: 'Add tile' }).getByRole('button', { name: 'Add tile' }).click();
-  await expect(editor.palette.getByRole('button', { name: 'Hexagon, No motif' })).toBeVisible();
-  await expect(page.getByText('Drag a tile from the palette onto the canvas.')).toBeVisible();
 });
 
 test.describe('says what is wrong', () => {

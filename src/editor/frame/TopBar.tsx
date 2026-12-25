@@ -4,10 +4,9 @@ import type { Action } from '../actions/action.ts';
 import { newDesign, openFile, save } from '../actions/files.ts';
 import { redo, undo } from '../actions/history.ts';
 import { keysLabel } from '../actions/keys.ts';
-import { hasUnsavedChanges } from '../store/editorState.ts';
-import { useEditor } from '../store/editorStore.ts';
 import { Button, buttonStyle } from '../ui/button.tsx';
 import { Tooltip } from '../ui/tooltip.tsx';
+import { DesignName } from './DesignName.tsx';
 import { Logo } from './Logo.tsx';
 import { OptionsMenu } from './OptionsMenu.tsx';
 import { HOME, PAGES } from './pages.ts';
@@ -27,7 +26,7 @@ export const TopBar = () => (
     <Divider />
     <ActionButton action={undo} icon={Undo2} />
     <ActionButton action={redo} icon={Redo2} />
-    <FileName />
+    <DesignName />
     <nav aria-label="Pages" className="hidden wide:flex">
       {PAGES.map(({ name, href }) => (
         <a key={href} href={href} className={buttonStyle({ look: 'quiet' })}>
@@ -54,18 +53,5 @@ function BarButton({ action: { label, run, ...action }, icon: Icon }: { action: 
     </Tooltip>
   ) : (
     button
-  );
-}
-
-function FileName() {
-  const name = useEditor((state) => state.opening ?? state.fileName);
-  const isUnsaved = useEditor(hasUnsavedChanges);
-  return (
-    <p className="min-w-0 flex-1 truncate px-3 text-center text-ink-muted">
-      <span className="hidden column:inline">
-        {name}
-        {isUnsaved && ' (not saved)'}
-      </span>
-    </p>
   );
 }

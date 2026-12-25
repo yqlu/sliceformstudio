@@ -1,0 +1,100 @@
+import { STARTER_CATEGORIES } from '../../src/editor/files/starters.ts';
+import { expect, test } from './support/test.ts';
+
+const NAMES = STARTER_CATEGORIES.flatMap(({ starters }) => starters.map(({ name }) => name));
+
+test('the editor starts with a choice of tilings, and one click opens one', async ({ editor, page }) => {
+  await editor.open();
+  await expect(page).toHaveTitle('Editor – Sliceform Studio');
+  await expect(page.getByRole('heading', { name: 'Start a design' })).toBeVisible();
+  for (const name of NAMES) await expect(editor.button(name)).toBeAttached();
+  await editor.button('Octagons and squares').click();
+  await expect(page.getByRole('heading', { name: 'Start a design' })).toBeHidden();
+  await expect.poll(async () => (await editor.groups()).map((tiles) => tiles.length)).toEqual([13]);
+  await expect(editor.palette.getByRole('listitem')).toHaveCount(2);
+  await expect(page.getByRole('textbox', { name: 'Name of the design' })).toHaveValue('Octagons and squares');
+});
+
+test('the pictures are drawings of the designs, and only come when someone sees them', async ({
+  editor,
+  page,
+}) => {
+  const pictures: string[] = [];
+  page.on('request', (request) => {
+    if (/starter\/.*\.svg$/.test(request.url())) pictures.push(request.url());
+  });
+  await editor.open('girih_ii');
+  expect(pictures).toEqual([]);
+  await editor.button('New').click();
+  const dialog = page.getByRole('dialog', { name: 'New design' });
+  await dialog.getByRole('button', { name: 'Girih tiles' }).scrollIntoViewIfNeeded();
+  const sizes = () =>
+    dialog.locator('img').evaluateAll((images) =>
+      images.map((image) => {
+        if (!(image instanceof HTMLImageElement)) throw new Error('Not an image');
+        return image.complete ? image.naturalWidth : 0;
+      }),
+    );
+  await expect.poll(async () => (await sizes()).every((width) => width > 50)).toBe(true);
+  expect(await sizes()).toHaveLength(19);
+  expect(new Set(pictures).size).toBe(19);
+});
+
+test('a new design can start with nothing', async ({ editor, page }) => {
+  await editor.open('girih_ii');
+  await editor.button('New').click();
+  await editor.button('Start with an empty canvas').click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  expect(await editor.groups()).toEqual([]);
+  await expect(page.getByRole('textbox', { name: 'Name of the design' })).toHaveValue('untitled');
+  await expect(page.getByRole('heading', { name: 'Start a design' })).toBeHidden();
+  await editor.button('Add a tile').click();
+  await page.getByRole('dialog', { name: 'Add tile' }).getByRole('button', { name: 'Add tile' }).click();
+  await expect(page.getByText('Drag a tile from the palette onto the canvas.')).toBeVisible();
+});
+
+test('the first step can be an own tile too', async ({ editor, page }) => {
+  await editor.open();
+  await editor.palette.getByRole('button', { name: 'Add tile' }).click();
+  await page.getByRole('dialog', { name: 'Add tile' }).getByRole('button', { name: 'Add tile' }).click();
+  await expect(editor.palette.getByRole('button', { name: 'Hexagon, No motif' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Start a design' })).toBeHidden();
+});
+
+test('the last of several quick clicks counts', async ({ editor, page }) => {
+  await page.route('**/starter/hexagons.slfm', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    await route.continue();
+  });
+  await editor.open('girih_ii');
+  await editor.button('New').click();
+  await editor.button('Hexagons').click();
+  await editor.button('New').click();
+  await editor.button('Squares').click();
+  await expect(page.getByRole('textbox', { name: 'Name of the design' })).toHaveValue('Squares');
+  await page.waitForTimeout(900);
+  await expect(page.getByRole('textbox', { name: 'Name of the design' })).toHaveValue('Squares');
+  expect((await editor.groups()).map((tiles) => tiles.length)).toEqual([13]);
+});
+
+test('without a connection the design at hand stays, and it says why', async ({ editor, page }) => {
+  await page.route('**/starter/*.slfm', (route) => route.abort());
+  await editor.open('girih_ii');
+  await editor.button('New').click();
+  await editor.button('Squares').click();
+  await expect(editor.notice).toContainText('“Squares” couldn’t be loaded. Check your connection');
+  await expect(page.getByRole('textbox', { name: 'Name of the design' })).toHaveValue('girih_ii');
+  expect((await editor.groups()).length).toBe(1);
+  // The browser itself reports that nothing came.
+  editor.complaints.splice(0);
+});
+
+test('starting works with the keyboard alone', async ({ editor, page }) => {
+  await editor.open();
+  await editor.button('Empty canvas').focus();
+  await page.keyboard.press('Tab');
+  await expect(editor.button('Hexagons')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('textbox', { name: 'Name of the design' })).toHaveValue('Squares');
+});

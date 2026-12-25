@@ -1,15 +1,23 @@
 import { describe, expect, test } from 'vitest';
 import type { CommandError } from '../../../src/core/commands/command.ts';
 import { openDesign } from '../../../src/core/file/openDesign.ts';
-import { regularTileDef, typedTileDef } from '../../../src/core/typed/newTileDef.ts';
+import { typedTileDef } from '../../../src/core/typed/newTileDef.ts';
 import {
+  CANNOT_KEEP,
+  changedMessage,
   commandMessage,
+  copyMessage,
+  DROP_MESSAGES,
+  fileMessage,
+  keptMessage,
   missingJoinsMessage,
+  notKeptMessage,
   openMessage,
-  regularTileMessage,
+  PART_MISSING,
+  savedMessage,
   switchMessage,
-  typedTileMessage,
 } from '../../../src/editor/text/messages.ts';
+import { typedTileMessage } from '../../../src/editor/text/typedTileMessage.ts';
 import { idSource } from '../../support/compare.ts';
 import { corpusText } from '../../support/recordings.ts';
 
@@ -63,11 +71,28 @@ describe('a file that can’t be opened', () => {
     expect(messageFor(text)).toMatch(words);
     expect(messageFor(text)).toContain('“star”');
   });
+  test('one with the right ending is damaged, whatever is left of it', () => {
+    for (const text of ['', '{"version": 1, "palette": [']) {
+      const opened = openDesign(text, idSource());
+      if (opened.ok) throw new Error('This file opens');
+      expectPlain(openMessage(opened.error, 'star.slfm'));
+      expect(openMessage(opened.error, 'star.slfm')).toMatch(/“star\.slfm” is damaged.*get it again/);
+    }
+  });
   test('one that lost the shapes of its tiles', () => {
     expect(messageFor(corpusText('broken/missing_tile_definitions'))).toMatch(
       /shape of one of its tiles is missing/,
     );
   });
+});
+
+test('what can happen to files is said in whole sentences', () => {
+  for (const kind of ['tooLarge', 'unreadable', 'removed'] as const) expectPlain(fileMessage(kind, 'star'));
+  for (const outcome of ['saved', 'withoutDraft', 'broken', 'notLoaded'] as const)
+    expectPlain(savedMessage(outcome, 'star'));
+  for (const message of [copyMessage, keptMessage, notKeptMessage]) expectPlain(message('star'));
+  expectPlain(changedMessage({ name: 'star', changedAt: 0 }));
+  for (const text of [...Object.values(DROP_MESSAGES), CANNOT_KEEP, PART_MISSING]) expectPlain(text);
 });
 
 describe('a tile that can’t be made', () => {
@@ -98,10 +123,5 @@ describe('a tile that can’t be made', () => {
   });
   test('too many brackets', () => {
     expect(messageFor('('.repeat(200), '')).toMatch(/too many brackets/);
-  });
-  test('a regular one with too many sides', () => {
-    const made = regularTileDef(40, idSource());
-    if (made.ok) throw new Error('This tile can be made');
-    expect(regularTileMessage(made.error)).toBe('Enter a whole number from 3 to 18.');
   });
 });

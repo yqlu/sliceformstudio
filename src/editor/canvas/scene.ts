@@ -1,6 +1,6 @@
 import { type Affine, apply, type Point } from '../../core/geometry/space.ts';
 import { norm } from '../../core/geometry/vector.ts';
-import { type Design, EMPTY_DESIGN } from '../../core/model/design.ts';
+import type { Design } from '../../core/model/design.ts';
 import { allTiles, type DesignIndex, indexDesign, type PlacedTile } from '../../core/model/designIndex.ts';
 import { shapeVertices } from '../../core/model/shape.ts';
 import { type Box, boxAround } from '../drawing/box.ts';
@@ -21,18 +21,23 @@ export interface Scene {
   readonly tiles: readonly SceneTile[];
 }
 
-let last = { design: EMPTY_DESIGN, scene: makeScene(EMPTY_DESIGN) };
+/** The last two that were asked for: while something is tried out, that is shown beside the design as it is. */
+let recent: readonly Scene[] = [];
 
 /**
  * It takes a few milliseconds to make for the largest designs, so it is kept until the tiles change. Moving the view
  * makes a new design, but the scene stays the same.
  */
 export function sceneOf(design: Design): Scene {
-  if (last.design.palette !== design.palette || last.design.groups !== design.groups) {
-    last = { design, scene: makeScene(design) };
-  }
-  return last.scene;
+  const [last] = recent;
+  if (last && hasTilesOf(design, last)) return last;
+  const scene = recent.find((other) => hasTilesOf(design, other)) ?? makeScene(design);
+  recent = last ? [scene, last] : [scene];
+  return scene;
 }
+
+const hasTilesOf = ({ palette, groups }: Design, { index }: Scene): boolean =>
+  index.design.palette === palette && index.design.groups === groups;
 
 function makeScene(design: Design): Scene {
   const index = indexDesign(design);

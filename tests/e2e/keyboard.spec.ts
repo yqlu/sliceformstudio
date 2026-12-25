@@ -21,13 +21,14 @@ test('the keyboard reaches everything, and shows where it is', async ({ editor, 
     reached.push(focused.name);
   }
   // A button that can't do anything now is left out.
-  expect(reached.slice(0, 11)).toEqual([
+  expect(reached.slice(0, 12)).toEqual([
     'Sliceform Studio',
     'New',
     'Open',
     'Save',
     'Undo',
     'Redo',
+    'Name of the design',
     'Gallery',
     'Tutorial',
     'Docs',
@@ -49,7 +50,7 @@ test('a dialog keeps the keyboard until it closes and then gives it back', async
   await editor.palette.getByRole('button', { name: 'Add tile' }).focus();
   await page.keyboard.press('Enter');
   const dialog = page.getByRole('dialog', { name: 'Add tile' });
-  await expect(dialog).toBeVisible();
+  await expect(dialog).toBeFocused();
   for (let i = 0; i < 8; i++) {
     await page.keyboard.press('Tab');
     await expect(dialog.locator(':focus')).toHaveCount(1);
@@ -57,6 +58,25 @@ test('a dialog keeps the keyboard until it closes and then gives it back', async
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
   await expect(editor.palette.getByRole('button', { name: 'Add tile' })).toBeFocused();
+});
+
+test('Escape closes a dialog at once', async ({ editor, page }) => {
+  await editor.open('girih_ii');
+  for (const [button, title] of [
+    ['New', 'New design'],
+    ['Open', 'Open a design'],
+    ['Add tile', 'Add tile'],
+  ] as const) {
+    await editor.button(button).focus();
+    await page.keyboard.press('Enter');
+    const dialog = page.getByRole('dialog', { name: title });
+    await expect(dialog).toBeVisible();
+    // Enough for a tooltip, which would need an Escape of its own.
+    await page.waitForTimeout(700);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(editor.button(button)).toBeFocused();
+  }
 });
 
 test('a panel takes the keyboard and gives it back', async ({ editor, page }) => {

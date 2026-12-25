@@ -5,7 +5,7 @@ import { fieldBox, LABEL } from './field.ts';
 interface TextFieldProps
   extends Pick<
     ComponentProps<'input'>,
-    'placeholder' | 'autoFocus' | 'spellCheck' | 'autoComplete' | 'onBlur'
+    'placeholder' | 'autoFocus' | 'spellCheck' | 'autoComplete' | 'onBlur' | 'ref'
   > {
   readonly label: string;
   readonly value: string;

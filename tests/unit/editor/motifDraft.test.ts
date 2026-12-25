@@ -296,6 +296,19 @@ describe('leaving a draft', () => {
     expect(shown()).toEqual(star(80));
   });
 
+  test('opening another design drops it, whoever hears of that first', () => {
+    const { store, now, panel } = editor();
+    const stop = store.subscribe(({ opened }, before) => {
+      if (opened !== before.opened) now().setSwitch('planar', false);
+    });
+    const draft = panel(DECAGON.id);
+    draft.change(star(60), null);
+    now().open(EMPTY_DESIGN, 'other');
+    expect(now().notice).toBeNull();
+    expect(now().draft).toBeNull();
+    stop();
+  });
+
   test('opening another design drops it', () => {
     const { now, panel } = editor();
     panel(DECAGON.id).change(star(60), 'angle');

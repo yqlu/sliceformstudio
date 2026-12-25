@@ -1,7 +1,7 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
-import { ok, type Result } from '../../core/brand.ts';
+import type { Result } from '../../core/brand.ts';
 import type { Command, CommandError } from '../../core/commands/command.ts';
-import { execute } from '../../core/commands/execute.ts';
+import { executeAll } from '../../core/commands/execute.ts';
 import { type Design, EMPTY_DESIGN } from '../../core/model/design.ts';
 import { commandMessage, switchMessage } from '../text/messages.ts';
 import { type Draft, type EditorState, type Panel, type Switches, selectionOf } from './editorState.ts';
@@ -17,21 +17,12 @@ export type EditorStore = StoreApi<EditorState>;
 /** `newId` must return a different string each time. */
 export function createEditorStore(newId: () => string): EditorStore {
   return createStore<EditorState>()((set, get) => {
-    const executeAll = (
-      design: Design,
-      commands: Command | readonly Command[],
-    ): Result<Design, CommandError> => {
-      let result: Result<Design, CommandError> = ok(design);
-      for (const command of 'kind' in commands ? [commands] : commands) {
-        if (!result.ok) break;
-        result = execute(result.value, command, newId);
-      }
-      return result;
-    };
+    const change = (design: Design, commands: Command | readonly Command[]): Result<Design, CommandError> =>
+      executeAll(design, 'kind' in commands ? [commands] : commands, newId);
 
     /** null if there is nothing to see besides the design. */
     const withDraft = (design: Design, draft: Draft | null = get().draft): Design | null => {
-      const result = executeAll(design, draft?.commands ?? []);
+      const result = change(design, draft?.commands ?? []);
       return result.ok && result.value !== design ? result.value : null;
     };
 
@@ -52,6 +43,7 @@ export function createEditorStore(newId: () => string): EditorStore {
       lastStep: null,
       saved: EMPTY_DESIGN,
       fileName: UNTITLED,
+      keptAs: null,
       opened: 0,
       mode: { kind: 'tiles', selection: NOTHING },
       draft: null,
@@ -64,7 +56,7 @@ export function createEditorStore(newId: () => string): EditorStore {
 
       run: (commands, select, name) => {
         const { design, past, lastStep, say } = get();
-        const result = executeAll(design, commands);
+        const result = change(design, commands);
         if (!result.ok) {
           set({ preview: withDraft(design) });
           say(commandMessage(result.error), 'error');
@@ -88,7 +80,7 @@ export function createEditorStore(newId: () => string): EditorStore {
       tryOut: (commands) => {
         const { design } = get();
         const drafted = withDraft(design);
-        const result = executeAll(drafted ?? design, commands ?? []);
+        const result = change(drafted ?? design, commands ?? []);
         set({ preview: commands && result.ok ? result.value : drafted });
         return result;
       },
@@ -102,7 +94,7 @@ export function createEditorStore(newId: () => string): EditorStore {
         })),
 
       setView: (view) => {
-        const result = executeAll(get().design, { kind: 'setView', view });
+        const result = change(get().design, { kind: 'setView', view });
         if (result.ok) set({ design: result.value });
       },
 
@@ -125,22 +117,25 @@ export function createEditorStore(newId: () => string): EditorStore {
         set({ past: [...past, design], future: later, ...withDesign({ ...next, view: design.view }) });
       },
 
-      open: (design, fileName) =>
+      open: (design, fileName, { keptAs, isSaved } = { keptAs: null, isSaved: true }) =>
         set(({ opened }) => ({
           ...withDesign(design, NOTHING),
           draft: null,
           preview: null,
           past: [],
           future: [],
-          saved: design,
+          saved: isSaved ? design : EMPTY_DESIGN,
           fileName,
+          keptAs,
           opened: opened + 1,
           dialog: null,
           panel: null,
           opening: null,
           switches: withNeeded(DEFAULT_SWITCHES, design),
         })),
-      markSaved: (fileName) => set(({ design }) => ({ saved: design, fileName })),
+      rename: (fileName) => set({ fileName }),
+      markSaved: () => set(({ design }) => ({ saved: design })),
+      setKeptAs: (keptAs) => set({ keptAs }),
 
       select: (selection) => set(({ mode, design }) => ({ mode: withSelection(mode, selection, design) })),
       showDialog: (dialog) => set({ dialog }),

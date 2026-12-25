@@ -1,10 +1,8 @@
 import type { Design } from '../model/design.ts';
+import { FILE_VERSION } from './compactText.ts';
 import { withIdsByPlace } from './ids.ts';
 import { layOut } from './layout.ts';
 import { designSchema } from './schema.ts';
-
-/** The version that files are saved with. docs/file-format.md says what to do before changing it. */
-export const FILE_VERSION = 1;
 
 /** The text of a .slfm file, which openDesign reads. */
 export function saveDesign(design: Design): string {

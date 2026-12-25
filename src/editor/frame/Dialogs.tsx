@@ -1,25 +1,35 @@
-import { lazy, Suspense } from 'react';
 import { assertNever } from '../../core/brand.ts';
 import type { Dialog } from '../store/editorState.ts';
-import { useEditor } from '../store/editorStore.ts';
+import { editorStore, useEditor } from '../store/editorStore.ts';
+import { whenNeeded } from './whenNeeded.tsx';
 
-const NewDesignDialog = lazy(async () => ({
-  default: (await import('../files/NewDesignDialog.tsx')).NewDesignDialog,
-}));
-const NewTileDialog = lazy(async () => ({
-  default: (await import('../palette/NewTileDialog.tsx')).NewTileDialog,
-}));
+const close = () => editorStore.getState().showDialog(null);
+
+const NewDesignDialog = whenNeeded(
+  async () => (await import('../files/NewDesignDialog.tsx')).NewDesignDialog,
+  close,
+);
+const OpenDesignDialog = whenNeeded(
+  async () => (await import('../files/OpenDesignDialog.tsx')).OpenDesignDialog,
+  close,
+);
+const NewTileDialog = whenNeeded(
+  async () => (await import('../palette/NewTileDialog.tsx')).NewTileDialog,
+  close,
+);
 
 /** The open dialog. Each one is loaded when it is needed. */
 export function Dialogs() {
   const dialog = useEditor((state) => state.dialog);
-  return dialog && <Suspense>{contentOf(dialog)}</Suspense>;
+  return dialog && contentOf(dialog);
 }
 
 function contentOf(dialog: Dialog) {
   switch (dialog.kind) {
     case 'newDesign':
       return <NewDesignDialog />;
+    case 'openDesign':
+      return <OpenDesignDialog />;
     case 'newTile':
       return <NewTileDialog />;
     default:

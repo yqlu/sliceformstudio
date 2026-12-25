@@ -12,7 +12,13 @@ import { placeStrands } from '../../src/core/pattern/place.ts';
 import type { Strand } from '../../src/core/pattern/strand.ts';
 import { openCorpus } from '../support/compare.ts';
 import { expectCut, pathLength, placedTiles, toCropPoint, uncroppedStrands } from '../support/crop.ts';
-import { DESIGNS, type RecordedTrace, recordedDesign, recordedScenario } from '../support/recordings.ts';
+import {
+  DESIGNS,
+  type RecordedCrop,
+  type RecordedTrace,
+  recordedDesign,
+  recordedScenario,
+} from '../support/recordings.ts';
 
 type XY = readonly [number, number];
 
@@ -299,22 +305,29 @@ describe('the crop region', () => {
     expect(regionOf(withPoints(row, [center(0), center(1), center(2)]))).toBeNull();
   });
 
-  test('points on one line up to rounding still make a region, which has room for nothing', () => {
-    const regions = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6].flatMap((angle) => {
+  test('points on one line make no region, even if rounding puts them next to it', () => {
+    for (let angle = 0; angle < 3; angle += 0.1) {
       const design = rowOfSquares(3, compose(translation<'canvas'>(1000, 500), rotation(angle)));
-      const region = regionOf(withPoints(design, [center(0), center(1), center(2)]));
-      return region ? [{ design, region }] : [];
-    });
-    expect(regions.length).toBeGreaterThan(0);
-    for (const { design, region } of regions) {
-      const index = indexDesign(design);
-      const placed = index.tile(tileId('tile1'));
-      const cut = cropStrands(strands(down), SQUARE, index.toCanvas(placed), region);
-      expect(cut.every(({ vertices }) => pathLength(vertices) < 1)).toBe(true);
+      expect(regionOf(withPoints(design, [center(0), center(1), center(2)]))).toBeNull();
+      expect(
+        regionOf(withPoints(design, [vertex(0, 0), center(2), center(0), center(1)]))?.hull,
+      ).toHaveLength(3);
     }
   });
 
-  test('the hull keeps corners only, starting on the left', () => {
+  test('nor if a file has them up to 0.0002 px off', () => {
+    const { design } = openCorpus('old/octamania');
+    // The corners of a square and the middles of its sides, in turn.
+    const at = design.crop.points.map((point) => cropPointPosition(indexDesign(design), point));
+    const around = convexHull(at).map((corner) => defined(design.crop.points[at.indexOf(corner)], 'point'));
+    expect(around).toHaveLength(8);
+    const regions = around.map((_, i) =>
+      regionOf(withPoints(design, [...around, ...around].slice(i, i + 3))),
+    );
+    expect(regions.map((region) => region?.hull.length ?? 0).sort()).toEqual([0, 0, 0, 0, 3, 3, 3, 3]);
+  });
+
+  test('the hull keeps corners only', () => {
     const points = [...box(0, 0, 10, 10), [5, 5], [5, 0], [0, 0], [10, 5]].map(([x = 0, y = 0]) => ({
       x,
       y,
@@ -325,6 +338,8 @@ describe('the crop region', () => {
       { x: 10, y: 10 },
       { x: 10, y: 0 },
     ]);
+    const alongSides = [...points, { x: 5, y: -1e-9 }, { x: 10 + 1e-9, y: 5 }, { x: 10, y: 10 - 1e-9 }];
+    expect(convexHull(alongSides)).toHaveLength(4);
     expect(convexHull([])).toEqual([]);
   });
 });
@@ -387,7 +402,7 @@ describe('places to pick crop points', () => {
     const clicks = recordedScenario<{
       oneGroup: {
         design: string;
-        runs: { steps: { action: { do: string }; crop: { points: unknown[] }; traced?: RecordedTrace }[] }[];
+        runs: { steps: { action: { do: string }; crop: RecordedCrop; traced?: RecordedTrace }[] }[];
       };
     }>('crop-clicks').oneGroup;
     const steps = defined(clicks.runs[1], 'run').steps;
@@ -404,6 +419,8 @@ describe('places to pick crop points', () => {
       spots.map(({ points }) => points[0]),
     );
     const region = defined(cropRegion(indexDesign(cropped)), 'region');
-    expectCut(cropped, storedStrands, region, defined(steps[all + 1]?.traced?.cut, 'recorded strands'));
+    const traced = defined(steps[all + 1], 'trace');
+    const cut = defined(traced.traced?.cut, 'recorded strands');
+    expectCut(cropped, storedStrands, region, cut, traced.crop.hull);
   });
 });

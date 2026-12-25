@@ -3,12 +3,14 @@ import type { CropRegion } from '../../src/core/crop/crop.ts';
 import { cropStrands } from '../../src/core/crop/crop.ts';
 import type { Polygon } from '../../src/core/geometry/polygon.ts';
 import { polygonEdges } from '../../src/core/geometry/polygon.ts';
-import type { Point, Space } from '../../src/core/geometry/space.ts';
+import { distanceToSegment } from '../../src/core/geometry/segment.ts';
+import { type Affine, apply, type Point, type Space } from '../../src/core/geometry/space.ts';
 import {
   alongEdge,
   cross,
   direction,
   distance,
+  dot,
   type Line,
   norm,
   subtract,
@@ -21,7 +23,7 @@ import { placeStrands } from '../../src/core/pattern/place.ts';
 import type { Strand } from '../../src/core/pattern/strand.ts';
 import type { StrandTable } from '../../src/core/trace/traceGroup.ts';
 import { expectNear, expectSame, expectStrand } from './compare.ts';
-import type { RecordedCrop, RecordedTrace } from './recordings.ts';
+import type { RecordedCrop, RecordedEnd, RecordedTrace, XY } from './recordings.ts';
 
 /** The strands of a placed tile as they are just before cropping. */
 export function uncroppedStrands(
@@ -38,12 +40,16 @@ export function uncroppedStrands(
 export const placedTiles = (index: DesignIndex): readonly PlacedTile[] =>
   index.design.groups.flatMap((group) => index.tiles(group.id));
 
-/** Every tile's strands in the recorded order and direction. Returns how many there were. */
+/**
+ * Every tile's strands in the recorded order and direction. Returns how many there were. `recordedHull` is
+ * what the legacy app cropped to.
+ */
 export function expectCut(
   design: Design,
   stored: StrandTable,
   region: CropRegion,
   wanted: NonNullable<RecordedTrace['cut']>,
+  recordedHull: RecordedCrop['hull'],
 ): number {
   const index = indexDesign(design);
   let count = 0;
@@ -58,9 +64,18 @@ export function expectCut(
       const cut = cropStrands(before, placed.def.shape, index.toCanvas(placed), region);
       const wantedStrands = defined(wantedTiles[t], 'recorded tile');
       const edgeCount = shapeEdges(placed.def.shape).length;
+      const onWholeSide = (end: RecordedEnd): RecordedEnd =>
+        end.edge < edgeCount
+          ? end
+          : { ...end, proportion: proportionNow(end, index.toCanvas(placed), region, recordedHull) };
       expectSame(cut.length, wantedStrands.length, `${where} strand count`);
       cut.forEach((strand, s) => {
-        const recorded = defined(wantedStrands[s], 'recorded strand');
+        const asRecorded = defined(wantedStrands[s], 'recorded strand');
+        const recorded = {
+          ...asRecorded,
+          start: onWholeSide(asRecorded.start),
+          end: onWholeSide(asRecorded.end),
+        };
         expectSame(strand.source, recorded.source, `${where} strand ${s} source`);
         // The legacy app forgets the template of a strand when it crops the tile. Nothing used it after that.
         const template = before[strand.source]?.template;
@@ -73,15 +88,57 @@ export function expectCut(
   return count;
 }
 
-export function expectHull(region: CropRegion | null, wanted: RecordedCrop['hull'], where: string): void {
+/**
+ * A side of the recorded hull can end in a corner of almost 180 degrees that is now left out. Then the
+ * proportion is measured along the longer side that this one is part of.
+ */
+function proportionNow(
+  end: RecordedEnd,
+  toCanvas: Affine<'tile', 'canvas'>,
+  region: CropRegion,
+  recordedHull: RecordedCrop['hull'],
+): number {
+  const at = apply(toCanvas, { x: end.point[0], y: end.point[1] });
+  const share = ([from, to]: Line<'canvas'>) =>
+    dot(subtract(at, from), subtract(to, from)) / distance(from, to) ** 2;
+  const isOn = (p: Point<'canvas'>) => (side: Line<'canvas'>) => distanceToSegment(p, side) < 1e-3;
+  const sides = polygonEdges(region.hull);
+
+  const recordedCorners = recordedHull.map(([x, y]): Point<'canvas'> => ({ x, y }));
+  const recordedSide = polygonEdges(recordedCorners).find(
+    (side) => isOn(at)(side) && Math.abs(share(side) - end.proportion) < 1e-5,
+  );
+  const [from, to] = defined(recordedSide, 'recorded side');
+  const isCorner = (p: Point<'canvas'>) => region.hull.some((corner) => distance(corner, p) < 1e-3);
+  if (isCorner(from) && isCorner(to)) return end.proportion;
+  return share(
+    defined(
+      sides.find((side) => isOn(from)(side) && isOn(to)(side)),
+      'side',
+    ),
+  );
+}
+
+/**
+ * The hull has the recorded corners, except for some that lie on a side of it. Returns how many of those there
+ * are.
+ */
+export function expectHull(region: CropRegion | null, wanted: RecordedCrop['hull'], where: string): number {
   const hull = region?.hull ?? [];
-  expectSame(hull.length, wanted.length, `${where} hull corners`);
-  wanted.forEach(([x, y], i) => {
-    const corner = defined(hull[i], 'corner');
-    // Recordings are rounded to 6 decimals.
-    expectNear(corner.x, x, 1e-6, `${where} hull corner ${i} x`);
-    expectNear(corner.y, y, 1e-6, `${where} hull corner ${i} y`);
+  // Recordings are rounded to 6 decimals.
+  const isAt = ({ x, y }: Point<'canvas'>, [wantedX, wantedY]: XY) =>
+    Math.abs(x - wantedX) <= 1e-6 && Math.abs(y - wantedY) <= 1e-6;
+  const corners = wanted.filter((point) => hull.some((corner) => isAt(corner, point)));
+  expectSame(hull.length, corners.length, `${where} hull corners`);
+  hull.forEach((corner, i) => {
+    expectSame(isAt(corner, defined(corners[i], 'corner')), true, `${where} hull corner ${i} in its place`);
   });
+  const leftOut = wanted.filter((point) => !corners.includes(point));
+  for (const [x, y] of leftOut) {
+    const away = Math.min(...polygonEdges(hull).map((side) => distanceToSegment({ x, y }, side)));
+    expectNear(away, 0, 1e-5, `${where} distance of ${x}, ${y} to the hull`);
+  }
+  return leftOut.length;
 }
 
 type RecordedCropPoint = Pick<RecordedCrop['points'][number], 'kind' | 'group' | 'tile' | 'index'>;

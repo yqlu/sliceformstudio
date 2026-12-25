@@ -1,4 +1,4 @@
-import { contains, polygonEdges } from '../geometry/polygon.ts';
+import { contains, polygonArea, polygonEdges } from '../geometry/polygon.ts';
 import { type Affine, apply, type Point } from '../geometry/space.ts';
 import type { DesignIndex } from '../model/designIndex.ts';
 import { shapeEdges } from '../model/shape.ts';
@@ -16,12 +16,15 @@ export interface CropRegion {
   readonly hull: readonly Point<'canvas'>[];
 }
 
-/** null when cropping is off or fewer than 3 points span the hull. */
+/** px². Points on one line can span a sliver, because positions in a file are up to 0.0002 px off. */
+const SMALLEST_AREA = 1;
+
+/** null when cropping is off or the points don't span an area. */
 export function cropRegion(index: DesignIndex): CropRegion | null {
   const { enabled, points } = index.design.crop;
   if (!enabled) return null;
   const hull = convexHull(points.map((point) => cropPointPosition(index, point)));
-  return hull.length < 3 ? null : { hull };
+  return polygonArea(hull) < SMALLEST_AREA ? null : { hull };
 }
 
 /**

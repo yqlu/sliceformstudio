@@ -18,6 +18,16 @@ import {
 const recordings = DESIGNS.map((name) => ({ name, recorded: recordedDesign(name) }));
 const cropped = recordings.filter(({ recorded }) => recorded.traced.cut !== null);
 
+/**
+ * How many recorded hull corners are now left out, because they are only there due to rounding: crop points on
+ * a side of the hull, off by about 1e-13 px. By design, or by the session that clicks them.
+ */
+const FLAT_CORNERS: Readonly<Record<string, number>> = {
+  'gallery/hibiscus_buggy': 5,
+  'Select All and Reset.': 2,
+  'Points in both groups, then only in the first.': 4,
+};
+
 test('the corpus has cropped designs in it', () => {
   expect(cropped).toHaveLength(20);
 });
@@ -28,11 +38,12 @@ describe.each(cropped)('$name', ({ name, recorded }) => {
   const region = defined(cropRegion(index), 'region');
 
   test('has the recorded hull', () => {
-    expectHull(region, recorded.crop.hull, name);
+    expect(expectHull(region, recorded.crop.hull, name)).toBe(FLAT_CORNERS[name] ?? 0);
   });
 
   test('has the recorded strands left after cropping', () => {
-    const count = expectCut(design, storedStrands, region, defined(recorded.traced.cut, 'cut strands'));
+    const cut = defined(recorded.traced.cut, 'cut strands');
+    const count = expectCut(design, storedStrands, region, cut, recorded.crop.hull);
     expect(count).toBeGreaterThan(0);
   });
 
@@ -106,7 +117,7 @@ function replay(opened: { readonly design: Design; readonly storedStrands: Stran
   // and moves crop points along with their group when crop view or strip view opens.
   let traceIsOld = true;
   let pointsAreOld = false;
-  const seen = { hulls: 0, uncropped: 0, cropped: 0 };
+  const seen = { hulls: 0, uncropped: 0, cropped: 0, flatCorners: 0 };
   run.steps.forEach(({ action, crop, traced }, i) => {
     const where = `step ${i} ${action.do}`;
     if (action.do === 'saveAndOpen') {
@@ -135,7 +146,7 @@ function replay(opened: { readonly design: Design; readonly storedStrands: Stran
 
     const region = cropRegion(indexDesign(design));
     if (crop.enabled && crop.hull.length >= 3) {
-      expectHull(region, crop.hull, where);
+      seen.flatCorners = Math.max(seen.flatCorners, expectHull(region, crop.hull, where));
       seen.hulls++;
     } else {
       expect(region, where).toBeNull();
@@ -143,7 +154,7 @@ function replay(opened: { readonly design: Design; readonly storedStrands: Stran
     if (!traced || !traceIsOld) return;
     traceIsOld = false;
     if (traced.cut) {
-      expectCut(design, storedStrands, defined(region, `region at ${where}`), traced.cut);
+      expectCut(design, storedStrands, defined(region, `region at ${where}`), traced.cut, crop.hull);
       seen.cropped++;
     } else {
       expect(region, where).toBeNull();
@@ -187,6 +198,7 @@ describe('clicking crop points', () => {
   test.each(cases)('$about', ({ run, open }) => {
     const seen = replay(open(), run);
     expect(seen.cropped + seen.uncropped).toBeGreaterThan(0);
+    expect(seen.flatCorners).toBe(FLAT_CORNERS[run.about] ?? 0);
   });
 
   test('covers every kind of session', () => {

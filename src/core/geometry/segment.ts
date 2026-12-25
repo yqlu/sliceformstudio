@@ -1,5 +1,5 @@
 import type { Point, Space } from './space.ts';
-import type { Line } from './vector.ts';
+import { distance, dot, type Line, scale, subtract } from './vector.ts';
 
 export interface Meeting<S extends Space> {
   /** 'touching' is within 1% of an end of either segment. Only cropping cares about those. */
@@ -26,4 +26,11 @@ export function intersect<S extends Space>(first: Line<S>, second: Line<S>): Mee
   const reaches = (x: number) => -0.01 < x && x < 1.01;
   if ((nearEnd(t) && reaches(u)) || (nearEnd(u) && reaches(t))) return { kind: 'touching', point, t, u };
   return null;
+}
+
+export function distanceToSegment<S extends Space>(point: Point<S>, [from, to]: Line<S>): number {
+  const along = subtract(to, from);
+  const t = dot(subtract(point, from), along) / dot(along, along);
+  if (!(t > 0)) return distance(point, from);
+  return t < 1 ? distance(subtract(point, from), scale(along, t)) : distance(point, to);
 }

@@ -1,6 +1,6 @@
 import { defined } from '../brand.ts';
 import type { Point, Space } from './space.ts';
-import type { Line } from './vector.ts';
+import { cross, type Line } from './vector.ts';
 
 export type Polygon<S extends Space> = readonly Point<S>[];
 
@@ -29,3 +29,6 @@ export function vertexMean<S extends Space>(vertices: Polygon<S>): Point<S> {
   const sum = vertices.reduce((total, v) => ({ x: total.x + v.x, y: total.y + v.y }), { x: 0, y: 0 });
   return { x: sum.x / vertices.length, y: sum.y / vertices.length };
 }
+
+export const polygonArea = <S extends Space>(vertices: Polygon<S>): number =>
+  Math.abs(polygonEdges(vertices).reduce((sum, [from, to]) => sum + cross(from, to), 0)) / 2;

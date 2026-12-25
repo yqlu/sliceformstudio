@@ -42,7 +42,7 @@ If a tile goes away, the lines of the tiles after it stay as they are. Only what
 
 ## Paint
 
-A painted strip is a list of the strands that it ran through. Each is a pair, `["0.2",5]`: strand 5 of tile 0.2. If a crop line cut the strand, two more numbers say which part of it is painted, from 0 to 1: `["0.2",5,0,0.4]`. All other parts of a file have the names of their fields, but a painted design has hundreds of strands, and with names they were most of the file.
+A painted strip is a list of the strands that it ran through. Each is a pair, `["0.2",5]`: strand 5 of tile 0.2. If a crop line cut the strand, two more numbers say which part of it is painted, from 0 to 1: `["0.2",5,0,0.4]`. What a crop hides of a painted strip is there too, as a list of its own. If a file has two colors on one strip, `openDesign` decides by `paint-rules.md`. All other parts of a file have the names of their fields, but a painted design has hundreds of strands, and with names they were most of the file.
 
 ## Layout
 

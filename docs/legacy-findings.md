@@ -51,10 +51,10 @@ Everything in these tables is fixed, one commit each, with a test that names the
 
 | Today | New behaviour | Where |
 |---|---|---|
-| When a crop line cuts one strand into two strips, the strand remembers only the last one. On the next trace colors move, spread or vanish. | A strip takes the color that most of its strands had, and the earlier color if two are equal. The design remembers which part of a cut strand was painted. | `traceModel.js:288`, `paint-crop` |
+| When a crop line cuts one strand into two strips, the strand remembers only the last one. On the next trace colors move, spread or vanish. | A strip takes the color that was on most of its length, and the earlier color if two are equal, see `paint-rules.md`. The design remembers which part of a cut strand was painted. | `traceModel.js:288`, `paint-crop` |
 | Confirming the pattern editor drops the color of every strip that only crosses edited tiles, even if nothing changed. | Nothing changes if the motif didn't. Otherwise a color follows a strand to the new one between the same two edges. | `controller.js:522`, `paint-edit` |
 | Recoloring a group to another group's color leaves two groups with the same color. | Merge them. | `traceModel.js:1249` |
-| **New.** Opening strip view with a crop takes the color off all strips outside it, which shows once the crop is removed. | They keep it. `recolorStrips` only returns strips that can be seen, so the editor has to save `hiddenColors` along with its result. | `controller.js:1059`, `paint-crop` |
+| **New.** Opening strip view with a crop takes the color off all strips outside it, which shows once the crop is removed. | They keep it. `settleColors` keeps what a crop hides next to what can be seen. | `controller.js:1059`, `paint-crop` |
 
 ### Motifs and inference
 

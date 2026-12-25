@@ -183,6 +183,10 @@ describe('opening', () => {
       at('groups.0.tiles.1.vertex0'),
     ],
     ['a color without a number', (f) => (f.colors[0].color = 'orange'), at('colors.0.color')],
+    ['a place out of reach', (f) => (f.groups[1].toCanvas.e = 1e17), at('groups.1.toCanvas.e')],
+    ['a stretched tile', (f) => (f.groups[1].tiles[1].toGroup.a = 2), at('groups.1.tiles.1.toGroup')],
+    ['a flattened group', (f) => (f.groups[0].toCanvas.d = 0), at('groups.0.toCanvas')],
+    ['a view that shows nothing', (f) => (f.view.a = 0), at('view')],
   ])('a file with %s names the place', (_, damage, error) => {
     expect(open(changed(damage))).toEqual({ ok: false, error });
   });
@@ -220,6 +224,13 @@ describe('opening', () => {
     expect(saveDesign(openSaved(windows(VERSION_1)))).toBe(VERSION_1);
     const old = corpusText('starter/hexagons');
     expect(open(windows(old))).toEqual(open(old));
+  });
+
+  test('finds what is wrong with an old file before it is saved as a new one', () => {
+    const file = JSON.parse(corpusText('starter/hexagons'));
+    file.polylist[0].tiles[2].transform[0][2] = 1e300;
+    expect(importSlfm(JSON.stringify(file), idSource()).ok).toBe(true);
+    expect(open(JSON.stringify(file))).toEqual({ ok: false, error: at('groups.0.tiles.2.toGroup.e') });
   });
 
   describe('a file with very long lists', () => {

@@ -26,12 +26,20 @@ export function openDesign(text: string, newId: () => string): Result<Design, Op
   const file = parseJson(text);
   if (!file.ok) return file;
   const version = versioned.safeParse(file.value).data?.version;
-  if (version === undefined || version < 1) return importSlfm(text, newId);
+  if (version === undefined || version < 1) {
+    const imported = importSlfm(text, newId);
+    // Otherwise a damaged file could open, and then be refused after it was saved.
+    return imported.ok ? checked(imported.value) : imported;
+  }
   if (version > FILE_VERSION) return err({ kind: 'newerVersion', version });
+  const design = checked(file.value);
+  if (!design.ok) return design;
+  return ok(withNewIds({ ...design.value, settings: snapSettings(design.value.settings) }, newId));
+}
 
-  const read = readAs(designSchema, file.value);
-  if (!read.ok) return read;
-  const problems = validateDesign(read.value);
-  if (problems.length > 0) return err({ kind: 'inconsistent', problems });
-  return ok(withNewIds({ ...read.value, settings: snapSettings(read.value.settings) }, newId));
+function checked(json: unknown): Result<Design, OpenError> {
+  const design = readAs(designSchema, json);
+  if (!design.ok) return design;
+  const problems = validateDesign(design.value);
+  return problems.length > 0 ? err({ kind: 'inconsistent', problems }) : design;
 }

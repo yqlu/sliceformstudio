@@ -47,6 +47,10 @@ export function compose<A extends Space, B extends Space, C extends Space>(
   };
 }
 
+/** Whether a matrix turns and moves things but doesn't change their size. Files have some that are 0.00003 off. */
+export const isRigid = ({ a, b, c, d }: Affine<Space, Space>): boolean =>
+  [a - d, b + c, a * a + b * b - 1].every((off) => Math.abs(off) < 0.001);
+
 /** The matrix must be invertible. Every matrix in the app is a rotation, a translation or a zoom. */
 export function invert<A extends Space, B extends Space>(m: Affine<A, B>): Affine<B, A> {
   const det = m.a * m.d - m.b * m.c;

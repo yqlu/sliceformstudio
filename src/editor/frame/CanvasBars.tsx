@@ -1,3 +1,4 @@
+import { useEditor } from '../store/editorStore.ts';
 import { CanvasHints } from './CanvasHints.tsx';
 import { LinkingBar } from './LinkingBar.tsx';
 import { SelectionBar } from './SelectionBar.tsx';
@@ -11,8 +12,19 @@ export const CanvasBars = () => (
     onMouseDown={(event) => event.preventDefault()}
   >
     <ZoomBar />
-    <LinkingBar />
-    <SelectionBar />
-    <CanvasHints />
+    <TileBars />
   </div>
 );
+
+function TileBars() {
+  const isShown = useEditor(({ mode }) => mode.kind === 'tiles');
+  return (
+    isShown && (
+      <>
+        <LinkingBar />
+        <SelectionBar />
+        <CanvasHints />
+      </>
+    )
+  );
+}

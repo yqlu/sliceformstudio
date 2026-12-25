@@ -1,6 +1,6 @@
 import { isKeyboardOnCanvas } from '../canvas/keyboardFocus.ts';
 import type { EditorStore } from '../store/createEditorStore.ts';
-import type { Action } from './action.ts';
+import { type Action, existsIn, isPossible } from './action.ts';
 import { matches } from './keys.ts';
 
 /** Where keys have a meaning of their own. */
@@ -23,8 +23,9 @@ export function listenToKeyboard(actions: readonly Action[], store: EditorStore)
     const isInPanel = isIn(PANEL);
     if (event.defaultPrevented) return;
     const isOnCanvas = isKeyboardOnCanvas(event);
-    const meant = actions.filter(({ keys, onlyOnCanvas, alsoWhileTyping, alsoInPanel }) => {
-      if (isElsewhere && !alsoWhileTyping) return false;
+    const meant = actions.filter((action) => {
+      const { keys, onlyOnCanvas, alsoWhileTyping, alsoInPanel } = action;
+      if (!existsIn(state.mode.kind, action) || (isElsewhere && !alsoWhileTyping)) return false;
       const needsMod = isElsewhere || (isInPanel && !alsoInPanel);
       const counting = needsMod ? keys.filter((name) => name.startsWith('mod+')) : keys;
       return (isOnCanvas || !onlyOnCanvas) && counting.some((name) => matches(name, event));
@@ -33,7 +34,7 @@ export function listenToKeyboard(actions: readonly Action[], store: EditorStore)
     // Also if there is nothing to do right now, so that the browser doesn't do something else instead.
     event.preventDefault();
     if (state.dialog) return;
-    const action = meant.find(({ isEnabled }) => isEnabled?.(state) ?? true);
+    const action = meant.find((candidate) => isPossible(candidate, state));
     if (!action || (event.repeat && action.onlyOnce)) return;
     if (isTyping) leaveField(event.target);
     action.run();

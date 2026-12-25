@@ -2,7 +2,7 @@ import { assertNever, type TileId } from '../../../core/brand.ts';
 import { sameEdge } from '../../../core/commands/edges.ts';
 import type { EdgeRef } from '../../../core/model/design.ts';
 import type { EditorStore } from '../../store/createEditorStore.ts';
-import { shownDesign } from '../../store/editorState.ts';
+import { selectionOf, shownDesign } from '../../store/editorState.ts';
 import { NOTHING, type Selection } from '../../store/mode.ts';
 import { highlight } from '../highlights.ts';
 import { breakEdge, joinEdges } from '../joinAndBreak.ts';
@@ -36,8 +36,9 @@ export function tilesTool(store: EditorStore): CanvasTool {
   }
 
   function clickEdge(edge: EdgeRef, precision: Precision, isDouble: boolean): void {
-    const { select, switches, mode } = store.getState();
-    const waiting = waitingEdge(mode.selection);
+    const { select, switches, ...state } = store.getState();
+    const selection = selectionOf(state);
+    const waiting = waitingEdge(selection);
     if (waiting && isSameEdge(waiting, edge)) {
       select(NOTHING);
     } else if (waiting) {
@@ -46,7 +47,7 @@ export function tilesTool(store: EditorStore): CanvasTool {
       if (joinEdges(store, join)) setJustJoined(edge);
     } else if (!index().partner(edge)) {
       select({ kind: 'edge', edge });
-    } else if (precision === 'coarse' && !isTouched(edge, mode.selection)) {
+    } else if (precision === 'coarse' && !isTouched(edge, selection)) {
       // The mouse shows beforehand what a click is going to break, and a finger can't.
       select({ kind: 'join', edge });
     } else if (!isDouble) {
@@ -93,9 +94,9 @@ export function tilesTool(store: EditorStore): CanvasTool {
   }
 
   function look(pointer: CanvasPointer): Look {
-    const { mode, switches } = store.getState();
+    const { switches, ...state } = store.getState();
     const target = withoutJustJoined(pointer.target(), pointer.precision);
-    const waiting = waitingEdge(mode.selection);
+    const waiting = waitingEdge(selectionOf(state));
     const isOnWaiting = waiting && target?.kind === 'edge' && isSameEdge(waiting, target.edge);
     if (!waiting || isOnWaiting) return { target, joinTo: null, isMisfit: false };
     const reach = CLICK_REACH[pointer.precision] * pointer.screenPx;

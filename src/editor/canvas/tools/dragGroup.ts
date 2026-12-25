@@ -3,7 +3,7 @@ import { type Affine, compose, translation } from '../../../core/geometry/space.
 import { subtract } from '../../../core/geometry/vector.ts';
 import type { EdgeRef, Group } from '../../../core/model/design.ts';
 import type { EditorStore } from '../../store/createEditorStore.ts';
-import { shownDesign } from '../../store/editorState.ts';
+import { selectionOf, shownDesign } from '../../store/editorState.ts';
 import { NOTHING } from '../../store/mode.ts';
 import { highlight } from '../highlights.ts';
 import { joinEdges } from '../joinAndBreak.ts';
@@ -43,9 +43,9 @@ export function turnByVertex(store: EditorStore, tile: TileId, from: CanvasPoint
 export function joinByEdge(store: EditorStore, edge: EdgeRef, from: CanvasPointer): Drag {
   const index = indexOf(store);
   const { group } = index.tile(edge.tile);
-  const { select, switches, mode } = store.getState();
+  const { select, switches, ...state } = store.getState();
   // One edge at a time.
-  if (waitingEdge(mode.selection)) select(NOTHING);
+  if (waitingEdge(selectionOf(state))) select(NOTHING);
   const others = joinableEdges(index, edge, switches.planar).filter((other) => other.group !== group);
   const edgeNear = ({ at, precision, screenPx }: CanvasPointer) =>
     nearestEdge(others, at, DROP_REACH[precision] * screenPx);
@@ -84,8 +84,8 @@ const movedWith =
  * for another one goes on waiting while tiles are put in the right place.
  */
 export function hold(store: EditorStore, tile: TileId): void {
-  const { mode, select } = store.getState();
-  const { selection } = mode;
+  const { select, ...state } = store.getState();
+  const selection = selectionOf(state);
   const { id: group, tiles } = indexOf(store).tile(tile).group;
   if (waitingEdge(selection) || (selection.kind === 'group' && selection.group === group)) return;
   // In a larger group, a click says which tile "Edit motif" is about.

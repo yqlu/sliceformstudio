@@ -22,6 +22,7 @@ type Step = 1 | -1;
 const selectGroup: Action = {
   label: 'Select the next group',
   keys: ['g'],
+  modes: ['tiles'],
   onlyOnCanvas: true,
   isEnabled: ({ design }) => design.groups.length > 0,
   run: () => {
@@ -43,6 +44,7 @@ const selectGroup: Action = {
 const pickEdge = (label: string, keys: string, step: Step): Action => ({
   label,
   keys: [keys],
+  modes: ['tiles'],
   onlyOnCanvas: true,
   isEnabled: ({ design }) => design.groups.length > 0,
   run: () => {
@@ -68,6 +70,7 @@ const pickEdge = (label: string, keys: string, step: Step): Action => ({
 const goToEdge = (direction: string, step: Step): Action => ({
   label: `Go to the ${step === 1 ? 'next' : 'previous'} edge that fits`,
   keys: [`arrow${direction}`],
+  modes: ['tiles'],
   onlyOnCanvas: true,
   isEnabled: (state) => selectionOf(state).kind === 'edge',
   run: () => {
@@ -91,8 +94,12 @@ const goToEdge = (direction: string, step: Step): Action => ({
 const joinPicked: Action = {
   label: 'Join the two edges',
   keys: ['enter'],
+  modes: ['tiles'],
   onlyOnCanvas: true,
-  isEnabled: ({ mode: { selection } }) => selection.kind === 'edge' && selection.onto !== undefined,
+  isEnabled: (state) => {
+    const selection = selectionOf(state);
+    return selection.kind === 'edge' && selection.onto !== undefined;
+  },
   run: () => {
     const { design, switches, ...state } = editorStore.getState();
     const selection = selectionOf(state);

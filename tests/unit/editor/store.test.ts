@@ -617,3 +617,41 @@ test('undo steps are plain data and keep no index', () => {
   indexDesign(design);
   expect(indexDesign(defined(past[1], 'step'))).not.toBe(first);
 });
+
+describe('another mode', () => {
+  test('starts without a selection or a panel, and tiles come back without them', () => {
+    const { now } = editor();
+    now().run(place(SQUARE));
+    const { id } = group(now().design, 0);
+    now().select({ kind: 'group', group: id });
+    now().showPanel({ kind: 'motif', def: SQUARE.id });
+    now().setMode('strips');
+    expect(now().mode).toEqual({ kind: 'strips' });
+    expect(selectionOf(now())).toBe(NOTHING);
+    expect(now().panel).toBeNull();
+    now().setMode('tiles');
+    expect(now().mode).toEqual({ kind: 'tiles', selection: NOTHING });
+  });
+
+  test('has no tiles to select, and undo and redo stay in it', () => {
+    const { now } = editor();
+    now().run(place(SQUARE));
+    now().setMode('strips');
+    now().select({ kind: 'group', group: group(now().design, 0).id });
+    expect(selectionOf(now())).toBe(NOTHING);
+    now().undo();
+    expect(now().design.groups).toHaveLength(0);
+    now().redo();
+    expect(now().design.groups).toHaveLength(1);
+    expect(now().mode).toEqual({ kind: 'strips' });
+  });
+
+  test('changes nothing if it is the same one', () => {
+    const { now } = editor();
+    now().run(place(SQUARE));
+    now().select({ kind: 'group', group: group(now().design, 0).id });
+    const { mode } = now();
+    now().setMode('tiles');
+    expect(now().mode).toBe(mode);
+  });
+});

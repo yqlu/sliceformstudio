@@ -1,5 +1,5 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
-import type { Result } from '../../core/brand.ts';
+import { assertNever, type Result } from '../../core/brand.ts';
 import type { Command, CommandError } from '../../core/commands/command.ts';
 import { executeAll } from '../../core/commands/execute.ts';
 import { identity } from '../../core/geometry/space.ts';
@@ -13,7 +13,7 @@ import {
   type Switches,
   selectionOf,
 } from './editorState.ts';
-import { NOTHING, type Selection, withSelection } from './mode.ts';
+import { NOTHING, type Selection, startOf, withSelection } from './mode.ts';
 
 /** Steps share what didn't change, but each join in a large design makes new lists of all its tiles. */
 const MAX_UNDO_STEPS = 200;
@@ -64,7 +64,7 @@ export function createEditorStore(newId: () => string): EditorStore {
       template: null,
       opened: 0,
       view: identity(),
-      mode: { kind: 'tiles', selection: NOTHING },
+      mode: startOf('tiles'),
       draft: null,
       preview: null,
       dialog: null,
@@ -154,6 +154,10 @@ export function createEditorStore(newId: () => string): EditorStore {
       markSaved: (saved) => set(({ design }) => ({ saved: saved ?? design, lastStep: null })),
       setKeptAs: (keptAs, cannotKeep = false) => set({ keptAs, cannotKeep }),
 
+      setMode: (kind) =>
+        set(({ mode, notice }) =>
+          mode.kind === kind ? {} : { mode: startOf(kind), panel: null, notice: withoutRefusal(notice) },
+        ),
       select: (selection) =>
         set(({ mode, design, notice }) => ({
           mode: withSelection(mode, selection, design),
@@ -177,8 +181,15 @@ export function createEditorStore(newId: () => string): EditorStore {
 const withoutRefusal = (notice: Notice | null): Notice | null => (notice?.isRefusal ? null : notice);
 
 /** null if what it is about is gone. */
-const keepPanel = (panel: Panel | null, { palette }: Design): Panel | null =>
-  palette.some(({ id }) => id === panel?.def) ? panel : null;
+function keepPanel(panel: Panel | null, { palette }: Design): Panel | null {
+  if (!panel) return null;
+  switch (panel.kind) {
+    case 'motif':
+      return palette.some(({ id }) => id === panel.def) ? panel : null;
+    default:
+      return assertNever(panel.kind);
+  }
+}
 
 const DEFAULT_SWITCHES: Switches = { planar: true, inferredMotifs: false };
 

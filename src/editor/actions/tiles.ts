@@ -29,6 +29,7 @@ const isSelected =
 export const copySelection: Action = {
   label: 'Copy',
   keys: ['d'],
+  modes: ['tiles'],
   onlyOnce: true,
   isEnabled: isSelected('group', 'tileDef'),
   run: () => {
@@ -55,6 +56,7 @@ export const copySelection: Action = {
 export const deleteSelection: Action = {
   label: 'Delete',
   keys: ['backspace', 'delete'],
+  modes: ['tiles'],
   isEnabled: isSelected('group', 'tileDef'),
   run: () => {
     const { run, ...state } = editorStore.getState();
@@ -86,6 +88,7 @@ function deleteTileDef(def: TileDefId): void {
 export const breakSelection: Action = {
   label: 'Break this join',
   keys: [],
+  modes: ['tiles'],
   isEnabled: isSelected('join'),
   run: () => {
     const selection = selectionOf(editorStore.getState());
@@ -98,6 +101,7 @@ export const breakSelection: Action = {
 export const selectNothing: Action = {
   label: 'Select nothing',
   keys: ['escape'],
+  modes: ['tiles'],
   isEnabled: (state) => selectionOf(state).kind !== 'none',
   run: () => editorStore.getState().select(NOTHING),
 };
@@ -105,6 +109,7 @@ export const selectNothing: Action = {
 export const clearCanvas: Action = {
   label: 'Clear the canvas',
   keys: ['n'],
+  modes: ['tiles'],
   isEnabled: ({ design }) => design.groups.length > 0,
   run: () => {
     editorStore.getState().run({ kind: 'clearCanvas' });
@@ -115,6 +120,7 @@ export const clearCanvas: Action = {
 const move = (direction: string, x: number, y: number): Action => ({
   label: `Move ${direction}`,
   keys: [`arrow${direction}`],
+  modes: ['tiles'],
   onlyOnCanvas: true,
   isEnabled: isSelected('group'),
   run: () => {
@@ -129,6 +135,7 @@ const move = (direction: string, x: number, y: number): Action => ({
 const turn = (direction: string, keys: string, angle: number): Action => ({
   label: `Turn ${direction}`,
   keys: [keys],
+  modes: ['tiles'],
   onlyOnCanvas: true,
   isEnabled: isSelected('group'),
   run: () => {

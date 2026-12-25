@@ -9,6 +9,7 @@ import { precisionOf } from '../canvas/precision.ts';
 import { edgeAt, reachAt } from '../canvas/targets.ts';
 import { currentViewport } from '../canvas/Viewport.ts';
 import { turnOf } from '../drawing/turn.ts';
+import { selectionOf } from '../store/editorState.ts';
 import { editorStore } from '../store/editorStore.ts';
 import { NOTHING } from '../store/mode.ts';
 import { dragFromCard } from './dragFromCard.ts';
@@ -64,8 +65,8 @@ export function useCardPointer(def: TileDef) {
 }
 
 function clickCard({ id: def }: TileDef, edge: EdgeIndex | null): void {
-  const { select, mode } = editorStore.getState();
-  const { selection } = mode;
+  const { select, ...state } = editorStore.getState();
+  const selection = selectionOf(state);
   if (edge === null) {
     select({ kind: 'tileDef', def });
   } else if (selection.kind === 'edge') {

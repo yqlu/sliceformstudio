@@ -44,6 +44,7 @@ export function Canvas() {
     const unsubscribe = editorStore.subscribe((state, before) => {
       // What is being dragged isn't there any more.
       if (state.opened !== before.opened) input.cancel();
+      if (state.mode.kind !== before.mode.kind) input.changeTool();
     });
     return () => {
       unsubscribe();

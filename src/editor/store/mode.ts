@@ -25,7 +25,13 @@ export type Selection =
   | { readonly kind: 'paletteEdge'; readonly def: TileDefId; readonly edge: EdgeIndex };
 
 /** What the canvas is used for. Each mode has its own state here and its own tool in canvas/tools. */
-export type EditorMode = { readonly kind: 'tiles'; readonly selection: Selection };
+export type EditorMode =
+  /** Placing and joining tiles. */
+  | { readonly kind: 'tiles'; readonly selection: Selection }
+  /** Looking at the strips of paper that the strands make, and painting them. */
+  | { readonly kind: 'strips' };
+
+export type ModeKind = EditorMode['kind'];
 
 export const NOTHING: Selection = { kind: 'none' };
 
@@ -34,10 +40,21 @@ export function keepSelection(selection: Selection, design: Design): Selection {
   return pointsAtSomething(selection, design) ? selection : NOTHING;
 }
 
-export const withSelection = (mode: EditorMode, selection: Selection, design: Design): EditorMode => ({
-  ...mode,
-  selection: keepSelection(selection, design),
-});
+/** Only tiles can be selected, so nothing happens in another mode. */
+export const withSelection = (mode: EditorMode, selection: Selection, design: Design): EditorMode =>
+  mode.kind === 'tiles' ? { ...mode, selection: keepSelection(selection, design) } : mode;
+
+/** As it is when someone goes there. */
+export function startOf(kind: ModeKind): EditorMode {
+  switch (kind) {
+    case 'tiles':
+      return { kind, selection: NOTHING };
+    case 'strips':
+      return { kind };
+    default:
+      return assertNever(kind);
+  }
+}
 
 function pointsAtSomething(selection: Selection, design: Design): boolean {
   const index = indexDesign(design);

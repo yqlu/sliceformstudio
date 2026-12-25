@@ -2,7 +2,7 @@ import type { GroupId, Result, TileDefId } from '../../core/brand.ts';
 import type { Command, CommandError } from '../../core/commands/command.ts';
 import type { Affine } from '../../core/geometry/space.ts';
 import type { Design } from '../../core/model/design.ts';
-import type { EditorMode, Selection } from './mode.ts';
+import { type EditorMode, type ModeKind, NOTHING, type Selection } from './mode.ts';
 
 /** What undo and saving are about. */
 export interface DocumentState {
@@ -128,6 +128,8 @@ export interface EditorActions {
   readonly markSaved: (saved?: Design) => void;
   readonly setKeptAs: (keptAs: string | null, cannotKeep?: boolean) => void;
 
+  /** What is selected, and a panel that is only about the mode before, go away. */
+  readonly setMode: (kind: ModeKind) => void;
   readonly select: (selection: Selection) => void;
   readonly showDialog: (dialog: Dialog | null) => void;
   readonly showPanel: (panel: Panel | null) => void;
@@ -143,7 +145,8 @@ export type EditorState = DocumentState & SessionState & EditorActions;
 export const shownDesign = ({ preview, design }: Pick<EditorState, 'preview' | 'design'>): Design =>
   preview ?? design;
 
-export const selectionOf = ({ mode }: Pick<EditorState, 'mode'>): Selection => mode.selection;
+export const selectionOf = ({ mode }: Pick<EditorState, 'mode'>): Selection =>
+  mode.kind === 'tiles' ? mode.selection : NOTHING;
 
 /**
  * Undo brings back what was saved, so nobody is asked about changes that they have undone. What lies on top doesn't count

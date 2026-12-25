@@ -1,5 +1,8 @@
 import { describe, expect, test } from 'vitest';
+import { existsIn } from '../../../src/editor/actions/action.ts';
+import { ACTIONS } from '../../../src/editor/actions/all.ts';
 import { keysLabel, matches } from '../../../src/editor/actions/keys.ts';
+import type { ModeKind } from '../../../src/editor/store/mode.ts';
 
 const NONE = { ctrlKey: false, metaKey: false, shiftKey: false, altKey: false };
 const press = (key: string, held: Partial<typeof NONE> = {}, code = '') => ({ key, code, ...NONE, ...held });
@@ -47,5 +50,34 @@ describe('a shortcut', () => {
     expect(keysLabel({ keys: ['+'] }, false)).toBe('+');
     expect(keysLabel({ keys: ['mod++'] }, false)).toBe('Ctrl++');
     expect(keysLabel({ keys: [] }, false)).toBeUndefined();
+  });
+});
+
+describe('in each mode', () => {
+  const EVERYWHERE = [
+    'Undo',
+    'Redo',
+    'New',
+    'Open',
+    'Save',
+    'Save as',
+    'Zoom in',
+    'Zoom out',
+    'Zoom to fit',
+    'Zoom to 100%',
+    'Look further left',
+    'Look further right',
+    'Look further up',
+    'Look further down',
+  ];
+  const labelsIn = (mode: ModeKind) =>
+    ACTIONS.filter((action) => existsIn(mode, action)).map(({ label }) => label);
+
+  test('all actions exist while tiles are placed', () => {
+    expect(labelsIn('tiles')).toEqual(ACTIONS.map(({ label }) => label));
+  });
+
+  test('nothing that changes tiles exists while strips are shown', () => {
+    expect(labelsIn('strips').sort()).toEqual([...EVERYWHERE].sort());
   });
 });

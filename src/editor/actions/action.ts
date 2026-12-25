@@ -1,4 +1,5 @@
 import type { EditorState } from '../store/editorState.ts';
+import type { ModeKind } from '../store/mode.ts';
 
 /** Something that a button and a shortcut do. */
 export interface Action {
@@ -8,6 +9,8 @@ export interface Action {
    * case, with "mod+", "shift+" and "alt+" in front. "mod" is Ctrl, and Command on a Mac.
    */
   readonly keys: readonly string[];
+  /** Where it exists. If left out, everywhere. In another mode its keys are free for something else. */
+  readonly modes?: readonly ModeKind[];
   /** The keys only count while the keyboard is on the canvas, and not on a button or a list that needs them. */
   readonly onlyOnCanvas?: boolean;
   /** Keys without "mod+" also count while the keyboard is in the panel beside the canvas. For those that change nothing. */
@@ -20,3 +23,10 @@ export interface Action {
   readonly isEnabled?: (state: EditorState) => boolean;
   readonly run: () => void;
 }
+
+export const existsIn = (mode: ModeKind, { modes }: Pick<Action, 'modes'>): boolean =>
+  modes?.includes(mode) ?? true;
+
+/** Whether it can be done right now. */
+export const isPossible = (action: Pick<Action, 'modes' | 'isEnabled'>, state: EditorState): boolean =>
+  existsIn(state.mode.kind, action) && (action.isEnabled?.(state) ?? true);

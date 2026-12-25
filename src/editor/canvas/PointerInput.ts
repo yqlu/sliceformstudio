@@ -40,6 +40,8 @@ export class PointerInput {
   /** The last one that was let go beside the canvas, or on something in front of it. */
   #lastElsewhere: PointerEvent | null = null;
   #isSpaceHeld = false;
+  /** The tool that was told last where the pointer is. */
+  #hovered: CanvasTool | null = null;
 
   constructor(container: HTMLElement, options: PointerInputOptions) {
     this.#container = container;
@@ -79,6 +81,15 @@ export class PointerInput {
   cancel(): void {
     this.#active?.drag?.cancel();
     this.#active = null;
+  }
+
+  /** Another tool takes over. What is pressed, moving or marked is about the one before. */
+  changeTool(): void {
+    this.cancel();
+    endMotion();
+    this.#hovered?.hover(null);
+    this.#hovered = null;
+    this.#showCursor('pan');
   }
 
   #down(event: PointerEvent): void {
@@ -181,7 +192,8 @@ export class PointerInput {
 
   #hover(pointer: CanvasPointer | null): void {
     if (this.#isSpaceHeld) return;
-    this.#showCursor(this.#options.tool().hover(pointer));
+    this.#hovered = this.#options.tool();
+    this.#showCursor(this.#hovered.hover(pointer));
   }
   #showCursor(cursor: Cursor): void {
     this.#container.dataset.cursor = cursor;

@@ -4,14 +4,14 @@ const PREFIX = 'sliceform-studio/design/';
 /** Whether this tab is now the only one that writes a stored design, or another one is. Not every browser can tell. */
 type Claim = 'mine' | 'taken' | 'unknown';
 
-interface Request {
+interface Asked {
   readonly claim: Promise<Claim>;
   /** Also works while the browser hasn't answered yet. */
   readonly giveUp: () => void;
 }
 
 /** What this tab has claimed or is asking for. */
-const requests = new Map<string, Request>();
+const requests = new Map<string, Asked>();
 
 /** ms. A tab that was just closed or reloaded can hold on to its claims for a moment. */
 const PATIENCE = 500;
@@ -23,7 +23,7 @@ export function claim(id: string): Promise<Claim> {
   return request.claim;
 }
 
-function ask(id: string): Request {
+function ask(id: string): Asked {
   // Browsers only have locks on pages with https.
   if (!('locks' in navigator)) return { claim: Promise.resolve('unknown'), giveUp: () => {} };
   let giveUp = () => {};

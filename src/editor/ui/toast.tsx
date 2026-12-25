@@ -15,12 +15,12 @@ interface ToastsProps {
     readonly text: string;
     readonly action?: { readonly label: string; readonly run: () => void } | undefined;
   };
-  /** Classes that say where they go from left to right, if that isn't the whole window. */
-  readonly area: string;
+  /** Classes that say where they are in the window. */
+  readonly place: string;
 }
 
 /** Short messages below the top bar. Errors and offers stay until someone closes them or something else is said. */
-export function Toasts({ notice, area }: ToastsProps) {
+export function Toasts({ notice, place }: ToastsProps) {
   useEffect(() => {
     const { tone, text, action } = notice;
     const isError = tone === 'error';
@@ -42,8 +42,7 @@ export function Toasts({ notice, area }: ToastsProps) {
   return (
     <Base.Provider toastManager={manager} limit={1}>
       <Base.Portal>
-        {/* In front of dialogs, but behind an open menu. */}
-        <Base.Viewport className={`fixed inset-x-0 top-[calc(var(--spacing-bar)+0.75rem)] z-15 px-4 ${area}`}>
+        <Base.Viewport className={place}>
           <div className="relative mx-auto max-w-dialog">
             <ToastList />
           </div>

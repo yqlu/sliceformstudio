@@ -10,9 +10,8 @@ import { replaceDesign } from './replaceDesign.ts';
  * stored by itself with its first change.
  */
 export async function openKept({ id, name }: Pick<KeptDesign, 'id' | 'name'>): Promise<void> {
-  // First, so that it isn't removed to make room for the design that is open now.
-  await claim(id);
   await replaceDesign(async () => {
+    // Before anything else, so that it isn't removed to make room for the design that was open until now.
     const claimed = await claim(id);
     const { open, say } = editorStore.getState();
     // Another tab may have changed or removed it since someone saw it in a list.

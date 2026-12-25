@@ -14,31 +14,33 @@ export function LoadedMenu({ trigger }: { readonly trigger: ReactElement }) {
   const { setSwitch } = editorStore.getState();
   return (
     <Menu align="end" trigger={trigger}>
-      <div className="column:hidden">
+      <div className="mb-1 border-line border-b pb-1 column:hidden">
         <MenuSection title="File">
           <MenuItem icon={<FilePen className="size-icon" aria-hidden />} onSelect={saveAs.run}>
             {saveAs.label}
           </MenuItem>
         </MenuSection>
       </div>
-      <MenuSection title="Experimental">
-        <MenuSwitch isOn={!planar} onChange={(isOn) => setSwitch('planar', !isOn)}>
-          Join edges without moving tiles
-        </MenuSwitch>
-        <MenuSwitch isOn={inferredMotifs} onChange={(isOn) => setSwitch('inferredMotifs', isOn)}>
-          Offer inferred motifs
-        </MenuSwitch>
-      </MenuSection>
-      <MenuSection title="Canvas">
-        <MenuItem
-          icon={<Eraser className="size-icon" aria-hidden />}
-          keys={keysLabel(clearCanvas)}
-          disabled={!canClear}
-          onSelect={clearCanvas.run}
-        >
-          {clearCanvas.label}
-        </MenuItem>
-      </MenuSection>
+      <div>
+        <MenuSection title="Experimental">
+          <MenuSwitch isOn={!planar} onChange={(isOn) => setSwitch('planar', !isOn)}>
+            Join edges without moving tiles
+          </MenuSwitch>
+          <MenuSwitch isOn={inferredMotifs} onChange={(isOn) => setSwitch('inferredMotifs', isOn)}>
+            Offer inferred motifs
+          </MenuSwitch>
+        </MenuSection>
+        <MenuSection title="Canvas">
+          <MenuItem
+            icon={<Eraser className="size-icon" aria-hidden />}
+            keys={keysLabel(clearCanvas)}
+            disabled={!canClear}
+            onSelect={clearCanvas.run}
+          >
+            {clearCanvas.label}
+          </MenuItem>
+        </MenuSection>
+      </div>
       <div className="mt-1 border-line border-t pt-1 wide:hidden">
         <MenuSection title="Pages">
           {PAGES.map(({ name, href }) => (

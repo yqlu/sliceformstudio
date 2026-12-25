@@ -1,5 +1,13 @@
+import type { Locator } from '@playwright/test';
 import { isKept, move, nameField } from './support/bar.ts';
 import { expect, test } from './support/test.ts';
+
+/** Whether two things on the screen share a place. */
+async function overlap(one: Locator, other: Locator): Promise<boolean> {
+  const [a, b] = [await one.boundingBox(), await other.boundingBox()];
+  if (!a || !b) throw new Error('One of them is not on the screen');
+  return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+}
 
 for (const [width, height] of [
   [1440, 900],
@@ -11,21 +19,34 @@ for (const [width, height] of [
   test(`a message covers nothing beside the canvas at ${width} x ${height}`, async ({ editor, page }) => {
     await page.setViewportSize({ width, height });
     await editor.open('girih_ii');
-    await page.keyboard.press('Control+s');
     const message = editor.notice.getByRole('dialog');
-    await expect(message).toContainText('Saved as');
-    // A trial click fails if something else is in front.
-    await editor.button('Add tile').click({ trial: true });
-    await editor.button('Edit motif').first().click();
-    await page.getByRole('heading', { name: 'Decagon' }).click({ trial: true });
-    await editor.button('Close').click({ trial: true });
     await page.keyboard.press('Control+s');
     await expect(message).toContainText('Saved as');
-    await message.getByLabel('Close message').click({ trial: true });
-    await editor.button('More options').click();
-    for (const item of await page.getByRole('menuitem').all()) await item.click({ trial: true });
+    expect(await overlap(message, editor.palette)).toBe(false);
+
+    await editor.button('Edit motif').first().click();
+    const panel = page.getByRole('region', { name: 'Decagon' });
+    await expect(panel).toBeVisible();
+    await page.keyboard.press('Control+s');
+    await expect(message).toContainText('Saved as');
+    expect(await overlap(message, panel)).toBe(false);
+    expect(await overlap(message, editor.palette)).toBe(false);
   });
 }
+
+test('an open menu is in front of a message', async ({ editor, page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await editor.open('girih_ii');
+  await page.keyboard.press('Control+s');
+  const message = editor.notice.getByRole('dialog');
+  await expect(message).toContainText('Saved as');
+  await editor.button('More options').click();
+  const item = page.getByRole('menuitem', { name: 'Save as' });
+  await expect(item).toBeVisible();
+  expect(await overlap(message, item)).toBe(true);
+  // Fails if something else would get the click. The message goes away by itself, but not that soon.
+  await item.click({ trial: true, timeout: 1000 });
+});
 
 test('the name of the design stays where it is, whatever happens to the design', async ({ editor, page }) => {
   await editor.open('girih_ii');

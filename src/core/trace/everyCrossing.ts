@@ -5,7 +5,6 @@ import type { Point } from '../geometry/space.ts';
 import { cross, distance, dot, type Line, samePlace, scale, subtract } from '../geometry/vector.ts';
 import {
   findCrossings,
-  hasAngle,
   type SegmentRef,
   type Strand,
   type StrandEnd,
@@ -123,11 +122,9 @@ function isWorthCrossing(here: Spot, there: Spot): boolean {
 }
 
 /** Whether two strands meet where both of them end, so that the ends say whether they cross. */
-function meetAtEnds(at: Point<'tile'>, one: StrandEnd, other: StrandEnd): boolean {
-  const areHere = [one, other].every((end) => distance(end.point, at) < ON_LINE);
-  if (one.edge === null && other.edge === null) return areHere && one.crosses && other.crosses;
-  return areHere || isSamePlace(one, other);
-}
+const meetAtEnds = (at: Point<'tile'>, one: StrandEnd, other: StrandEnd): boolean =>
+  [one, other].every((end) => distance(end.point, at) < ON_LINE) ||
+  (one.edge !== null && isSamePlace(one, other));
 
 /**
  * px. Ends that are further apart are not at one place of a crop line. Strands count as crossing there within
@@ -153,7 +150,6 @@ function endOf(strands: readonly Strand[], strand: number, atStart: boolean): St
     [other.start, other.end].some(
       (otherEnd, j) =>
         otherEnd !== end &&
-        hasAngle(otherEnd) &&
         isSamePlace(end, otherEnd) &&
         !(lastSegmentCrosses(own, atStart, i) && lastSegmentCrosses(other, j === 0, strand)),
     ),

@@ -105,6 +105,18 @@ describe('a strand with a corner next to another strand', () => {
         expect(slitCounts(one, other), `${x}, ${y}`).toEqual([1, 1]);
       }
     }
+    // Close to the first corner, the other strand looks straight, as if it came back out on the same side.
+    const bent: Polyline = [
+      [40, 0],
+      [50, 50],
+      [100, 70],
+    ];
+    const other: Polyline = [
+      [0, 20],
+      [50.6, 50.2],
+      [100, 20],
+    ];
+    expect(slitCounts(bent, other)).toEqual([1, 1]);
   });
 });
 

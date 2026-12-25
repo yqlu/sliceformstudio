@@ -234,10 +234,12 @@ describe('the selection', () => {
     now().select({ kind: 'join', edge: moving });
     now().run({ kind: 'breakEdge', edge: fixed });
     expect(selectionOf(now())).toEqual(NOTHING);
-    // Where the keyboard wants to join an edge to has to be free too.
+    // Where the keyboard wants to join an edge to has to be there too.
     now().select({ kind: 'edge', edge: fixed, onto: moving });
+    now().setView(translation(1, 1));
     expect(selectionOf(now()).kind).toBe('edge');
-    now().undo();
+    const other = now().design.groups.find(({ tiles }) => tiles.some((tile) => tile.id === moving.tile));
+    now().run({ kind: 'deleteGroup', group: defined(other, 'group').id });
     expect(selectionOf(now())).toEqual(NOTHING);
   });
 

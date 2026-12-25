@@ -65,6 +65,14 @@ describe.each([
     expect(missingJoins(joined)).toEqual([]);
     expect(joinTouching(joined)).toBe(joined);
   });
+
+  test('keeps edges as they are that have a partner', () => {
+    const [linked] = missingJoins(design);
+    const group = { ...firstGroup(design), nonPlanarJoins: [defined(linked, 'join')] };
+    const joined = joinTouching({ ...design, groups: [group] });
+    expect(validateDesign(joined)).toEqual([]);
+    expect(joined.groups[0]?.nonPlanarJoins).toEqual(group.nonPlanarJoins);
+  });
 });
 
 describe('a tiling with shapes that aren’t known exactly', () => {

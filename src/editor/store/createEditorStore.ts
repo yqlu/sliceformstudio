@@ -66,10 +66,9 @@ export function createEditorStore(newId: () => string): EditorStore {
           set({ ...next, lastStep });
           return result;
         }
-        const goesOn = name !== undefined && name === lastStep;
         set({
           ...next,
-          past: goesOn ? past : [...past, design].slice(-MAX_UNDO_STEPS),
+          past: name === lastStep ? past : [...past, design].slice(-MAX_UNDO_STEPS),
           future: [],
           lastStep: name ?? null,
         });

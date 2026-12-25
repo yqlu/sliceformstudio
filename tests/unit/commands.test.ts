@@ -479,6 +479,18 @@ test('a new motif replaces strands that only one copy had', () => {
   }
 });
 
+test('a new motif leaves the list of tiles alone if their strands come from the definition', () => {
+  // The canvas goes by that, and only draws the strands again.
+  const { design } = openCorpus('gallery/girih_ii');
+  const def = defined(design.palette[0], 'tile definition').id;
+  const changed = mustRun(design, { kind: 'setMotifs', motifs: [{ def, motif: star }] }, newId);
+  expect(changed.palette).not.toBe(design.palette);
+  expect(changed.groups.map(({ tiles }) => tiles)).toEqual(design.groups.map(({ tiles }) => tiles));
+  changed.groups.forEach(({ tiles }, i) => {
+    expect(tiles).toBe(design.groups[i]?.tiles);
+  });
+});
+
 test('clearing the canvas keeps the palette, the settings and the crop switch', () => {
   const { design } = openCorpus('gallery/foliage_colored');
   const cleared = mustRun(design, { kind: 'clearCanvas' }, newId);

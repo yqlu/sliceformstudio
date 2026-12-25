@@ -52,10 +52,13 @@ export function sizeOfShape(shape: KnownShape): RingSize | null {
 }
 
 /** Where the edges of a polygon point, in steps of 180°/Q, if edge 0 points right. */
-export const headingsOf = (angles: readonly PiFraction[], size: RingSize): readonly number[] =>
-  angles.map((_, edge) =>
-    angles.slice(1, edge + 1).reduce((heading, angle) => heading + size.order - stepsOf(angle, size), 0),
-  );
+export function headingsOf(angles: readonly PiFraction[], size: RingSize): readonly number[] {
+  let heading = 0;
+  return angles.map((angle, edge) => {
+    if (edge > 0) heading += size.order - stepsOf(angle, size);
+    return heading;
+  });
+}
 
 export interface ExactOutline {
   /** From vertex 0, which is at the origin. */

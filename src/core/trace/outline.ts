@@ -121,13 +121,8 @@ function piecesOfStrip(
       reversed,
     }),
   );
-  const { closed, startsOver, extended } = strip;
-  const { sections, firstCrossing } = sectionsOfPath({ steps, closed });
-  return visiblePieces(
-    extendSections(sections, extended, extension),
-    { closed, startsOver, firstOver: startsOver === (firstCrossing % 2 === 0) },
-    isNonPlanar,
-  );
+  const sections = sectionsOfPath({ steps, closed: strip.closed });
+  return visiblePieces(extendSections(sections, strip.extended, extension), strip, isNonPlanar);
 }
 
 interface StrandInTile {

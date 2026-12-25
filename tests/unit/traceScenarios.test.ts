@@ -32,12 +32,13 @@ import {
   expectCutTemplate,
   expectRecordedStrips,
   openStored,
+  outlineDistance,
   specsFrom,
   traceAll,
   withCrop,
   withGroups,
-  worstOutline,
 } from '../support/trace.ts';
+import { expectOutlines } from '../support/traceOutlines.ts';
 
 type Groups = readonly (readonly RecordedStrip[])[];
 
@@ -60,19 +61,63 @@ describe('small designs that show one thing each', () => {
     ...recordedScenario<{ readonly designs: readonly TracedDesign[] }>('over-under').designs,
   ];
 
-  test.each(designs.filter((design) => design.traced !== null))('$name', ({ input, traced, outlines }) => {
+  /**
+   * Loops that cross nothing at their seam. The legacy app puts the wrong one of their two sections there. It
+   * draws them with a jump, and doesn't cut them out of strip 2, which they cover. With the right section at the
+   * seam, the loop and the two strips that it crosses are the other way up.
+   */
+  const TURNED = ['loop creased at the seam', 'loop straight at the seam', 'loop without creases'];
+  const isTurned = ({ name }: TracedDesign) => TURNED.includes(name);
+
+  test.each(designs.filter(isTurned))('$name, the other way up', ({ input, traced, outlines }) => {
+    const { design, storedStrands } = openStored(input);
+    const recorded = defined(traced, 'trace').groups;
+    // The recorded direction of a loop is that of the section at its seam, so it says the same for both.
+    const turned = recorded.map((strips) =>
+      strips.map((strip) => (strip.closed ? strip : { ...strip, direction: !strip.direction })),
+    );
+    expectRecordedStrips(design, storedStrands, turned);
+
+    const turnedBack = traceAll(design, storedStrands).map((group) => ({
+      ...group,
+      strips: group.strips.map((strip) => ({ ...strip, startsOver: !strip.startsOver })),
+    }));
+    expectOutlines(
+      turnedBack.map((group) => outlineStrips(design, group)),
+      defined(outlines, 'outlines'),
+      0.1,
+      [
+        [0, 0],
+        [0, 2],
+      ],
+    );
+  });
+
+  test('a loop without creases is drawn in full, except where it goes under', () => {
+    // It runs level at y = 100 from x = -125 to -25, where it goes on at x = -125, and goes under at x = -44.
+    const { input } = defined(
+      designs.find(({ name }) => name === 'loop without creases'),
+      'design',
+    );
+    const { design, storedStrands } = openStored(input);
+    const [[loop = []] = []] = outlinesOf(design, storedStrands);
+    const box = (left: number, right: number) => [left, 97.4, right, 97.4, right, 102.6, left, 102.6];
+    expect(outlineDistance(loop, [box(-125, -46.6), box(-41.4, -25)])).toBeLessThan(0.002);
+  });
+
+  const traceable = designs.filter((design) => design.traced !== null);
+  test.each(traceable)('$name, as a cutting template', ({ input, traced }) => {
+    const { groups, cutTemplate: recorded } = defined(traced, 'trace');
+    const lengths = groups.flat().map((strip) => strip.lengths);
+    expectCutTemplate(cutTemplate(lengths, openStored(input).design.settings), recorded);
+  });
+
+  const asRecorded = traceable.filter((design) => !isTurned(design));
+  test.each(asRecorded)('$name', ({ input, traced, outlines }) => {
     const { design, storedStrands } = openStored(input);
     const recorded = defined(traced, 'trace');
     expectRecordedStrips(design, storedStrands, recorded.groups);
-    expectCutTemplate(
-      cutTemplate(
-        recorded.groups.flat().map((strip) => strip.lengths),
-        design.settings,
-      ),
-      recorded.cutTemplate,
-    );
-    const { distance, at } = worstOutline(outlinesOf(design, storedStrands), defined(outlines, 'outlines'));
-    expect(distance, at).toBeLessThan(0.1);
+    expectOutlines(outlinesOf(design, storedStrands), defined(outlines, 'outlines'), 0.1);
   });
 
   const open = (name: string) => {
@@ -355,8 +400,7 @@ describe('thickness and extension', () => {
       });
       compared.lengths++;
       if (!redrawn) continue;
-      const { distance, at } = worstOutline(outlinesOf(changed, storedStrands), after.outlines);
-      expect(distance, at).toBeLessThan(0.1);
+      expectOutlines(outlinesOf(changed, storedStrands), after.outlines, 0.1);
       compared.outlines++;
     }
     expect(compared).toEqual(wanted);

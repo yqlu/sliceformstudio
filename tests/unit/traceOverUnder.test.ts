@@ -102,6 +102,5 @@ test('wherever two strips cross, one goes over and the other under', () => {
       .reduce((sum, n) => sum + n, 0);
     return count > 0 ? [[name, count]] : [];
   });
-  // Its strips can't alternate. The legacy app doesn't say so, and neither does this one yet.
-  expect(bad).toEqual([['old/fireworks_175_tiles', 24]]);
+  expect(bad).toEqual([]);
 });

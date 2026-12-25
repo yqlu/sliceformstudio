@@ -21,10 +21,9 @@ export type TraceSettings = Pick<StripSettings, 'thickness' | 'extension'>;
 export function traceGroup(design: Design, group: GroupId, strands: StrandTable): TracedGroup {
   const index = indexDesign(design);
   const tiles = strandsToTrace(index, group, strands);
-  const traced = traceStrips(index, tiles, design.settings.extension);
   return {
     group,
-    strips: traced.map(({ strip }) => strip),
+    strips: traceStrips(index, tiles, design.settings.extension),
     strands: new Map(tiles.map(({ placed, strands }) => [placed.id, strands])),
     conflicts: [],
   };

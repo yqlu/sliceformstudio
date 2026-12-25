@@ -16,17 +16,14 @@ import { indexDesign } from '../../src/core/model/designIndex.ts';
 import { shapeEdges } from '../../src/core/model/shape.ts';
 import type { StrandSpec } from '../../src/core/pattern/strand.ts';
 import type { ImportedDesign } from '../../src/core/slfm/importSlfm.ts';
-import type { CutLine, StripOutline, TracedGroup } from '../../src/core/trace/strip.ts';
-import { strandsToTrace } from '../../src/core/trace/tileStrands.ts';
+import type { CutLine, Strip, StripOutline, TracedGroup } from '../../src/core/trace/strip.ts';
 import { type StrandTable, traceGroup } from '../../src/core/trace/traceGroup.ts';
-import { type TracedStrip, traceStrips } from '../../src/core/trace/traceStrips.ts';
 import { expectLengths, expectPoint, expectSame, LENGTH_TOLERANCE, openText } from './compare.ts';
 import type {
   RecordedAffine,
   RecordedCrop,
   RecordedCutLine,
   RecordedGroup,
-  RecordedOutlines,
   RecordedStrand,
   RecordedStrip,
   XY,
@@ -65,16 +62,30 @@ export function openStored(text: string): ImportedDesign {
 export const traceAll = (design: Design, strands: StrandTable): readonly TracedGroup[] =>
   design.groups.map((group) => traceGroup(design, group.id, strands));
 
-/** With what the legacy app keeps besides. */
-export const traceWithDirections = (
-  design: Design,
-  strands: StrandTable,
-): readonly (readonly TracedStrip[])[] => {
-  const index = indexDesign(design);
-  return design.groups.map(({ id }) =>
-    traceStrips(index, strandsToTrace(index, id, strands), design.settings.extension),
-  );
-};
+/**
+ * What the legacy app calls the direction of a strip: whether it goes over at the first point of its first
+ * section. On an open strip that is its start, which can be a plain end, and then the first crossing is on the
+ * other level. On a closed one it is the crossing where the second strand of the path starts, or else the last
+ * one before that.
+ */
+function directionOf(
+  { path, closed, startsOver, extended }: Strip,
+  strands: TracedGroup['strands'],
+): boolean {
+  if (!closed) return extended.start === startsOver;
+  const steps = path.map(({ strand: { tile, strand: number }, reversed }) => {
+    const strand = defined(strands.get(tile)?.[number], 'strand');
+    const [entry, exit] = reversed ? [strand.end, strand.start] : [strand.start, strand.end];
+    return { tile, crossings: strand.crossings.length, entry, exit };
+  });
+  const [first, last] = [defined(steps[0], 'first strand'), defined(steps.at(-1), 'last strand')];
+  const second = steps[1] ?? first;
+  const crosses = (from: typeof first, to: typeof first) =>
+    from.exit.crosses && !(from.tile === to.tile && from.exit.edge === to.entry.edge);
+  // Crossings after the first one of the path.
+  const after = first.crossings + Number(crosses(last, first)) - Number(!crosses(first, second));
+  return startsOver === (after % 2 === 0);
+}
 
 /** Strip order, path, over and under, extensions and lengths. */
 export function expectRecordedStrips(
@@ -83,34 +94,27 @@ export function expectRecordedStrips(
   recorded: readonly (readonly RecordedStrip[])[],
 ): void {
   const index = indexDesign(design);
-  const groups = traceWithDirections(design, strands);
-  const traces = traceAll(design, strands);
-  expect(groups.map((strips) => strips.length)).toEqual(recorded.map((strips) => strips.length));
+  const groups = traceAll(design, strands);
+  expect(groups.map((group) => group.strips.length)).toEqual(recorded.map((strips) => strips.length));
   recorded.forEach((strips, g) => {
     const traced = defined(groups[g], 'group');
-    const sources = defined(traces[g], 'traced group').strands;
     expect(
-      traced.map(({ strip }) =>
-        strip.path.map(({ strand: { tile, strand }, reversed }) => ({
+      traced.strips.map(({ path }) =>
+        path.map(({ strand: { tile, strand }, reversed }) => ({
           tile: index.tile(tile).position,
           strand,
-          source: sources.get(tile)?.[strand]?.source,
+          source: traced.strands.get(tile)?.[strand]?.source,
           reversed,
         })),
       ),
     ).toEqual(strips.map(({ path }) => path));
     strips.forEach((wanted, s) => {
       const where = `group ${g} strip ${s}`;
-      const { strip, firstOver } = defined(traced[s], 'strip');
+      const strip = defined(traced.strips[s], 'strip');
       expectSame(strip.index, s, `${where} number`);
       expectSame(strip.closed, wanted.closed, `${where} closed`);
-      expectSame(firstOver, wanted.direction, `${where} direction`);
-      // The recorded direction is that of the first point. On an open strip that is either its first crossing
-      // or a plain end, and then the first crossing is on the other level.
-      if (!wanted.closed && wanted.direction !== null) {
-        const startsOver = wanted.extendedStart ? wanted.direction : !wanted.direction;
-        expectSame(strip.startsOver, startsOver, `${where} starts over`);
-      }
+      // Without a direction, the legacy app draws a strip as if it went under.
+      expectSame(directionOf(strip, traced.strands), wanted.direction ?? false, `${where} direction`);
       expectSame(strip.extended.start, wanted.extendedStart, `${where} extended start`);
       expectSame(strip.extended.end, wanted.extendedEnd, `${where} extended end`);
       expectLengths(strip.lengths, wanted.lengths, LENGTH_TOLERANCE, where);
@@ -173,23 +177,6 @@ const distanceToBorder = ([px, py]: XY, border: readonly XY[]): number =>
       return Math.hypot(px - ax - t * dx, py - ay - t * dy);
     }),
   );
-
-/** The largest distance over all strips, and where it is. */
-export function worstOutline(
-  actual: readonly (readonly StripOutline[])[],
-  recorded: RecordedOutlines,
-): { readonly distance: number; readonly at: string } {
-  expect(actual.map((strips) => strips.length)).toEqual(recorded.map((strips) => strips.length));
-  let worst = { distance: 0, at: 'nowhere' };
-  recorded.forEach((strips, g) => {
-    strips.forEach((polygons, s) => {
-      const outline = defined(actual[g]?.[s], 'outline');
-      const distance = outlineDistance(outline, polygons);
-      if (distance > worst.distance) worst = { distance, at: `group ${g} strip ${s}` };
-    });
-  });
-  return worst;
-}
 
 export function expectCutTemplate(actual: readonly CutLine[], recorded: readonly RecordedCutLine[]): void {
   expect(actual).toHaveLength(recorded.length);

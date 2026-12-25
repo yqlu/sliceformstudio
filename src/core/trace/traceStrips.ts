@@ -4,21 +4,11 @@ import type { DesignIndex } from '../model/designIndex.ts';
 import { StrandFollower } from './followStrand.ts';
 import { nonPlanarTest } from './nonPlanar.ts';
 import { decideLevels, Levels, stopsByParity } from './overUnder.ts';
-import { entryOf, exitOf, type Path } from './path.ts';
+import { entryOf, exitOf, jointBetween, type Path, strandOf } from './path.ts';
 import { sectionsOfPath } from './sections.ts';
 import type { Strip, StripLengths } from './strip.ts';
 import { lengthsOfPath } from './stripLengths.ts';
 import type { TileStrands } from './tileStrands.ts';
-
-/** A strip and what the legacy app calls its direction. */
-export interface TracedStrip {
-  readonly strip: Strip;
-  /**
-   * Whether it goes over at the first point of its first section. null if its crossings contradict each
-   * other. Such a strip is drawn as if it went under there, and later strips don't take it into account.
-   */
-  readonly firstOver: boolean | null;
-}
 
 /**
  * Traces every strip of a group. They are numbered in the order in which over and under are decided. That is
@@ -29,21 +19,23 @@ export function traceStrips(
   index: DesignIndex,
   tiles: readonly TileStrands[],
   extension: number,
-): readonly TracedStrip[] {
+): readonly Strip[] {
   const follower = new StrandFollower(index, tiles);
   const isNonPlanar = nonPlanarTest(index);
   const levels = new Levels();
-  const strips: TracedStrip[] = [];
+  const strips: Strip[] = [];
 
   let left = tiles.flatMap((tile) => tile.strands.map((_, strand) => ({ tile, strand })));
   const tryStrand = ({ tile, strand }: (typeof left)[number], strict: boolean): boolean => {
     const path = follower.pathThrough(tile, strand);
-    const { sections, firstCrossing } = sectionsOfPath(path);
-    const decision = decideLevels(stopsByParity(sections, path.closed, isNonPlanar), levels, strict);
+    const { even, odd } = stopsByParity(sectionsOfPath(path), path.closed, isNonPlanar);
+    const decidesForFirst = isDecidedForFirstCrossing(path);
+    const stops = path.closed && !decidesForFirst ? { even: odd, odd: even } : { even, odd };
+    const decision = decideLevels(stops, levels, strict);
     if (decision.kind === 'undecided') return false;
-    const firstOver = decision.kind === 'decided' ? decision.firstOver : null;
-    const startsOver = (firstOver ?? false) === (firstCrossing % 2 === 0);
-    strips.push({ strip: toStrip(path, strips.length, startsOver, extension), firstOver });
+    // Strips that contradict themselves are drawn as if they went under, and later ones don't look at them.
+    const firstOver = decision.kind === 'decided' && decision.firstOver;
+    strips.push(toStrip(path, strips.length, firstOver === decidesForFirst, extension));
     follower.claim(path);
     return true;
   };
@@ -52,6 +44,23 @@ export function traceStrips(
     left = left.filter(({ tile, strand }) => !follower.isClaimed(tile, strand));
   }
   return strips;
+}
+
+/**
+ * Over and under are decided for one stop, and the others follow from it. This tells whether it is on the same
+ * level as the strip's first crossing.
+ *
+ * On an open strip it is the first stop, which can be a plain end. On a closed one it is the crossing where the
+ * second strand of its path begins, or else the last one before that. If a strip can go either way, it goes over
+ * there, so another choice would turn existing designs upside down.
+ */
+function isDecidedForFirstCrossing({ steps, closed }: Path): boolean {
+  const [first, last] = [defined(steps[0], 'first strand'), defined(steps.at(-1), 'last strand')];
+  if (!closed) return entryOf(first).crosses;
+  const crossingsBefore =
+    strandOf(first).crossings.length + Number(jointBetween(last, first).crossesOnEntering);
+  const crossesAtSecond = jointBetween(first, steps[1] ?? first).crossesOnLeaving;
+  return (crossingsBefore - (crossesAtSecond ? 0 : 1)) % 2 === 0;
 }
 
 function toStrip(path: Path, position: number, startsOver: boolean, extension: number): Strip {

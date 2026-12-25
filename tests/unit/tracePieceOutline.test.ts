@@ -13,7 +13,7 @@ test.each([
   ['ends', line([0, 50], [0, 0])],
 ])('a piece is cut where the one that covers it %s', (_, cover) => {
   // It goes right from (0, 0), and the cover goes down from there. Both are 10 px wide.
-  const outline = pieceOutliner(5)({
+  const outline = pieceOutliner(5).outline({
     line: line([0, 0], [50, 0]),
     coversStart: false,
     coversEnd: false,
@@ -31,7 +31,7 @@ describe('two strips that cross twice in a row', () => {
   test.each([1, 5, 10, 16, 16.5, 17, 20, 30])(
     'have no holes and cover each other once: %d px wide',
     (width) => {
-      const draw = pieceOutliner(width / 2);
+      const draw = pieceOutliner(width / 2).outline;
       const plain = { coversStart: false, coversEnd: false, startCovers: [], endCovers: [] };
       const drawn = [
         draw({ ...plain, line: level, startCovers: [bent] }),

@@ -332,14 +332,16 @@ describe('where strands meet', () => {
       ],
     ];
     const right = left.map((line) => line.map(([x, y]): XY => [200 - x, y]));
-    const { strips, outlines } = trace(drawDesign([square(0, 0, left), square(100, 0, right)]));
+    const { design, strands } = drawDesign([square(0, 0, left), square(100, 0, right)]);
+    // Narrow enough that the strips don't fill the gap between the two crossings.
+    const settings = { ...design.settings, thickness: 0.5 };
+    const { strips, outlines } = trace({ design: { ...design, settings }, strands });
     expect(strips.map(({ path }) => path)).toEqual(['0:0 1:1r', '0:1 1:0r', '0:2 1:3r', '0:3 1:2r']);
-    // The second strip goes under the first one at (100, 50).
-    const recorded = [
-      [90.952, 50, -0.747, 77.51, 0.747, 82.49, 100, 52.714],
-      [199.253, 17.51, 100, 47.286, 103.525, 48.343, 102.432, 51.985, 200.747, 22.49],
-    ];
-    expect(outlineDistance(defined(outlines[1], 'outline'), recorded)).toBeLessThan(0.002);
+    const visibleAt = (x: number, y: number) =>
+      outlines.flatMap((outline, i) => (outline.some((polygon) => contains(polygon, { x, y })) ? [i] : []));
+    expect(visibleAt(100.01, 50)).toEqual([0]);
+    expect(visibleAt(100.01, 52)).toHaveLength(1);
+    expect([2, 3]).toContain(visibleAt(100.01, 52)[0]);
   });
 
   test('what crosses a strip at an edge is cut out of it, also if it is only in the next tile', () => {

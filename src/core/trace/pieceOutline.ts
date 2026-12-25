@@ -20,20 +20,26 @@ const CLEARANCE = 0.1;
 export const halfWidthFor = (thickness: number): number => thickness / 2 + CLEARANCE;
 
 /** px. Keeps a seam from showing where two areas meet. */
-const OVERLAP = 0.01;
+export const OVERLAP = 0.01;
+
+interface PieceOutliner {
+  readonly outline: (shape: PieceShape) => Region;
+  /** Without anything cut out. */
+  readonly inFull: (line: Polyline) => Region;
+}
 
 /**
  * Draws pieces without the parts that are covered by those that pass over their ends. Widening a line takes most
  * of the time, so it happens only once for each: pass the same object for a piece and for what it covers.
  */
-export function pieceOutliner(halfWidth: number): (shape: PieceShape) => Region {
+export function pieceOutliner(halfWidth: number): PieceOutliner {
   const widened = new Map<Polyline, Region>();
   const inFull = (line: Polyline): Region => {
     const region = widened.get(line) ?? widen([line], halfWidth);
     widened.set(line, region);
     return region;
   };
-  return (shape) => {
+  const outline = (shape: PieceShape): Region => {
     const { line, coversStart, coversEnd, startCovers, endCovers } = shape;
     const [start, end] = [line[0], line.at(-1)];
     if (!start || !end || line.length < 2) return [];
@@ -49,6 +55,7 @@ export function pieceOutliner(halfWidth: number): (shape: PieceShape) => Region 
     ];
     return cut.length > 0 ? subtract(region, cut) : region;
   };
+  return { outline, inFull };
 }
 
 /** The ends of the cover that are on the piece, other than at its start. The cover isn't above the piece there. */

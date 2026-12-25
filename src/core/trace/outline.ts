@@ -6,29 +6,102 @@ import type { Design } from '../model/design.ts';
 import { type DesignIndex, indexDesign } from '../model/designIndex.ts';
 import { shapeEdges } from '../model/shape.ts';
 import { edgeEnds } from '../pattern/strand.ts';
-import type { Polyline } from './clipper.ts';
+import { type Polyline, type Region, subtract, union, widen } from './clipper.ts';
+import { type Band, changesIn } from './closedGaps.ts';
 import { Crossings } from './crossings.ts';
+import { findGaps, type Gap } from './gaps.ts';
 import { nonPlanarTest } from './nonPlanar.ts';
 import { pathOf } from './path.ts';
-import { halfWidthFor, type PieceShape, pieceOutliner } from './pieceOutline.ts';
+import { halfWidthFor, OVERLAP, type PieceShape, pieceOutliner } from './pieceOutline.ts';
 import { type Piece, passesOver, visiblePieces } from './pieces.ts';
 import { extendSections, type StripPoint, sectionsOfPath } from './sections.ts';
 import type { StripOutline, TracedGroup } from './strip.ts';
 import type { TileStrands } from './tileStrands.ts';
 
-/** One outline per strip, in strip order. */
-export function outlineStrips(design: Design, traced: TracedGroup): readonly StripOutline[] {
-  const { thickness, extension } = design.settings;
-  const outline = pieceOutliner(halfWidthFor(thickness));
-  return pieceShapes(indexDesign(design), traced, extension).map((pieces) => pieces.flatMap(outline));
+interface ShapesOfGroup {
+  /** For each strip, its visible pieces and what covers their ends. */
+  readonly strips: readonly (readonly PieceShape[])[];
+  readonly gaps: readonly GapBetweenPieces[];
 }
 
-/** For each strip, its visible pieces and what covers their ends. */
-function pieceShapes(
-  index: DesignIndex,
-  traced: TracedGroup,
-  extension: number,
-): readonly (readonly PieceShape[])[] {
+interface GapBetweenPieces {
+  readonly gap: Gap;
+  /** For each side, the piece that it is part of. */
+  readonly pieces: readonly PieceRef[];
+}
+
+interface PieceRef {
+  readonly strip: number;
+  readonly piece: number;
+}
+
+/** One outline per strip, in strip order. */
+export function outlineStrips(design: Design, traced: TracedGroup): readonly StripOutline[] {
+  return outlineShapes(shapesOf(design, traced), design.settings.thickness);
+}
+
+/** The part that depends on the width. */
+export function outlineShapes({ strips, gaps }: ShapesOfGroup, thickness: number): readonly StripOutline[] {
+  const halfWidth = halfWidthFor(thickness);
+  const { outline, inFull } = pieceOutliner(halfWidth);
+  const regions = strips.map((pieces) => pieces.map(outline));
+  const changed = new Map<string, { readonly gains: Region[]; readonly losses: Region[] }>();
+  const changesOf = ({ strip, piece }: PieceRef) => {
+    const key = `${strip}/${piece}`;
+    const known = changed.get(key) ?? { gains: [], losses: [] };
+    changed.set(key, known);
+    return known;
+  };
+  const bands = [new Map<PieceShape, Band>(), new Map<PieceShape, Band>()];
+  const bandOf = ({ strip, piece }: PieceRef, goesOn: boolean): Band => {
+    const own = defined(strips[strip]?.[piece], 'piece');
+    const known = bands[Number(goesOn)]?.get(own);
+    if (known) return known;
+    const line = goesOn ? withNeighbours(defined(strips[strip], 'strip'), piece) : own.line;
+    const band = { plain: inFull(own.line), line, wider: widen([line], halfWidth + OVERLAP) };
+    bands[Number(goesOn)]?.set(own, band);
+    return band;
+  };
+  for (const { gap, pieces } of gaps) {
+    const { gains, losses } = changesIn(gap, halfWidth, (side) =>
+      // Three strips meet in the middle also where one of them has already gone under another one. In a larger gap,
+      // a strip that goes on there gets to other gaps.
+      bandOf(defined(pieces[side], 'piece of a side'), gap.sides.length === 3),
+    );
+    for (const { side, region } of gains) changesOf(defined(pieces[side], 'piece')).gains.push(region);
+    for (const { side, region } of losses) changesOf(defined(pieces[side], 'piece')).losses.push(region);
+  }
+  return regions.map((pieces, strip) =>
+    pieces.flatMap((region, piece) => {
+      const changes = changed.get(`${strip}/${piece}`);
+      if (!changes) return region;
+      const { gains, losses } = changes;
+      const left = losses.length > 0 ? subtract(region, losses.flat()) : region;
+      return gains.length > 0 ? union(left, gains.flat()) : left;
+    }),
+  );
+}
+
+/** The middle line of a piece, and how the strip goes on straight after it on both ends, unless it jumps there. */
+function withNeighbours(pieces: readonly PieceShape[], piece: number): Polyline {
+  const line = defined(pieces[piece], 'piece').line;
+  const [start, end] = [line[0], line.at(-1)];
+  const before = pieces.at(piece - 1)?.line ?? [];
+  const after = pieces[(piece + 1) % pieces.length]?.line ?? [];
+  const [comesFrom, goesTo] = [before.at(-1), after[0]];
+  const isSame = (a: Polyline[number] | undefined, b: Polyline[number] | undefined) =>
+    a !== undefined && b !== undefined && samePlace(a, b, 1e-6);
+  return [
+    ...(pieces.length > 1 && isSame(comesFrom, start) ? before.slice(-2, -1) : []),
+    ...line,
+    ...(pieces.length > 1 && isSame(end, goesTo) ? after.slice(1, 2) : []),
+  ];
+}
+
+/** The same for every width. */
+export function shapesOf(design: Design, traced: TracedGroup): ShapesOfGroup {
+  const index = indexDesign(design);
+  const { extension } = design.settings;
   const tiles = tracedTiles(index, traced);
   const strips = traced.strips.map((strip) => {
     const path = pathOf(strip, tiles);
@@ -36,11 +109,12 @@ function pieceShapes(
   });
   const crossings = new Crossings(index, tiles, strips);
   const isNonPlanar = nonPlanarTest(index);
-  const pieces = strips.map(({ strip, sections }) =>
-    visiblePieces(extendSections(sections, strip.extended, extension), strip, isNonPlanar).map((points) => ({
-      points,
-      line: middleLine(points),
-    })),
+  const extended = strips.map(({ strip, sections }) => ({
+    strip,
+    sections: extendSections(sections, strip.extended, extension),
+  }));
+  const pieces = extended.map(({ strip, sections }) =>
+    visiblePieces(sections, strip, isNonPlanar).map((points) => ({ points, line: middleLine(points) })),
   );
 
   /** What passes over the end of a piece. */
@@ -52,7 +126,7 @@ function pieceShapes(
       .filter(({ points }) => passesOver(points, end.at, isNonPlanar))
       .map(({ line }) => line);
   };
-  return pieces.map((ofStrip) =>
+  const shapes = pieces.map((ofStrip) =>
     ofStrip.map(({ points, line }) => {
       const [start, end] = [points[0], points.at(-1)];
       // Goes by crossings, because the piece can also have a corner right next to its end.
@@ -73,6 +147,19 @@ function pieceShapes(
       };
     }),
   );
+  const gaps = findGaps(extended, crossings).flatMap((gap) => {
+    // Where two strips cross twice in a row, each crossing already decides on its own side.
+    if (gap.sides.length < 3) return [];
+    const own = gap.sides.map(({ strip, section }) => {
+      const end = extended[strip]?.sections[section]?.at(-1);
+      return {
+        strip,
+        piece: (pieces[strip] ?? []).findIndex(({ points }) => end && points.lastIndexOf(end) > 0),
+      };
+    });
+    return own.every(({ piece }) => piece >= 0) ? [{ gap, pieces: own }] : [];
+  });
+  return { strips: shapes, gaps };
 }
 
 /**

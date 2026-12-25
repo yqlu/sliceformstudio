@@ -1,5 +1,9 @@
 import { assertNever, defined, type Result, strandIndex, type TileDefId } from '../../src/core/brand.ts';
+import { contains } from '../../src/core/geometry/polygon.ts';
+import type { Point } from '../../src/core/geometry/space.ts';
+import { alongEdge, distance, type Line } from '../../src/core/geometry/vector.ts';
 import type { Design, ExactTile, MeasuredTile } from '../../src/core/model/design.ts';
+import { shapeEdges, shapeVertices } from '../../src/core/model/shape.ts';
 import type { TileDef } from '../../src/core/model/tile.ts';
 import type { Constraint, FreeVariable, SegmentRef } from '../../src/core/optimize/constraint.ts';
 import { constraintValue, originalOf } from '../../src/core/optimize/evaluate.ts';
@@ -7,7 +11,7 @@ import { sameVariable } from '../../src/core/optimize/handles.ts';
 import type { Optimized } from '../../src/core/optimize/objective.ts';
 import { optimize } from '../../src/core/optimize/optimize.ts';
 import { generateStrands } from '../../src/core/pattern/generate.ts';
-import { matchStrands, type Strand, stopsOf } from '../../src/core/pattern/strand.ts';
+import { matchStrands, type Strand, segmentsOf, stopsOf } from '../../src/core/pattern/strand.ts';
 import type { StrandTable } from '../../src/core/trace/traceGroup.ts';
 import { openText } from './compare.ts';
 import type { RecordedMotif, RecordedStrand, XY } from './recordings.ts';
@@ -217,6 +221,28 @@ export function withMotifs(design: Design, motifs: Optimized['motifs']): Design 
     palette: design.palette.map((def) => ({ ...def, motif: changed.get(def.id) ?? def.motif })),
   };
 }
+/** How far the strands of a definition leave the tile at most, in px. */
+export function farthestOutside(def: TileDef): number {
+  const outline = shapeVertices(def.shape);
+  const points = generateStrands(def).flatMap(({ vertices }) =>
+    segmentsOf(vertices).flatMap((piece) =>
+      Array.from({ length: 21 }, (_, i) => alongEdge(piece, Math.min(0.999, Math.max(0.001, i / 20)))),
+    ),
+  );
+  const outside = points.filter((point) => !contains(outline, point));
+  return Math.max(
+    0,
+    ...outside.map((point) => Math.min(...shapeEdges(def.shape).map((edge) => distanceTo(edge, point)))),
+  );
+}
+
+export function distanceTo([from, to]: Line<'tile'>, point: Point<'tile'>): number {
+  const [x, y] = [to.x - from.x, to.y - from.y];
+  const along = ((point.x - from.x) * x + (point.y - from.y) * y) / (x * x + y * y);
+  const t = Math.max(0, Math.min(1, along));
+  return distance(point, { x: from.x + t * x, y: from.y + t * y });
+}
+
 export const defOf = (design: Design, id: TileDefId): TileDef =>
   defined(
     design.palette.find((def) => def.id === id),

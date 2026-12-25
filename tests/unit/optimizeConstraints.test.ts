@@ -11,11 +11,18 @@ import { handlesOf, sameVariable } from '../../src/core/optimize/handles.ts';
 import { angleBetweenLines, collinearity, gradient } from '../../src/core/optimize/measure.ts';
 import { createObjective, type Objective, REFUSED } from '../../src/core/optimize/objective.ts';
 import { optimize, optimizeSteps } from '../../src/core/optimize/optimize.ts';
+import { crowding } from '../../src/core/optimize/repulsion.ts';
 import type { Vector } from '../../src/core/optimize/search.ts';
 import { asDesigned, locate, strandStops } from '../../src/core/optimize/trial.ts';
 import { readVariable, writeVariable } from '../../src/core/optimize/variables.ts';
 import { expectPoint, expectSame, openCorpus } from '../support/compare.ts';
-import { designAt, LEGACY_REFUSED, legacyRepulsion, legacyTotal } from '../support/legacyOptimizer.ts';
+import {
+  designAt,
+  LEGACY_REFUSED,
+  legacyEdgePenalty,
+  legacyTotal,
+  penaltyOfDrawnCorners,
+} from '../support/legacyOptimizer.ts';
 import {
   allTiles,
   defOf,
@@ -95,6 +102,12 @@ const NOW_REFUSED = [
   // A Hankin angle of -7.5 degrees, which the slider doesn't offer.
   ['two Hankin angles: some angles leave the motif without strands', '-30,0'],
 ] as const;
+/** Steps after which the picked strands have other numbers. The legacy app goes on with the old ones. */
+const RENUMBERED = [
+  ['two Hankin angles: some angles leave the motif without strands', '-5,3'],
+  ['two Hankin angles: some angles leave the motif without strands', '-22,0'],
+  ['two Hankin angles: some angles leave the motif without strands', '-22.5,-22.5'],
+] as const;
 
 describe('totals around the start', () => {
   test.each(probes.totals)('$design: $name', (set) => {
@@ -111,6 +124,8 @@ describe('totals around the start', () => {
       expectValue(x, defined(set.start.vector[i], 'start'), `start ${i}`);
     });
 
+    const listed = (list: readonly (readonly [name: string, offset: string])[], { offset }: RecordedProbe) =>
+      list.some(([name, at]) => name === set.name && at === offset.join());
     const varied = new Set(objective.variables.map(({ def }) => def));
     /** What is different from the recording at one place, or null. */
     const mismatch = (probe: RecordedProbe, vector: Vector): string | null => {
@@ -125,16 +140,28 @@ describe('totals around the start', () => {
         const wanted = defined(probe.values?.[i], 'value');
         if (!matches(value, wanted)) return `constraint ${i}: got ${value}, recorded ${wanted}`;
       }
+      let difference = 0;
       for (const { polygonID, force } of defined(probe.repulsion, 'repulsion')) {
-        const mine = legacyRepulsion(defOf(changed, legacy.def(polygonID).id));
+        const def = defOf(changed, legacy.def(polygonID).id);
+        const mine = crowding(def) + legacyEdgePenalty(def);
         if (!matches(mine, force)) return `repulsion of ${polygonID}: got ${mine}, recorded ${force}`;
+        difference += penaltyOfDrawnCorners(def) - legacyEdgePenalty(def);
       }
-      return null;
+      const result = objective.resultAt(vector);
+      if (!result) return null;
+      const renumbered = JSON.stringify(result.constraints) !== JSON.stringify(searched);
+      if (renumbered !== listed(RENUMBERED, probe))
+        return `the strands were ${renumbered ? '' : 'not '}renumbered`;
+      // Otherwise only the penalty for leaving the tile is different.
+      const now = objective.totalAt(vector);
+      const expected = legacyTotal(legacy.design, changed, varied, result.constraints) + difference;
+      const same = Math.abs(now - expected) <= Math.max(1e-3, 1e-5 * expected);
+      return same ? null : `total: got ${now}, expected ${expected}`;
     };
     for (const probe of [set.start, ...set.probes]) {
       const vector = objective.start.map((x, i) => x + (probe.offset[i] ?? 0));
       const refused = typeof probe.total === 'string' || probe.total === LEGACY_REFUSED;
-      const nowRefused = NOW_REFUSED.some(([name, at]) => name === set.name && at === probe.offset.join());
+      const nowRefused = listed(NOW_REFUSED, probe);
       if (refused && nowRefused) expect.fail(`${probe.offset} was refused before`);
       expect(objective.totalAt(vector) === REFUSED, probe.offset.join()).toBe(refused || nowRefused);
       const problems = roundings(legacy.design, objective, vector).map((rounding) =>

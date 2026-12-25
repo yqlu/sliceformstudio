@@ -66,7 +66,7 @@ export function Canvas() {
       ref={container}
       data-canvas
       aria-label="Canvas"
-      aria-describedby="canvas-summary"
+      aria-describedby="canvas-summary canvas-help"
       // biome-ignore lint/a11y/noNoninteractiveTabindex: shortcuts work on the selection here
       tabIndex={0}
       className="absolute inset-0 touch-none overflow-hidden bg-canvas -outline-offset-2 data-[cursor=move]:cursor-move data-[cursor=pan]:cursor-grab data-[cursor=pointer]:cursor-pointer data-[cursor=rotate]:cursor-crosshair data-[cursor=pan]:active:cursor-grabbing"
@@ -92,13 +92,19 @@ function Groups() {
   return index.design.groups.map((group) => <GroupDrawing key={group.id} group={group} index={index} />);
 }
 
-/** What screen readers say about the drawing. */
+/** What screen readers say about the drawing, and which keys work on it. */
 function Summary() {
   const { index, tiles } = useEditor((state) => sceneOf(shownDesign(state)));
   const count = (number: number, thing: string) => `${number} ${thing}${number === 1 ? '' : 's'}`;
   return (
-    <p id="canvas-summary" className="sr-only">
-      {`${count(tiles.length, 'tile')} in ${count(index.design.groups.length, 'group')}`}
-    </p>
+    <div className="sr-only">
+      <p id="canvas-summary">
+        {`${count(tiles.length, 'tile')} in ${count(index.design.groups.length, 'group')}`}
+      </p>
+      <p id="canvas-help">
+        G selects the next group, the arrow keys move it, and R turns it. E picks one of its edges. Then the
+        arrow keys go to the edges that it fits, and Enter joins the two.
+      </p>
+    </div>
   );
 }

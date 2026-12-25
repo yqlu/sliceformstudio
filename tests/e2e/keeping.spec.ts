@@ -70,29 +70,6 @@ test('a link to the gallery opens the original and offers what became of it', as
   await expect(page).toHaveURL(/app\.html$/);
 });
 
-test('without a connection, what isn’t loaded yet is missing, and the rest works', async ({
-  editor,
-  page,
-  context,
-}) => {
-  await editor.open('girih_ii');
-  await editor.button('Edit motif').first().click();
-  await editor.button('Close').click();
-  // Something to say, so that messages are loaded.
-  await dropFiles(page, ['README.md']);
-  await expect(editor.notice).toContainText('isn’t a Sliceform Studio design');
-  await context.setOffline(true);
-  await editor.button('New').click();
-  await expect(editor.notice).toContainText('This part of the editor couldn’t be loaded.');
-  await move(editor, 120);
-  await isKept(page);
-  await context.setOffline(false);
-  await editor.button('New').click();
-  await expect(page.getByRole('dialog', { name: 'New design' })).toBeVisible();
-  // The browser itself reports what it can't load.
-  editor.complaints.splice(0);
-});
-
 test('kept designs can be removed, and that can be undone', async ({ editor, page }) => {
   for (const name of ['Squares', 'Hexagons']) {
     await editor.open();

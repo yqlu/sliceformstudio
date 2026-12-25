@@ -1,0 +1,53 @@
+import { Eraser, FilePen } from 'lucide-react';
+import type { ReactElement } from 'react';
+import { saveAs } from '../actions/files.ts';
+import { keysLabel } from '../actions/keys.ts';
+import { clearCanvas } from '../actions/tiles.ts';
+import { editorStore, useEditor } from '../store/editorStore.ts';
+import { Menu, MenuItem, MenuLink, MenuSection, MenuSwitch } from '../ui/menu.tsx';
+import { PAGES } from './pages.ts';
+
+/** What nobody should hit by accident, switches for what few designs need, and on small screens what has no room in the bar. */
+export function LoadedMenu({ trigger }: { readonly trigger: ReactElement }) {
+  const { planar, inferredMotifs } = useEditor((state) => state.switches);
+  const canClear = useEditor((state) => clearCanvas.isEnabled?.(state) ?? true);
+  const { setSwitch } = editorStore.getState();
+  return (
+    <Menu align="end" trigger={trigger}>
+      <div className="column:hidden">
+        <MenuSection title="File">
+          <MenuItem icon={<FilePen className="size-icon" aria-hidden />} onSelect={saveAs.run}>
+            {saveAs.label}
+          </MenuItem>
+        </MenuSection>
+      </div>
+      <MenuSection title="Experimental">
+        <MenuSwitch isOn={!planar} onChange={(isOn) => setSwitch('planar', !isOn)}>
+          Join edges without moving tiles
+        </MenuSwitch>
+        <MenuSwitch isOn={inferredMotifs} onChange={(isOn) => setSwitch('inferredMotifs', isOn)}>
+          Offer inferred motifs
+        </MenuSwitch>
+      </MenuSection>
+      <MenuSection title="Canvas">
+        <MenuItem
+          icon={<Eraser className="size-icon" aria-hidden />}
+          keys={keysLabel(clearCanvas)}
+          disabled={!canClear}
+          onSelect={clearCanvas.run}
+        >
+          {clearCanvas.label}
+        </MenuItem>
+      </MenuSection>
+      <div className="mt-1 border-line border-t pt-1 wide:hidden">
+        <MenuSection title="Pages">
+          {PAGES.map(({ name, href }) => (
+            <MenuLink key={href} href={href}>
+              {name}
+            </MenuLink>
+          ))}
+        </MenuSection>
+      </div>
+    </Menu>
+  );
+}

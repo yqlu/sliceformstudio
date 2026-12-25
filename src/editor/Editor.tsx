@@ -5,11 +5,13 @@ import { listenToKeyboard } from './actions/keyboard.ts';
 import { Canvas } from './canvas/Canvas.tsx';
 import { DropTarget } from './files/DropTarget.tsx';
 import { keeper } from './files/keepWork.ts';
+import { loadWriter } from './files/saveFile.ts';
 import { openTemplate, templateIn } from './files/template.ts';
 import { CanvasBars } from './frame/CanvasBars.tsx';
 import { Dialogs } from './frame/Dialogs.tsx';
 import { EmptyCanvas } from './frame/EmptyCanvas.tsx';
-import { Notices } from './frame/Notices.tsx';
+import { loadAhead } from './frame/loadAhead.ts';
+import { loadToasts, Notices } from './frame/Notices.tsx';
 import { SidePanel } from './frame/SidePanel.tsx';
 import { TopBar } from './frame/TopBar.tsx';
 import { Palette } from './palette/Palette.tsx';
@@ -23,6 +25,8 @@ if (template !== null) void openTemplate(template);
 export default function Editor() {
   useEffect(() => listenToKeyboard(ACTIONS, editorStore), []);
   useEffect(() => keeper.start(), []);
+  // Without these, someone could lose work and not even be told.
+  useEffect(() => loadAhead([loadToasts, loadWriter]), []);
   return (
     <TooltipProvider>
       <div className="flex h-dvh flex-col">

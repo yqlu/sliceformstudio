@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { defined, degrees, edgeIndex, tileDefId } from '../../src/core/brand.ts';
+import { exactLength, UNIT } from '../../src/core/exact/length.ts';
+import { piFraction } from '../../src/core/exact/ring.ts';
 import type { Point } from '../../src/core/geometry/space.ts';
 import { snapToRange } from '../../src/core/model/parameterRange.ts';
 import { shapeVertices } from '../../src/core/model/shape.ts';
@@ -203,6 +205,12 @@ interface HankinTile {
   }[];
 }
 
+/**
+ * Here, some rays lead exactly to where another one starts. In the recording, a rounding error of 10^-7 px says that
+ * they miss it, and nothing is drawn. At 29.99 degrees everything is there.
+ */
+const DRAWN_NOW = 'tile 16 trapezoid at 30, ';
+
 describe('Hankin', () => {
   const recording = recordedScenario<{
     readonly constructed: { readonly slfm: string; readonly tiles: readonly HankinTile[] };
@@ -226,8 +234,36 @@ describe('Hankin', () => {
       });
       for (const { angle, offset, strands } of cases) {
         const drawn = draw(shape, { kind: 'hankin', angle: degrees(angle), offset });
-        expectEditorStrands(drawn, strands, `tile ${t} ${about ?? ''} at ${angle}, offset ${offset}`);
+        const where = `tile ${t} ${about ?? ''} at ${angle}, offset ${offset}`;
+        if (!where.startsWith(DRAWN_NOW)) {
+          expectEditorStrands(drawn, strands, where);
+          continue;
+        }
+        expect(strands).toEqual([]);
+        expect(drawn.map(({ vertices }) => vertices.length)).toEqual([2, 2, 2, 2]);
+        expect(drawn.map(connected)).toEqual(
+          draw(shape, { kind: 'hankin', angle: degrees(29.99), offset }).map(connected),
+        );
       }
     });
   });
+
+  test('draws a strand to the middle of an edge where another one starts', () => {
+    // A triangle with sides of 1, φ and φ, which is common in tilings with pentagons. At 36 degrees, the rays from the
+    // long sides lead to the middle of the short one.
+    const phi = exactLength(0, [{ coeff: 1, angle: piFraction(1, 5) }]);
+    const triangle: TileShape = {
+      kind: 'exact',
+      angles: [2, 2, 1].map((num) => piFraction(num, 5)),
+      lengths: [UNIT, phi, phi],
+    };
+    const at = (angle: number) => draw(triangle, { kind: 'hankin', angle: degrees(angle), offset: 0 });
+    expect(at(36).map(connected)).toEqual(['1-2', '0-2', '0-1']);
+    expect(at(36).map(({ vertices }) => vertices.length)).toEqual([3, 2, 2]);
+    expect(at(35.99).map(connected)).toEqual(['1-2', '0-2', '0-1']);
+    // Any steeper and they miss it.
+    expect(at(36.01)).toEqual([]);
+  });
 });
+
+const connected = ({ start, end }: Strand) => `${start.edge}-${end.edge}`;

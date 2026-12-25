@@ -51,6 +51,12 @@ interface Pair {
 const PARALLEL = 1e-6;
 
 /**
+ * px. Rays that meet closer than this to where one of them starts, or that far behind it, meet at its start. In a tile
+ * with simple angles many do, up to rounding: at 36 degrees in a triangle with angles of 72, 72 and 36, for example.
+ */
+const AT_START = 1e-4;
+
+/**
  * px. The angles of strands at an edge are rounded, by some 0.0005 radians. So parallel rays from a neighbour's
  * strands seem to meet after all, but always farther away than this.
  */
@@ -109,10 +115,13 @@ function joinRays(first: Ray, second: Ray): Pair | null {
   const between = subtract(first.from, second.from);
   const firstLength = cross(subtract(second.to, second.from), between) / det;
   const secondLength = cross(subtract(first.to, first.from), between) / det;
-  if (!(firstLength > 0 && secondLength > 0) || Math.max(firstLength, secondLength) > TOO_FAR) return null;
+  const [shorter, longer] = [Math.min(firstLength, secondLength), Math.max(firstLength, secondLength)];
+  // Written so that NaN is refused as well.
+  if (!(shorter > -AT_START && longer > AT_START) || longer > TOO_FAR) return null;
   return {
     rays,
-    corners: [add(first.from, scale(first.heading, firstLength))],
+    // A ray can also lead straight to where the other one starts.
+    corners: shorter < AT_START ? [] : [add(first.from, scale(first.heading, firstLength))],
     length: Math.round(firstLength + secondLength),
     angle,
   };

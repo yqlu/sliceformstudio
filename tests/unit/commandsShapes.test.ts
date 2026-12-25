@@ -1,3 +1,4 @@
+import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { defined } from '../../src/core/brand.ts';
 import {
@@ -6,8 +7,18 @@ import {
   type TypedTileError,
   typedTileDef,
 } from '../../src/core/commands/newTileDef.ts';
-import { edgeLengthOf, isRegular, shapeEdges, shapeVertices } from '../../src/core/model/shape.ts';
-import type { TileDef } from '../../src/core/model/tile.ts';
+import { exactLength, UNIT } from '../../src/core/exact/length.ts';
+import { piFraction } from '../../src/core/exact/ring.ts';
+import { toRadians } from '../../src/core/geometry/numeric.ts';
+import {
+  centered,
+  edgeLengthOf,
+  isRegular,
+  shapeEdges,
+  shapeVertices,
+  walkPolygon,
+} from '../../src/core/model/shape.ts';
+import type { ExactShape, TileDef } from '../../src/core/model/tile.ts';
 import { expectNear, expectPoint, idSource } from '../support/compare.ts';
 import { recordedScenario, type XY } from '../support/recordings.ts';
 
@@ -65,15 +76,15 @@ const MISTAKES: Readonly<Record<string, TypedTileError>> = {
   'angles add up to 0.6 degrees too much': { kind: 'wrongAngleSum', sum: 360.6, expected: 360 },
   'misses closing by 3 px': { kind: 'doesNotClose' },
   'both fields blank': { kind: 'blank' },
-  'lengths are not JSON': { kind: 'notJson', field: 'lengths' },
-  'angles are only a space': { kind: 'notJson', field: 'angles' },
-  'lengths are not an array': { kind: 'notAList', field: 'lengths' },
-  'angles are not an array': { kind: 'notAList', field: 'angles' },
+  'lengths are not JSON': { kind: 'notAList', field: 'lengths', at: 0 },
+  'angles are only a space': { kind: 'notAList', field: 'angles', at: 1 },
+  'lengths are not an array': { kind: 'notAList', field: 'lengths', at: 0 },
+  'angles are not an array': { kind: 'notAList', field: 'angles', at: 0 },
   'two lengths': { kind: 'tooFewSides', field: 'lengths' },
   'two angles': { kind: 'tooFewSides', field: 'angles' },
-  'a length in quotes': { kind: 'notANumber', field: 'lengths', index: 1 },
-  'an infinite length': { kind: 'notANumber', field: 'lengths', index: 1 },
-  'an angle in quotes': { kind: 'notANumber', field: 'angles', index: 1 },
+  'a length in quotes': { kind: 'unexpected', field: 'lengths', at: 3 },
+  'an infinite length': { kind: 'tooLarge', field: 'lengths', at: 3 },
+  'an angle in quotes': { kind: 'unexpected', field: 'angles', at: 4 },
   'a length of 0': { kind: 'lengthNotPositive', index: 1 },
   'a negative length': { kind: 'lengthNotPositive', index: 1 },
   'an angle of 0': { kind: 'angleOutOfRange', index: 0 },
@@ -100,3 +111,107 @@ describe('typed tiles', () => {
     }
   });
 });
+
+/** What was typed, and the shape, which has to be exact. */
+function exactShape(lengths: string, angles = ''): ExactShape {
+  const def = typedTileDef({ lengths, angles }, idSource());
+  if (!def.ok) throw new Error(`Refused: ${def.error.kind}`);
+  const { shape } = def.value;
+  if (shape.kind !== 'exact') throw new Error(`${lengths} ${angles} is ${shape.kind}`);
+  return shape;
+}
+const kindOf = (lengths: string, angles = ''): string => {
+  const def = typedTileDef({ lengths, angles }, idSource());
+  return def.ok ? def.value.shape.kind : def.error.kind;
+};
+const PHI = exactLength(0, [{ coeff: 1, angle: piFraction(1, 5) }]);
+
+describe('the shape of a typed tile', () => {
+  test('is exact if the outline closes exactly', () => {
+    expect(exactShape('[1, phi, 1, phi]')).toEqual({
+      kind: 'exact',
+      angles: Array.from({ length: 4 }, () => ({ num: 1, den: 2 })),
+      lengths: [UNIT, PHI, UNIT, PHI],
+    });
+    // Angles are typed for the end of each edge, and stored for its start.
+    expect(exactShape('[phi, 1, 1, phi]', '[72, 144, 72, 72]').angles).toEqual([
+      { num: 2, den: 5 },
+      { num: 2, den: 5 },
+      { num: 4, den: 5 },
+      { num: 2, den: 5 },
+    ]);
+    const heptagon = exactShape('', JSON.stringify(Array(7).fill('900/7')).replaceAll('"', ''));
+    expect(heptagon.angles).toEqual(Array(7).fill({ num: 5, den: 7 }));
+    expect(exactShape('[1, 1.25, 1, 5/4]').lengths[1]).toEqual(exactLength(5, [], 4));
+  });
+
+  test('has sides that follow from others in any way of writing them', () => {
+    exactShape('[1, 1/(2*sin(22.5)), 1/(2*sin(22.5))]', '[67.5, 45, 67.5]');
+    exactShape('[1, 1, sqrt(2)]', '[90, 45, 45]');
+    exactShape('[2, tan(60)*2, 4]', '[90, 30, 60]');
+    // The pentagon in starter/57.
+    exactShape('[2*cos(270/7) - 2*cos(450/7), 1, 1, 1, 1]', '[810/7, 720/7, 720/7, 720/7, 810/7]');
+  });
+
+  test.each(recorded.typed.filter(({ shape }) => shape))('is what it was: $about', (typed) => {
+    const measured = [
+      'four different angles',
+      'kite with rounded lengths',
+      'dart, concave',
+      'rounded angles',
+      'angles add up to 0.5 degrees too much',
+      'misses closing by 2 px',
+      'misses closing by 2 px in x and in y',
+    ];
+    expect(kindOf(typed.lengths, typed.angles)).toBe(measured.includes(typed.about) ? 'measured' : 'exact');
+  });
+
+  test('is measured if it has numbers that no ring contains', () => {
+    expect(kindOf('[1, sqrt(phi), 1, sqrt(phi)]')).toBe('measured');
+    expect(kindOf('[1, 1.234567, 1, 1.234567]')).toBe('measured');
+    expect(kindOf('', '[90.01, 89.99, 90.01, 89.99]')).toBe('measured');
+    expect(kindOf('', '[30*phi, 180 - 30*phi, 30*phi, 180 - 30*phi]')).toBe('measured');
+  });
+
+  test('is measured if one side and one angle are not exact, although the others alone make a square', () => {
+    const typed = { lengths: '[1, 1, 1, 1, 0.01234567]', angles: '[90, 90, 90, 90, 180.00001]' };
+    const def = typedTileDef(typed, idSource());
+    expect(def.ok && shapeVertices(def.value.shape)).toHaveLength(5);
+    expect(kindOf(typed.lengths, typed.angles)).toBe('measured');
+  });
+
+  test('is refused as before if the outline is too far from closing', () => {
+    expect(kindOf('[1, phi, 1, sqrt(2)]')).toBe('doesNotClose');
+    expect(kindOf('', '[360/7, 360/7, 360/7]')).toBe('wrongAngleSum');
+    expect(kindOf('[1, 1 - phi, 1, 1 - phi]')).toBe('lengthNotPositive');
+    expect(kindOf('', '[360/7 + 360, 1, 1]')).toBe('angleOutOfRange');
+    expect(kindOf('[1, phi*phi - phi - 1, 1, 1]')).toBe('lengthNotPositive');
+  });
+
+  test('is in the same place as with rounded numbers', async () => {
+    const side = fc.integer({ min: 1, max: 400 }).map((n) => n / 100);
+    const corner = fc.integer({ min: 10, max: 170 });
+    await fc.assert(
+      fc.property(side, side, corner, (a, b, angle) => {
+        const lengths = [a, b, a, b];
+        const angles = [angle, 180 - angle, angle, 180 - angle];
+        const { shape } = typedParallelogram(lengths, angles);
+        expect(shape.kind).toBe('exact');
+        const corners = angles.map((_, i) => toRadians(defined(angles.at(i - 1), 'angle')));
+        const rounded = centered(walkPolygon(lengths, corners).slice(0, -1));
+        shapeVertices(shape).forEach((vertex, i) => {
+          const { x, y } = defined(rounded[i], 'vertex');
+          expectPoint(vertex, [x, y], 1.5e-6, `vertex ${i}`);
+        });
+      }),
+      { numRuns: 300 },
+    );
+  });
+});
+
+function typedParallelogram(lengths: readonly number[], angles: readonly number[]): TileDef {
+  const typed = { lengths: JSON.stringify(lengths), angles: JSON.stringify(angles) };
+  const def = typedTileDef(typed, idSource());
+  if (!def.ok) throw new Error(def.error.kind);
+  return def.value;
+}

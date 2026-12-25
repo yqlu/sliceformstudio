@@ -108,7 +108,7 @@ export function guessLength(length: number, context: LengthContext): readonly Gu
  * The angles below 90 degrees whose cosines a length may need. The angles of a tile don't always tell: a rectangle can
  * be √2, φ or √3 long. Cosines of 60 degrees are whole numbers.
  */
-function cosinesFor(order: number): readonly PiFraction[] {
+export function cosinesFor(order: number): readonly PiFraction[] {
   const orders = [1, 4, 5, 6].map((extra) => lcm(order, extra));
   const angles = orders.flatMap((q) =>
     Array.from({ length: Math.ceil(q / 2) - 1 }, (_, i) => piFraction(i + 1, q)),

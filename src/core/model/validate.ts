@@ -1,9 +1,10 @@
+import { assertNever } from '../brand.ts';
 import { isPart } from './colors.ts';
 import type { Design, EdgeRef, Group, Join } from './design.ts';
 import { edgeKey } from './designIndex.ts';
 import { exactGroupProblems } from './exactGroupProblems.ts';
 import { isKnown, isPolygon } from './exactShape.ts';
-import { shapeVertices } from './shape.ts';
+import type { TileShape } from './tile.ts';
 
 /** Problems that the types can't rule out. An empty list means the design is sound. */
 export function validateDesign(design: Design): readonly string[] {
@@ -49,7 +50,7 @@ export function validateDesign(design: Design): readonly string[] {
     for (const tile of group.tiles) {
       const def = defs.get(tile.def);
       if (!def) problems.push(`Tile ${tile.id} uses missing definition ${tile.def}`);
-      else sides.set(tile.id, shapeVertices(def.shape).length);
+      else sides.set(tile.id, countSides(def.shape));
       groupOf.set(tile.id, group.id);
       for (const strand of tile.ownStrands ?? []) {
         for (const end of [strand.start, strand.end]) {
@@ -114,4 +115,18 @@ export function validateDesign(design: Design): readonly string[] {
     }
   }
   return problems;
+}
+
+/** Without looking for the vertices, because an impossible shape has none. */
+function countSides(shape: TileShape): number {
+  switch (shape.kind) {
+    case 'regular':
+      return shape.sides;
+    case 'exact':
+      return shape.lengths.length;
+    case 'measured':
+      return shape.vertices.length;
+    default:
+      return assertNever(shape);
+  }
 }

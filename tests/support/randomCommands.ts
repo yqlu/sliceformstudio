@@ -26,11 +26,19 @@ const defIds = idSource('def');
 export const EXACT_TILES: readonly TileDef[] = [3, 4, 6, 8, 12].map((sides) =>
   made(regularTileDef(sides, defIds)),
 );
-/** Edges of 50 to 51 px, and corners that nearly fit around a point. */
+/**
+ * Edges of 50 to 51 px, and corners that nearly fit around a point. The first three are exact; the
+ * others have a root of a root, or angles too fine for a ring, and stay measured.
+ */
 export const ROUNDED_TILES: readonly TileDef[] = [
   { lengths: '[1,1,1,1]', angles: '' },
   { lengths: '[1.01,1.01,1.01,1.01]', angles: '' },
   { lengths: '[1.019,1.019,1.019,1.019]', angles: '' },
+  { lengths: '[0.85*sqrt(sqrt(2)),0.85*sqrt(sqrt(2)),0.85*sqrt(sqrt(2)),0.85*sqrt(sqrt(2))]', angles: '' },
+  {
+    lengths: '[0.857*sqrt(sqrt(2)),0.857*sqrt(sqrt(2)),0.857*sqrt(sqrt(2)),0.857*sqrt(sqrt(2))]',
+    angles: '',
+  },
   { lengths: '', angles: '[119.7,60.3,119.7,60.3]' },
   { lengths: '', angles: '[119.4,60.6,119.4,60.6]' },
 ].map((typed) => made(typedTileDef(typed, defIds)));

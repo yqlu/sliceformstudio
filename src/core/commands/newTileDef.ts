@@ -1,8 +1,13 @@
 import { defined, err, ok, type Result, tileDefId } from '../brand.ts';
+import { type ExpressionMistake, parseList, type TypedNumber } from '../exact/expression.ts';
+import { UNIT } from '../exact/length.ts';
+import { asAngle, asLength } from '../exact/number.ts';
+import { type ExactLength, type PiFraction, piFraction } from '../exact/ring.ts';
 import { near, TOLERANCE, toRadians } from '../geometry/numeric.ts';
 import { samePlace } from '../geometry/vector.ts';
+import { isPolygon } from '../model/exactShape.ts';
 import { centered, walkPolygon } from '../model/shape.ts';
-import type { TileDef, TileShape } from '../model/tile.ts';
+import type { ExactShape, TileDef, TileShape } from '../model/tile.ts';
 
 export const REGULAR_SIDES = { min: 3, max: 18 } as const;
 
@@ -14,7 +19,10 @@ export function regularTileDef(sides: number, newId: () => string): Result<TileD
   return allowed ? ok(newTileDef({ kind: 'regular', sides }, newId)) : err({ kind: 'sidesOutOfRange' });
 }
 
-/** What someone typed into the tile editor, for example "[1,1,1,1]". An empty string means all are equal. */
+/**
+ * What someone typed into the tile editor, for example "[1, phi, 1, phi]". Entries can be anything that parseNumber
+ * reads. An empty string means all are equal.
+ */
 export interface TypedTile {
   /** In edge units. lengths[i] is edge i. */
   readonly lengths: string;
@@ -22,11 +30,11 @@ export interface TypedTile {
   readonly angles: string;
 }
 
-/** `index` is the place of the bad value in its list, from 0. */
+/** `index` is the place of the bad value in its list, from 0. `at` is the character where a mistake is. */
 export type TypedTileError =
   | { readonly kind: 'blank' }
-  | { readonly kind: 'notJson' | 'notAList' | 'tooFewSides'; readonly field: keyof TypedTile }
-  | { readonly kind: 'notANumber'; readonly field: keyof TypedTile; readonly index: number }
+  | { readonly kind: ExpressionMistake; readonly field: keyof TypedTile; readonly at: number }
+  | { readonly kind: 'tooFewSides'; readonly field: keyof TypedTile }
   | { readonly kind: 'lengthNotPositive' | 'angleOutOfRange'; readonly index: number }
   | { readonly kind: 'differentCounts'; readonly lengths: number; readonly angles: number }
   /** In degrees. */
@@ -34,35 +42,65 @@ export type TypedTileError =
   | { readonly kind: 'doesNotClose' };
 
 /**
- * A tile with the typed sides and angles and no motif yet. Angles may be off by 0.57 degrees in total, and the
- * outline may miss its start by 2.5 px. The last side then takes up the difference.
+ * A tile with the typed sides and angles and no motif yet. Its shape is exact if the angles are fractions of 180 degrees
+ * and the outline closes exactly. Otherwise the angles may be off by 0.57 degrees in total, and the outline may miss its
+ * start by 2.5 px. The last side then takes up the difference.
  */
 export function typedTileDef(typed: TypedTile, newId: () => string): Result<TileDef, TypedTileError> {
-  if (typed.lengths === '' && typed.angles === '') return err({ kind: 'blank' });
-  const angles = typed.angles === '' ? null : parseList(typed.angles, 'angles', checkAngle);
-  if (angles && !angles.ok) return angles;
-  const lengths = typed.lengths === '' ? null : parseList(typed.lengths, 'lengths', checkLength);
-  if (lengths && !lengths.ok) return lengths;
+  const sides = readSides(typed);
+  if (!sides.ok) return sides;
+  const { lengths, angles } = sides.value;
 
-  const sides = (lengths ?? angles)?.value.length ?? 0;
-  const equalAngle = (180 * (sides - 2)) / sides;
-  const lengthList = lengths?.value ?? Array.from({ length: sides }, () => 1);
-  const angleList = angles?.value ?? Array.from({ length: sides }, () => equalAngle);
-  if (lengthList.length !== angleList.length) {
-    return err({ kind: 'differentCounts', lengths: lengthList.length, angles: angleList.length });
-  }
-  const sum = angleList.reduce((total, angle) => total + angle, 0);
-  const expected = 180 * (sides - 2);
+  const sum = angles.reduce((total, angle) => total + angle.degrees, 0);
+  const expected = 180 * (angles.length - 2);
   if (!near(toRadians(sum), toRadians(expected), TOLERANCE.angle)) {
     return err({ kind: 'wrongAngleSum', sum, expected });
   }
-
-  const corners = angleList.map((_, vertex) => toRadians(defined(angleList.at(vertex - 1), 'angle')));
-  const outline = walkPolygon(lengthList, corners);
+  const corners = angles.map((_, vertex) => defined(angles.at(vertex - 1), 'angle'));
+  const outline = walkPolygon(
+    lengths.map(({ value }) => value),
+    corners.map(({ degrees }) => toRadians(degrees)),
+  );
   const start = defined(outline[0], 'first vertex');
   const end = defined(outline.at(-1), 'end of the outline');
   if (!samePlace(start, end, TOLERANCE.closing)) return err({ kind: 'doesNotClose' });
-  return ok(newTileDef({ kind: 'measured', vertices: centered(outline.slice(0, -1)) }, newId));
+  const exact: ExactShape = {
+    kind: 'exact',
+    angles: corners.flatMap(({ exact }) => exact ?? []),
+    lengths: lengths.flatMap(({ exact }) => exact ?? []),
+  };
+  const isComplete = [exact.angles, exact.lengths].every((list) => list.length === outline.length - 1);
+  const shape: TileShape =
+    isComplete && isPolygon(exact) ? exact : { kind: 'measured', vertices: centered(outline.slice(0, -1)) };
+  return ok(newTileDef(shape, newId));
+}
+
+interface Sides {
+  readonly lengths: readonly { readonly value: number; readonly exact: ExactLength | null }[];
+  readonly angles: readonly { readonly degrees: number; readonly exact: PiFraction | null }[];
+}
+
+/** As many lengths as angles, all of them possible. */
+function readSides(typed: TypedTile): Result<Sides, TypedTileError> {
+  if (typed.lengths === '' && typed.angles === '') return err({ kind: 'blank' });
+  const angles = typed.angles === '' ? null : readList(typed, 'angles', checkAngle);
+  if (angles && !angles.ok) return angles;
+  const lengths = typed.lengths === '' ? null : readList(typed, 'lengths', checkLength);
+  if (lengths && !lengths.ok) return lengths;
+  if (angles && lengths && angles.value.length !== lengths.value.length) {
+    return err({ kind: 'differentCounts', lengths: lengths.value.length, angles: angles.value.length });
+  }
+  const count = (lengths ?? angles)?.value.length ?? 0;
+  const equalAngle = { degrees: (180 * (count - 2)) / count, exact: piFraction(count - 2, count) };
+  const equalLength = { value: 1, exact: UNIT };
+  return ok({
+    lengths:
+      lengths?.value.map(({ value, exact }) => ({ value, exact: exact && asLength(exact) })) ??
+      Array.from({ length: count }, () => equalLength),
+    angles:
+      angles?.value.map(({ value, exact }) => ({ degrees: value, exact: exact && asAngle(exact) })) ??
+      Array.from({ length: count }, () => equalAngle),
+  });
 }
 
 const newTileDef = (shape: TileShape, newId: () => string): TileDef => ({
@@ -71,35 +109,23 @@ const newTileDef = (shape: TileShape, newId: () => string): TileDef => ({
   motif: { kind: 'none' },
 });
 
-type ListError = Extract<TypedTileError, { readonly field: keyof TypedTile } | { readonly index: number }>;
+type ValueError = Extract<TypedTileError, { readonly index: number }>;
 
-const checkLength = (length: number, index: number): ListError | null =>
+const checkLength = (length: number, index: number): ValueError | null =>
   length > 0 ? null : { kind: 'lengthNotPositive', index };
 
-const checkAngle = (angle: number, index: number): ListError | null =>
+const checkAngle = (angle: number, index: number): ValueError | null =>
   angle > 0 && angle < 360 ? null : { kind: 'angleOutOfRange', index };
 
 /** Reports the first mistake only. */
-function parseList(
-  text: string,
+function readList(
+  typed: TypedTile,
   field: keyof TypedTile,
-  check: (value: number, index: number) => ListError | null,
-): Result<readonly number[], ListError> {
-  let json: unknown;
-  try {
-    json = JSON.parse(text);
-  } catch {
-    return err({ kind: 'notJson', field });
-  }
-  if (!Array.isArray(json)) return err({ kind: 'notAList', field });
-  if (json.length < 3) return err({ kind: 'tooFewSides', field });
-  const numbers: number[] = [];
-  for (const [index, value] of json.entries()) {
-    if (typeof value !== 'number' || !Number.isFinite(value))
-      return err({ kind: 'notANumber', field, index });
-    const mistake = check(value, index);
-    if (mistake) return err(mistake);
-    numbers.push(value);
-  }
-  return ok(numbers);
+  check: (value: number, index: number) => ValueError | null,
+): Result<readonly TypedNumber[], TypedTileError> {
+  const list = parseList(typed[field]);
+  if (!list.ok) return err({ ...list.error, field });
+  if (list.value.length < 3) return err({ kind: 'tooFewSides', field });
+  const mistake = list.value.flatMap(({ value }, index) => check(value, index) ?? [])[0];
+  return mistake ? err(mistake) : list;
 }

@@ -1,0 +1,388 @@
+import { readFileSync } from 'node:fs';
+import * as fc from 'fast-check';
+import { describe, expect, test } from 'vitest';
+import { z } from 'zod';
+import { defined, degrees, edgeIndex, tileDefId, tileId } from '../../src/core/brand.ts';
+import type { Command } from '../../src/core/commands/command.ts';
+import { cropRegion } from '../../src/core/crop/crop.ts';
+import { layOut } from '../../src/core/file/layout.ts';
+import { type OpenError, openDesign } from '../../src/core/file/openDesign.ts';
+import { FILE_VERSION, saveDesign } from '../../src/core/file/saveDesign.ts';
+import { designSchema } from '../../src/core/file/schema.ts';
+import { identity, translation } from '../../src/core/geometry/space.ts';
+import { type Design, EMPTY_DESIGN } from '../../src/core/model/design.ts';
+import { indexDesign } from '../../src/core/model/designIndex.ts';
+import type { Motif } from '../../src/core/model/tile.ts';
+import { validateDesign } from '../../src/core/model/validate.ts';
+import { importSlfm } from '../../src/core/slfm/importSlfm.ts';
+import { recolorStrips } from '../../src/core/trace/recolor.ts';
+import { groupAt, mustRun, tileAt } from '../support/commands.ts';
+import { idSource, openExact } from '../support/compare.ts';
+import { corpusText } from '../support/recordings.ts';
+import { expectSameAfterSaving, openSaved, withoutIds } from '../support/savedFile.ts';
+import { generatedStrands, traceAll } from '../support/trace.ts';
+
+/** Has every field and every variant that a version 1 file can have. Never change it: people have such files. */
+const VERSION_1 = readFileSync(new URL('../files/version-1.slfm', import.meta.url), 'utf8');
+
+/** The names of all fields, and all words that tell variants apart, as "kind: star". */
+function vocabularyOf(text: string): readonly string[] {
+  const words = new Set<string>();
+  JSON.parse(text, (key, value) => {
+    if (Number.isNaN(Number(key))) words.add(key);
+    if (key === 'kind' || key === 'symmetry') words.add(`${key}: ${value}`);
+    return value;
+  });
+  return [...words].sort();
+}
+/** What there would be in a file with everything that the schema allows. */
+function vocabularyOfSchema(): readonly string[] {
+  const words = new Set<string>();
+  JSON.stringify(z.toJSONSchema(designSchema, { io: 'input' }), (key, value) => {
+    if (key !== 'properties') return value;
+    for (const [name, field] of Object.entries<{ const?: string; enum?: readonly string[] }>(value)) {
+      words.add(name);
+      for (const word of field.const ? [field.const] : (field.enum ?? [])) words.add(`${name}: ${word}`);
+    }
+    return value;
+  });
+  return [...words].sort();
+}
+
+describe('a file of version 1', () => {
+  test('opens, and is still written the same way', () => {
+    const design = openSaved(VERSION_1);
+    expect(design.groups.map(({ kind, tiles }) => [kind, tiles.length])).toEqual([
+      ['exact', 3],
+      ['measured', 3],
+    ]);
+    expect(saveDesign(design)).toBe(VERSION_1);
+  });
+
+  test('has all fields and variants. New ones need a new version, see docs/file-format.md', () => {
+    expect(FILE_VERSION).toBe(1);
+    expect(vocabularyOf(VERSION_1).filter((word) => word !== 'version')).toEqual(vocabularyOfSchema());
+  });
+});
+
+describe('saving', () => {
+  test('gives the same text for the same design, whatever its ids and the order of its fields are', () => {
+    const design = openExact('gallery/brimstone_colored');
+    const text = saveDesign(design);
+    const other = openDesign(text, idSource('other'));
+    const reversed = <T>(value: T): T => {
+      if (typeof value !== 'object' || value === null) return value;
+      if (Array.isArray(value)) return value.map(reversed) as T;
+      return Object.fromEntries(
+        Object.entries(value)
+          .toReversed()
+          .map(([key, field]) => [key, reversed(field)]),
+      ) as T;
+    };
+    expect(other.ok && other.value).not.toEqual(design);
+    expect(other.ok && saveDesign(reversed(other.value))).toBe(text);
+  });
+
+  test('changes few lines when little changes in the design', () => {
+    const before = openExact('gallery/brimstone_colored');
+    const [first, second] = before.palette;
+    const def = defined(first, 'definition').id;
+    const lines = (design: Design) => saveDesign(design).split('\n');
+    /** Lines that are gone after a command, and new ones. */
+    const difference = (command: Command) => {
+      const [old, now] = [lines(before), lines(mustRun(before, command, idSource('new')))];
+      const count = (some: readonly string[], others: readonly string[]) => {
+        const known = new Set(others);
+        return some.filter((line) => !known.has(line)).length;
+      };
+      return [count(old, now), count(now, old)];
+    };
+    const toCanvas = translation<'group', 'canvas'>(5, 5);
+    expect(difference({ kind: 'transformGroup', group: groupAt(before, 0), toCanvas })).toEqual([1, 1]);
+    expect(difference({ kind: 'setSettings', settings: { thickness: 7 } })).toEqual([1, 1]);
+    const motif: Motif = { kind: 'hankin', angle: degrees(31), offset: 0 };
+    expect(difference({ kind: 'setMotifs', motifs: [{ def, motif }] })).toEqual([1, 1]);
+    // Added at the end, so only the line before it gets a comma.
+    expect(difference({ kind: 'addTileDef', def: defined(second, 'definition') })[0]).toBeLessThan(2);
+    expect(difference({ kind: 'placeTile', def, at: toCanvas })[0]).toBeLessThan(2);
+  });
+
+  test('works even if something is wrong with the design', () => {
+    const view = { ...EMPTY_DESIGN.view, a: Number.NaN };
+    const text = saveDesign({ ...openExact('starter/hexagons'), view });
+    expect(openDesign(text, idSource())).toEqual({ ok: false, error: { kind: 'malformed', path: 'view.a' } });
+    expect(JSON.parse(text).groups[0].tiles).toHaveLength(7);
+  });
+
+  test('an empty design is possible', () => {
+    expect(expectSameAfterSaving(EMPTY_DESIGN)).toEqual(EMPTY_DESIGN);
+  });
+});
+
+describe('opening', () => {
+  const open = (text: string) => openDesign(text, idSource());
+
+  test('older files is up to the importer', () => {
+    for (const name of ['gallery/strata', 'old/5star_infer_v02']) {
+      expect(open(corpusText(name))).toEqual(importSlfm(corpusText(name), idSource()));
+    }
+    for (const text of [
+      '',
+      '{',
+      '[]',
+      '{"version":0.1}',
+      '{"version":"1"}',
+      '{"version":0.3}',
+      '{}',
+      'null',
+    ]) {
+      const opened = open(text);
+      expect(opened.ok, text).toBe(false);
+      expect(opened, text).toEqual(importSlfm(text, idSource()));
+    }
+  });
+
+  test.each([2, 1.1, 17])('a file of version %d says that it needs a newer app', (version) => {
+    const text = JSON.stringify({ ...JSON.parse(VERSION_1), version });
+    expect(open(text)).toEqual({ ok: false, error: { kind: 'newerVersion', version } });
+    expect(open(JSON.stringify({ version }))).toEqual({
+      ok: false,
+      error: { kind: 'newerVersion', version },
+    });
+  });
+
+  // biome-ignore lint/suspicious/noExplicitAny: it is about files that have anything in them
+  type Json = any;
+  const changed = (change: (file: Json) => void): string => {
+    const file: Json = JSON.parse(VERSION_1);
+    change(file);
+    return JSON.stringify(file);
+  };
+
+  test.each<[string, (file: Json) => void, OpenError]>([
+    ['no palette', (f) => delete f.palette, { kind: 'malformed', path: 'palette' }],
+    [
+      'a kind of motif that does not exist',
+      (f) => (f.palette[0].motif.kind = 'moon'),
+      at('palette.0.motif.kind'),
+    ],
+    ['a word for a number', (f) => (f.settings.thickness = 'thick'), at('settings.thickness')],
+    ['nothing for a number', (f) => (f.groups[1].toCanvas.e = null), at('groups.1.toCanvas.e')],
+    [
+      'a polygon with two sides',
+      (f) => f.palette[2].shape.vertices.splice(2),
+      at('palette.2.shape.vertices'),
+    ],
+    ['far too many sides', (f) => (f.palette[0].shape.sides = 2 ** 31), at('palette.0.shape.sides')],
+    ['half an edge', (f) => (f.crop.points[1].edge.edge = 0.5), at('crop.points.1.edge.edge')],
+    ['a ring that is too large', (f) => (f.groups[0].ring.order = 9999), at('groups.0.ring')],
+    ['a turn too far', (f) => (f.groups[0].tiles[1].rotation = 20), at('groups.0.tiles.1.rotation')],
+    [
+      'too few numbers for a place',
+      (f) => f.groups[0].tiles[1].vertex0.pop(),
+      at('groups.0.tiles.1.vertex0'),
+    ],
+    ['a color without a number', (f) => (f.colors[0].color = 'orange'), at('colors.0.color')],
+  ])('a file with %s names the place', (_, damage, error) => {
+    expect(open(changed(damage))).toEqual({ ok: false, error });
+  });
+
+  test.each<[string, (file: Json) => void, RegExp]>([
+    ['a tile without a definition', (f) => f.palette.shift(), /^Tile 0\.0 uses missing definition 0$/m],
+    [
+      'a strip on a missing tile',
+      (f) => (f.colors[0].strips[0][0].tile = '9.9'),
+      /refers to missing tile 9\.9/,
+    ],
+    ['two tiles with the same id', (f) => (f.groups[1].tiles[0].id = '0.0'), /Tile id 0\.0 is used twice/],
+    ['a shape that does not close', (f) => (f.palette[1].shape.lengths[0].integer = 3), /impossible shape/],
+    ['a shape without angles', (f) => (f.palette[1].shape.angles = []), /impossible shape/],
+    [
+      'tiles on top of each other',
+      (f) => f.groups[0].tiles.push({ ...f.groups[0].tiles[0], id: 'x' }),
+      /runs along/,
+    ],
+    ['a missing edge', (f) => (f.groups[1].planarJoins[0].a.edge = 4), /missing edge 4 of tile 1\.0/],
+    [
+      'two groups of one color',
+      (f) => (f.colors[1].color = '#ff9800'),
+      /several groups with the color #FF9800/,
+    ],
+  ])('a file with %s says what does not fit', (_, damage, problem) => {
+    const opened = open(changed(damage));
+    const error = opened.ok ? null : opened.error;
+    expect(error?.kind).toBe('inconsistent');
+    expect(error?.kind === 'inconsistent' && error.problems.join('\n')).toMatch(problem);
+  });
+
+  test('ignores fields that it does not know, and saves without them', () => {
+    const text = changed((file) => {
+      file.author = 'someone';
+      file.groups[0].tiles[0].note = 'in the middle';
+      file.palette[0].motif.width = 3;
+    });
+    expect(saveDesign(openSaved(text))).toBe(VERSION_1);
+  });
+
+  test('keeps settings within what the sliders offer', () => {
+    const design = openSaved(
+      changed((file) => Object.assign(file.settings, { thickness: -4, stripHeight: 1e9 })),
+    );
+    expect(design.settings).toMatchObject({ thickness: 0, stripHeight: 50 });
+  });
+
+  test('gives everything an id that is not used again', () => {
+    // Tiles with the names that come up again in this session.
+    const text = VERSION_1.replace(
+      /"(\d)\.(\d)"/g,
+      (_, group, tile) => `"id${3 * Number(group) + Number(tile)}"`,
+    );
+    expect(text).toContain('"id5"');
+    const newId = idSource();
+    const opened = openDesign(text, newId);
+    if (!opened.ok) throw new Error(JSON.stringify(opened.error));
+    expect(withoutIds(opened.value)).toEqual(withoutIds(openSaved(VERSION_1)));
+    let design = opened.value;
+    const def = defined(design.palette[0], 'definition').id;
+    // Each of them runs validateDesign.
+    design = mustRun(design, { kind: 'placeTile', def, at: identity() }, newId);
+    design = mustRun(design, { kind: 'copyGroup', group: groupAt(design, 0) }, newId);
+    design = mustRun(design, { kind: 'duplicateTileDef', def }, newId);
+    const fixed = { tile: tileAt(design, 2, 0).id, edge: edgeIndex(0, 4) };
+    design = mustRun(
+      design,
+      { kind: 'joinEdges', fixed, moving: { def, edge: edgeIndex(0, 4) }, planar: true },
+      newId,
+    );
+    expectSameAfterSaving(design);
+  });
+
+  test('takes any ids that are different from each other', () => {
+    const text = changed((file) => {
+      file.palette[4].id = 'the big one';
+      file.palette[5].id = '';
+    });
+    const [big, empty] = openSaved(text).palette.slice(4, 6);
+    expect([big?.id, empty?.id]).not.toContain(tileDefId('the big one'));
+    expect(openSaved(text).groups.flatMap(({ tiles }) => tiles.map(({ id }) => id))).not.toContain(
+      tileId('0.0'),
+    );
+    expect(saveDesign(openSaved(text))).toBe(VERSION_1);
+  });
+});
+
+function at(path: string): OpenError {
+  return { kind: 'malformed', path };
+}
+
+test('any JSON is the same after laying it out', async () => {
+  await fc.assert(
+    fc.property(fc.jsonValue({ maxDepth: 6 }), (value) => {
+      const text = JSON.stringify(value);
+      expect(JSON.stringify(JSON.parse(layOut(value)))).toBe(text);
+    }),
+    { numRuns: 500 },
+  );
+});
+
+test('a damaged file is refused or gives a design that everything else can work with', async () => {
+  const texts = [
+    VERSION_1,
+    ...[
+      'starter/hexagons',
+      'starter/57',
+      'gallery/foliage_colored',
+      'old/mandala_cropped',
+      'old/5star_infer_v02',
+    ].map((name) => saveDesign(openExact(name))),
+  ];
+  const values = [
+    'null',
+    '0',
+    '-1',
+    '0.5',
+    '5',
+    '7',
+    '1e300',
+    '""',
+    '"x"',
+    '"0"',
+    '"0.1"',
+    '"exact"',
+    '"none"',
+  ];
+  // Where to go from the top of the file, and what to do there.
+  const damage = fc.record({
+    steps: fc.array(fc.nat(1000), { minLength: 1, maxLength: 9 }),
+    action: fc.oneof(
+      { arbitrary: fc.constantFrom(...values, 'true', '[]', '{}', '[[0,1]]'), weight: 3 },
+      { arbitrary: fc.constantFrom('remove', 'repeat', 'move'), weight: 1 },
+      { arbitrary: fc.constant('change'), weight: 4 },
+    ),
+  });
+  /** Something that could be there. */
+  const neighbour = (value: unknown): unknown => {
+    if (typeof value === 'number') return value + 1;
+    if (typeof value === 'boolean') return !value;
+    // The next id.
+    return typeof value === 'string' ? value.replace(/\d+$/, (n) => String(Number(n) + 1)) : value;
+  };
+  const damaged = (text: string, all: readonly { steps: readonly number[]; action: string }[]): string => {
+    const file = JSON.parse(text);
+    for (const { steps, action } of all) {
+      let place = file;
+      steps.forEach((step, i) => {
+        const keys = Object.keys(place).filter((key) => key !== 'version');
+        const key = keys[step % keys.length];
+        if (key === undefined) return;
+        const next = place[key];
+        if (i < steps.length - 1 && typeof next === 'object' && next !== null) place = next;
+        else if (action === 'remove' && Array.isArray(place)) place.splice(Number(key), 1);
+        else if (action === 'remove') delete place[key];
+        else if (action === 'repeat' && Array.isArray(place)) place.push(next);
+        else if (action === 'move' && Array.isArray(place)) place.reverse();
+        else if (action === 'change') place[key] = neighbour(next);
+        else if (action !== 'repeat' && action !== 'move') place[key] = JSON.parse(action);
+      });
+    }
+    return JSON.stringify(file);
+  };
+  /** Cuts out a piece and puts something else there, without looking at what it is. */
+  const scratch = fc.record({
+    from: fc.nat({ max: 1e6 }),
+    length: fc.nat({ max: 30 }),
+    text: fc.oneof(fc.string({ maxLength: 3 }), fc.constantFrom('9', '0', ',', '"', '}', '-', 'e9')),
+  });
+  const seen = { opened: 0, notJson: 0, malformed: 0, inconsistent: 0, other: 0 };
+  const check = (text: string) => {
+    const opened = openDesign(text, idSource());
+    if (!opened.ok) {
+      const { kind } = opened.error;
+      seen[kind === 'notJson' || kind === 'malformed' || kind === 'inconsistent' ? kind : 'other']++;
+      return;
+    }
+    seen.opened++;
+    const design = opened.value;
+    expect(validateDesign(design)).toEqual([]);
+    cropRegion(indexDesign(design));
+    recolorStrips(design.colors, traceAll(design, generatedStrands(design)));
+    expectSameAfterSaving(design);
+  };
+  await fc.assert(
+    fc.property(fc.constantFrom(...texts), fc.array(damage, { minLength: 1, maxLength: 2 }), (text, all) =>
+      check(damaged(text, all)),
+    ),
+    { numRuns: 1000, seed: 1 },
+  );
+  await fc.assert(
+    fc.property(fc.constantFrom(...texts), scratch, (text, { from, length, text: scribble }) => {
+      const start = from % text.length;
+      check(text.slice(0, start) + scribble + text.slice(start + length));
+    }),
+    { numRuns: 1000, seed: 1 },
+  );
+  expect(seen.opened).toBeGreaterThan(200);
+  expect(seen.notJson).toBeGreaterThan(200);
+  expect(seen.malformed).toBeGreaterThan(200);
+  expect(seen.inconsistent).toBeGreaterThan(40);
+});

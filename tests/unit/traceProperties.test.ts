@@ -134,12 +134,24 @@ describe('random designs', () => {
     );
   });
 
-  test('cropping cuts strips and never joins them in another way', async () => {
+  test('cropping cuts strips, and otherwise they go on as before', async () => {
+    // The legacy app looks for the angle of a strand, which changes if it is cut close to its first corner. Then it
+    // ends the strip at the edge.
     await fc.assert(
       fc.property(randomDesign, ({ design, strands }) => {
+        const traced = traceOne(design, strands);
+        const left = new Set(
+          [...traced.strands].flatMap(([tile, own]) =>
+            own.flatMap(({ source, start, end }) => [
+              ...(start.edge === null ? [] : [`${tile}/${source}/start`]),
+              ...(end.edge === null ? [] : [`${tile}/${source}/end`]),
+            ]),
+          ),
+        );
         const uncropped = { ...design, crop: { ...design.crop, enabled: false } };
-        const before = new Set(jointsOf(traceOne(uncropped, strands)));
-        expect(jointsOf(traceOne(design, strands)).filter((joint) => !before.has(joint))).toEqual([]);
+        const joints = jointsOf(traceOne(uncropped, strands));
+        const expected = joints.filter((joint) => joint.split(' - ').every((end) => left.has(end)));
+        expect(jointsOf(traced)).toEqual(expected);
       }),
       { numRuns: 400, seed: 4 },
     );

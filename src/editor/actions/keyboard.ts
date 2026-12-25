@@ -19,11 +19,11 @@ export function listenToKeyboard(actions: readonly Action[], store: EditorStore)
     const state = store.getState();
     const isIn = (place: string) => event.target instanceof Element && event.target.closest(place) !== null;
     const isTyping = isIn(OWN_KEYS);
+    const isElsewhere = isTyping || state.dialog !== null;
     const isInPanel = isIn(PANEL);
     if (event.defaultPrevented) return;
     const isOnCanvas = isKeyboardOnCanvas(event);
     const meant = actions.filter(({ keys, onlyOnCanvas, alsoWhileTyping, alsoInPanel }) => {
-      const isElsewhere = isTyping || state.dialog !== null;
       if (isElsewhere && !alsoWhileTyping) return false;
       const needsMod = isElsewhere || (isInPanel && !alsoInPanel);
       const counting = needsMod ? keys.filter((name) => name.startsWith('mod+')) : keys;

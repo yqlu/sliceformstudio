@@ -40,7 +40,7 @@ export const StripRow = memo(function StripRow(props: StripRowProps) {
       className={`flex items-center hover:bg-hover ${isLifted ? 'h-0 overflow-hidden' : 'h-control'}`}
     >
       <button
-        ref={handle}
+        {...handle}
         type="button"
         aria-describedby={ROW_HELP}
         onClick={() => bringIntoView(strip)}

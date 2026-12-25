@@ -407,6 +407,61 @@ test.describe('dragging a row', () => {
       'Yellow, 17 strips',
     ]);
   });
+
+  test('with the keyboard ends as soon as someone goes on elsewhere', async ({ editor, page }) => {
+    const list = new ColorList(editor);
+    await openStrips(editor, PAINTED);
+    await list.caret('Red').click();
+    const before = await list.listed();
+    const width = list.region.getByRole('textbox', { name: 'Strip width' });
+    const { x, y } = await editor.canvasBox();
+    const hold = async () => {
+      await list.row(30).focus();
+      await page.keyboard.press('Space');
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('ArrowDown');
+      await expect.poll(async () => at(await list.listed(), 0).slice(0, 4)).toEqual(['Red', 29, 31, 0]);
+    };
+    for (const goOn of [
+      () => width.click(),
+      () => page.mouse.click(x + 20, y + 20),
+      () => list.brush('Yellow').click(),
+      // As a screen reader does it.
+      () => width.focus(),
+    ]) {
+      await hold();
+      await goOn();
+      await expect(list.landing).toHaveCount(0);
+      expect(await list.listed()).toEqual(before);
+      await expect(list.row(30)).not.toBeFocused();
+    }
+    await expect(list.brush('Yellow')).toHaveAttribute('aria-pressed', 'true');
+    await expect(width).toBeFocused();
+    await page.keyboard.press('Control+a');
+    await page.keyboard.type('8');
+    await page.keyboard.press('Enter');
+    await expect(width).toHaveValue('8');
+    expect(await list.listed()).toEqual(before);
+    await editor.button('Undo').click();
+    await expect(editor.button('Undo')).toBeDisabled();
+  });
+
+  test('takes a space bar that is held for one press', async ({ editor, page }) => {
+    const list = new ColorList(editor);
+    await openStrips(editor, PAINTED);
+    await list.caret('Red').click();
+    const holdSpace = async () => {
+      for (let i = 0; i < 4; i++) await page.keyboard.down('Space');
+      await page.keyboard.up('Space');
+    };
+    await list.row(30).focus();
+    await holdSpace();
+    await expect(list.landing).toHaveCount(1);
+    await page.keyboard.press('ArrowDown');
+    await holdSpace();
+    await expect(list.landing).toHaveCount(0);
+    expect((await list.listed())[0]).toEqual(['Red', 29, 30, 31, 28, 7, 8, 5, 16]);
+  });
 });
 
 test.describe('the color of a card', () => {

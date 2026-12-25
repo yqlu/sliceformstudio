@@ -4,12 +4,12 @@ import { type RefObject, useEffect, useEffectEvent, useRef } from 'react';
 const CLICK_DISTANCE = 4;
 
 /**
- * Calls `onEnd` after each press outside of an element, right before the click that comes of it. Whatever changes the page
+ * Calls `onEnd` after each press outside of an element, or after any press if that is null, right before the click that comes of it. Whatever changes the page
  * earlier could move away what is pressed, and then there is no click. As soon as it is a drag, there won't be one anyway.
  * The result says whether there is such a press at the moment.
  */
 export function usePressElsewhere(
-  inside: RefObject<HTMLElement | null>,
+  inside: RefObject<HTMLElement | null> | null,
   onEnd: (pressed: EventTarget | null) => void,
 ): RefObject<boolean> {
   const isPressed = useRef(false);
@@ -35,7 +35,7 @@ export function usePressElsewhere(
         finish();
     };
     const down = (event: PointerEvent) => {
-      const isInside = event.target instanceof Node && inside.current?.contains(event.target);
+      const isInside = event.target instanceof Node && inside?.current?.contains(event.target);
       setPress(isInside || isOnScrollBar(event) ? null : event);
     };
     const listen = (type: 'pointerdown' | 'pointermove' | 'pointerup' | 'pointercancel', then: typeof down) =>

@@ -42,6 +42,14 @@ function expectCorner(actual: Point<'tile'>, wanted: XY, where: string): void {
   else expectPoint(actual, wanted, Math.max(LENGTH_TOLERANCE, away * 1e-8), where);
 }
 
+/**
+ * The legacy app lists a strand only once on an edge that it starts and ends on. So it doesn't see that a strand
+ * crosses itself if both ends are at the same place. In the recordings, that is the Extended Rosette on 3 sides
+ * in motifs-regular and the one strand after step 13 of "edge numbers outside the tile" in motifs-custom.
+ */
+const meetsItself = ({ start, end }: EditorStrand): boolean =>
+  start[0] === end[0] && Math.abs(start[1] - end[1]) < 0.001;
+
 /** The recorded order and direction count: they decide how strips are numbered. */
 export function expectEditorStrands(
   actual: readonly Strand[],
@@ -68,7 +76,8 @@ export function expectEditorStrands(
     strand.stops.forEach(([x, y, crossing], i) => {
       const stop = defined(stops[i], 'stop');
       expectCorner(stop.point, [x, y], `${at} stop ${i}`);
-      expectSame(stop.crossing, crossing === 1, `${at} stop ${i} crossing`);
+      const isEnd = i === 0 || i === stops.length - 1;
+      expectSame(stop.crossing, crossing === 1 || (isEnd && meetsItself(strand)), `${at} stop ${i} crossing`);
     });
   });
 }

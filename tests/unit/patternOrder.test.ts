@@ -6,7 +6,8 @@ import { generateStrands } from '../../src/core/pattern/generate.ts';
 import { edgeEnds } from '../../src/core/pattern/strand.ts';
 
 // The order of the strand ends on an edge decides how strips and inferred strands are numbered. The orders
-// expected here are those that polygonAddPatternMetadata in public/js/patternModel.js gives for the same tile.
+// expected here are those that polygonAddPatternMetadata in public/js/patternModel.js gives for the same tile,
+// except that it lists a strand only once on an edge.
 
 const template = (pairs: readonly [number, number][], offset: number, flipped: boolean): CustomTemplate => ({
   edges: {
@@ -33,7 +34,7 @@ test('a flipped strand and a plain one at the same spot are listed by the last b
   expect(endsOnFirstEdge(template([[0, 1]], 0.2, true), template([[0, 3]], -0.2, false))).toEqual([1, 0]);
 });
 
-test('a strand of length 0 has no angle and is listed last at its spot', () => {
+test('a strand of length 0 has no angle and is listed last at its spot, with both ends', () => {
   // Strand 1 goes nowhere. The others are listed by angle: strand 2 leaves the edge at 45 degrees and strand
   // 0 at 135.
   const pairs: readonly [number, number][] = [
@@ -41,7 +42,7 @@ test('a strand of length 0 has no angle and is listed last at its spot', () => {
     [0, 0],
     [0, 1],
   ];
-  expect(endsOnFirstEdge(template(pairs, 0, false))).toEqual([2, 0, 1]);
+  expect(endsOnFirstEdge(template(pairs, 0, false))).toEqual([2, 0, 1, 1]);
 });
 
 test('sorting keeps the order of equal keys and puts NaN last', () => {

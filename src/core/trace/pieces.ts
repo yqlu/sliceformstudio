@@ -13,16 +13,15 @@ export type Piece = readonly (StripPoint | null)[];
 /** `isNonPlanar` says whether the strip jumps from one tile to another at a point. */
 export function visiblePieces(
   sections: readonly Section[],
-  strip: { readonly closed: boolean; readonly startsOver: boolean; readonly firstOver: boolean },
+  { closed, startsOver }: { readonly closed: boolean; readonly startsOver: boolean },
   isNonPlanar: (point: StripPoint) => boolean,
 ): readonly Piece[] {
-  const { closed, startsOver, firstOver } = strip;
   const pairs: Section[][] = [];
   // Each piece is made of two sections with an over crossing between them.
   const pairUp = (rest: readonly Section[]) => {
     for (let i = 0; i < rest.length; i += 2) pairs.push(rest.slice(i, i + 2));
   };
-  if (closed && firstOver) {
+  if (closed && startsOver) {
     pairUp([...sections.slice(1), ...sections.slice(0, 1)]);
   } else if (closed || startsOver) {
     pairUp(sections);

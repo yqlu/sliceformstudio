@@ -12,7 +12,7 @@ import { shapeEdges } from '../../src/core/model/shape.ts';
 import { generateStrands } from '../../src/core/pattern/generate.ts';
 import { cutTemplate } from '../../src/core/trace/cutTemplate.ts';
 import { outlineStrips } from '../../src/core/trace/outline.ts';
-import { OutlineCache } from '../../src/core/trace/outlineCache.ts';
+import type { StripLengths, StripOutline } from '../../src/core/trace/strip.ts';
 import type { StrandTable } from '../../src/core/trace/traceGroup.ts';
 import { expectLengths, LENGTH_TOLERANCE } from '../support/compare.ts';
 import { type EditorStep, importMotif } from '../support/pattern.ts';
@@ -26,25 +26,25 @@ import {
   type RecordedStrip,
   type RecordedTrace,
   recordedScenario,
+  type XY,
 } from '../support/recordings.ts';
 import {
   definitionsOf,
   expectCutTemplate,
   expectRecordedStrips,
   openStored,
+  outlineDistance,
   specsFrom,
   traceAll,
   withCrop,
   withGroups,
-  worstOutline,
 } from '../support/trace.ts';
+import { expectOutlines } from '../support/traceOutlines.ts';
 
 type Groups = readonly (readonly RecordedStrip[])[];
 
-const outlinesOf = (design: Design, strands: StrandTable) => {
-  const cache = new OutlineCache();
-  return traceAll(design, strands).map((group) => outlineStrips(design, group, cache));
-};
+const outlinesOf = (design: Design, strands: StrandTable) =>
+  traceAll(design, strands).map((group) => outlineStrips(design, group));
 
 interface TracedDesign {
   readonly name: string;
@@ -60,19 +60,119 @@ describe('small designs that show one thing each', () => {
     ...recordedScenario<{ readonly designs: readonly TracedDesign[] }>('over-under').designs,
   ];
 
-  test.each(designs.filter((design) => design.traced !== null))('$name', ({ input, traced, outlines }) => {
+  const THREE = 'threeThroughOnePoint';
+  /**
+   * Here the legacy app counts the crossings of a strip wrongly. Now that they are right, over and under are
+   * swapped where the strips cross. That changes the recorded direction only of the strips listed, because it is
+   * the direction at the start of a strip.
+   */
+  const LOOP = { directions: [1, 2], redrawn: [0, 2] };
+  const TURNED: Readonly<Record<string, typeof LOOP>> = {
+    // These loops cross nothing at their seam. The legacy app puts the wrong one of their two sections there. It
+    // draws them with a jump, and doesn't cut them out of strip 2, which they cover.
+    'loop creased at the seam': LOOP,
+    'loop straight at the seam': LOOP,
+    'loop without creases': LOOP,
+    // Strip 1 ends where strip 0 goes over an edge. Only the tile that strip 1 is in knows that they cross, and
+    // the legacy app looks in the other one. So strip 0 has a slit there, but doesn't change its level.
+    twoStrandsMeetOne: { directions: [1], redrawn: [] },
+  };
+
+  /**
+   * What the recorded lengths of a loop are now, if it runs straight on at its seam. The first length belongs to
+   * the end of the loop, just before the recorded tab. So the loop starts after it, and so does the new tab.
+   */
+  const LENGTHS: Readonly<Record<string, (recorded: StripLengths) => StripLengths>> = {
+    'loop straight at the seam': ([first = [], second = [], ...others]) => {
+      const [last = []] = others.splice(-2);
+      return [second, ...others, [(last[0] ?? 0) + (first[0] ?? 0)], second];
+    },
+    // The recorded tab is all of the loop once more. One length is enough.
+    'loop without creases': ([[first = 0, second = 0, third = 0] = []]) => [[second, third + first, second]],
+  };
+
+  test.each(Object.entries(TURNED))('%s, the other way up', (name, { directions, redrawn }) => {
+    const { input, traced, outlines } = defined(
+      designs.find((design) => design.name === name),
+      name,
+    );
+    const { design, storedStrands } = openStored(input);
+    const recorded = defined(traced, 'trace').groups;
+    const lengthsNow = LENGTHS[name] ?? ((lengths) => lengths);
+    const turned = recorded.map((strips) =>
+      strips.map((strip, s) => ({
+        ...strip,
+        direction: strip.direction !== directions.includes(s),
+        lengths: strip.closed ? lengthsNow(strip.lengths) : strip.lengths,
+      })),
+    );
+    expectRecordedStrips(design, storedStrands, turned);
+
+    const turnedBack = traceAll(design, storedStrands).map((group) => ({
+      ...group,
+      strips: group.strips.map((strip) => ({ ...strip, startsOver: !strip.startsOver })),
+    }));
+    expectOutlines(
+      turnedBack.map((group) => outlineStrips(design, group)),
+      defined(outlines, 'outlines'),
+      0.1,
+      redrawn.map((strip) => [0, strip]),
+    );
+  });
+
+  test('a loop without creases is drawn in full, except where it goes under', () => {
+    // It runs level at y = 100 from x = -125 to -25, where it goes on at x = -125, and goes under at x = -44.
+    const { input } = defined(
+      designs.find(({ name }) => name === 'loop without creases'),
+      'design',
+    );
+    const { design, storedStrands } = openStored(input);
+    const [[loop = []] = []] = outlinesOf(design, storedStrands);
+    const box = (left: number, right: number) => [left, 97.4, right, 97.4, right, 102.6, left, 102.6];
+    expect(outlineDistance(loop, [box(-125, -46.6), box(-41.4, -25)])).toBeLessThan(0.002);
+  });
+
+  const traceable = designs.filter((design) => design.traced !== null);
+  test.each(traceable)('$name, as a cutting template', ({ input, traced }) => {
+    const { groups, cutTemplate: recorded } = defined(traced, 'trace');
+    const lengths = groups.flat().map((strip) => strip.lengths);
+    expectCutTemplate(cutTemplate(lengths, openStored(input).design.settings), recorded);
+  });
+
+  test('three strands through one point take turns, and are only drawn differently there', () => {
+    // The legacy app goes by the place, where there is something over and something under. So it finds a contradiction
+    // in strips 1 and 2, which it draws as if they went under first. Now every strip goes over one and under another.
+    const { input, traced, outlines } = defined(
+      designs.find(({ name }) => name === THREE),
+      THREE,
+    );
+    const { design, storedStrands } = openStored(input);
+    const recorded = defined(traced, 'trace').groups;
+    expect(recorded.map((strips) => strips.map(({ direction }) => direction))).toEqual([[true, null, null]]);
+    const taking = [true, false, true];
+    expectRecordedStrips(
+      design,
+      storedStrands,
+      recorded.map((strips) => strips.map((strip, s) => ({ ...strip, direction: taking[s] ?? null }))),
+    );
+
+    // It also draws the section between the two crossings, which has no length, as a square.
+    const drawn = outlinesOf(design, storedStrands);
+    const all: readonly XY[] = [
+      [0, 0],
+      [0, 1],
+      [0, 2],
+    ];
+    expectOutlines(drawn, defined(outlines, 'outlines'), 0.1, all);
+    expectOutlines(drawn, defined(outlines, 'outlines'), 3.3);
+  });
+
+  const asRecorded = traceable.filter(({ name }) => !(name in TURNED) && name !== THREE);
+  test.each(asRecorded)('$name', ({ input, traced, outlines }) => {
     const { design, storedStrands } = openStored(input);
     const recorded = defined(traced, 'trace');
     expectRecordedStrips(design, storedStrands, recorded.groups);
-    expectCutTemplate(
-      cutTemplate(
-        recorded.groups.flat().map((strip) => strip.lengths),
-        design.settings,
-      ),
-      recorded.cutTemplate,
-    );
-    const { distance, at } = worstOutline(outlinesOf(design, storedStrands), defined(outlines, 'outlines'));
-    expect(distance, at).toBeLessThan(0.1);
+    expectOutlines(outlinesOf(design, storedStrands), defined(outlines, 'outlines'), 0.1);
   });
 
   const open = (name: string) => {
@@ -92,6 +192,24 @@ describe('small designs that show one thing each', () => {
     }));
   };
 
+  test('a loop has no crease where it runs straight on, and its tab is not longer than it has to be', () => {
+    const loopOf = (name: string) => {
+      const { input } = defined(
+        designs.find((design) => design.name === name),
+        name,
+      );
+      const { design, storedStrands } = openStored(input);
+      const lengths = traceAll(design, storedStrands)[0]?.strips.find((strip) => strip.closed)?.lengths;
+      return lengths?.map((segment) => segment.map((length) => Number(length.toFixed(2))));
+    };
+    expect(loopOf('loop straight at the seam')).toEqual([
+      ...[[18.03], [7.21, 10.82], [20]],
+      ...[[18.03], [7.21, 10.82], [20]],
+      [18.03],
+    ]);
+    expect(loopOf('loop without creases')).toEqual([[50, 50, 50]]);
+  });
+
   // The next two make the legacy app fail, so there is nothing to compare with.
   test('loop of one strand is a closed strip with a tab', () => {
     expect(open('loop of one strand')).toEqual([
@@ -100,10 +218,11 @@ describe('small designs that show one thing each', () => {
     ]);
   });
 
-  test('a strand that another one bounced into is not used twice', () => {
-    expect(open('twoStrandsMeetOneOtherOrder')).toEqual([
-      { strands: [0, 1], closed: false, startsOver: false, segments: [1, 1] },
-      { strands: [0], closed: false, startsOver: false, segments: [1] },
+  test('a strand without a partner across the edge leaves alone one that has one', () => {
+    const strips = open('twoStrandsMeetOneOtherOrder');
+    expect(strips).toEqual([
+      { strands: [0], closed: false, startsOver: false, segments: [2] },
+      { strands: [1, 0], closed: false, startsOver: true, segments: [2] },
     ]);
   });
 });
@@ -325,6 +444,25 @@ interface SliderStep {
 }
 type SliderRun = { readonly steps: readonly SliderStep[] };
 
+/**
+ * Strips without extensions have their ends twice. Where another strip goes under such an end, the legacy app
+ * cuts a square out of it that is as large as a strip is wide, whichever way the strips run. Here every strip
+ * goes under at one of its ends, so one of its pieces is different.
+ */
+function expectOneOtherPiece(
+  outlines: readonly (readonly StripOutline[])[],
+  recorded: RecordedOutlines,
+): void {
+  outlines.flat().forEach((outline, s) => {
+    const pieces = defined(recorded.flat()[s], 'recorded outline');
+    expect(outlineDistance(outline, pieces)).toBeLessThan(2.61);
+    const others = outline.filter((piece) =>
+      pieces.every((other) => outlineDistance([piece], [other]) > 0.1),
+    );
+    expect(others).toHaveLength(1);
+  });
+}
+
 describe('thickness and extension', () => {
   const { movingSliders, tracingWithoutExtension } =
     recordedScenario<Readonly<Record<'movingSliders' | 'tracingWithoutExtension', SliderRun>>>(
@@ -355,8 +493,9 @@ describe('thickness and extension', () => {
       });
       compared.lengths++;
       if (!redrawn) continue;
-      const { distance, at } = worstOutline(outlinesOf(changed, storedStrands), after.outlines);
-      expect(distance, at).toBeLessThan(0.1);
+      const outlines = outlinesOf(changed, storedStrands);
+      if (after.settings.extension > 0) expectOutlines(outlines, after.outlines, 0.1);
+      else expectOneOtherPiece(outlines, after.outlines);
       compared.outlines++;
     }
     expect(compared).toEqual(wanted);

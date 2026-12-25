@@ -4,7 +4,8 @@ import type { Strand } from '../pattern/strand.ts';
 
 /**
  * Outer array: split at creases. Inner array: split at slits. Also the JSON strip input format.
- * Closed strips repeat their first segment at the end, as a tab to glue the loop shut.
+ * Closed strips start at a crease or slit and go round to it again. Then they repeat their first segment, or
+ * only its first length if they have no other segments, as a tab to glue the loop shut.
  */
 export type StripLengths = readonly (readonly number[])[];
 
@@ -19,7 +20,7 @@ export interface Strip {
   readonly index: StripIndex;
   readonly path: readonly { readonly strand: CutStrandRef; readonly reversed: boolean }[];
   readonly closed: boolean;
-  /** At the first real crossing. Not the same as the legacy res.direction. */
+  /** At its first crossing from the start of its path on. It takes turns from there. */
   readonly startsOver: boolean;
   readonly extended: { readonly start: boolean; readonly end: boolean };
   readonly lengths: StripLengths;
@@ -33,7 +34,7 @@ export interface TracedGroup {
    * strip bounces from one strand into another, both ends still say that they cross.
    */
   readonly strands: ReadonlyMap<TileId, readonly Strand[]>;
-  /** Crossings where both strips are on the same level, so the paper can't be put together there. */
+  /** Places where strips cross that are on the same level, so the paper can't be put together there. */
   readonly conflicts: readonly Point<'group'>[];
 }
 

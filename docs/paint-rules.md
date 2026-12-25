@@ -13,7 +13,7 @@ Painting is a plan for real paper: all strips of one color go into one cutting t
 5. **A click** paints the strip that can be seen, and no other.
 6. **Moving, turning and taking tiles out** changes no color. A copy is painted like its original, and deleted tiles take their paint with them.
 7. **A new motif:** what counts is which edges of the tile a strand connects, not how it gets there. A strand that connects the same two edges as one before keeps its color. If there are several, those whose ends are nearest belong together. Every other strand is new and unpainted.
-8. **A crop cuts strips like scissors.** Each visible piece is a strip of its own. What is hidden keeps its color and can't be painted. When the crop changes or comes off, only what could be seen before counts for the new pieces. Hidden paint counts only if none of that was painted.
+8. **A crop cuts strips like scissors.** Each visible piece is a strip of its own. What is hidden keeps its color and can't be painted. When the crop changes or comes off, only what could be seen before counts for the new pieces. Hidden paint counts only if none of that was painted. An edit can also move the place where a crop cuts a strand a little. Then the end of the neighbor's paint, less than a tenth of either piece, doesn't count.
 
 A motif that is taken off a tile can also join strips: strands of a neighbor that end at the same place of the empty edge go on in each other. Rule 2 decides then.
 
@@ -21,7 +21,7 @@ A motif that is taken off a tile can also join strips: strands of a neighbor tha
 
 A design has only the paint that can be seen, plus what a crop hides. Nothing else is remembered, so what is on the screen is the whole truth, and undo is the only way back to a color that lost.
 
-- `executeAll` in `src/core/commands/execute.ts` ends every edit with `settleColors` in `src/core/trace/settleColors.ts`, and `openDesign` does the same with a file. So no command has to know the rules, only what happens to strands: `copyGroup` copies their paint, and `moveColors` passes it on to the strands of a new motif.
+- `executeAll` in `src/core/commands/execute.ts` ends every edit with `settleColors` in `src/core/trace/settleColors.ts`, and `openDesign` does the same with a file. So no command has to know the rules: `copyGroup` copies paint, and `executeAll` passes it on to the strands of a new motif with `moveColors`. A motif that is inferred takes two commands, which count as one edit.
 - `recolorStrips` in `src/core/trace/recolor.ts` finds the color of each strip, which is rule 2.
 - With a crop, `withHiddenApart` puts what is hidden into groups of its own before an edit, so that rule 8 can tell afterwards what could be seen.
 

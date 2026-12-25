@@ -10,12 +10,17 @@ import {
   type TileDefId,
   type TileId,
 } from '../../src/core/brand.ts';
+import type { Command } from '../../src/core/commands/command.ts';
+import { executeAll } from '../../src/core/commands/execute.ts';
 import type { Point } from '../../src/core/geometry/space.ts';
 import { translation } from '../../src/core/geometry/space.ts';
 import { changeColor } from '../../src/core/model/colors.ts';
 import { type Crop, type Design, EMPTY_DESIGN } from '../../src/core/model/design.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
 import type { Motif } from '../../src/core/model/tile.ts';
+import { paintStrip } from '../../src/core/trace/paint.ts';
+import { settleColors } from '../../src/core/trace/settleColors.ts';
+import { traceDesign } from '../../src/core/trace/traceDesign.ts';
 import { regularTileDef } from '../../src/core/typed/newTileDef.ts';
 import { mustRun } from '../support/commands.ts';
 import { idSource } from '../support/compare.ts';
@@ -29,6 +34,7 @@ const lines = (
   sides: number,
   pairs: readonly (readonly [from: number, to: number])[],
   controlPoints: readonly Point<'edge'>[] = [],
+  offset = 0,
 ): Motif => ({
   kind: 'custom',
   templates: pairs.map(([from, to]) => ({
@@ -36,8 +42,8 @@ const lines = (
       kind: 'manual',
       pairs: [{ start: edgeIndex(from, sides), end: edgeIndex(to, sides), flipped: false }],
     },
-    startOffset: 0,
-    endOffset: 0,
+    startOffset: offset,
+    endOffset: -offset,
     symmetry: 'none',
     controlPoints,
   })),
@@ -397,6 +403,96 @@ describe('a crop', () => {
     expect(cropped.crop(others).strips).toEqual(['b0 c0: none']);
     expect(cropped.crop(OFF).strips).toEqual(['a0 b0 c0 d0: red']);
   });
+});
+
+describe('a crop whose points are on one line', () => {
+  /** Three squares apart from each other, with a point in the middle of each. */
+  function squares() {
+    const tiles = Tiles.with(CROSS).place('a').place('b', 100).place('c', 200);
+    const points = ['a', 'b', 'c'].map((name) => ({ kind: 'center', tile: tiles.id(name) }) as const);
+    return tiles.crop({ enabled: true, points }).paint('a', RED).paint('b', BLUE).paint('b', RED, 1);
+  }
+
+  test('begins to cut once one of them moves, and keeps what it hides', () => {
+    const start = squares();
+    const toCanvas = translation<'group', 'canvas'>(100, 60);
+    const moved = start.changed(
+      mustRun(start.design, { kind: 'transformGroup', group: start.group('b'), toCanvas }, newId),
+    );
+    expect(settleColors(moved.design)).toBe(moved.design);
+    expect(moved.strips).not.toEqual(start.strips);
+    saved(moved);
+    const erased = moved.paint('a', null);
+    expect(erased.crop({ enabled: false, points: [] }).strips).toContain('a0: red');
+  });
+});
+
+describe('several commands in one edit', () => {
+  test('a tile that gets an inferred motif keeps the colors of strands between the same edges', () => {
+    // The strand of the middle tile runs beside those of the others, so it is a strip of its own.
+    const star: Motif = { kind: 'star', depth: 1, angle: degrees(60) };
+    const beside = lines(4, [[SIDE.left, SIDE.top]], [], 0.2);
+    const sides = ['left', 'top', 'right', 'bottom'] as const;
+    let start = Tiles.with(star, beside).place('b', 0, 1);
+    for (const side of sides) start = start.add(side, 'b', side);
+    start = start.paint('b', RED);
+    expect(start.strips.filter((strip) => !strip.endsWith('none'))).toEqual(['b0: red']);
+    const { def } = indexDesign(start.design).tile(start.id('b'));
+    const infer: readonly Command[] = [
+      { kind: 'setMotifs', motifs: [{ def: def.id, motif: { kind: 'infer' } }] },
+      { kind: 'inferMotifs' },
+    ];
+    const result = executeAll(start.design, infer, newId);
+    if (!result.ok) throw new Error(result.error.kind);
+    const { strips } = start.changed(result.value);
+    expect(strips.filter((strip) => /^b\d/.test(strip))).toHaveLength(4);
+    const red = strips.filter((strip) => strip.endsWith('red'));
+    expect(red).toHaveLength(1);
+    expect(red[0]).toMatch(/^b\d left\d top\d: red$/);
+  });
+
+  test('painting and taking the crop off gives the same as one after the other', () => {
+    const start = row('abc').paint('a', RED);
+    const corners = [0, 1, 2, 3].map((vertex) => ({ kind: 'vertex', tile: start.id('a'), vertex }) as const);
+    const cropped = start.crop({ enabled: true, points: corners });
+    const [strip] = shownStrips(cropped.design);
+    const ref = { group: defined(strip, 'strip').group.group, strip: defined(strip, 'strip').strip.index };
+    const colors = paintStrip(cropped.design.colors, traceDesign(cropped.design), ref, { color: BLUE });
+    const both: readonly Command[] = [
+      { kind: 'setColors', colors },
+      { kind: 'setCrop', crop: { enabled: false, points: [] } },
+    ];
+    const result = executeAll(cropped.design, both, newId);
+    if (!result.ok) throw new Error(result.error.kind);
+    expect(start.changed(result.value).strips).toEqual(['a0 b0 c0: blue']);
+  });
+});
+
+test('painting keeps the place of a color that is only on hidden strips', () => {
+  const start = row('e', rows('ab', RED, 'cd', BLUE), 2000);
+  const corners = [0, 1, 2, 3].map((vertex) => ({ kind: 'vertex', tile: start.id('c'), vertex }) as const);
+  const cropped = start.crop({ enabled: true, points: corners });
+  expect(cropped.strips).toEqual(['c0: blue']);
+  expect(
+    cropped
+      .paint('c', null)
+      .paint('c', BLUE)
+      .design.colors.map(({ color }) => color),
+  ).toEqual([RED, BLUE]);
+});
+
+test('a painted design can be edited even if its strips can’t be worked out', () => {
+  const { design } = rows('ab', RED, 'cd', BLUE);
+  const { extension: _, ...others } = design.settings;
+  const settings = {
+    ...others,
+    get extension(): number {
+      throw new Error('on purpose');
+    },
+  };
+  const broken = { ...design, settings };
+  expect(() => traceDesign(broken)).toThrow('on purpose');
+  expect(settleColors(broken).colors).toEqual(design.colors);
 });
 
 test('a color that is taken off the list is on no strip any more, also not where a crop hides it', () => {

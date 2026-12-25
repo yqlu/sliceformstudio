@@ -96,7 +96,7 @@ export interface SessionState {
   /** The color that a click on a strip gives it. null takes its color off. */
   readonly brush: HexColor | null;
   readonly draft: Draft | null;
-  /** Shown instead of the design while there is a draft. null if that changes nothing. */
+  /** Shown instead of the design while there is a draft, but without its colors. null if that changes nothing. */
   readonly preview: Design | null;
   readonly dialog: Dialog | null;
   readonly panel: Panel | null;

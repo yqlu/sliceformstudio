@@ -64,7 +64,9 @@ export function breakEdge(store: EditorStore, edge: EdgeRef): void {
 /** Shows the two groups as they were, until the one that moves has arrived. */
 function bringTogether(store: EditorStore, before: Design, join: Join, start: Command | undefined): void {
   let made = 0;
-  const started = executeAll(before, start ? [start] : [], () => `coming${made++}`);
+  // Only tiles move, so nobody has to work out colors.
+  const plain = { ...before, colors: [] };
+  const started = executeAll(plain, start ? [start] : [], () => `coming${made++}`);
   if (!started.ok) return;
   const { fixed, moving } = join;
   // A copy from the palette was put on top just now, unless it comes from nowhere.

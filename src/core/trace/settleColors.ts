@@ -3,6 +3,7 @@ import { cropRegion } from '../crop/crop.ts';
 import type { ColorGroup, Design, PaintedStrand, StrandPart } from '../model/design.ts';
 import { indexDesign } from '../model/designIndex.ts';
 import { sameData } from '../model/sameData.ts';
+import { PAINTED } from '../tolerances.ts';
 import { byStrand, type ColoredStrips, hiddenColors, namedStrips, recolorStrips } from './recolor.ts';
 import type { TracedGroup } from './strip.ts';
 import { traceDesign } from './traceDesign.ts';
@@ -22,10 +23,12 @@ const NOTHING_HIDDEN: HiddenGroups = new Map();
  * apart after it, when the crop can be another one.
  */
 export function withHiddenApart(design: Design): PaintApart {
-  if (design.colors.length === 0 || !cropRegion(indexDesign(design)))
-    return { design, hidden: NOTHING_HIDDEN };
+  const nothing = { design, hidden: NOTHING_HIDDEN };
+  if (design.colors.length === 0 || !cropRegion(indexDesign(design))) return nothing;
+  const traced = tryToTrace(design);
+  if (!traced) return nothing;
   const isHidden = new Set(
-    hiddenColors(design.colors, traceDesign(design)).flatMap((color): readonly unknown[] => color.strips),
+    hiddenColors(design.colors, traced).flatMap((color): readonly unknown[] => color.strips),
   );
   const hidden = new Map<ColorGroupId, ColorGroupId>();
   const colors = design.colors.flatMap((color): readonly ColorGroup[] => {
@@ -47,7 +50,8 @@ export function withHiddenApart(design: Design): PaintApart {
  */
 export function settleColors(design: Design, hidden: HiddenGroups = NOTHING_HIDDEN): Design {
   if (design.colors.length === 0) return design;
-  const traced = traceDesign(design);
+  const traced = tryToTrace(design);
+  if (!traced) return { ...design, colors: inOwnColors(design.colors, design.colors, hidden) };
   const seen = recolorStrips(
     design.colors.filter(({ id }) => !hidden.has(id)),
     traced,
@@ -61,20 +65,46 @@ export function settleColors(design: Design, hidden: HiddenGroups = NOTHING_HIDD
         ).map(withoutThoseIn(seen));
   const rests = cropRegion(indexDesign(design)) ? hiddenParts(design.colors, traced) : [];
 
-  const ownId = (id: ColorGroupId) => hidden.get(id) ?? id;
-  const settled = new Map<ColorGroupId, ColorGroup>();
-  // First without strips, so that the list keeps its order.
-  for (const color of design.colors)
-    settled.set(ownId(color.id), { ...color, id: ownId(color.id), strips: [] });
-  for (const { id, strips } of [...seen, ...revealed].map(({ color }) => color).concat(rests)) {
-    const color = settled.get(ownId(id));
-    if (color) settled.set(color.id, { ...color, strips: [...color.strips, ...strips] });
-  }
+  const painted = [...[...seen, ...revealed].map(({ color }) => color), ...rests];
   const asStored = storedStrips(design.colors);
-  const colors = [...settled.values()]
-    .filter(({ strips }) => strips.length > 0)
-    .map((color) => ({ ...color, strips: color.strips.map(asStored) }));
+  const colors = inOwnColors(design.colors, painted, hidden).map((color) => ({
+    ...color,
+    strips: color.strips.map(asStored),
+  }));
   return sameData(colors, design.colors) ? design : { ...design, colors };
+}
+
+/**
+ * null if that isn't possible. Colors then stay as they are, so that a mistake in tracing doesn't keep a painted design from being
+ * opened and edited. Strip view says what is wrong.
+ */
+function tryToTrace(design: Design): readonly TracedGroup[] | null {
+  try {
+    return traceDesign(design);
+  } catch {
+    return null;
+  }
+}
+
+/** Puts strips into the colors that they belong to, in the order of the list. Colors without any go away. */
+function inOwnColors(
+  list: readonly ColorGroup[],
+  painted: readonly ColorGroup[],
+  hidden: HiddenGroups,
+): readonly ColorGroup[] {
+  const ownId = (id: ColorGroupId) => hidden.get(id) ?? id;
+  // First without strips, so that the list keeps its order.
+  const colors = new Map(
+    list.map((color): [ColorGroupId, ColorGroup] => {
+      const id = ownId(color.id);
+      return [id, { ...color, id, strips: [] }];
+    }),
+  );
+  for (const { id, strips } of painted) {
+    const color = colors.get(ownId(id));
+    if (color) colors.set(color.id, { ...color, strips: [...color.strips, ...strips] });
+  }
+  return [...colors.values()].filter(({ strips }) => strips.length > 0);
 }
 
 function withoutThoseIn(others: readonly ColoredStrips[]): (one: ColoredStrips) => ColoredStrips {
@@ -115,14 +145,11 @@ function without([start, end]: StrandPart, taken: readonly StrandPart[]): readon
   let from = start;
   for (const [a, b] of [...taken.toSorted((one, other) => one[0] - other[0]), [end, end] as const]) {
     const to = Math.min(a, end);
-    if (to - from > LEAST_PART) left.push([from, to]);
+    if (to - from > PAINTED.touching) left.push([from, to]);
     from = Math.max(from, b);
   }
   return left;
 }
-
-/** Positions along a strand have 6 decimals, so parts that touch can seem to leave something between them. */
-const LEAST_PART = 1e-5;
 
 /** Strips can start at another strand each time they are traced. Those that are the same stay as they were written down. */
 function storedStrips(colors: readonly ColorGroup[]): (strip: PaintedStrip) => PaintedStrip {

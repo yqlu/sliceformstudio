@@ -11,30 +11,43 @@ import { inferMotifs } from './infer.ts';
 import { joinEdges } from './joinEdges.ts';
 import { joinTouching } from './joinTouching.ts';
 import { setMotifs } from './motifs.ts';
+import { moveColors } from './moveColors.ts';
 import { setColors, setCrop, setSettings } from './strips.ts';
 import { addTileDef, deleteTileDef, duplicateTileDef } from './tileDefs.ts';
 
-/**
- * One after the other. If one is refused, none counts. In the end, each strip has one color again, whatever the edit was.
- */
+/** One after the other. If one is refused, none counts. In the end, each strip has one color again, see `docs/paint-rules.md`. */
 export function executeAll(
   design: Design,
   commands: readonly Command[],
   newId: () => string,
 ): Result<Design, CommandError> {
   if (commands.length === 0) return ok(design);
-  const { design: before, hidden } = withHiddenApart(design);
-  let result: Result<Design, CommandError> = ok(before);
+  const { design: before, hidden: hiddenBefore } = withHiddenApart(design);
+  let hidden = hiddenBefore;
+  let now = before;
+  /** The design with the strands that the colors name. */
+  let named = before;
   for (const command of commands) {
+    const isWaiting = GIVES_STRANDS.has(command.kind);
+    if (!isWaiting) now = moveColors(named, now);
+    const result = change(now, command, newId);
     if (!result.ok) return result;
-    result = change(result.value, command, newId);
+    now = result.value;
+    // This one puts other colors in the place of those that were apart.
+    if (command.kind === 'setColors') ({ design: now, hidden } = withHiddenApart(now));
+    if (!isWaiting) named = now;
   }
-  if (!result.ok) return result;
-  const after = result.value;
+  const after = moveColors(named, now);
   const { colors } = hasSameStrips(before, after) ? design : settleColors(after, hidden);
   const settled = { ...after, colors: sameData(colors, design.colors) ? design.colors : colors };
   return ok(isSame(settled, design) ? design : settled);
 }
+
+/**
+ * After these, colors wait for the next command. A motif that is inferred takes two of them, and after the first its tiles
+ * have no strands that could be painted.
+ */
+const GIVES_STRANDS: ReadonlySet<Command['kind']> = new Set(['setMotifs', 'inferMotifs']);
 
 const isSame = (a: Design, b: Design): boolean =>
   a.palette === b.palette &&
@@ -43,12 +56,13 @@ const isSame = (a: Design, b: Design): boolean =>
   a.colors === b.colors &&
   a.settings === b.settings;
 
-/** Whether nothing has changed besides the order of the groups and, if no crop goes along, their places. */
+/** Whether nothing has changed besides the order of the groups and, if there is no crop, their places. */
 function hasSameStrips(a: Design, b: Design): boolean {
   if (a.palette !== b.palette || a.crop !== b.crop || a.colors !== b.colors) return false;
   if (a.groups === b.groups) return true;
   if (a.groups.length !== b.groups.length) return false;
-  const isCropped = cropRegion(indexDesign(a)) !== null;
+  // Points on a line cut nothing until one of them moves.
+  const isCropped = [a, b].some((design) => cropRegion(indexDesign(design)) !== null);
   const before = new Map(a.groups.map((group) => [group.id, group]));
   return b.groups.every((group) => {
     const old = before.get(group.id);

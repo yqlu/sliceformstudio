@@ -230,6 +230,14 @@ test('a piece of a strand is not painted because its neighbour now reaches a lit
     expect(recolorStrips(colors, traced).flatMap((found) => found.strips.map((s) => s.strip))).toEqual([
       strip,
     ]);
+    // That can be written down in parts, which must make no difference.
+    const parts = [[part[0], next[0]] as const, [next[0], part[1]] as const];
+    const inParts = [
+      { id: colorGroupId('red'), color, strips: parts.map((one) => [{ ...strand, part: one }]) },
+    ];
+    expect(recolorStrips(inParts, traced).flatMap((found) => found.strips.map((s) => s.strip))).toEqual([
+      strip,
+    ]);
     // A fifth of the neighbour is enough for it to be painted too.
     const further = [strand.part[0], next[0] + 0.2 * (next[1] - next[0])] as const;
     const reaching = [{ id: colorGroupId('red'), color, strips: [[{ ...strand, part: further }]] }];

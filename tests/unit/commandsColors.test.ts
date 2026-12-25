@@ -12,7 +12,7 @@ import {
 } from '../../src/core/brand.ts';
 import { moveColors } from '../../src/core/commands/moveColors.ts';
 import type { ColorGroup, Design, StrandPart } from '../../src/core/model/design.ts';
-import { allTiles, indexDesign } from '../../src/core/model/designIndex.ts';
+import { indexDesign } from '../../src/core/model/designIndex.ts';
 import { shapeEdges } from '../../src/core/model/shape.ts';
 import type { Motif, TileDef } from '../../src/core/model/tile.ts';
 import { generateStrands } from '../../src/core/pattern/generate.ts';
@@ -286,8 +286,7 @@ describe('a new motif', () => {
       strips: color.strips.map((strip) => strip.map((strand) => ({ ...strand, part: [0.1, 0.4] as const }))),
     }));
     const { palette } = change(painted, lines([2, 0, 0.2, 0.1]));
-    const tiles = new Set(colors.flatMap(({ strips }) => strips.flat().map(({ tile }) => tile)));
-    const turned = moveColors({ ...painted, colors }, { ...painted, colors, palette }, tiles);
+    const turned = moveColors({ ...painted, colors }, { ...painted, colors, palette });
     expect(origins(turned)).toEqual([[0, 0, [0.6, 0.9]]]);
   });
 
@@ -304,12 +303,7 @@ describe('a new motif', () => {
     const palette = design.palette.map((def) =>
       def === edited ? { ...def, motif: { kind: 'none' } as const } : def,
     );
-    const tiles = new Set(
-      allTiles(index)
-        .filter(({ def }) => def.id === edited.id)
-        .map(({ id }) => id),
-    );
-    const { colors } = moveColors(design, { ...design, palette }, tiles);
+    const { colors } = moveColors(design, { ...design, palette });
     expect(colors).not.toEqual(design.colors);
     expect(onOthers(colors)).toEqual(onOthers(design.colors));
   });

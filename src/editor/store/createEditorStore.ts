@@ -41,10 +41,11 @@ export function createEditorStore(newId: () => string): EditorStore {
     const change = (design: Design, commands: Command | readonly Command[]): Result<Design, CommandError> =>
       executeAll(design, 'kind' in commands ? [commands] : commands, newId);
 
-    /** null if there is nothing to see besides the design. */
+    /** null if there is nothing to see besides the design. Without colors, because only tiles show it, at each step of a slider. */
     const withDraft = (design: Design, draft: Draft | null = get().draft): Design | null => {
-      const result = change(design, draft?.commands ?? []);
-      return result.ok && result.value !== design ? result.value : null;
+      const plain = { ...design, colors: [] };
+      const result = change(plain, draft?.commands ?? []);
+      return result.ok && result.value !== plain ? result.value : null;
     };
 
     /** By the design that a step has led to. Most steps have nothing to do with the brush. */

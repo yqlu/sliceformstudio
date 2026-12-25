@@ -39,16 +39,22 @@ export function paintStrip(
     (at === undefined || from?.strips.findIndex((other) => isSameStrip(other, ref)) === at);
   if (isThere) return colors;
 
-  const others = shown.map((one) => without(one, ref));
-  // Otherwise strips that a crop hides would lose their color.
-  const all = mergeSameColors([...others, ...hiddenColors(colors, traced)]);
-  return withStrip(all, strandsOf(strip, group), { color, at }).filter(({ strips }) => strips.length > 0);
+  // Otherwise strips that a crop hides would lose their color, and colors their place in the list.
+  const hidden = hiddenColors(colors, traced);
+  const all = colors.map((one) => {
+    const seen = shown.find(({ color: { id } }) => id === one.id);
+    const rest = hidden.find(({ id }) => id === one.id);
+    return { ...one, strips: [...(seen ? without(seen, ref) : []), ...(rest?.strips ?? [])] };
+  });
+  const painted = withStrip(mergeSameColors(all), strandsOf(strip, group), { color, at });
+  return painted.filter(({ strips }) => strips.length > 0);
 }
 
-const without = ({ color, strips }: ColoredStrips, ref: StripRef): ColorGroup => {
-  const at = strips.findIndex((other) => isSameStrip(other, ref));
-  return at < 0 ? color : { ...color, strips: color.strips.toSpliced(at, 1) };
-};
+const without = ({ color, strips }: ColoredStrips, ref: StripRef): ColorGroup['strips'] =>
+  color.strips.filter((_, i) => {
+    const strip = strips[i];
+    return !strip || !isSameStrip(strip, ref);
+  });
 
 function withStrip(
   colors: readonly ColorGroup[],

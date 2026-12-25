@@ -11,12 +11,12 @@ import type { Strand } from '../pattern/strand.ts';
 type StrandEnds = Pick<Strand | StrandSpec, 'start' | 'end'>;
 
 /**
- * Moves the colors on some tiles from the strands they had to the ones they have after a change. The colors of
- * strands without a successor go away. The strips they were in keep theirs if they run through other strands.
+ * Moves the colors from the strands that tiles had to the ones that they have after a change. The colors of strands without a
+ * successor go away. The strips they were in keep theirs if they run through other strands.
  */
-export function moveColors(before: Design, after: Design, tiles: ReadonlySet<TileId>): Design {
-  // Finding everything in a large design takes a while, and this runs with each step of a slider.
-  if (after.colors.length === 0) return after;
+export function moveColors(before: Design, after: Design): Design {
+  // Finding everything in a large design takes a while.
+  if (after.colors.length === 0 || before === after) return after;
   const [old, now] = [indexDesign(before), indexDesign(after)];
   const known = new Map<TileId, Successors>();
   const successorsOn = (tile: TileId): Successors => {
@@ -25,12 +25,16 @@ export function moveColors(before: Design, after: Design, tiles: ReadonlySet<Til
     return found;
   };
   const moved = (painted: PaintedStrand): readonly PaintedStrand[] => {
-    if (!tiles.has(painted.tile)) return [painted];
+    if (hasSameStrands(old.tile(painted.tile), now.tile(painted.tile))) return [painted];
     const next = successorsOn(painted.tile).get(painted.strand);
     return next ? [succeededBy(painted, next)] : [];
   };
   return { ...after, colors: changeStrips(after.colors, (strip) => strip.flatMap(moved)) };
 }
+
+/** Tiles that no command has touched are the same ones, and definitions too. */
+const hasSameStrands = (a: PlacedTile, b: PlacedTile): boolean =>
+  a.tile.ownStrands === b.tile.ownStrands && (a.tile.ownStrands !== undefined || a.def === b.def);
 
 const strandsOn = ({ tile, def }: PlacedTile): readonly StrandEnds[] =>
   tile.ownStrands ?? generateStrands(def);

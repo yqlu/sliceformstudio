@@ -1,7 +1,6 @@
 import type { TileId } from '../brand.ts';
 import type { Design, Group } from '../model/design.ts';
 import type { StrandSpec } from '../model/tile.ts';
-import { moveColors } from './moveColors.ts';
 
 interface StrandOwner {
   readonly id: TileId;
@@ -9,8 +8,8 @@ interface StrandOwner {
 }
 
 /**
- * Gives tiles strands of their own, or takes those away for null. Colors go over to the new strands. `palette`
- * can replace the definitions at the same time.
+ * Gives tiles strands of their own, or takes those away for null. `palette` can replace the definitions at the same time.
+ * Colors still name the strands from before, until `executeAll` moves them.
  */
 export function replaceStrands(
   design: Design,
@@ -37,5 +36,5 @@ export function replaceStrands(
         ? { ...group, tiles: replaced(group.tiles) }
         : { ...group, tiles: replaced(group.tiles) },
   );
-  return moveColors(design, { ...design, palette, groups }, new Set(strands.keys()));
+  return { ...design, palette, groups };
 }

@@ -3,7 +3,7 @@ import { distance } from '../geometry/vector.ts';
 import { changeStrips } from '../model/colors.ts';
 import type { ColorGroup, PaintedStrand, StrandPart, StrandRef } from '../model/design.ts';
 import type { Strand } from '../pattern/strand.ts';
-import { SAME } from '../tolerances.ts';
+import { PAINTED, SAME } from '../tolerances.ts';
 import type { Strip, TracedGroup } from './strip.ts';
 
 export interface StripRef {
@@ -112,7 +112,32 @@ export function byStrand<T>(all: readonly OnStrand<T>[]): (strand: StrandRef) =>
 }
 
 const colorsAt = (colors: readonly ColorGroup[]) =>
-  byStrand(colors.flatMap((color) => color.strips.flat().map((strand) => ({ strand, of: color }))));
+  byStrand(
+    colors.flatMap((color) => inOnePiece(color.strips.flat()).map((strand) => ({ strand, of: color }))),
+  );
+
+/** Joins parts of a strand that touch. A crop that changes leaves many of them, and that must make no difference. */
+function inOnePiece(painted: readonly PaintedStrand[]): readonly PaintedStrand[] {
+  const parts = painted.filter(({ part }) => part);
+  if (parts.length < 2) return painted;
+  const joined: PaintedStrand[] = [];
+  const sorted = parts.toSorted(
+    (a, b) => compare(strandKey(a), strandKey(b)) || (a.part?.[0] ?? 0) - (b.part?.[0] ?? 0),
+  );
+  for (const next of sorted) {
+    const last = joined.at(-1);
+    const [from, to] = next.part ?? WHOLE;
+    const [start, end] = last?.part ?? WHOLE;
+    if (last && strandKey(last) === strandKey(next) && from <= end + PAINTED.touching) {
+      joined[joined.length - 1] = { ...last, part: [start, Math.max(end, to)] };
+    } else {
+      joined.push(next);
+    }
+  }
+  return [...painted.filter(({ part }) => !part), ...joined];
+}
+
+const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
 /** The color that covers most of a strip. If several cover equally much, the first one in the list. */
 export function mainColor(
@@ -136,11 +161,8 @@ export function mainColor(
 
 const WHOLE: StrandPart = [0, 1];
 
-/**
- * How much of a strand two references to it have in common. Less than a tenth of the shorter one doesn't count:
- * pieces on both sides of a crop line touch, and overlap a little once a motif was edited.
- */
+/** How much of a strand two references to it have in common. */
 function overlap({ part: a = WHOLE }: PaintedStrand, { part: b = WHOLE }: PaintedStrand): number {
   const shared = Math.min(a[1], b[1]) - Math.max(a[0], b[0]);
-  return shared > 0.1 * Math.min(a[1] - a[0], b[1] - b[0]) ? shared : 0;
+  return shared > PAINTED.sliver * Math.min(a[1] - a[0], b[1] - b[0]) ? shared : 0;
 }

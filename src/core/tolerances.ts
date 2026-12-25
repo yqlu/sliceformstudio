@@ -47,6 +47,17 @@ export const ROUNDING = 1e-5;
  */
 export const APART = 1;
 
+/** How the parts of cut strands that are painted compare. Both are fractions. */
+export const PAINTED = {
+  /** Of a strand. Parts have 6 decimals, so two that touch can seem to be this far apart. */
+  touching: 1e-5,
+  /**
+   * Of the shorter part. An edit can move the place where a crop cuts a strand a little, and then a piece covers the end of what
+   * was its neighbor. It doesn't get the color of that if it is less than this.
+   */
+  sliver: 0.1,
+} as const;
+
 /**
  * mm on the sheet. With less paper than this between two slits from opposite sides, a strip falls apart. In all designs here,
  * there are at least 2.2 mm.

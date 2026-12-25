@@ -2,6 +2,7 @@ import type { Action } from './action.ts';
 import { newDesign, openFile, save, saveAs } from './files.ts';
 import { redo, undo } from './history.ts';
 import { JOINING } from './joining.ts';
+import { STRIPS } from './strips.ts';
 import { clearCanvas, copySelection, deleteSelection, MOVING, selectNothing } from './tiles.ts';
 import { PANNING, zoomIn, zoomOut, zoomToActualSize, zoomToFit } from './view.ts';
 
@@ -25,4 +26,5 @@ export const ACTIONS: readonly Action[] = [
   ...JOINING,
   ...MOVING,
   ...PANNING,
+  ...STRIPS,
 ];

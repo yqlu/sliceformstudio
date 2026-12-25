@@ -1,8 +1,14 @@
-import { useEditor } from '../store/editorStore.ts';
+import { editorStore, useEditor } from '../store/editorStore.ts';
 import { CanvasHints } from './CanvasHints.tsx';
 import { LinkingBar } from './LinkingBar.tsx';
 import { SelectionBar } from './SelectionBar.tsx';
+import { whenNeeded } from './whenNeeded.tsx';
 import { ZoomBar } from './ZoomBar.tsx';
+
+const StripsBars = whenNeeded(
+  async () => (await import('../strips/StripsBars.tsx')).StripsBars,
+  () => editorStore.getState().setMode('tiles'),
+);
 
 /** At the bottom of the canvas. What doesn't fit beside the zoom goes above it. */
 export const CanvasBars = () => (
@@ -12,19 +18,17 @@ export const CanvasBars = () => (
     onMouseDown={(event) => event.preventDefault()}
   >
     <ZoomBar />
-    <TileBars />
+    <BarsOfMode />
   </div>
 );
 
-function TileBars() {
-  const isShown = useEditor(({ mode }) => mode.kind === 'tiles');
-  return (
-    isShown && (
-      <>
-        <LinkingBar />
-        <SelectionBar />
-        <CanvasHints />
-      </>
-    )
+const BarsOfMode = () =>
+  useEditor(({ mode }) => mode.kind) === 'strips' ? (
+    <StripsBars />
+  ) : (
+    <>
+      <LinkingBar />
+      <SelectionBar />
+      <CanvasHints />
+    </>
   );
-}

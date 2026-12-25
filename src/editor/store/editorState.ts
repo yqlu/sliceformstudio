@@ -163,6 +163,9 @@ export const shownDesign = ({ preview, design }: Pick<EditorState, 'preview' | '
 export const selectionOf = ({ mode }: Pick<EditorState, 'mode'>): Selection =>
   mode.kind === 'tiles' ? mode.selection : NOTHING;
 
+export const pickedStripOf = ({ mode }: Pick<EditorState, 'mode'>): StripRef | null =>
+  mode.kind === 'strips' ? mode.picked : null;
+
 /**
  * Undo brings back what was saved, so nobody is asked about changes that they have undone. What lies on top doesn't count
  * either.

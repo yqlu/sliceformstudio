@@ -15,10 +15,9 @@ import { editorStore } from '../store/editorStore.ts';
 import { tileNameIn } from '../text/names.ts';
 import { announce } from '../ui/announcements.tsx';
 import type { Action } from './action.ts';
+import { nextPlace, type Step } from './nextPlace.ts';
 
 // Joining with the keyboard: select a group, pick one of its free edges, go to one that it fits, and press Enter.
-
-type Step = 1 | -1;
 
 const selectGroup: Action = {
   label: 'Select the next group',
@@ -123,12 +122,6 @@ export const JOINING: readonly Action[] = [
   goToEdge('up', -1),
   joinPicked,
 ];
-
-/** Of the next one in a circle, or of the first one if none of them is the current one. */
-function nextPlace<T>(list: readonly T[], isCurrent: (item: T) => boolean, step: Step): number {
-  const at = list.findIndex(isCurrent);
-  return at < 0 ? 0 : (at + step + list.length) % list.length;
-}
 
 /** Of the tile that an edge belongs to. */
 const nameOf = (index: DesignIndex, { tile }: EdgeRef): string =>

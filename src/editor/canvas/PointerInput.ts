@@ -42,6 +42,8 @@ export class PointerInput {
   #isSpaceHeld = false;
   /** The tool that was told last where the pointer is. */
   #hovered: CanvasTool | null = null;
+  /** The last move that something could be marked for. null if the mouse isn't there any more, or marks have to wait. */
+  #resting: PointerEvent | null = null;
 
   constructor(container: HTMLElement, options: PointerInputOptions) {
     this.#container = container;
@@ -83,12 +85,23 @@ export class PointerInput {
     this.#active = null;
   }
 
+  /** The mouse hasn't moved, but what a press does there can be something else now. */
+  lookAgain(): void {
+    if (this.#resting && !this.#active) this.#hover(this.#pointer(this.#resting));
+  }
+
+  /** Marks nothing until the mouse moves, because a mark could hide what has just changed under it. */
+  lookAway(): void {
+    this.#hover(null);
+  }
+
   /** Another tool takes over. What is pressed, moving or marked is about the one before. */
   changeTool(): void {
     this.cancel();
     endMotion();
     this.#hovered?.hover(null);
     this.#hovered = null;
+    this.#resting = null;
     this.#showCursor('pan');
   }
 
@@ -119,7 +132,10 @@ export class PointerInput {
   #move(event: PointerEvent): void {
     const active = this.#active;
     if (!active) {
-      if (event.buttons === 0 && event.pointerType !== 'touch') this.#hover(this.#pointer(event));
+      if (event.pointerType === 'touch') return;
+      if (event.buttons === 0) this.#hover(this.#pointer(event));
+      // A pan, or a drag that began beside the canvas and has marks of its own.
+      else this.#resting = null;
       return;
     }
     if (event.pointerId !== active.pointerId) return;
@@ -135,7 +151,7 @@ export class PointerInput {
       if (!drag) {
         // It is a pan now, and no click any more. So nothing is about to happen to what is there.
         this.#active = null;
-        this.#hovered?.hover(null);
+        this.#hover(null);
         return;
       }
       this.#container.setPointerCapture(event.pointerId);
@@ -193,6 +209,7 @@ export class PointerInput {
 
   #hover(pointer: CanvasPointer | null): void {
     if (this.#isSpaceHeld) return;
+    this.#resting = pointer?.event ?? null;
     this.#hovered = this.#options.tool();
     this.#showCursor(this.#hovered.hover(pointer));
   }

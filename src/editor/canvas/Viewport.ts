@@ -10,8 +10,8 @@ const MIN_ZOOM = 0.02;
 const MAX_ZOOM = 20;
 /** What zoom to fit leaves free on each side, as a part of the width or height. */
 const FIT_MARGIN = 0.05;
-/** px on the screen that `reveal` leaves free, so that nothing ends up behind the bars at the bottom. */
-const REVEAL_MARGIN = 60;
+/** px on the screen that `reveal` leaves free: as high as the bars at the bottom with the line of keys above them. */
+const REVEAL_MARGIN = 80;
 /** Zoom to fit doesn't blow up a design of a few tiles more than this. */
 const MAX_FIT_ZOOM = 1.5;
 /** While zooming a layer further than this, it is drawn again, so that it never gets too coarse. */
@@ -137,6 +137,13 @@ export class Viewport {
     this.#zoom.scaleTo(this.#selection, 1);
     const box = this.#options.bounds();
     if (box && !this.#isInView(box)) this.#center(box, 1);
+  }
+
+  /** Whether `reveal` can bring all of a box into view, or only a part because it is too large at this zoom. */
+  hasRoomFor({ left, right, top, bottom }: Box): boolean {
+    const { width, height } = this.#size;
+    const isEnough = (room: number, size: number) => size * this.zoom <= room - 2 * REVEAL_MARGIN;
+    return isEnough(width, right - left) && isEnough(height, bottom - top);
   }
 
   /** Moves the view no further than it takes to have all of a box in it. */

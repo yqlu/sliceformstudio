@@ -50,6 +50,8 @@ export interface StripView {
   readonly colors: readonly ColorOfStrips[];
   /** Around everything on the canvas. null if there are no strips. */
   readonly box: Box | null;
+  /** Something is wrong with the app, so they can't be worked out. Then there are none. */
+  readonly hasFailed: boolean;
 }
 
 /** Makes something again only if one of the things that it depends on is another one than the last time. */
@@ -61,22 +63,45 @@ function remembered<T>(): (dependsOn: readonly unknown[], make: () => T) => T {
   };
 }
 
-const traced = remembered<readonly TracedGroup[]>();
-const drawn = remembered<readonly (readonly DrawnStrip[])[]>();
+/** null if that isn't possible. The column, the canvas and the dialogs all ask for strips while they are drawn. */
+function attempt<T>(make: () => T): T | null {
+  try {
+    return make();
+  } catch (error) {
+    console.error(error);
+    return null;
+  }
+}
+
+const traced = remembered<readonly TracedGroup[] | null>();
+const drawn = remembered<readonly (readonly DrawnStrip[])[] | null>();
 const shown = remembered<StripView>();
 
 /**
  * With 1,160 tiles, tracing takes about 40 ms and outlining 100 ms. Painting needs neither, and a new width only the
- * outlines.
+ * outlines. Never throws, because a mistake in tracing would take the whole editor down.
  */
 export function stripViewOf(design: Design): StripView {
   const { palette, groups, crop, colors, settings } = design;
-  const trace = traced([palette, groups, crop, settings.extension], () => traceDesign(design));
-  const drawing = drawn([trace, settings.thickness], () =>
-    trace.map((group) => outlineStrips(design, group).map(drawnStrip)),
+  const trace = traced([palette, groups, crop, settings.extension], () => attempt(() => traceDesign(design)));
+  const drawing = drawn(
+    [trace, settings.thickness],
+    () => trace && attempt(() => trace.map((group) => outlineStrips(design, group).map(drawnStrip))),
   );
-  return shown([drawing, colors, settings], () => assemble(design, trace, drawing));
+  return shown(
+    [drawing, palette, groups, crop, colors, settings],
+    () => (trace && drawing && attempt(() => assemble(design, trace, drawing))) ?? withoutStrips(design),
+  );
 }
+
+const withoutStrips = (design: Design): StripView => ({
+  design,
+  traced: [],
+  strips: [],
+  colors: [{ color: null, strips: [] }],
+  box: null,
+  hasFailed: true,
+});
 
 const drawnStrip = (outline: StripOutline): DrawnStrip => ({
   outline,
@@ -127,6 +152,7 @@ function assemble(
         return outline.flat().map((corner) => apply(toCanvas, corner));
       }),
     ),
+    hasFailed: false,
   };
 }
 

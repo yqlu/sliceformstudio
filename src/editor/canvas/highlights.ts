@@ -35,6 +35,11 @@ export function highlight(next: Highlight | null): void {
   if (!isSame) store.setState({ current: next });
 }
 
+/** Leaves one of another kind alone, which has taken its place. */
+export function endHighlight(kind: Highlight['kind']): void {
+  if (store.getState().current?.kind === kind) highlight(null);
+}
+
 /** Select what matters, so that nothing else is drawn again. What isn't in the design any more has to be left out. */
 export const useHighlight = <T>(select: (now: Highlight | null) => T): T =>
   useStore(store, ({ current }) => select(current));

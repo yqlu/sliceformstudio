@@ -1,7 +1,7 @@
 import type { EditorStore } from '../../store/createEditorStore.ts';
 import { shownStrips } from '../../strips/shownStrips.ts';
 import type { ShownStrip } from '../../strips/stripView.ts';
-import { highlight } from '../highlights.ts';
+import { endHighlight, highlight } from '../highlights.ts';
 import type { Precision } from '../precision.ts';
 import type { CanvasPointer, CanvasTool } from '../tool.ts';
 
@@ -18,12 +18,20 @@ export function stripsTool(store: EditorStore): CanvasTool {
   return {
     hover: (pointer) => {
       const strip = pointer && paintable(pointer);
-      highlight(strip && { kind: 'paint', strip: strip.key, color: store.getState().brush });
+      if (strip) highlight({ kind: 'paint', strip: strip.key, color: store.getState().brush });
+      else endHighlight('paint');
       return strip ? 'pointer' : 'pan';
     },
     press: (from) => {
       const strip = paintable(from);
-      return strip ? { click: () => shownStrips()?.paint(strip, store.getState().brush) } : {};
+      return {
+        click: () => {
+          const { brush, pickStrip } = store.getState();
+          // Whoever uses the mouse or a finger looks there now.
+          pickStrip(null);
+          if (strip) shownStrips()?.paint(strip, brush);
+        },
+      };
     },
   };
 }

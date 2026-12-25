@@ -2,7 +2,7 @@ import { type Affine, apply, type Point, type Space } from './space.ts';
 import { distance, dot, type Line, samePlace, scale, subtract } from './vector.ts';
 
 export interface Meeting<S extends Space> {
-  /** 'touching' is within 1% of an end of either segment. Only cropping cares about those. */
+  /** 'touching' is within 1% of an end of either segment, on it or just past it. Strands don't cross there. */
   readonly kind: 'crossing' | 'touching';
   readonly point: Point<S>;
   /** Position along the first segment, 0 at its start and 1 at its end. */
@@ -12,7 +12,6 @@ export interface Meeting<S extends Space> {
 }
 
 const inside = (x: number): boolean => 0.01 < x && x < 0.99;
-const nearEnd = (x: number): boolean => (-0.01 < x && x < 0.01) || (0.99 < x && x < 1.01);
 const reaches = (x: number): boolean => -0.01 < x && x < 1.01;
 
 /** null when the segments are parallel or don't reach each other. */
@@ -27,8 +26,7 @@ export function intersect<S extends Space>(first: Line<S>, second: Line<S>): Mee
   const u = ((a2.x - a1.x) * (a1.y - b1.y) - (a2.y - a1.y) * (a1.x - b1.x)) / det;
   if (!reaches(u)) return null;
   const point = { x: a1.x + t * (a2.x - a1.x), y: a1.y + t * (a2.y - a1.y) };
-  if (inside(t) && inside(u)) return { kind: 'crossing', point, t, u };
-  return nearEnd(t) || nearEnd(u) ? { kind: 'touching', point, t, u } : null;
+  return { kind: inside(t) && inside(u) ? 'crossing' : 'touching', point, t, u };
 }
 
 export function distanceToSegment<S extends Space>(point: Point<S>, [from, to]: Line<S>): number {

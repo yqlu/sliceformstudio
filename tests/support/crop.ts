@@ -79,7 +79,7 @@ export function expectCut(
       const onWholeSide = (end: RecordedEnd): RecordedEnd =>
         end.edge < edgeCount
           ? end
-          : { ...end, proportion: proportionNow(end, index.toCanvas(placed), region, recordedHull) };
+          : { ...end, proportion: 1 - legacyProportion(end, index.toCanvas(placed), region, recordedHull) };
       expectSame(cut.length, wantedStrands.length, `${where} strand count`);
       cut.forEach((strand, s) => {
         const asRecorded = defined(wantedStrands[s], 'recorded strand');
@@ -201,10 +201,11 @@ function without(strands: readonly Strand[], taken: readonly Strand[]): readonly
 }
 
 /**
- * A side of the recorded hull can end in a corner of almost 180 degrees that is now left out. Then the
- * proportion is measured along the longer side that this one is part of.
+ * How far along a side of the region an end is. The legacy app counts from the first end of the side, which is
+ * the other way round than on the edges of a tile. A side of the recorded hull can end in a corner of almost
+ * 180 degrees that is now left out. Then this is measured along the longer side that it is part of.
  */
-function proportionNow(
+function legacyProportion(
   end: RecordedEnd,
   toCanvas: Affine<'tile', 'canvas'>,
   region: CropRegion,

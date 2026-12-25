@@ -1,6 +1,5 @@
 import type { HexColor } from '../brand.ts';
-import type { StrandPart } from '../pattern/strand.ts';
-import type { ColorGroup, PaintedStrand } from './design.ts';
+import type { ColorGroup, PaintedStrand, StrandPart } from './design.ts';
 
 export const isPart = ([from, to]: StrandPart): boolean => 0 <= from && from <= to && to <= 1;
 

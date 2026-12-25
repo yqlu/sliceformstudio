@@ -2,7 +2,7 @@ import { defined } from '../brand.ts';
 import { contains } from '../geometry/polygon.ts';
 import { distanceToSegment, intersect } from '../geometry/segment.ts';
 import type { Point } from '../geometry/space.ts';
-import { alongEdge, midpoint } from '../geometry/vector.ts';
+import { alongEdge, type Line } from '../geometry/vector.ts';
 import { shapeEdges, shapeVertices } from '../model/shape.ts';
 import type { TileShape } from '../model/tile.ts';
 import { type Strand, segmentsOf } from './strand.ts';
@@ -18,11 +18,19 @@ export function strandsInside(shape: TileShape, strands: readonly Strand[]): boo
   const isInside = (p: Point<'tile'>) =>
     contains(outline, p) || edges.some((edge) => distanceToSegment(p, edge) <= ON_BORDER);
   return strands.every(({ vertices }) =>
-    segmentsOf(vertices).every((segment) => {
-      // Between two places where it meets the border, a segment is either inside or outside.
-      const meetings = edges.flatMap((edge) => intersect(segment, edge)?.t ?? []);
-      const stops = [0, ...meetings, 1].sort((a, b) => a - b).map((t) => alongEdge(segment, 1 - t));
-      return stops.slice(1).every((stop, i) => isInside(midpoint([defined(stops[i], 'stop'), stop])));
-    }),
+    segmentsOf(vertices).every((piece) => middlesOfParts(shape, piece).every(isInside)),
   );
+}
+
+/**
+ * The tile's border cuts a straight piece into parts that are either inside or outside. This returns the middle
+ * of each.
+ */
+export function middlesOfParts(shape: TileShape, piece: Line<'tile'>): readonly Point<'tile'>[] {
+  const cuts = shapeEdges(shape)
+    .flatMap((edge) => intersect(piece, edge)?.t ?? [])
+    // Near a corner of the tile, `intersect` also returns places just before the start or after the end.
+    .filter((t) => 0 < t && t < 1);
+  const stops = [0, ...cuts, 1].sort((a, b) => a - b);
+  return stops.slice(1).map((to, i) => alongEdge(piece, 1 - (defined(stops[i], 'stop') + to) / 2));
 }

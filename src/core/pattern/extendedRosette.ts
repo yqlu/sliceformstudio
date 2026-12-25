@@ -1,9 +1,10 @@
 import type { Degrees } from '../brand.ts';
+import { toRadians } from '../geometry/numeric.ts';
 import { add } from '../geometry/vector.ts';
+import type { StrandSpec } from '../model/tile.ts';
 import { polar, strandPerEdge } from './aroundPolygon.ts';
 import { depthLimit } from './depthLimit.ts';
 import { rosetteReach } from './rosette.ts';
-import type { StrandSpec } from './strand.ts';
 
 /**
  * A rosette in a smaller polygon, whose edges face the tile's corners. Strands leave the tile's edges at
@@ -13,7 +14,7 @@ import type { StrandSpec } from './strand.ts';
  */
 export function extendedRosetteStrands(sides: number, angle: Degrees, depth: number): readonly StrandSpec[] {
   const halfTurn = Math.PI / sides;
-  const heading = (angle / 180) * Math.PI - halfTurn;
+  const heading = toRadians(angle) - halfTurn;
   const halfCorner = (Math.PI * (sides - 2)) / (2 * sides);
   const entry = polar(((1 / 2) * Math.sin(halfCorner)) / Math.sin(Math.PI / 2 - heading), halfTurn + heading);
   const { first, second } = rosetteReach(sides, heading);

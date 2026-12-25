@@ -109,25 +109,25 @@ describe('whatever motifs the tiles have', () => {
 });
 
 describe('corners that are absurdly far away, as a file can have them', () => {
-  test('don’t stop a design from being traced and outlined', () => {
+  test.each([1e8, 1e10, 1e12, 1e14])('don’t stop a design from being traced and outlined: %d', (far) => {
     const { design } = openCorpus('starter/squares');
-    const template: CustomTemplate = {
+    const template = (x: number, y: number): CustomTemplate => ({
       edges: { kind: 'every', interval: 1, start: 0, span: 1 },
       startOffset: 0,
       endOffset: 0,
-      symmetry: 'none',
-      controlPoints: [{ x: 1e14, y: 1e14 }],
-    };
+      symmetry: 'mirrorTruncate',
+      controlPoints: [{ x, y }],
+    });
     const def = defined(design.palette[0], 'definition').id;
     const { design: drawn, traced } = draw(design, [
-      { def, motif: { kind: 'custom', templates: [template] } },
+      { def, motif: { kind: 'custom', templates: [template(far / 4, far), template(0.1, 0.3)] } },
     ]);
     const [group] = traced;
     const vertices = [...defined(group, 'group').strands.values()]
       .flat()
       .flatMap((strand) => strand.vertices);
-    expect(Math.max(...vertices.map(({ x, y }) => Math.hypot(x, y)))).toBeGreaterThan(1e12);
-    // Clipper opens a browser dialog for coordinates that are too large for it.
+    expect(Math.max(...vertices.map(({ x, y }) => Math.hypot(x, y)))).toBeGreaterThan(far);
+    // Clipper opens a browser dialog for coordinates that are too large for it. Without a browser that throws.
     expect(outlineStrips(drawn, defined(group, 'group')).flat(2).every(isFinitePoint)).toBe(true);
   });
 });

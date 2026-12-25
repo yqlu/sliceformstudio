@@ -1,8 +1,16 @@
-import { assertNever, defined, type Result, strandIndex, type TileDefId } from '../../src/core/brand.ts';
+import {
+  assertNever,
+  defined,
+  type Result,
+  strandIndex,
+  type TileDefId,
+  type TileId,
+} from '../../src/core/brand.ts';
+import { singleTile } from '../../src/core/commands/groups.ts';
 import { contains } from '../../src/core/geometry/polygon.ts';
-import type { Point } from '../../src/core/geometry/space.ts';
+import { identity, type Point } from '../../src/core/geometry/space.ts';
 import { alongEdge, distance, type Line } from '../../src/core/geometry/vector.ts';
-import type { Design, ExactTile, MeasuredTile } from '../../src/core/model/design.ts';
+import { type Design, EMPTY_DESIGN, type ExactTile, type MeasuredTile } from '../../src/core/model/design.ts';
 import { shapeEdges, shapeVertices } from '../../src/core/model/shape.ts';
 import type { TileDef } from '../../src/core/model/tile.ts';
 import type {
@@ -300,6 +308,12 @@ export function distanceTo([from, to]: Line<'tile'>, point: Point<'tile'>): numb
   const along = ((point.x - from.x) * x + (point.y - from.y) * y) / (x * x + y * y);
   const t = Math.max(0, Math.min(1, along));
   return distance(point, { x: from.x + t * x, y: from.y + t * y });
+}
+
+/** A design with one copy of one definition. */
+export function withOneTile(def: TileDef): { readonly design: Design; readonly tile: TileId } {
+  const { tile, group } = singleTile(def, identity(), () => 'only');
+  return { tile, design: { ...EMPTY_DESIGN, palette: [def], groups: [group] } };
 }
 
 export const defOf = (design: Design, id: TileDefId): TileDef =>

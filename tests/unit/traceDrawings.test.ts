@@ -304,9 +304,9 @@ describe('where strands meet', () => {
         ],
       ),
     );
-    // On the other side there it would be at proportion 0, at 0.785398 radians.
+    // On the other side there it would be at proportion 1, at 0.785398 radians.
     const end = defined(strands[0]?.[0], 'strand').end;
-    expect(end).toMatchObject({ edge: null, proportion: 1, angle: 2.356043, point: { x: 0, y: 0 } });
+    expect(end).toMatchObject({ edge: null, proportion: 0, angle: 2.356043, point: { x: 0, y: 0 } });
   });
 
   test('two crossings close to each other on an edge are kept apart', () => {

@@ -2,7 +2,7 @@ import { assertNever, defined, edgeIndex } from '../brand.ts';
 import { apply, type Point } from '../geometry/space.ts';
 import { midpoint, samePlace } from '../geometry/vector.ts';
 import type { CropPoint } from '../model/design.ts';
-import type { DesignIndex, PlacedTile } from '../model/designIndex.ts';
+import { allTiles, type DesignIndex, type PlacedTile } from '../model/designIndex.ts';
 import { shapeEdges, shapeVertices } from '../model/shape.ts';
 
 export function cropPointPosition(index: DesignIndex, point: CropPoint): Point<'canvas'> {
@@ -34,9 +34,9 @@ export interface CropSpot {
 }
 
 /** Every vertex, edge midpoint and tile centre: first the vertices of all tiles, then the midpoints, then the centres. */
-export function cropSpots(index: DesignIndex): readonly CropSpot[] {
-  const tiles = index.design.groups.flatMap((group) => index.tiles(group.id));
-  const points: CropPoint[] = [
+export function allCropPoints(index: DesignIndex): readonly CropPoint[] {
+  const tiles = allTiles(index);
+  return [
     ...tiles.flatMap(({ id: tile, def }) =>
       shapeVertices(def.shape).map((_, vertex): CropPoint => ({ kind: 'vertex', tile, vertex })),
     ),
@@ -50,11 +50,14 @@ export function cropSpots(index: DesignIndex): readonly CropSpot[] {
     ),
     ...tiles.map(({ id: tile }): CropPoint => ({ kind: 'center', tile })),
   ];
+}
 
+/** The places of all crop points, in the same order. */
+export function cropSpots(index: DesignIndex): readonly CropSpot[] {
   const spots: { readonly at: Point<'canvas'>; readonly points: [CropPoint, ...CropPoint[]] }[] = [];
   // Spots by the whole pixel they are in. Points in the same place are at most one pixel further on.
   const byPixel = new Map<string, typeof spots>();
-  for (const point of points) {
+  for (const point of allCropPoints(index)) {
     const at = cropPointPosition(index, point);
     const [column, row] = [Math.floor(at.x), Math.floor(at.y)];
     const known = [-1, 0, 1]

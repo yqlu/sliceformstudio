@@ -1,19 +1,12 @@
 import { defined } from '../brand.ts';
 import { contains } from '../geometry/polygon.ts';
+import { distanceToSegment } from '../geometry/segment.ts';
 import type { Point } from '../geometry/space.ts';
-import {
-  alongEdge,
-  cross,
-  direction,
-  distance,
-  dot,
-  type Line,
-  scale,
-  subtract,
-} from '../geometry/vector.ts';
+import { cross, direction, dot, subtract } from '../geometry/vector.ts';
 import { shapeEdges, shapeVertices } from '../model/shape.ts';
 import type { TileDef, TileShape } from '../model/tile.ts';
 import { generateStrands } from '../pattern/generate.ts';
+import { middlesOfParts } from '../pattern/inside.ts';
 import { segmentsOf } from '../pattern/strand.ts';
 import { strandStops } from './trial.ts';
 
@@ -62,7 +55,8 @@ export function leaving(def: TileDef): number {
       // A corner that is outside has already been counted.
       if (isOutside(corners[i - 1]) || isOutside(corners[i])) return;
       // Unlike a corner, a straight piece may touch the edge of the tile, so this starts at 0.
-      for (const point of detours(shape, piece)) {
+      for (const point of middlesOfParts(shape, piece)) {
+        if (contains(shapeVertices(shape), point)) continue;
         total += share(i, pieces.length - 1) * distanceToEdges(shape, point) ** 2;
       }
     });
@@ -87,31 +81,5 @@ function hasNotch(shape: TileShape): boolean {
   return Math.min(...turns) < 0 && Math.max(...turns) > 0;
 }
 
-/** The middle of every part of a straight piece that is outside the tile, for a piece with both ends inside. */
-function detours(shape: TileShape, piece: Line<'tile'>): readonly Point<'tile'>[] {
-  const heading = direction(piece);
-  const cuts = shapeEdges(shape).flatMap((edge) => {
-    const [offset, along] = [subtract(edge[0], piece[0]), direction(edge)];
-    const det = cross(heading, along);
-    const t = cross(offset, along) / det;
-    const u = cross(offset, heading) / det;
-    return t > 0 && t < 1 && u >= 0 && u <= 1 ? [t] : [];
-  });
-  const stops = [0, ...cuts.sort((a, b) => a - b), 1];
-  return stops
-    .slice(1)
-    .map((to, i) => alongEdge(piece, 1 - (defined(stops[i], 'cut') + to) / 2))
-    .filter((middle) => !contains(shapeVertices(shape), middle));
-}
-
 const distanceToEdges = (shape: TileShape, point: Point<'tile'>): number =>
   Math.min(...shapeEdges(shape).map((edge) => distanceToSegment(point, edge)));
-
-function distanceToSegment(point: Point<'tile'>, [from, to]: Line<'tile'>): number {
-  const along = subtract(to, from);
-  const offset = subtract(point, from);
-  const t = dot(offset, along) / dot(along, along);
-  if (t < 0) return distance(point, from);
-  if (t > 1) return distance(point, to);
-  return distance(offset, scale(along, t));
-}

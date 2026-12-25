@@ -2,6 +2,7 @@
 import { describe, expect, test } from 'vitest';
 import { defined, edgeIndex, tileDefId } from '../../src/core/brand.ts';
 import { apply } from '../../src/core/geometry/space.ts';
+import { type ParameterRange, snapToRange } from '../../src/core/model/parameterRange.ts';
 import { edgeLengthOf, shapeEdges } from '../../src/core/model/shape.ts';
 import type { CustomTemplate, Motif, TileDef, TileShape } from '../../src/core/model/tile.ts';
 import {
@@ -18,8 +19,6 @@ import {
   MOTIF_PARAMETERS,
   offeredMotifs,
   openingMotif,
-  type ParameterRange,
-  snapToRange,
 } from '../../src/core/pattern/parameters.ts';
 import { expectPoint, openText } from '../support/compare.ts';
 import {
@@ -334,8 +333,29 @@ describe('editing a Custom motif', () => {
     const changes = changesBy('controlPoints');
     expect(changes).toHaveLength(19);
     for (const { action, shape, before, after, where } of changes) {
-      expectTemplate(shape, withControlPointCount(shape, before, Number(action.value)), after, where);
+      const changed = withControlPointCount(shape, before, Number(action.value));
+      // The legacy app puts points that are added at the same time on top of each other.
+      const same = Math.min(changed.controlPoints.length, before.controlPoints.length + 1);
+      expect(changed.controlPoints, where).toHaveLength(after.controlPoints.length);
+      const first = (template: CustomTemplate): CustomTemplate => ({
+        ...template,
+        controlPoints: template.controlPoints.slice(0, same),
+      });
+      expectTemplate(shape, first(changed), first(after), where);
     }
+  });
+
+  test('adding several control points at once gives the same as adding them one by one', () => {
+    const shape: TileShape = { kind: 'regular', sides: 8 };
+    const [template] = customTemplates(defaultMotif('custom', shape));
+    const one = defined(template, 'template');
+    const several = withControlPointCount(shape, one, 4);
+    const oneByOne = [2, 3, 4].reduce((t, count) => withControlPointCount(shape, t, count), one);
+    expectTemplate(shape, several, oneByOne, 'four points');
+    const places = several.controlPoints.map((point) => apply(templateFrame(shape, several), point));
+    places.forEach(({ x, y }, i) => {
+      expectPoint({ x, y }, [-20 - 10 * i, 10 + 10 * i], 1e-6, `point ${i}`);
+    });
   });
 
   test('changing where strands start, which leaves the control points where they are', () => {

@@ -58,6 +58,22 @@ export interface EdgePair {
   readonly flipped: boolean;
 }
 
+/** A strand by where it starts and ends and how it runs, before it is placed on the edges of a tile. */
+export interface StrandSpec {
+  readonly start: { readonly edge: EdgeIndex; readonly proportion: number };
+  readonly end: { readonly edge: EdgeIndex; readonly proportion: number };
+  readonly path:
+    | {
+        readonly kind: 'edgeRelative';
+        readonly points: readonly Point<'edge'>[];
+        readonly symmetry: TemplateSymmetry;
+      }
+    /** Corners between the two ends. */
+    | { readonly kind: 'absolute'; readonly points: readonly Point<'tile'>[] };
+  /** Index into a custom motif's templates, for the optimizer. */
+  readonly template?: number;
+}
+
 export interface TileDef {
   readonly id: TileDefId;
   readonly shape: TileShape;

@@ -1,26 +1,17 @@
-import type { EdgeIndex, Radians, StrandIndex } from '../brand.ts';
-import { defined, radians, strandIndex } from '../brand.ts';
+import {
+  defined,
+  type EdgeIndex,
+  edgeIndex,
+  type Radians,
+  radians,
+  type StrandIndex,
+  strandIndex,
+} from '../brand.ts';
 import { near, round6, sortedBy, TOLERANCE } from '../geometry/numeric.ts';
 import { intersect } from '../geometry/segment.ts';
 import type { Point } from '../geometry/space.ts';
 import { angleBetween, direction, distance, type Line, samePlace, subtract } from '../geometry/vector.ts';
-import type { TemplateSymmetry } from '../model/tile.ts';
-
-/** What a motif generator emits, before it is placed on real edges. */
-export interface StrandSpec {
-  readonly start: { readonly edge: EdgeIndex; readonly proportion: number };
-  readonly end: { readonly edge: EdgeIndex; readonly proportion: number };
-  readonly path:
-    | {
-        readonly kind: 'edgeRelative';
-        readonly points: readonly Point<'edge'>[];
-        readonly symmetry: TemplateSymmetry;
-      }
-    /** Corners between the two ends. */
-    | { readonly kind: 'absolute'; readonly points: readonly Point<'tile'>[] };
-  /** Index into a custom motif's templates, for the optimizer. */
-  readonly template?: number;
-}
+import type { StrandPart } from '../model/design.ts';
 
 export interface StrandEnd {
   /** null: ends on a crop line. */
@@ -46,9 +37,6 @@ export interface Crossing {
   /** The strand it crosses, which can be this one. Position in the same list as this strand. */
   readonly other: number;
 }
-
-/** A stretch of a strand, by length: 0 is the start of the strand and 1 its end. */
-export type StrandPart = readonly [from: number, to: number];
 
 /** One polyline crossing a tile from edge to edge. */
 export interface Strand {
@@ -79,6 +67,13 @@ export interface PathEnd {
   readonly proportion: number;
   readonly point: Point<'tile'>;
 }
+
+/** The end of a strand that isn't cropped yet, to be given to finishStrands again. */
+export const pathEnd = ({ edge, proportion, point }: StrandEnd): PathEnd => ({
+  line: defined(edge, 'edge of an uncropped strand'),
+  proportion,
+  point,
+});
 
 /** One strand end as seen from the line it sits on. */
 export interface EdgeEnd {
@@ -144,7 +139,7 @@ export function finishStrands(
 
   const crossings = findCrossings(vertices);
   const finish = (end: PathEnd, angle: Radians, crosses: boolean): StrandEnd => ({
-    edge: end.line < edgeCount ? (end.line as EdgeIndex) : null,
+    edge: end.line < edgeCount ? edgeIndex(end.line, edgeCount) : null,
     proportion: end.proportion,
     angle,
     point: end.point,
@@ -213,12 +208,14 @@ function findCrossings(polylines: readonly (readonly Point<'tile'>[])[]): readon
   const pieces = polylines.map(segmentsOf);
   return pieces.map((own) =>
     own.flatMap((piece, segment) => {
-      const found = pieces.flatMap((others, other) =>
-        others.flatMap((otherPiece): Crossing[] => {
+      const found: Crossing[] = [];
+      for (const [other, others] of pieces.entries()) {
+        for (const otherPiece of others) {
           const meeting = intersect(piece, otherPiece);
-          return meeting?.kind === 'crossing' ? [{ point: meeting.point, segment, t: meeting.t, other }] : [];
-        }),
-      );
+          if (meeting?.kind === 'crossing')
+            found.push({ point: meeting.point, segment, t: meeting.t, other });
+        }
+      }
       return sortedBy(found, (crossing) => crossing.t);
     }),
   );
@@ -230,11 +227,13 @@ export const segmentsOf = (vertices: readonly Point<'tile'>[]): readonly Line<'t
 export interface Stop {
   readonly point: Point<'tile'>;
   readonly crossing: boolean;
+  /** The strands that cross this one here, except for those that end here as well. */
+  readonly others: readonly number[];
 }
 
 /**
- * Both ends, corners and crossings in order, without neighbours that are within a pixel of each other.
- * The optimizer counts segments along this list.
+ * Both ends, corners and crossings in order. Neighbours that are within a pixel of each other are one stop,
+ * which is where the first of them is and of its kind. The optimizer counts segments along this list.
  */
 export function stopsOf(strand: Strand): readonly Stop[] {
   const last = strand.vertices.length - 1;
@@ -242,12 +241,20 @@ export function stopsOf(strand: Strand): readonly Stop[] {
     const crossing = i === 0 ? strand.start.crosses : i === last ? strand.end.crosses : false;
     const between = strand.crossings
       .filter((c) => c.segment === i)
-      .map((c) => ({ point: c.point, crossing: true }));
-    return [{ point: vertex, crossing }, ...between];
+      .map((c) => ({ point: c.point, crossing: true, others: [c.other] }));
+    return [{ point: vertex, crossing, others: [] }, ...between];
   });
-  return all
-    .filter((stop, i) => i === 0 || !samePlace(stop.point, defined(all[i - 1], 'stop').point))
-    .map(({ point, crossing }) => ({ point: { x: round6(point.x), y: round6(point.y) }, crossing }));
+  const stops: { readonly first: Stop; readonly others: number[] }[] = [];
+  all.forEach((stop, i) => {
+    const before = all[i - 1];
+    if (before && samePlace(stop.point, before.point)) stops.at(-1)?.others.push(...stop.others);
+    else stops.push({ first: stop, others: [...stop.others] });
+  });
+  return stops.map(({ first: { point, crossing }, others }) => ({
+    point: { x: round6(point.x), y: round6(point.y) },
+    crossing,
+    others,
+  }));
 }
 
 /** Outer list: split at creases. Inner list: split at slits. */

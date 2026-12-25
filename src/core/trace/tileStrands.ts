@@ -5,7 +5,9 @@ import { shapeEdges } from '../model/shape.ts';
 import { mergeNearParallel } from '../pattern/merge.ts';
 import { placeStrands } from '../pattern/place.ts';
 import { type EdgeEnd, edgeEnds, type Strand } from '../pattern/strand.ts';
-import type { StrandTable } from './traceGroup.ts';
+
+/** Uncropped strands of each definition. The app passes generated ones, tests pass the ones a file stored. */
+export type StrandTable = ReadonlyMap<TileDefId, readonly Strand[]>;
 
 /** For each edge of a tile, the strand ends on it. */
 export type EndsByEdge = readonly (readonly EdgeEnd[])[];

@@ -1,6 +1,6 @@
 import type { TileId } from '../brand.ts';
 import type { Design, Group } from '../model/design.ts';
-import type { StrandSpec } from '../pattern/strand.ts';
+import type { StrandSpec } from '../model/tile.ts';
 import { moveColors } from './moveColors.ts';
 
 /**

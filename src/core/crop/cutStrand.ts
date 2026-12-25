@@ -11,7 +11,7 @@ import {
   samePlace,
   subtract,
 } from '../geometry/vector.ts';
-import { type PathEnd, type Strand, type StrandEnd, type StrandPath, segmentsOf } from '../pattern/strand.ts';
+import { type PathEnd, pathEnd, type Strand, type StrandPath, segmentsOf } from '../pattern/strand.ts';
 
 type Piece = Pick<StrandPath, 'start' | 'corners' | 'end'>;
 
@@ -106,12 +106,6 @@ function cutAt(point: Point<'tile'>, { lines, firstLine }: TileCrop): PathEnd {
   const i = distances.findIndex((distance) => distance <= least + ON_LINE);
   const line = defined(lines[i], 'crop line');
   const along = direction(line);
-  const proportion = dot(subtract(point, line[0]), along) / dot(along, along);
+  const proportion = 1 - dot(subtract(point, line[0]), along) / dot(along, along);
   return { line: firstLine + i, proportion, point };
 }
-
-const pathEnd = ({ edge, proportion, point }: StrandEnd): PathEnd => ({
-  line: defined(edge, 'edge: only uncropped strands can be cropped'),
-  proportion,
-  point,
-});

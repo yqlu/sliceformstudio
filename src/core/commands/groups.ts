@@ -9,13 +9,20 @@ import {
   type TileId,
   tileId,
 } from '../brand.ts';
+import { lieOnEachOther } from '../geometry/segment.ts';
 import { type Affine, apply, compose, type Point, rotation, translation } from '../geometry/space.ts';
 import { add, samePlace, scale } from '../geometry/vector.ts';
 import type { Design, Group, Join, MeasuredGroup } from '../model/design.ts';
-import { type DesignIndex, indexDesign, type PlacedTile, type ResolvedJoin } from '../model/designIndex.ts';
+import {
+  allTiles,
+  type DesignIndex,
+  edgeInGroup,
+  indexDesign,
+  type PlacedTile,
+  type ResolvedJoin,
+} from '../model/designIndex.ts';
 import type { TileDef } from '../model/tile.ts';
 import type { CommandError } from './command.ts';
-import { edgeInGroup, lieOnEachOther } from './edges.ts';
 import { forgetTiles } from './references.ts';
 
 /** A group with its positions and joins written out, however the design stores them. */
@@ -123,10 +130,6 @@ export const clearCanvas = (design: Design): Design => ({
   crop: { ...design.crop, points: [] },
   colors: [],
 });
-
-/** In group order, and then in the order within each group. */
-export const allTiles = (index: DesignIndex): readonly PlacedTile[] =>
-  index.design.groups.flatMap((group) => index.tiles(group.id));
 
 /** Puts any number of groups in the place of one. */
 export const replaceGroup = (design: Design, id: GroupId, replacement: readonly Group[]): Design => ({

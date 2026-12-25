@@ -1,5 +1,5 @@
 import { defined, err, ok, type Result, tileDefId } from '../brand.ts';
-import { near, TOLERANCE } from '../geometry/numeric.ts';
+import { near, TOLERANCE, toRadians } from '../geometry/numeric.ts';
 import { samePlace } from '../geometry/vector.ts';
 import { centered, walkPolygon } from '../model/shape.ts';
 import type { TileDef, TileShape } from '../model/tile.ts';
@@ -70,8 +70,6 @@ const newTileDef = (shape: TileShape, newId: () => string): TileDef => ({
   shape,
   motif: { kind: 'none' },
 });
-
-const toRadians = (angle: number): number => (angle / 180) * Math.PI;
 
 type ListError = Extract<TypedTileError, { readonly field: keyof TypedTile } | { readonly index: number }>;
 

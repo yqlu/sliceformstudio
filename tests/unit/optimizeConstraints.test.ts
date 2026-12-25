@@ -5,6 +5,7 @@ import { apply, compose, rotation, translation } from '../../src/core/geometry/s
 import { add } from '../../src/core/geometry/vector.ts';
 import type { Design } from '../../src/core/model/design.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
+import type { TileDef } from '../../src/core/model/tile.ts';
 import type { Constraint, SegmentRef } from '../../src/core/optimize/constraint.ts';
 import { constraintValue, DEFAULT_WEIGHTS, originalOf } from '../../src/core/optimize/evaluate.ts';
 import { handlesOf, sameVariable } from '../../src/core/optimize/handles.ts';
@@ -36,6 +37,7 @@ import {
   type RecordedValue,
   type RecordedVariable,
   unwrap,
+  withOneTile,
 } from '../support/optimize.ts';
 import { corpusText, DESIGNS, recordedDesign, recordedScenario } from '../support/recordings.ts';
 
@@ -173,6 +175,24 @@ describe('totals around the start', () => {
       if (!problems.includes(null)) expect.fail(`${JSON.stringify(probe.offset)}: ${problems[0]}`);
     }
   });
+});
+
+test('a result has only the motifs that are not as they were', () => {
+  const set = defined(
+    probes.totals.find(({ name }) => name.startsWith('two Hankin angles')),
+    'two angles',
+  );
+  const legacy = new LegacyDesign(corpusText(set.design));
+  const constraints = set.constraints.map((constraint) => legacy.constraint(constraint, 'picked'));
+  const { variables, start, resultAt } = unwrap(createObjective(legacy.design, constraints));
+  const [first, second] = variables.map(({ def }) => def);
+  expect(first).not.toBe(second);
+  const changedAt = (...offset: Vector) =>
+    resultAt(start.map((x, i) => x + (offset[i] ?? 0)))?.motifs.map(({ def }) => def);
+  expect(changedAt(0, 0)).toEqual([]);
+  expect(changedAt(-1, 0)).toEqual([first]);
+  expect(changedAt(0, -1)).toEqual([second]);
+  expect(changedAt(-1, -1)).toEqual([first, second]);
 });
 
 /**
@@ -366,6 +386,38 @@ describe('handles', () => {
       }
     }
     expect(pieces).toBeGreaterThan(300);
+  });
+
+  test('are right on a mirrored strand whose halves lie on one line, so that they meet without a corner', () => {
+    // The second control point is straight ahead of the first, towards the other half.
+    const def: TileDef = {
+      id: tileDefId('square'),
+      shape: { kind: 'regular', sides: 4 },
+      motif: {
+        kind: 'custom',
+        templates: [
+          {
+            edges: { kind: 'every', interval: 4, start: 0, span: 2 },
+            startOffset: 0,
+            endOffset: 0,
+            symmetry: 'mirrorExtend',
+            controlPoints: [
+              { x: 0.2, y: 0.2 },
+              { x: 0.2, y: 0.4 },
+            ],
+          },
+        ],
+      },
+    };
+    const { design, tile } = withOneTile(def);
+    expect(strandStops(def)[0]?.stops.length).toBe(4);
+    const offered = [0, 1, 2].map((from) => {
+      const segment = { strand: { tile, strand: strandIndex(0) }, from, to: from + 1 };
+      return unwrap(handlesOf(design, segment)).map(
+        ({ variable }) => variable.kind === 'controlPoint' && variable.point,
+      );
+    });
+    expect(offered).toEqual([[0], [0, 0], [0]]);
   });
 });
 

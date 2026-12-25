@@ -1,8 +1,8 @@
-import type { Point, Space } from './space.ts';
-import { distance, dot, type Line, scale, subtract } from './vector.ts';
+import { type Affine, apply, type Point, type Space } from './space.ts';
+import { distance, dot, type Line, samePlace, scale, subtract } from './vector.ts';
 
 export interface Meeting<S extends Space> {
-  /** 'touching' is within 1% of an end of either segment. Only cropping cares about those. */
+  /** 'touching' is within 1% of an end of either segment, on it or just past it. Strands don't cross there. */
   readonly kind: 'crossing' | 'touching';
   readonly point: Point<S>;
   /** Position along the first segment, 0 at its start and 1 at its end. */
@@ -11,6 +11,9 @@ export interface Meeting<S extends Space> {
   readonly u: number;
 }
 
+const inside = (x: number): boolean => 0.01 < x && x < 0.99;
+const reaches = (x: number): boolean => -0.01 < x && x < 1.01;
+
 /** null when the segments are parallel or don't reach each other. */
 export function intersect<S extends Space>(first: Line<S>, second: Line<S>): Meeting<S> | null {
   const [a1, a2] = first;
@@ -18,14 +21,12 @@ export function intersect<S extends Space>(first: Line<S>, second: Line<S>): Mee
   const det = (b2.y - b1.y) * (a2.x - a1.x) - (b2.x - b1.x) * (a2.y - a1.y);
   if (det === 0) return null;
   const t = ((b2.x - b1.x) * (a1.y - b1.y) - (b2.y - b1.y) * (a1.x - b1.x)) / det;
+  // Most segments don't meet. Leaving early makes drawing a motif with many corners twice as fast.
+  if (!reaches(t)) return null;
   const u = ((a2.x - a1.x) * (a1.y - b1.y) - (a2.y - a1.y) * (a1.x - b1.x)) / det;
+  if (!reaches(u)) return null;
   const point = { x: a1.x + t * (a2.x - a1.x), y: a1.y + t * (a2.y - a1.y) };
-  const inside = (x: number) => 0.01 < x && x < 0.99;
-  if (inside(t) && inside(u)) return { kind: 'crossing', point, t, u };
-  const nearEnd = (x: number) => (-0.01 < x && x < 0.01) || (0.99 < x && x < 1.01);
-  const reaches = (x: number) => -0.01 < x && x < 1.01;
-  if ((nearEnd(t) && reaches(u)) || (nearEnd(u) && reaches(t))) return { kind: 'touching', point, t, u };
-  return null;
+  return { kind: inside(t) && inside(u) ? 'crossing' : 'touching', point, t, u };
 }
 
 export function distanceToSegment<S extends Space>(point: Point<S>, [from, to]: Line<S>): number {
@@ -34,3 +35,12 @@ export function distanceToSegment<S extends Space>(point: Point<S>, [from, to]: 
   if (!(t > 0)) return distance(point, from);
   return t < 1 ? distance(subtract(point, from), scale(along, t)) : distance(point, to);
 }
+
+export const placeLine = <A extends Space, B extends Space>(
+  place: Affine<A, B>,
+  [from, to]: Line<NoInfer<A>>,
+): Line<B> => [apply(place, from), apply(place, to)];
+
+/** Whether two edges are in the same place, within a pixel, with their tiles on opposite sides. */
+export const lieOnEachOther = <S extends Space>(a: Line<S>, b: Line<S>): boolean =>
+  samePlace(a[0], b[1]) && samePlace(a[1], b[0]);

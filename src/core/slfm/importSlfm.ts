@@ -16,10 +16,11 @@ import {
   tileDefId,
   tileId,
 } from '../brand.ts';
-import { cropRegion } from '../crop/crop.ts';
+import { allCropPoints, cropPointPosition, cropRegion } from '../crop/crop.ts';
 import { TOLERANCE } from '../geometry/numeric.ts';
-import { type Affine, apply, compose, type Point, rotation, type Space } from '../geometry/space.ts';
-import { alongEdge, direction, distance, midpoint, samePlace, scale, subtract } from '../geometry/vector.ts';
+import { lieOnEachOther, placeLine } from '../geometry/segment.ts';
+import { type Affine, apply, compose, rotation, type Space } from '../geometry/space.ts';
+import { alongEdge, direction, distance, scale, subtract } from '../geometry/vector.ts';
 import { mergeSameColors } from '../model/colors.ts';
 import {
   type ColorGroup,
@@ -35,10 +36,18 @@ import {
 import { indexDesign } from '../model/designIndex.ts';
 import { snapSettings } from '../model/settings.ts';
 import { edgeLengthOf, shapeEdges, shapeVertices } from '../model/shape.ts';
-import type { CustomTemplate, EdgePair, Motif, TemplateSymmetry, TileDef, TileShape } from '../model/tile.ts';
+import type {
+  CustomTemplate,
+  EdgePair,
+  Motif,
+  StrandSpec,
+  TemplateSymmetry,
+  TileDef,
+  TileShape,
+} from '../model/tile.ts';
 import { edgePairs } from '../pattern/customTemplate.ts';
 import { generateStrands } from '../pattern/generate.ts';
-import { finishStrands, matchStrands, type Strand, type StrandSpec } from '../pattern/strand.ts';
+import { finishStrands, matchStrands, type Strand } from '../pattern/strand.ts';
 import { type StrandTable, traceGroup } from '../trace/traceGroup.ts';
 import { findPaintedPieces } from './paintedPieces.ts';
 import {
@@ -166,18 +175,16 @@ function convert(file: LegacyDocument, newId: () => string): Result<ImportedDesi
     });
   }
 
-  const byId = new Map([...defs.values()].map((def) => [def.id, def]));
-  const design: Design = {
+  const uncropped: Design = {
     palette,
     groups,
-    crop: {
-      enabled: file.cropData?.cropMode ?? true,
-      points: importCropPoints(file.cropData?.vertices ?? [], groups, byId),
-    },
+    crop: { enabled: file.cropData?.cropMode ?? true, points: [] },
     colors: importColors(file, renumbered, newId),
     settings: importSettings(file.stripViewParams ?? {}),
     view: affine(file.canvasTransform),
   };
+  const points = importCropPoints(file.cropData?.vertices ?? [], uncropped);
+  const design: Design = { ...uncropped, crop: { ...uncropped.crop, points } };
   return ok({ storedStrands: stored, design: { ...design, colors: colorsWithParts(design) } });
 }
 
@@ -341,11 +348,9 @@ function importJoins(
     const lines = shapeEdges(defined(shapes.get(tile.def), 'shape'));
     const line = lines[e];
     if (!line) return null;
-    const place = compose(toCanvas, tile.toGroup);
     return {
       ref: { tile: tile.id, edge: edgeIndex(e, lines.length) },
-      from: apply(place, line[0]),
-      to: apply(place, line[1]),
+      line: placeLine(compose(toCanvas, tile.toGroup), line),
     };
   };
   const partner = new Map<string, readonly [number, number]>();
@@ -363,8 +368,8 @@ function importJoins(
     const one = resolve(a);
     const other = resolve(b);
     if (!one || !other) return null;
-    const planar = samePlace(one.from, other.to) && samePlace(one.to, other.from);
-    (planar ? planarJoins : nonPlanarJoins).push({ a: one.ref, b: other.ref });
+    const isPlanar = lieOnEachOther(one.line, other.line);
+    (isPlanar ? planarJoins : nonPlanarJoins).push({ a: one.ref, b: other.ref });
   }
   return { planarJoins, nonPlanarJoins };
 }
@@ -372,32 +377,11 @@ function importJoins(
 /** Files store crop points as canvas coordinates, so find the tile feature that is there. */
 function importCropPoints(
   saved: readonly { readonly x: number; readonly y: number }[],
-  groups: readonly MeasuredGroup[],
-  defs: ReadonlyMap<TileDefId, TileDef>,
+  design: Design,
 ): readonly CropPoint[] {
   if (saved.length === 0) return [];
-  const candidates: { readonly point: CropPoint; readonly at: Point<'canvas'> }[] = [];
-  for (const kind of ['vertex', 'edgeMidpoint', 'center'] as const) {
-    for (const group of groups) {
-      for (const { id: tile, def, toGroup } of group.tiles) {
-        const place = compose(group.toCanvas, toGroup);
-        const { shape } = defined(defs.get(def), 'tile definition');
-        if (kind === 'vertex') {
-          shapeVertices(shape).forEach((at, vertex) => {
-            candidates.push({ point: { kind, tile, vertex }, at: apply(place, at) });
-          });
-        } else if (kind === 'edgeMidpoint') {
-          const lines = shapeEdges(shape);
-          lines.forEach((line, i) => {
-            const edge = { tile, edge: edgeIndex(i, lines.length) };
-            candidates.push({ point: { kind, edge }, at: apply(place, midpoint(line)) });
-          });
-        } else {
-          candidates.push({ point: { kind, tile }, at: apply(place, { x: 0, y: 0 }) });
-        }
-      }
-    }
-  }
+  const index = indexDesign(design);
+  const candidates = allCropPoints(index).map((point) => ({ point, at: cropPointPosition(index, point) }));
   const chosen = new Set<CropPoint>();
   for (const target of saved) {
     let best: CropPoint | null = null;

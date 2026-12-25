@@ -13,8 +13,8 @@ const SCALE = 1e6;
 const MITER_LIMIT = 10;
 
 /**
- * Units. The library takes numbers up to 4.5e15 and opens a browser dialog for larger ones. Mirrored rays that
- * are nearly parallel meet much further away than this.
+ * Units. The library takes numbers up to 4.5e15 and opens a browser dialog for larger ones. The sliders don't
+ * lead anywhere near this, but a file can hold any number.
  */
 const FARTHEST = 1e15;
 

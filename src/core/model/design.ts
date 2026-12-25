@@ -1,8 +1,7 @@
 import type { ColorGroupId, EdgeIndex, GroupId, HexColor, StrandIndex, TileDefId, TileId } from '../brand.ts';
 import type { RingOrder, RingVector, RotationStep } from '../exact/ring.ts';
 import type { Affine } from '../geometry/space.ts';
-import type { StrandPart, StrandSpec } from '../pattern/strand.ts';
-import type { TileDef } from './tile.ts';
+import type { StrandSpec, TileDef } from './tile.ts';
 
 /** Tiles joined edge to edge that move together. Read placement and joins through DesignIndex. */
 export type Group = MeasuredGroup | ExactGroup;
@@ -54,6 +53,9 @@ export interface StrandRef {
   readonly tile: TileId;
   readonly strand: StrandIndex;
 }
+
+/** A stretch of a strand, by length: 0 is the start of the strand and 1 its end. */
+export type StrandPart = readonly [from: number, to: number];
 
 /** A strand that a painted strip runs through. */
 export interface PaintedStrand extends StrandRef {

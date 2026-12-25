@@ -1,4 +1,4 @@
-import { near } from '../geometry/numeric.ts';
+import { near, toRadians } from '../geometry/numeric.ts';
 import type { Point } from '../geometry/space.ts';
 import { dot } from '../geometry/vector.ts';
 import { polar } from './aroundPolygon.ts';
@@ -55,7 +55,7 @@ export function depthLimit(
   heading: number,
   corner: Point<'edge'>,
 ): number {
-  const isBehind = dot(corner, polar(1, (heading / 180) * Math.PI)) < 0;
+  const isBehind = dot(corner, polar(1, toRadians(heading))) < 0;
   const steps = ((isBehind ? heading - 180 : heading) * sides) / 180;
   // A whole turn has 2 * sides steps. Those from -sides to 0 point out of the tile.
   const limit = steps - 2 * sides * Math.ceil((steps - sides) / (2 * sides));

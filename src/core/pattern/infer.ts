@@ -1,8 +1,8 @@
 import { edgeIndex } from '../brand.ts';
 import { shapeEdges } from '../model/shape.ts';
-import type { TileShape } from '../model/tile.ts';
+import type { StrandSpec, TileShape } from '../model/tile.ts';
 import { pairRays, rayFrom } from './rays.ts';
-import type { EdgeEnd, StrandSpec } from './strand.ts';
+import type { EdgeEnd } from './strand.ts';
 
 /**
  * Strands for one placed tile that continue those of its neighbours. `across` has one entry for each edge of

@@ -110,21 +110,21 @@ export const shownDesign = ({ preview, design }: Pick<EditorState, 'preview' | '
 
 export const selectionOf = ({ mode }: Pick<EditorState, 'mode'>): Selection => mode.selection;
 
-/** Whether nothing has changed from one state of a design to another. The view doesn't count: nobody would miss that. */
-export function isUnchanged(before: Design, now: Design): boolean {
+/** The view doesn't count: nobody wants to be asked about that. */
+export const hasUnsavedChanges = ({ design, saved }: Pick<EditorState, 'design' | 'saved'>): boolean =>
+  !sameContent(design, saved);
+
+/** Whether nothing but the view was changed between two states of a design. */
+export function sameContent(a: Design, b: Design): boolean {
   // A command only replaces the parts that it changes, and undo brings the old ones back.
   return (
-    before.palette === now.palette &&
-    before.groups === now.groups &&
-    before.crop === now.crop &&
-    before.colors === now.colors &&
-    before.settings === now.settings
+    a.palette === b.palette &&
+    a.groups === b.groups &&
+    a.crop === b.crop &&
+    a.colors === b.colors &&
+    a.settings === b.settings
   );
 }
-
-/** Since it was opened or saved as a file. */
-export const hasUnsavedChanges = ({ design, saved }: Pick<EditorState, 'design' | 'saved'>): boolean =>
-  !isUnchanged(saved, design);
 
 /** Nobody has opened or made anything yet. */
 export const isAtStart = (state: EditorState): boolean => {

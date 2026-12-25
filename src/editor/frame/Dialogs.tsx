@@ -2,16 +2,17 @@ import { lazy, Suspense } from 'react';
 import { assertNever } from '../../core/brand.ts';
 import type { Dialog } from '../store/editorState.ts';
 import { useEditor } from '../store/editorStore.ts';
+import { loadPart } from './loadPart.ts';
 
-const NewDesignDialog = lazy(async () => ({
-  default: (await import('../files/NewDesignDialog.tsx')).NewDesignDialog,
-}));
-const OpenDesignDialog = lazy(async () => ({
-  default: (await import('../files/OpenDesignDialog.tsx')).OpenDesignDialog,
-}));
-const NewTileDialog = lazy(async () => ({
-  default: (await import('../palette/NewTileDialog.tsx')).NewTileDialog,
-}));
+const NewDesignDialog = lazy(() =>
+  loadPart(import('../files/NewDesignDialog.tsx').then((part) => part.NewDesignDialog)),
+);
+const OpenDesignDialog = lazy(() =>
+  loadPart(import('../files/OpenDesignDialog.tsx').then((part) => part.OpenDesignDialog)),
+);
+const NewTileDialog = lazy(() =>
+  loadPart(import('../palette/NewTileDialog.tsx').then((part) => part.NewTileDialog)),
+);
 
 /** The open dialog. Each one is loaded when it is needed. */
 export function Dialogs() {

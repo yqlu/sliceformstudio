@@ -2,8 +2,9 @@ import { lazy, Suspense } from 'react';
 import { assertNever } from '../../core/brand.ts';
 import type { Panel } from '../store/editorState.ts';
 import { useEditor } from '../store/editorStore.ts';
+import { loadPart } from './loadPart.ts';
 
-const MotifPanel = lazy(async () => ({ default: (await import('../motif/MotifPanel.tsx')).MotifPanel }));
+const MotifPanel = lazy(() => loadPart(import('../motif/MotifPanel.tsx').then((part) => part.MotifPanel)));
 
 /**
  * What helps with the task at hand: beside the canvas, in front of its right side on a narrow screen, or as a sheet that

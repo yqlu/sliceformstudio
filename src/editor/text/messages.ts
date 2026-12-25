@@ -108,6 +108,9 @@ export function savedMessage(outcome: 'saved' | 'broken' | 'notLoaded', name: st
   }
 }
 
+export const PART_MISSING =
+  'This part of the editor couldn’t be loaded. Check your connection and reload this page.';
+
 export type LoadError = 'notInGallery' | 'notLoaded';
 
 /** What to say when a design from the gallery doesn't arrive. */

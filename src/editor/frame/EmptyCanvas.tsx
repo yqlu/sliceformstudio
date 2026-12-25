@@ -2,8 +2,9 @@ import { lazy, Suspense } from 'react';
 import { isAtStart, shownDesign } from '../store/editorState.ts';
 import { editorStore, useEditor } from '../store/editorStore.ts';
 import { Button } from '../ui/button.tsx';
+import { loadPart } from './loadPart.ts';
 
-const StartPage = lazy(async () => ({ default: (await import('../files/StartPage.tsx')).StartPage }));
+const StartPage = lazy(() => loadPart(import('../files/StartPage.tsx').then((part) => part.StartPage)));
 
 /** What to do first, for as long as there is nothing on the canvas. */
 export function EmptyCanvas() {

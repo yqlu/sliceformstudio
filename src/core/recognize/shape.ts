@@ -28,6 +28,12 @@ export interface Reading {
   readonly moved: number;
 }
 
+/** px. Vertices that move less than this only lose rounding errors. */
+const SAME_SHAPE = 1e-5;
+
+/** Whether the exact shape is really another one. */
+export const isCorrected = ({ moved }: Reading): boolean => moved > SAME_SHAPE;
+
 export interface ShapeReadings {
   /**
    * The most likely first. They differ only in lengths that the outline says nothing about, such as the sides of a

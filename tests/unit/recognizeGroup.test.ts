@@ -5,9 +5,11 @@ import {
   defined,
   degrees,
   edgeIndex,
+  groupId,
   hexColor,
   radians,
   strandIndex,
+  tileId,
 } from '../../src/core/brand.ts';
 import { typedTileDef } from '../../src/core/commands/newTileDef.ts';
 import { exactLength, lengthValue } from '../../src/core/exact/length.ts';
@@ -15,15 +17,18 @@ import { piFraction } from '../../src/core/exact/ring.ts';
 import { apply, compose, identity, rotation, scaling, translation } from '../../src/core/geometry/space.ts';
 import { distance } from '../../src/core/geometry/vector.ts';
 import { type Design, EMPTY_DESIGN, type MeasuredGroup } from '../../src/core/model/design.ts';
-import { indexDesign } from '../../src/core/model/designIndex.ts';
+import { edgeKey, indexDesign } from '../../src/core/model/designIndex.ts';
 import { isKnown } from '../../src/core/model/exactShape.ts';
 import { shapeVertices } from '../../src/core/model/shape.ts';
 import type { MeasuredShape, Motif } from '../../src/core/model/tile.ts';
 import { validateDesign } from '../../src/core/model/validate.ts';
 import { generateStrands } from '../../src/core/pattern/generate.ts';
 import { recognizeDesign } from '../../src/core/recognize/design.ts';
+import { namedStrips, recolorStrips } from '../../src/core/trace/recolor.ts';
 import { groupAt, mustRun, rebuild, tileAt } from '../support/commands.ts';
 import { idSource, openCorpus, openExact } from '../support/compare.ts';
+import { writtenLike } from '../support/sameStrips.ts';
+import { generatedStrands, traceAll } from '../support/trace.ts';
 
 const SQUARE = ['', '[90,90,90,90]'] as const;
 const rectangle = (length: number) => [`[${length},1,${length},1]`, ''] as const;
@@ -94,6 +99,41 @@ const fourSquares = join(
   { to: [2, 3], add: [0, 1] },
 );
 
+/** 9 by 9 squares that are a little too far apart, or too close together. */
+function chessboard(spacing: number): Design {
+  const design = typedPalette(SQUARE);
+  const [group] = design.groups;
+  const [def] = design.palette;
+  if (group === undefined || def === undefined) throw new Error('Empty');
+  const idAt = (x: number, y: number) => tileId(`${x} ${y}`);
+  const places = Array.from({ length: 81 }, (_, i) => [i % 9, Math.floor(i / 9)] as const);
+  const across = (x: number, y: number, edge: number, onto: readonly [number, number], other: number) =>
+    onto[0] < 9 && onto[1] < 9
+      ? [
+          {
+            a: { tile: idAt(x, y), edge: edgeIndex(edge, 4) },
+            b: { tile: idAt(...onto), edge: edgeIndex(other, 4) },
+          },
+        ]
+      : [];
+  const large: MeasuredGroup = {
+    kind: 'measured',
+    id: group.id,
+    toCanvas: identity(),
+    tiles: places.map(([x, y]) => ({
+      id: idAt(x, y),
+      def: def.id,
+      toGroup: translation(50 * spacing * x, 50 * spacing * y),
+    })),
+    planarJoins: places.flatMap(([x, y]) => [
+      ...across(x, y, 1, [x + 1, y], 3),
+      ...across(x, y, 2, [x, y + 1], 0),
+    ]),
+    nonPlanarJoins: [],
+  };
+  return { ...design, groups: [large] };
+}
+
 const measuredGroup = (design: Design): MeasuredGroup => {
   const [group] = design.groups;
   if (group?.kind !== 'measured') throw new Error('Not measured');
@@ -103,6 +143,12 @@ const withGroup = (design: Design, change: Partial<MeasuredGroup>): Design => ({
   ...design,
   groups: [{ ...measuredGroup(design), ...change }],
 });
+/** Which edges are joined, whatever the order. */
+const joinNames = (design: Design): readonly string[] =>
+  indexDesign(design)
+    .joins(groupAt(design, 0))
+    .map(({ a, b, planar }) => `${[edgeKey(a), edgeKey(b)].sort().join(' and ')} ${planar}`)
+    .sort();
 const reasonOf = (design: Design) => recognizeDesign(design).measured.get(groupAt(design, 0));
 
 /** px. The largest distance between the same vertex of two designs with the same tiles. */
@@ -170,6 +216,45 @@ describe('a group gets exact positions', () => {
     expect(alone?.kind === 'exact' && alone.lengths.map(lengthValue)).toEqual([1.62, 1, 1.62, 1]);
   });
 
+  test('with that length also if another group comes first in which any length fits', () => {
+    const typed = ringOfSix(1.62);
+    const [first] = measuredGroup(typed).tiles;
+    const copy = { ...defined(first, 'tile'), id: tileId('alone') };
+    const alone = { ...measuredGroup(typed), id: groupId('alone'), tiles: [copy], planarJoins: [] };
+    for (const groups of [
+      [alone, ...typed.groups],
+      [...typed.groups, alone],
+    ]) {
+      const { design, measured } = recognizeDesign({ ...typed, groups });
+      expect(measured.size).toBe(0);
+      expect(design.groups.map(({ id }) => id)).toEqual(groups.map(({ id }) => id));
+      const shape = design.palette[0]?.shape;
+      expect(shape?.kind === 'exact' && lengthValue(defined(shape.lengths[0], 'side'))).toBeCloseTo(
+        1.618034,
+        6,
+      );
+    }
+  });
+
+  test('however many tiles have a side of an uncertain length', () => {
+    // A row of tiles with two readings each, and at its end a triangle that only fits if all of them are φ long.
+    const corners = [90, 100, 80, 110, 70, 120, 60, 130, 50, 140].map(
+      (angle) => ['[1.62,1,1.62,1]', `[${angle},${180 - angle},${angle},${180 - angle}]`] as const,
+    );
+    const row = join(
+      typedPalette(...corners, ['[1.62,1,1.62]', '[72,72,36]']),
+      ...corners.map((_, i) => ({ to: [i, 2] as const, add: [i + 1, 0] as const })),
+    );
+    const { design, measured } = recognizeDesign(row);
+    expect(measured.size).toBe(0);
+    for (const { shape } of design.palette) {
+      expect(shape.kind === 'exact' && lengthValue(defined(shape.lengths[0], 'side'))).toBeCloseTo(
+        1.618034,
+        6,
+      );
+    }
+  });
+
   test('with φ in place of 1.617 in a whole tiling of kites and darts', () => {
     const wanted = openExact('starter/kitesdarts');
     const design = kitesAndDarts(1.617);
@@ -179,6 +264,49 @@ describe('a group gets exact positions', () => {
     const joins = (of: Design) => indexDesign(of).joins(groupAt(of, 0)).length;
     expect(joins(recognized)).toBe(joins(wanted));
     expect(farthestApart(design, recognized)).toBeGreaterThan(0.1);
+  });
+
+  test('with φ in place of 1.62, although that moves the outer tiles by 0.4 px', () => {
+    const wanted = openExact('starter/kitesdarts');
+    const design = kitesAndDarts(1.62);
+    const recognized = recognizeDesign(design).design;
+    expect(recognized.palette.map(({ shape }) => shape)).toEqual(wanted.palette.map(({ shape }) => shape));
+    expect(recognized.groups.map(({ kind }) => kind)).toEqual(['exact']);
+    expect(joinNames(recognized)).toEqual(joinNames(design));
+    expect(farthestApart(design, recognized)).toBeCloseTo(0.4, 1);
+  });
+
+  test('if only the far ends of a large one move', () => {
+    // 0.2% too large and 0.3% too small. From the middle to the square in the corner it is 283 px.
+    for (const [design, by] of [
+      [chessboard(1.002), 0.566],
+      [chessboard(0.997), 0.849],
+    ] as const) {
+      const recognized = recognizeDesign(design).design;
+      expect(recognized.groups[0]?.kind).toBe('exact');
+      expect(joinNames(recognized)).toEqual(joinNames(design));
+      expect(farthestApart(design, recognized)).toBeCloseTo(by, 3);
+    }
+  });
+
+  test('with the lengths that move it less, if any fit', () => {
+    const row = (count: number) =>
+      join(
+        typedPalette(rectangle(1.617)),
+        ...Array.from({ length: count - 1 }, (_, i) => ({
+          to: [i, 1] as const,
+          add: [0, 3] as const,
+        })),
+      );
+    const lengthIn = (design: Design) => {
+      const { design: recognized } = recognizeDesign(design);
+      expect(recognized.groups[0]?.kind).toBe('exact');
+      const shape = recognized.palette[0]?.shape;
+      return shape?.kind === 'exact' && lengthValue(defined(shape.lengths[0], 'side'));
+    };
+    // φ is more likely, but someone who puts 20 of them in a row can see that they aren't.
+    expect(lengthIn(row(3))).toBeCloseTo(1.618034, 6);
+    expect(lengthIn(row(20))).toBe(1.617);
   });
 });
 
@@ -228,13 +356,45 @@ describe('a group stays measured, and nothing about it changes,', () => {
     ]);
   });
 
-  test('if the correction of a length adds up to too much', () => {
-    const design = kitesAndDarts(1.62);
-    console.log('REASON', JSON.stringify(reasonOf(design)));
-    const reason = reasonOf(design);
-    expect(reason?.kind === 'moved' && reason.by).toBeGreaterThan(0.25);
-    expect(reason?.kind === 'moved' && reason.by).toBeLessThan(0.5);
-    expectUnchanged(design);
+  test('if the correction of its size adds up to too much', () => {
+    // 1% too large and 0.4% too small.
+    for (const [squares, by] of [
+      [chessboard(1.01), 2.83],
+      [chessboard(0.996), 1.13],
+    ] as const) {
+      const reason = reasonOf(squares);
+      expect(reason?.kind === 'moved' && reason.by).toBeCloseTo(by, 1);
+      expectUnchanged(squares);
+    }
+  });
+
+  test('if a crop would cut off other strands, now that tiles move by 0.4 px', () => {
+    const plain = kitesAndDarts(1.62);
+    const points = [0, 5, 36].map((i) => ({ kind: 'center' as const, tile: tileAt(plain, 0, i).id }));
+    const cropped: Design = { ...plain, crop: { enabled: true, points } };
+    expect(reasonOf(cropped)?.kind).toBe('moved');
+    expect(recognizeDesign(cropped).design.crop).toEqual(cropped.crop);
+    expectUnchanged(cropped);
+    // It is the crop that speaks against it, and not every crop does, see below.
+    expect(reasonOf({ ...cropped, crop: { enabled: false, points } })).toBeUndefined();
+  });
+
+  test('if strips would go on in other strands', () => {
+    // At 72 degrees, a strand of each kite has its last corner 0.001 px in front of an edge. With φ for 1.618 it is on the
+    // edge, and the strand ends there in the direction that it had before the corner.
+    const kite = typedPalette(['[1,1.618,1.618,1]', '[72,72,72,144]']);
+    const twoKites = join(kite, { to: [0, 1], add: [0, 2] });
+    const hankin = (kites: Design, angle: number): Design => {
+      const motif = { kind: 'hankin' as const, angle: degrees(angle), offset: 0 };
+      return { ...kites, palette: kites.palette.map((def) => ({ ...def, motif })) };
+    };
+    const design = hankin(twoKites, 72);
+    const def = kite.palette[0]?.id;
+    expect(reasonOf(design)).toEqual({ kind: 'unknownShape', tiles: [{ def, problem: 'motif' }] });
+    expect(recognizeDesign(design).design).toEqual(design);
+    expect(reasonOf(hankin(twoKites, 71))).toBeUndefined();
+    // On a single kite, no strip goes on anywhere.
+    expect(reasonOf(hankin(kite, 72))).toBeUndefined();
   });
 
   test('if it would take too many numbers', () => {
@@ -294,7 +454,7 @@ describe('a group stays measured, and nothing about it changes,', () => {
           i === 3 ? { ...tile, toGroup: compose(translation<'group'>(by, 0), tile.toGroup) } : tile,
         ),
       });
-    expect(reasonOf(shifted(0.1))).toBeUndefined();
+    expect(reasonOf(shifted(0.3))).toBeUndefined();
     const reason = reasonOf(shifted(0.6));
     expect(reason).toMatchObject({ kind: 'moved' });
     // The others give way a little.
@@ -388,6 +548,42 @@ describe('what is on a tile stays there', () => {
     expect(part).toEqual(end === 0 ? [0, 0.25] : [0.75, 1]);
     expect(distance(midway(design, strand, end), midway(before, 1, 0))).toBeLessThan(1e-5);
   });
+});
+
+test('strips, colors and crop points stay where they are in a design whose tiles move by 0.4 px', () => {
+  const plain = kitesAndDarts(1.62);
+  const corners = [8, 17, 32, 53].map((i) => tileAt(plain, 0, i).id);
+  const crop = { enabled: true, points: corners.map((tile) => ({ kind: 'center' as const, tile })) };
+  const [uncolored] = traceAll({ ...plain, crop }, generatedStrands(plain));
+  const strips = namedStrips(defined(uncolored, 'group')).map(({ strands }) => strands);
+  const painted = strips.filter((_, i) => i % 3 !== 0);
+  const colors = ['#ff0000', '#0000ff'].map((hex, c) => ({
+    id: colorGroupId(hex),
+    color: defined(hexColor(hex), 'color'),
+    name: hex,
+    strips: painted.filter((_, i) => i % 2 === c),
+  }));
+  const before: Design = { ...plain, crop, colors };
+  const { design: after } = recognizeDesign(before);
+  expect(after.groups[0]?.kind).toBe('exact');
+  expect(farthestApart(before, after)).toBeGreaterThan(0.35);
+  expect(after.crop).toEqual(crop);
+
+  const [then, now] = [before, after].map((design) => {
+    const strands = generatedStrands(design);
+    return { design, strands, group: defined(traceAll(design, strands)[0], 'group') };
+  });
+  if (!then || !now) throw new Error('Not traced');
+  const same = writtenLike(then, now, 0.6);
+  expect(same.strips.length).toBeGreaterThan(10);
+  const colorsOf = ({ colors: saved }: Design, group: typeof same) => {
+    const found = recolorStrips(saved, [group]);
+    const has = (index: number) => found.find(({ strips: own }) => own.some(({ strip }) => strip === index));
+    return group.strips.map(({ index }) => has(index)?.color.color);
+  };
+  const wanted = colorsOf(before, then.group);
+  expect(new Set(wanted).size).toBe(3);
+  expect(colorsOf(after, same)).toEqual(wanted);
 });
 
 test('recognizing a design again changes nothing', () => {

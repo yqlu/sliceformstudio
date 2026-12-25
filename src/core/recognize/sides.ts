@@ -4,7 +4,7 @@ import { ringOf } from '../exact/cyclotomicRing.ts';
 import { lengthValue, lengthVector, sizeOfLength } from '../exact/length.ts';
 import { commonSize, type ExactLength, type RingSize } from '../exact/ring.ts';
 import { near } from '../geometry/numeric.ts';
-import { type Guess, LENGTH_TOLERANCE, MAX_DOUBT } from './guess.ts';
+import { type Guess, LENGTH_TOLERANCE, MAX_DOUBT, NO_DOUBT } from './guess.ts';
 
 /** An outline as far as it is known: its angles are exact, its sides are measured. */
 export interface Outline {
@@ -24,7 +24,10 @@ export interface PossibleSides {
    * or a rectangle.
    */
   readonly choices: readonly Sides[];
-  /** The lengths of all other sides, without which the outline wouldn't close. */
+  /**
+   * The lengths of all other sides, without which the outline wouldn't close. Empty if there is some doubt about each of
+   * them, because an outline also closes if it is larger or smaller.
+   */
   readonly established: readonly ExactLength[];
 }
 
@@ -43,11 +46,13 @@ export function findSides(
   if (!closed) return null;
   let choices: readonly Choice[] = [closed];
   for (const group of groups.filter(isFree)) {
-    choices = extend(choices, (choice) => withGuesses(choice, group, guesses));
+    const possible = guesses(group.length);
+    choices = extend(choices, (choice) => withGuesses(choice, group, possible));
   }
   const inOrder = ({ lengths }: Choice) =>
     outline.lengths.map((_, side) => defined(lengths.get(side), 'length'));
-  return { choices: choices.map(inOrder), established: [...new Set(closed.lengths.values())] };
+  const established = closed.isCertain ? [...new Set(closed.lengths.values())] : [];
+  return { choices: choices.map(inOrder), established };
 }
 
 interface EqualSides {
@@ -84,6 +89,8 @@ interface Choice {
   /** Sides that follow from the others. */
   readonly missing: readonly number[];
   readonly doubt: number;
+  /** There is no doubt about one of the lengths. */
+  readonly isCertain: boolean;
 }
 
 const MAX_CHOICES = 100;
@@ -106,25 +113,44 @@ const withLength = (
 
 const withGuesses = (
   choice: Choice,
-  { sides, length }: EqualSides,
-  guesses: (length: number) => readonly Guess<ExactLength>[],
-): readonly Choice[] => guesses(length).map((guess) => withLength(choice, sides, guess));
+  { sides }: EqualSides,
+  possible: readonly Guess<ExactLength>[],
+): readonly Choice[] =>
+  possible.map((guess) => ({
+    ...withLength(choice, sides, guess),
+    isCertain: choice.isCertain || guess.doubt < NO_DOUBT,
+  }));
 
-/** The most likely lengths that close an outline. Those of one or two sides can follow from the others. */
+/**
+ * The most likely lengths that close an outline. Those of one or two sides can follow from the others, but only if the
+ * outline doesn't close with likely lengths for all sides, which is hardly ever a coincidence.
+ */
 function closeOutline(
   groups: readonly EqualSides[],
   outline: Outline,
   guesses: (length: number) => readonly Guess<ExactLength>[],
 ): Choice | null {
-  let choices: readonly Choice[] = [{ lengths: new Map(), missing: [], doubt: 0 }];
+  let choices: readonly Choice[] = [{ lengths: new Map(), missing: [], doubt: 0, isCertain: false }];
   for (const group of groups) {
+    const possible = guesses(group.length);
     choices = extend(choices, (choice) => {
-      const known = withGuesses(choice, group, guesses);
+      const known = withGuesses(choice, group, possible);
       const missing = [...choice.missing, ...group.sides];
       if (missing.length > 2) return known;
       return [...known, { ...choice, missing, doubt: choice.doubt + MAX_DOUBT * group.sides.length }];
     });
   }
+  const isComplete = ({ missing }: Choice) => missing.length === 0;
+  return (
+    bestClosed(choices.filter(isComplete), outline) ??
+    bestClosed(
+      choices.filter((choice) => !isComplete(choice)),
+      outline,
+    )
+  );
+}
+
+function bestClosed(choices: readonly Choice[], outline: Outline): Choice | null {
   let best: Choice | null = null;
   for (const choice of choices) {
     if (best && best.doubt <= choice.doubt) break;

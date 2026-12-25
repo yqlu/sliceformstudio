@@ -21,7 +21,7 @@ export interface TileReading extends Reading {
 /** The most likely first. */
 export type TileReadings = readonly [TileReading, ...TileReading[]];
 
-/** 'motif': the motif would draw other strands with the exact shape. */
+/** 'motif': with the exact shape, the motif would draw other strands or lead strips through others. */
 export type TileProblem = ShapeProblem | 'motif';
 
 export function readTiles(

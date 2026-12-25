@@ -1,6 +1,6 @@
 import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
-import { defined } from '../../src/core/brand.ts';
+import { defined, tileDefId } from '../../src/core/brand.ts';
 import { typedTileDef } from '../../src/core/commands/newTileDef.ts';
 import { closingLengths } from '../../src/core/exact/closing.ts';
 import { ringOf } from '../../src/core/exact/cyclotomicRing.ts';
@@ -10,9 +10,11 @@ import { round6 } from '../../src/core/geometry/numeric.ts';
 import type { Polygon } from '../../src/core/geometry/polygon.ts';
 import { apply, compose, rotation, translation } from '../../src/core/geometry/space.ts';
 import { distance } from '../../src/core/geometry/vector.ts';
+import { EMPTY_DESIGN } from '../../src/core/model/design.ts';
 import { isPolygon } from '../../src/core/model/exactShape.ts';
 import { shapeVertices } from '../../src/core/model/shape.ts';
 import type { ExactShape } from '../../src/core/model/tile.ts';
+import { recognizeDesign } from '../../src/core/recognize/design.ts';
 import { guessAngle, guessLength } from '../../src/core/recognize/guess.ts';
 import { recognizeShape } from '../../src/core/recognize/shape.ts';
 import { idSource } from '../support/compare.ts';
@@ -183,6 +185,35 @@ describe('a shape', () => {
     expect(new Set(established.map((length) => lengthValue(length).toFixed(9)))).toEqual(
       new Set(['1.618033989', '1.000000000']),
     );
+  });
+
+  test('has a side of 1 also if it took up the rounding errors of the others', () => {
+    // It is 1.00122 long, which would follow from sides of exactly 1.62.
+    const triangle = typed('[1.62,1.62,1]', '[36,72,72]');
+    expect(read(triangle).readings.map(({ shape }) => shape)).toMatchObject([{ lengths: [PHI, PHI, UNIT] }]);
+  });
+
+  test('says nothing for certain about its lengths if a larger one would close as well', () => {
+    const large = typed('[1.62,1.62,1.9]', '[72,54,54]');
+    const { readings, established } = read(large);
+    expect(readings[0].shape).toMatchObject({
+      lengths: [exactLength(81, [], 50), exactLength(81, [], 50), {}],
+    });
+    expect(established).toEqual([]);
+    // Otherwise the 1.62 of this tile would count as the same, and its side of 1 would be 1.0012 long.
+    const small = typed('[1,1.62,1.62]', '[72,36,72]');
+    for (const vertices of [
+      [large, small],
+      [small, large],
+    ]) {
+      const palette = vertices.map((polygon, i) => ({
+        id: tileDefId(`${i}`),
+        shape: { kind: 'measured' as const, vertices: polygon },
+        motif: { kind: 'none' as const },
+      }));
+      const { design } = recognizeDesign({ ...EMPTY_DESIGN, palette });
+      expect(design.palette[vertices.indexOf(small)]?.shape).toMatchObject({ lengths: [UNIT, PHI, PHI] });
+    }
   });
 
   test('that closes with any length can have several readings, and says nothing about the length', () => {

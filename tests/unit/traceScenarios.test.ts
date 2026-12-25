@@ -11,7 +11,6 @@ import { indexDesign } from '../../src/core/model/designIndex.ts';
 import { shapeEdges } from '../../src/core/model/shape.ts';
 import { generateStrands } from '../../src/core/pattern/generate.ts';
 import { cutTemplate } from '../../src/core/trace/cutTemplate.ts';
-import { outlineStrips } from '../../src/core/trace/outline.ts';
 import type { StripLengths, StripOutline } from '../../src/core/trace/strip.ts';
 import type { StrandTable } from '../../src/core/trace/traceGroup.ts';
 import { expectLengths, LENGTH_TOLERANCE } from '../support/compare.ts';
@@ -40,12 +39,12 @@ import {
   withCrop,
   withGroups,
 } from '../support/trace.ts';
-import { expectOutlines } from '../support/traceOutlines.ts';
+import { expectOutlines, outlinesOneByOne } from '../support/traceOutlines.ts';
 
 type Groups = readonly (readonly RecordedStrip[])[];
 
 const outlinesOf = (design: Design, strands: StrandTable) =>
-  traceAll(design, strands).map((group) => outlineStrips(design, group));
+  traceAll(design, strands).map((group) => outlinesOneByOne(design, group));
 
 interface TracedDesign {
   readonly name: string;
@@ -114,7 +113,7 @@ describe('small designs that show one thing each', () => {
       strips: group.strips.map((strip) => ({ ...strip, startsOver: !strip.startsOver })),
     }));
     expectOutlines(
-      turnedBack.map((group) => outlineStrips(design, group)),
+      turnedBack.map((group) => outlinesOneByOne(design, group)),
       defined(outlines, 'outlines'),
       0.1,
       redrawn.map((strip) => [0, strip]),
@@ -170,10 +169,7 @@ describe('small designs that show one thing each', () => {
 
   /** Strips that cross another one twice in a row. The recording has a hole there. */
   const WITH_HOLES: Readonly<Record<string, readonly XY[]>> = {
-    matching: [
-      [0, 0],
-      [0, 4],
-    ],
+    matching: [[0, 4]],
   };
   const asRecorded = traceable.filter(
     ({ name }) => !(name in TURNED) && name !== THREE && name !== 'nearly straight strands',

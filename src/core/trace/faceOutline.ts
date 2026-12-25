@@ -80,7 +80,9 @@ export class FaceOutliner {
 
   #isClear({ face, from, to, end }: Side): boolean {
     const isKnown = (place: Place | null) => place?.kind !== 'unclear';
-    return isKnown(from) && isKnown(to) && isKnown(end) && face.wavefront.reaches(this.#width);
+    return (
+      isKnown(from) && isKnown(to) && isKnown(end) && !face.isFlat && face.wavefront.reaches(this.#width)
+    );
   }
 
   /** The end of a strip that arrives at a crossing under another one: the border of that one, from right to left. */
@@ -177,11 +179,12 @@ export class FaceOutliner {
   #cornerAfter(side: Side): Shared {
     const known = this.#corners.get(side);
     if (known) return known;
+    const steps = this.#stepsOf(side);
     // Around a strip that crosses nothing there is no corner.
-    const shared =
-      isAcross(side.to) || side.after !== side
-        ? sharedBy(this.#stepsOf(side), this.#stepsOf(side.after), true)
-        : { before: 0, after: 0 };
+    const isAlone = side.after === side && !isAcross(side.to);
+    const shared = isAlone
+      ? { before: steps.length - 1, after: 0 }
+      : sharedBy(steps, this.#stepsOf(side.after), true);
     this.#corners.set(side, shared);
     return shared;
   }

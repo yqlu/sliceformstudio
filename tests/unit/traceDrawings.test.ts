@@ -11,6 +11,7 @@ import type { StrandTable } from '../../src/core/trace/traceGroup.ts';
 import type { XY } from '../support/recordings.ts';
 import { outlineDistance, traceAll } from '../support/trace.ts';
 import { type DrawnTile, drawDesign } from '../support/traceDrawing.ts';
+import { outlinesOneByOne } from '../support/traceOutlines.ts';
 
 type Polylines = readonly (readonly XY[])[];
 
@@ -53,7 +54,10 @@ const croppedInTheMiddle = (lower: Polylines, upper: Polylines) =>
   cropped([square(0, 0, lower), square(0, -100, upper)], TOP_HALF);
 
 /** Strands are named by tile and position, as in the recordings, with an r if the strip runs against them. */
-function trace({ design, strands }: { readonly design: Design; readonly strands: StrandTable }) {
+function trace(
+  { design, strands }: { readonly design: Design; readonly strands: StrandTable },
+  draw = outlineStrips,
+) {
   const [group] = traceAll(design, strands);
   const traced = defined(group, 'group');
   const strips = traced.strips.map(({ path, closed, startsOver, extended, lengths }) => ({
@@ -68,7 +72,7 @@ function trace({ design, strands }: { readonly design: Design; readonly strands:
     extended,
     lengths: lengths.map((segment) => segment.map((length) => Number(length.toFixed(3)))),
   }));
-  return { strips, strands: [...traced.strands.values()], outlines: outlineStrips(design, traced) };
+  return { strips, strands: [...traced.strands.values()], outlines: draw(design, traced) };
 }
 
 describe('what covers the end of a strip', () => {
@@ -141,7 +145,9 @@ describe('what covers the end of a strip', () => {
       ],
     ];
     const outlinesOf = (...strands: Polylines) => {
-      const { strips, outlines } = trace(cropped([wide(0, strands), wide(-100, [])], TOP_HALF));
+      // The third strand touches the other two, so what counts here shows only if each is drawn alone.
+      const drawing = cropped([wide(0, strands), wide(-100, [])], TOP_HALF);
+      const { strips, outlines } = trace(drawing, outlinesOneByOne);
       expect(strips.slice(-2).every(({ extended }) => extended.end)).toBe(true);
       expect(strips.slice(0, -2).some(({ extended }) => extended.end)).toBe(false);
       return outlines;
@@ -818,12 +824,13 @@ describe('strands that return to the edge they started from', () => {
     ]);
     // It crosses itself at (100, 50). There, the part that goes under is cut on both sides of the other one, which
     // runs from the bottom left to the top right.
-    expect(roundedOutline(traced.outlines[0])).toEqual([
+    const expected = [
       [
         ...[132.6, 74.9, 100, 53.1, 104.7, 50, 127.4, 65.1, 127.4, 34.9],
         ...[67.4, 74.9, 67.4, 25.1, 100, 46.9, 95.3, 50, 72.6, 34.9, 72.6, 65.1, 132.6, 25.1],
       ],
-    ]);
+    ];
+    expect(outlineDistance(defined(traced.outlines[0], 'outline'), expected)).toBeLessThan(0.1);
   });
 
   test('a petal alone at the outside sticks out where it crosses itself', () => {

@@ -1,5 +1,14 @@
 import { defined } from '../brand.ts';
+import { polygonArea } from '../geometry/polygon.ts';
+import { add, subtract as difference, distance, samePlace, scale } from '../geometry/vector.ts';
+import { APART } from '../tolerances.ts';
 import { type Polyline, type Region, subtract, union, widen } from './clipper.ts';
+
+/** px² */
+const SMALLEST = 0.01;
+/** Without slivers, which rounding leaves where areas are cut. They can't be seen, but their outlines can. */
+export const visible = (region: Region): Region =>
+  region.filter((polygon) => polygonArea(polygon) > SMALLEST);
 
 /** Everything the outline of one visible piece of a strip depends on, besides its width. */
 export interface PieceShape {
@@ -37,12 +46,43 @@ export function pieceOutliner(halfWidth: number): (shape: PieceShape) => Region 
     const { line, coversStart, coversEnd, startCovers, endCovers } = shape;
     if (line.length < 2) return [];
     const region = coversStart || coversEnd ? overOwnEnds(shape, halfWidth) : inFull(line);
-    // One that is all in one place covers nothing.
-    const cut = [...(coversStart ? [] : startCovers), ...(coversEnd ? [] : endCovers)]
+    const cut = [
+      ...(coversStart ? [] : startCovers.map((cover) => coverAtStart(cover, line))),
+      ...(coversEnd ? [] : endCovers.map((cover) => coverAtStart(cover, line.toReversed()))),
+    ]
+      // One that is all in one place covers nothing.
       .filter((cover) => cover.length >= 2)
       .flatMap(inFull);
-    return cut.length > 0 ? subtract(region, cut) : region;
+    return cut.length > 0 ? visible(subtract(region, cut)) : region;
   };
+}
+
+/**
+ * The part of a cover that counts for the start of a piece. Where two strips cross twice in a row, the piece is on top at the
+ * other crossing, so the cover ends halfway to there.
+ */
+function coverAtStart(cover: Polyline, piece: Polyline): Polyline {
+  const start = defined(piece[0], 'start');
+  const isOnPiece = (end: Polyline[number] | undefined) =>
+    end !== undefined && piece.slice(1).some((point) => samePlace(point, end, APART));
+  const left = isOnPiece(cover[0]) ? fromHalfway(cover, start) : cover;
+  return isOnPiece(cover.at(-1)) ? fromHalfway(left.toReversed(), start).toReversed() : left;
+}
+
+/** A line without the first half of the way to a point on it. */
+function fromHalfway(line: Polyline, to: Polyline[number]): Polyline {
+  const nearest = Math.min(...line.map((point) => distance(point, to)));
+  const way = line.slice(0, line.findIndex((point) => distance(point, to) === nearest) + 1);
+  const lengths = way.slice(1).map((point, i) => distance(defined(way[i], 'point'), point));
+  let left = lengths.reduce((a, b) => a + b, 0) / 2;
+  for (const [i, length] of lengths.entries()) {
+    if (left < length) {
+      const [from, next] = [defined(way[i], 'point'), defined(way[i + 1], 'point')];
+      return [add(from, scale(difference(next, from), left / length)), ...line.slice(i + 1)];
+    }
+    left -= length;
+  }
+  return line;
 }
 
 /** Cuts the rest of a piece out of the end segments that it passes over. */

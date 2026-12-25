@@ -50,6 +50,8 @@ export interface Face {
   readonly wavefront: Wavefront;
   /** Strips are all around it, and no loose end is in it. */
   readonly isGap: boolean;
+  /** Nothing is between its strips, because they lie on each other. */
+  readonly isFlat: boolean;
 }
 
 export interface Faces {
@@ -338,8 +340,14 @@ function connect(all: readonly Writable<Side>[]): void {
     else leaving.set(side.from, [side]);
   }
   const angleOf = ({ edges: [first] }: Side) => (first ? Math.atan2(first.along.y, first.along.x) : 0);
+  const inOrder = (a: Side, b: Side): number => {
+    const [one, other] = [angleOf(a), angleOf(b)];
+    if (Math.abs(one - other) > 1e-6) return one - other;
+    // Two strips lie on each other. From the other end, they have to be in the opposite order.
+    return (a.strip - b.strip || a.section - b.section) * (one > 0 ? 1 : -1);
+  };
   for (const around of leaving.values()) {
-    around.sort((a, b) => angleOf(a) - angleOf(b));
+    around.sort(inOrder);
     around.forEach((side, i) => {
       // Who comes in along one of them leaves along the one before.
       const arriving = side.twin as Writable<Side>;
@@ -389,6 +397,12 @@ function ringsOf(all: readonly Side[]): readonly (readonly Side[])[] {
   });
 }
 
+const lengthAround = (corners: readonly At[]): number =>
+  corners.reduce(
+    (sum, corner, i) => sum + distance(corner, defined(corners[(i + 1) % corners.length], 'corner')),
+    0,
+  );
+
 /** A ring that goes round the outside of its strips is part of the face that these strips are in. */
 function groupRings(rings: readonly (readonly Side[])[]): readonly Face[] {
   const known = rings.map((sides) => {
@@ -396,8 +410,11 @@ function groupRings(rings: readonly (readonly Side[])[]): readonly Face[] {
     return { sides, corners, area: signedArea(corners), places: new Set(sides.map(({ from }) => from)) };
   });
   type Ring = (typeof known)[number];
-  const inner = known.filter(({ area }) => area > 0);
-  const outer = known.filter(({ area }) => area <= 0);
+  const isFlat = ({ sides, corners, area }: Ring) =>
+    sides.every(({ end }) => end === null) && 2 * Math.abs(area) < TOUCH * lengthAround(corners);
+  const flat = known.filter(isFlat);
+  const inner = known.filter((ring) => ring.area > 0 && !isFlat(ring));
+  const outer = known.filter((ring) => ring.area <= 0 && !isFlat(ring));
   const inside = new Map<Ring | null, Ring[]>();
   for (const ring of outer) {
     const around = inner
@@ -417,11 +434,16 @@ function groupRings(rings: readonly (readonly Side[])[]): readonly Face[] {
     const face: Face = {
       rings: all,
       wavefront: new Wavefront(edges),
-      isGap: group.some(({ area }) => area > 0) && all.flat().every(({ end }) => end === null),
+      isFlat: group.some(isFlat),
+      isGap: group.some((ring) => inner.includes(ring)) && all.flat().every(({ end }) => end === null),
     };
     for (const side of all.flat()) (side as Writable<Side>).face = face;
     return face;
   };
   const rim = inside.get(null);
-  return [...inner.map((ring) => faceOf([ring, ...(inside.get(ring) ?? [])])), ...(rim ? [faceOf(rim)] : [])];
+  return [
+    ...inner.map((ring) => faceOf([ring, ...(inside.get(ring) ?? [])])),
+    ...flat.map((ring) => faceOf([ring])),
+    ...(rim ? [faceOf(rim)] : []),
+  ];
 }

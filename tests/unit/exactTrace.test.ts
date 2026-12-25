@@ -7,14 +7,13 @@ import { cropRegion } from '../../src/core/crop/crop.ts';
 import { apply, compose, invert } from '../../src/core/geometry/space.ts';
 import type { Design } from '../../src/core/model/design.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
-import { outlineStrips } from '../../src/core/trace/outline.ts';
 import { recolorStrips } from '../../src/core/trace/recolor.ts';
 import type { Strip, TracedGroup } from '../../src/core/trace/strip.ts';
 import { expectLengths, LENGTH_TOLERANCE, openExact } from '../support/compare.ts';
 import { corpusText, DESIGNS, recordedDesign, recordedOutlines } from '../support/recordings.ts';
 import { writtenLike } from '../support/sameStrips.ts';
 import { generatedStrands, openStored, traceAll } from '../support/trace.ts';
-import { expectOutlines, REDRAWN } from '../support/traceOutlines.ts';
+import { expectOutlines, outlinesOneByOne, REDRAWN } from '../support/traceOutlines.ts';
 
 interface Tolerances {
   /** px */
@@ -71,7 +70,7 @@ describe.each(DESIGNS)('%s', (name) => {
       // Only the place on the canvas is the same. An exact group has its own origin.
       const [before, now] = [saved.design.groups[g], design.groups[g]];
       const move = compose(invert(defined(before, 'group').toCanvas), defined(now, 'group').toCanvas);
-      return outlineStrips(design, group).map((outline) =>
+      return outlinesOneByOne(design, group).map((outline) =>
         outline.map((polygon) => polygon.map((point) => apply(move, point))),
       );
     });

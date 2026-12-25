@@ -1,6 +1,9 @@
 import { expect } from 'vitest';
 import { defined } from '../../src/core/brand.ts';
-import type { StripOutline } from '../../src/core/trace/strip.ts';
+import type { Design } from '../../src/core/model/design.ts';
+import { piecesOf } from '../../src/core/trace/outline.ts';
+import { halfWidthFor, pieceOutliner } from '../../src/core/trace/pieceOutline.ts';
+import type { StripOutline, TracedGroup } from '../../src/core/trace/strip.ts';
 import { type RecordedOutlines, recordedOutlines, type XY } from './recordings.ts';
 import { outlineDistance } from './trace.ts';
 
@@ -53,6 +56,15 @@ const DRAWN_LIKE_ANOTHER: readonly string[] = [
 
 /** px. Recordings have 3 decimals. */
 const ROUNDING = 0.002;
+
+/**
+ * Each piece of a strip in its full width, without what passes over its ends. The legacy app draws strips like that, also where
+ * others have met them.
+ */
+export function outlinesOneByOne(design: Design, traced: TracedGroup): readonly StripOutline[] {
+  const draw = pieceOutliner(halfWidthFor(design.settings.thickness));
+  return piecesOf(design, traced).strips.map((pieces) => pieces.flatMap(draw));
+}
 
 /** Compares a design with its recording. Fails if one that is listed above as different isn't. */
 export function expectRecordedOutlines(name: string, actual: readonly (readonly StripOutline[])[]): void {

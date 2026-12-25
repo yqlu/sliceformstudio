@@ -12,7 +12,7 @@ import { FaceOutliner } from './faceOutline.ts';
 import { type Faces, facesOf } from './faces.ts';
 import { nonPlanarTest } from './nonPlanar.ts';
 import { pathOf } from './path.ts';
-import { halfWidthFor, type PieceShape, pieceOutliner, thicknessFor } from './pieceOutline.ts';
+import { halfWidthFor, type PieceShape, pieceOutliner, thicknessFor, visible } from './pieceOutline.ts';
 import { type Piece, visiblePieces } from './pieces.ts';
 import { extendSections, type StripPoint, sectionsOfPath } from './sections.ts';
 import type { StripOutline, TracedGroup } from './strip.ts';
@@ -53,7 +53,7 @@ export function outlinePieces(
     pieces.flatMap(({ piece, outline }) => {
       if (!outline) return full.get(piece.line) ?? [];
       const covers = [...piece.startCovers, ...piece.endCovers].flatMap((line) => full.get(line) ?? []);
-      return covers.length > 0 ? subtract(outline, covers) : outline;
+      return covers.length > 0 ? visible(subtract(outline, covers)) : outline;
     }),
   );
 }

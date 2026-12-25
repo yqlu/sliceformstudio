@@ -82,6 +82,9 @@
     crosshair;
 }
 
+/* For what lies in front of the canvas, while that has the keyboard and shows it. */
+@custom-variant keyboard-on-canvas (:where([data-canvas]:focus-visible ~ *) &);
+
 @media (prefers-reduced-motion: reduce) {
   :root {
     --default-transition-duration: 0s;

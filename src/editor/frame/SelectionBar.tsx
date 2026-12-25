@@ -1,4 +1,4 @@
-import { Copy, Pencil, SquarePlus, Trash2, Unlink, X } from 'lucide-react';
+import { Copy, Pencil, RotateCw, SquarePlus, Trash2, Unlink, X } from 'lucide-react';
 import { assertNever, type TileDefId } from '../../core/brand.ts';
 import type { DesignIndex } from '../../core/model/designIndex.ts';
 import { ActionButton } from '../actions/ActionButton.tsx';
@@ -8,6 +8,7 @@ import {
   copySelection,
   deleteSelection,
   selectNothing,
+  turnRight,
 } from '../actions/tiles.ts';
 import { joinableEdges, type PickedEdge } from '../canvas/joinable.ts';
 import { sceneOf } from '../canvas/scene.ts';
@@ -88,6 +89,7 @@ function Buttons({ selection, index }: ButtonsProps) {
       return (
         <>
           {selection.tile && <EditMotif def={index.tile(selection.tile).def.id} />}
+          <ActionButton action={turnRight} icon={RotateCw} side="top" />
           <CopyAndDelete />
           <Cancel />
         </>

@@ -1,3 +1,4 @@
+import { CanvasHints } from './CanvasHints.tsx';
 import { LinkingBar } from './LinkingBar.tsx';
 import { SelectionBar } from './SelectionBar.tsx';
 import { ZoomBar } from './ZoomBar.tsx';
@@ -12,5 +13,6 @@ export const CanvasBars = () => (
     <ZoomBar />
     <LinkingBar />
     <SelectionBar />
+    <CanvasHints />
   </div>
 );

@@ -8,8 +8,10 @@ import { type DesignIndex, edgeInGroup, indexDesign } from '../../core/model/des
 import { joinableEdges } from '../canvas/joinable.ts';
 import { currentViewport } from '../canvas/Viewport.ts';
 import { boxAround } from '../drawing/box.ts';
+import { announce } from '../frame/Announcements.tsx';
 import { selectionOf } from '../store/editorState.ts';
 import { editorStore } from '../store/editorStore.ts';
+import { tileName } from '../text/names.ts';
 import type { Action } from './action.ts';
 
 // Joining with the keyboard: select a group, pick one of its free edges, go to one that it fits, and press Enter.
@@ -24,12 +26,15 @@ const selectGroup: Action = {
   run: () => {
     const { design, select, ...state } = editorStore.getState();
     const selection = selectionOf(state);
-    const next = neighbour(
-      design.groups,
-      ({ id }) => selection.kind === 'group' && id === selection.group,
-      1,
-    );
-    if (next) select({ kind: 'group', group: next.id });
+    const { groups } = design;
+    const place = nextPlace(groups, ({ id }) => selection.kind === 'group' && id === selection.group, 1);
+    const next = groups[place];
+    if (!next) return;
+    select({ kind: 'group', group: next.id });
+    const tiles = indexDesign(design).tiles(next.id);
+    const [first] = tiles;
+    const name = first && tiles.length === 1 ? tileName(first.def.shape) : `${tiles.length} tiles`;
+    announce(`${name}, group ${place + 1} of ${groups.length}`);
   },
 };
 
@@ -48,10 +53,12 @@ const pickEdge = (label: string, keys: string, step: Step): Action => ({
     if (picked) group = index.tile(picked.tile).group.id;
     if (!group) return;
     const edges = freeEdges(index, index.tiles(group)).map(({ ref }) => ref);
-    const edge = neighbour(edges, (other) => picked !== null && sameEdge(other, picked), step);
+    const place = nextPlace(edges, (other) => picked !== null && sameEdge(other, picked), step);
+    const edge = edges[place];
     if (!edge) return;
     select({ kind: 'edge', edge });
     show(index, edge);
+    announce(`${nameOf(index, edge)}, edge ${place + 1} of ${edges.length}`);
   },
 });
 
@@ -70,10 +77,12 @@ const goToEdge = (direction: string, step: Step): Action => ({
     const middleOf = (ref: EdgeRef) => midpoint(edgeOnCanvas(index, ref));
     const fitting = joinableEdges(index, edge, switches.planar).flatMap(({ edges }) => edges);
     const byDistance = sortedBy(fitting, ({ ref }) => distance(middleOf(ref), middleOf(edge)));
-    const next = neighbour(byDistance, ({ ref }) => onto !== undefined && sameEdge(ref, onto), step)?.ref;
+    const place = nextPlace(byDistance, ({ ref }) => onto !== undefined && sameEdge(ref, onto), step);
+    const next = byDistance[place]?.ref;
     if (!next) return;
     select({ kind: 'edge', edge, onto: next });
     show(index, next);
+    announce(`${nameOf(index, next)}, edge ${place + 1} of ${byDistance.length} that fit`);
   },
 });
 
@@ -107,11 +116,14 @@ export const JOINING: readonly Action[] = [
   joinPicked,
 ];
 
-/** The next one in a circle, or the first one if none of them is the current one. */
-function neighbour<T>(list: readonly T[], isCurrent: (item: T) => boolean, step: Step): T | undefined {
+/** Of the next one in a circle, or of the first one if none of them is the current one. */
+function nextPlace<T>(list: readonly T[], isCurrent: (item: T) => boolean, step: Step): number {
   const at = list.findIndex(isCurrent);
-  return at < 0 ? list[0] : list[(at + step + list.length) % list.length];
+  return at < 0 ? 0 : (at + step + list.length) % list.length;
 }
+
+/** Of the tile that an edge belongs to. */
+const nameOf = (index: DesignIndex, { tile }: EdgeRef): string => tileName(index.tile(tile).def.shape);
 
 const edgeOnCanvas = (index: DesignIndex, edge: EdgeRef) =>
   placeLine(index.tile(edge.tile).group.toCanvas, edgeInGroup(index, edge));

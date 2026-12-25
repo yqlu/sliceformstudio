@@ -1,4 +1,4 @@
-import { err, ok, type Result, type TileDefId } from '../brand.ts';
+import { err, ok, type Result, type StrandIndex, type TileDefId } from '../brand.ts';
 import { type Affine, apply } from '../geometry/space.ts';
 import type { Line } from '../geometry/vector.ts';
 import type { DesignIndex } from '../model/designIndex.ts';
@@ -24,7 +24,12 @@ export type ConstraintProblem =
 /** A design seen with other motifs in some of its definitions. The design itself stays as it is. */
 export interface Trial {
   readonly index: DesignIndex;
-  readonly replaced: ReadonlyMap<TileDefId, TileDef>;
+  readonly replaced: ReadonlyMap<TileDefId, Replacement>;
+}
+export interface Replacement {
+  readonly def: TileDef;
+  /** The number that each strand of the design has here. See followStrands. */
+  readonly places: readonly StrandIndex[];
 }
 
 export const asDesigned = (index: DesignIndex): Trial => ({ index, replaced: new Map() });
@@ -60,8 +65,9 @@ export function locate(
   if (!index.hasTile(ref.tile)) return err({ kind: 'missingSegment', segment });
   const placed = index.tile(ref.tile);
   if (placed.tile.ownStrands) return err({ kind: 'notFromMotif', segment });
-  const def = replaced.get(placed.def.id) ?? placed.def;
-  const strand = strandStops(def)[ref.strand];
+  const replacement = replaced.get(placed.def.id);
+  const def = replacement?.def ?? placed.def;
+  const strand = strandStops(def)[replacement?.places[ref.strand] ?? ref.strand];
   const first = strand?.stops[from];
   const last = strand?.stops[to];
   if (!strand || !first || !last || from >= to) return err({ kind: 'missingSegment', segment });

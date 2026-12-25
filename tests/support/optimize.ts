@@ -2,9 +2,10 @@ import { assertNever, defined, type Result, strandIndex, type TileDefId } from '
 import type { Design, ExactTile, MeasuredTile } from '../../src/core/model/design.ts';
 import type { TileDef } from '../../src/core/model/tile.ts';
 import type { Constraint, FreeVariable, SegmentRef } from '../../src/core/optimize/constraint.ts';
-import { originalOf } from '../../src/core/optimize/evaluate.ts';
+import { constraintValue, originalOf } from '../../src/core/optimize/evaluate.ts';
 import { sameVariable } from '../../src/core/optimize/handles.ts';
-import type { NewMotifs } from '../../src/core/optimize/objective.ts';
+import type { Optimized } from '../../src/core/optimize/objective.ts';
+import { optimize } from '../../src/core/optimize/optimize.ts';
 import { generateStrands } from '../../src/core/pattern/generate.ts';
 import { matchStrands, type Strand, stopsOf } from '../../src/core/pattern/strand.ts';
 import type { StrandTable } from '../../src/core/trace/traceGroup.ts';
@@ -200,8 +201,16 @@ export function unwrap<T>(result: Result<T, unknown>): T {
   return result.value;
 }
 
+/** Runs the optimizer and gives the design its motifs. */
+export function optimized(design: Design, constraints: readonly Constraint[]) {
+  const { motifs, constraints: after } = unwrap(optimize(design, constraints));
+  return { design: withMotifs(design, motifs), motifs, constraints: after };
+}
+export const valuesOf = (design: Design, constraints: readonly Constraint[]): readonly number[] =>
+  constraints.map((constraint) => unwrap(constraintValue(design, constraint)));
+
 /** What the setMotifs command does. */
-export function withMotifs(design: Design, motifs: NewMotifs): Design {
+export function withMotifs(design: Design, motifs: Optimized['motifs']): Design {
   const changed = new Map(motifs.map(({ def, motif }) => [def, motif]));
   return {
     ...design,

@@ -15,7 +15,7 @@ import type { Vector } from '../../src/core/optimize/search.ts';
 import { asDesigned, locate, strandStops } from '../../src/core/optimize/trial.ts';
 import { readVariable, writeVariable } from '../../src/core/optimize/variables.ts';
 import { expectPoint, expectSame, openCorpus } from '../support/compare.ts';
-import { LEGACY_REFUSED, legacyRepulsion, legacyTotal } from '../support/legacyOptimizer.ts';
+import { designAt, LEGACY_REFUSED, legacyRepulsion, legacyTotal } from '../support/legacyOptimizer.ts';
 import {
   allTiles,
   defOf,
@@ -26,7 +26,6 @@ import {
   type RecordedValue,
   type RecordedVariable,
   unwrap,
-  withMotifs,
 } from '../support/optimize.ts';
 import { corpusText, DESIGNS, recordedDesign, recordedScenario } from '../support/recordings.ts';
 
@@ -115,7 +114,7 @@ describe('totals around the start', () => {
     const varied = new Set(objective.variables.map(({ def }) => def));
     /** What is different from the recording at one place, or null. */
     const mismatch = (probe: RecordedProbe, vector: Vector): string | null => {
-      const changed = withMotifs(legacy.design, objective.motifsAt(vector));
+      const changed = designAt(legacy.design, objective.variables, vector);
       const total = legacyTotal(legacy.design, changed, varied, searched);
       // The legacy app throws when a Hankin motif can't be drawn.
       const wanted = String(probe.total).startsWith('TypeError') ? LEGACY_REFUSED : probe.total;
@@ -138,7 +137,9 @@ describe('totals around the start', () => {
       const nowRefused = NOW_REFUSED.some(([name, at]) => name === set.name && at === probe.offset.join());
       if (refused && nowRefused) expect.fail(`${probe.offset} was refused before`);
       expect(objective.totalAt(vector) === REFUSED, probe.offset.join()).toBe(refused || nowRefused);
-      const problems = roundings(objective, vector).map((rounding) => mismatch(probe, rounding));
+      const problems = roundings(legacy.design, objective, vector).map((rounding) =>
+        mismatch(probe, rounding),
+      );
       if (!problems.includes(null)) expect.fail(`${JSON.stringify(probe.offset)}: ${problems[0]}`);
     }
   });
@@ -149,16 +150,17 @@ describe('totals around the start', () => {
  * between two such numbers, so noise in the 16th digit decides. There the recording has to match one of the
  * two roundings, which these places a hair's breadth apart give.
  */
-function roundings(objective: Objective, vector: Vector): readonly Vector[] {
-  const onATie = objective
-    .motifsAt(vector)
-    .some(
-      ({ motif }) =>
-        motif.kind === 'custom' &&
-        motif.templates.some(({ controlPoints }) =>
-          controlPoints.some(({ x, y }) => [x, y].some((c) => Math.abs(((c * 1e6) % 1) ** 2 - 0.25) < 1e-6)),
-        ),
+function roundings(design: Design, { variables }: Objective, vector: Vector): readonly Vector[] {
+  const changed = designAt(design, variables, vector);
+  const onATie = variables.some(({ def }) => {
+    const { motif } = defOf(changed, def);
+    return (
+      motif.kind === 'custom' &&
+      motif.templates.some(({ controlPoints }) =>
+        controlPoints.some(({ x, y }) => [x, y].some((c) => Math.abs(((c * 1e6) % 1) ** 2 - 0.25) < 1e-6)),
+      )
     );
+  });
   if (!onATie) return [vector];
   return vector.reduce<readonly Vector[]>(
     (all, x) => all.flatMap((before) => [-1e-8, 1e-8].map((nudge) => [...before, x + nudge])),

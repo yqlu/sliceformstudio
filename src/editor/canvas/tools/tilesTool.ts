@@ -12,6 +12,15 @@ import type { CanvasTarget } from '../targets.ts';
 import type { CanvasPointer, CanvasTool, Cursor, Press } from '../tool.ts';
 import { joinByEdge, moveByTile, turnByVertex } from './dragGroup.ts';
 
+/** What is under the pointer. */
+interface Look {
+  readonly target: CanvasTarget | null;
+  /** If an edge waits: the one that a click would join it to. */
+  readonly joinTo: EdgeRef | null;
+  /** The waiting edge can't be joined to the edge that is the target. */
+  readonly isMisfit: boolean;
+}
+
 /** Selecting, moving, turning, joining and breaking. */
 export function tilesTool(store: EditorStore): CanvasTool {
   const index = () => sceneOf(shownDesign(store.getState())).index;
@@ -71,24 +80,32 @@ export function tilesTool(store: EditorStore): CanvasTool {
     }
   }
 
-  /** What is under the pointer, and if an edge waits, the one that a click would join it to. */
-  function look(pointer: CanvasPointer) {
+  function look(pointer: CanvasPointer): Look {
     const { mode, switches } = store.getState();
     const target = pointer.target();
     const waiting = waitingEdge(mode.selection);
     const isOnWaiting = waiting && target?.kind === 'edge' && isSameEdge(waiting, target.edge);
-    if (!waiting || isOnWaiting) return { target, joinTo: null };
+    if (!waiting || isOnWaiting) return { target, joinTo: null, isMisfit: false };
     const reach = CLICK_REACH[pointer.precision] * pointer.screenPx;
     const joinable = joinableEdges(index(), waiting, switches.planar);
-    return { target, joinTo: nearestEdge(joinable, pointer.at, reach) };
+    const joinTo = nearestEdge(joinable, pointer.at, reach);
+    return { target, joinTo, isMisfit: joinTo === null && target?.kind === 'edge' };
   }
 
   return {
     hover: (pointer) => {
-      const { target, joinTo } = pointer ? look(pointer) : { target: null, joinTo: null };
+      if (!pointer) {
+        highlight(null);
+        return 'pan';
+      }
+      const { target, joinTo, isMisfit } = look(pointer);
       if (joinTo) {
         highlight({ kind: 'joinTo', edge: joinTo });
         return 'pointer';
+      }
+      if (isMisfit) {
+        highlight(null);
+        return 'move';
       }
       const isJoined = target?.kind === 'edge' && index().partner(target.edge) !== undefined;
       highlight(isJoined ? { kind: 'join', edge: target.edge } : target);

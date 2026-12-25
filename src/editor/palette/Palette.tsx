@@ -1,5 +1,5 @@
 import { Plus } from 'lucide-react';
-import { assertNever, type EdgeIndex, edgeIndex, type TileDefId, type TileId } from '../../core/brand.ts';
+import { type EdgeIndex, edgeIndex, type TileDefId, type TileId } from '../../core/brand.ts';
 import { joinProblem } from '../../core/commands/joinEdges.ts';
 import type { EdgeRef } from '../../core/model/design.ts';
 import type { DesignIndex } from '../../core/model/designIndex.ts';
@@ -69,18 +69,7 @@ const defOf = (tile: TileId | undefined, index: DesignIndex): TileDefId | null =
   tile && index.hasTile(tile) ? index.tile(tile).def.id : null;
 
 function tileUnderPointer(highlight: Highlight | null): TileId | undefined {
-  if (!highlight) return undefined;
-  switch (highlight.kind) {
-    case 'joinable':
-      return undefined;
-    case 'tile':
-    case 'vertex':
-      return highlight.tile;
-    case 'edge':
-    case 'join':
-    case 'joinTo':
-      return highlight.edge.tile;
-    default:
-      return assertNever(highlight);
-  }
+  // While an edge is dragged, the tile that it belongs to is what matters.
+  if (!highlight || highlight.kind === 'joinable') return undefined;
+  return 'edge' in highlight ? highlight.edge.tile : highlight.tile;
 }

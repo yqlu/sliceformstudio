@@ -1,4 +1,3 @@
-import type { GroupId } from '../../core/brand.ts';
 import type { Point } from '../../core/geometry/space.ts';
 import type { Precision } from './precision.ts';
 import type { CanvasTarget } from './targets.ts';
@@ -6,8 +5,8 @@ import type { CanvasTarget } from './targets.ts';
 /** Where the mouse, the pen or a finger is. */
 export interface CanvasPointer {
   readonly at: Point<'canvas'>;
-  /** What is there. `besides` is a group to look through, because it is being moved. */
-  readonly target: (besides?: GroupId) => CanvasTarget | null;
+  /** What is there. */
+  readonly target: () => CanvasTarget | null;
   readonly precision: Precision;
   /** How large a px of the screen is on the canvas. */
   readonly screenPx: number;

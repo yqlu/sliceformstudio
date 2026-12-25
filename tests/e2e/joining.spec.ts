@@ -184,6 +184,8 @@ test('while an edge waits, a click on a joined one breaks nothing', async ({ edi
     .filter((edge) => edges.filter((other) => far(edge, other) < 0.5).length === 2)
     .sort((p, q) => far(p, middle) - far(q, middle))[0];
   if (!joined) throw new Error('Nothing is joined');
+  await page.mouse.move(joined.x, joined.y);
+  expect((await marks(editor)).some(({ color }) => color === RED)).toBe(false);
   await page.mouse.click(joined.x, joined.y);
   await expect(editor.notice).toContainText('already joined');
   await expect(bar(editor)).toContainText('Pick one of the marked edges');

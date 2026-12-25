@@ -1,4 +1,4 @@
-import { type EdgeIndex, edgeIndex, type GroupId, type TileId } from '../../core/brand.ts';
+import { type EdgeIndex, edgeIndex, type TileId } from '../../core/brand.ts';
 import { contains, polygonArea } from '../../core/geometry/polygon.ts';
 import { distanceToSegment } from '../../core/geometry/segment.ts';
 import { apply, invert, type Point } from '../../core/geometry/space.ts';
@@ -66,18 +66,11 @@ function sizeOf(shape: TileShape): TileSize {
 
 /**
  * The nearest vertex within reach, or else the nearest edge, or else the tile under the point. What lies under
- * another tile can't be hit. `besides` is a group to look through, because it is being moved.
+ * another tile can't be hit.
  */
-export function targetAt(
-  scene: Scene,
-  at: Point<'canvas'>,
-  reach: Reach,
-  besides?: GroupId,
-): CanvasTarget | null {
+export function targetAt(scene: Scene, at: Point<'canvas'>, reach: Reach): CanvasTarget | null {
   const furthest = Math.max(reach.vertex, reach.edge);
-  const near = scene.tiles.filter(
-    ({ placed, middle, radius }) => placed.group.id !== besides && distance(middle, at) <= radius + furthest,
-  );
+  const near = scene.tiles.filter(({ middle, radius }) => distance(middle, at) <= radius + furthest);
   const under = near.findLastIndex((tile) =>
     contains(shapeVertices(tile.placed.def.shape), inTile(tile, at)),
   );
@@ -124,6 +117,3 @@ function nearestIn(tiles: readonly SceneTile[], at: Point<'canvas'>, reach: Reac
   if (vertex) return { kind: 'vertex', tile: vertex.tile, vertex: vertex.number };
   return edge && { kind: 'edge', edge: { tile: edge.tile, edge: edge.number } };
 }
-
-export const tileOf = (target: CanvasTarget): TileId =>
-  target.kind === 'edge' ? target.edge.tile : target.tile;

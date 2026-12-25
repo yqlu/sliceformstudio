@@ -31,7 +31,7 @@ export function SelectionBar() {
       className={label === null ? undefined : `${look} rounded-control border`}
     >
       {/* Always there, because screen readers only read out changes in something that they know already. */}
-      <p aria-live="polite" className="min-w-0 truncate pr-2 pl-3 empty:hidden">
+      <p aria-live="polite" className={label === null ? undefined : 'min-w-0 truncate pr-2 pl-3'}>
         {label}
       </p>
       <Buttons selection={selection} index={index} />

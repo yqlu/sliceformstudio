@@ -142,11 +142,6 @@ describe('tiles on top of each other', () => {
   test('an edge of the upper tile can be hit from the lower one', () => {
     expect(targetAt(scene, at(-8, 18), REACH)).toMatchObject({ kind: 'edge', edge: { tile: above } });
   });
-
-  test('a group that is being moved can be looked through', () => {
-    const moving = defined(design.groups[1], 'group').id;
-    expect(targetAt(scene, at(10, 10), REACH, moving)).toEqual({ kind: 'tile', tile: below });
-  });
 });
 
 test('of two joined edges, the one of the tile under the pointer is not hidden by its neighbour', () => {

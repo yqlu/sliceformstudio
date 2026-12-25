@@ -36,18 +36,29 @@ const customTemplate = z.object({
   patternInterval: z.coerce.number().int().catch(1),
   startProportion: z.number(),
   endProportion: z.number(),
+  /** Only the choice shown in the form. The two after it decide how the strands are drawn. */
   symmetrySpec: z.enum(['mirrorCrop', 'mirrorNoCrop', 'noMirror']),
+  isSymmetric: z.boolean().optional(),
+  isCropped: z.boolean().optional(),
   edgesSpec: z.enum(['auto', 'manual']),
   applicableEdges: z.array(z.tuple([z.number().int(), z.number().int()], z.unknown())),
   points: z.array(z.object({ transform: matrix })),
 });
 export type LegacyTemplate = z.infer<typeof customTemplate>;
 
+/**
+ * Normally a whole number. Opening a file with an empty palette makes the legacy app number new definitions
+ * with -Infinity, which JSON turns into null.
+ */
+const polygonID = z.number().nullable();
+export type LegacyTileId = z.infer<typeof polygonID>;
+
 const tile = z.object({
-  polygonID: z.number(),
+  polygonID,
   infer: z.boolean().default(false),
   vertices: z.array(z.object({ x: z.number(), y: z.number() })).min(3),
   patterns: z.array(strand),
+  transform: matrix.optional().catch(undefined),
   patternParams: z
     .object({
       index: z.coerce.number().int().min(0).max(5),
@@ -68,7 +79,7 @@ const group = <T extends z.ZodType>(placedTile: T) =>
     joinedEdges: z.array(z.tuple([edgeRef, edgeRef])).nullish(),
   });
 
-const placement = z.object({ polygonID: z.number(), transform: matrix });
+const placement = z.object({ polygonID, transform: matrix });
 
 const setting = z.number().nullish();
 

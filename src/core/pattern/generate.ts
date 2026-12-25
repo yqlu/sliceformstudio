@@ -1,7 +1,46 @@
-import type { TileDef } from '../model/tile.ts';
-import type { Strand } from './strand.ts';
+import { assertNever } from '../brand.ts';
+import { shapeEdges } from '../model/shape.ts';
+import type { Motif, TileDef, TileShape } from '../model/tile.ts';
+import { customStrands } from './custom.ts';
+import { extendedRosetteStrands } from './extendedRosette.ts';
+import { hankinStrands } from './hankin.ts';
+import { placeStrands } from './place.ts';
+import { rosetteStrands } from './rosette.ts';
+import { starStrands } from './star.ts';
+import type { Strand, StrandSpec } from './strand.ts';
 
-/** The strands that a definition's motif makes. An 'infer' motif makes none until it is run on the canvas. */
-export function generateStrands(_def: TileDef): readonly Strand[] {
-  throw new Error('Not implemented');
+const generated = new WeakMap<TileDef, readonly Strand[]>();
+
+/**
+ * The strands that a definition's motif makes, worked out once per definition. An 'infer' motif makes none
+ * until it is run on the canvas.
+ */
+export function generateStrands(def: TileDef): readonly Strand[] {
+  let strands = generated.get(def);
+  if (!strands) {
+    strands = placeStrands(def.shape, motifStrands(def.shape, def.motif));
+    generated.set(def, strands);
+  }
+  return strands;
+}
+
+function motifStrands(shape: TileShape, motif: Motif): readonly StrandSpec[] {
+  const sides = shapeEdges(shape).length;
+  switch (motif.kind) {
+    case 'none':
+    case 'infer':
+      return [];
+    case 'star':
+      return starStrands(sides, motif.angle, motif.depth);
+    case 'rosette':
+      return rosetteStrands(sides, motif.angle, motif.depth);
+    case 'extendedRosette':
+      return extendedRosetteStrands(sides, motif.angle, motif.depth);
+    case 'hankin':
+      return hankinStrands(shape, motif.angle, motif.offset);
+    case 'custom':
+      return customStrands(sides, motif.templates);
+    default:
+      return assertNever(motif);
+  }
 }

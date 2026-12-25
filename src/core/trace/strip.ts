@@ -28,7 +28,10 @@ export interface Strip {
 export interface TracedGroup {
   readonly group: GroupId;
   readonly strips: readonly Strip[];
-  /** What strip paths refer to: each tile's strands after merging nearly parallel segments and cropping. */
+  /**
+   * What strip paths refer to: each tile's strands after merging nearly parallel segments and cropping. Where a
+   * strip bounces from one strand into another, both ends still say that they cross.
+   */
   readonly strands: ReadonlyMap<TileId, readonly Strand[]>;
 }
 

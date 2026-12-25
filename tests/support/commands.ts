@@ -1,0 +1,429 @@
+import { expect } from 'vitest';
+import {
+  defined,
+  degrees,
+  edgeIndex,
+  type GroupId,
+  type Result,
+  type TileDefId,
+  type TileId,
+} from '../../src/core/brand.ts';
+import type { Command, CommandError } from '../../src/core/commands/command.ts';
+import { execute } from '../../src/core/commands/execute.ts';
+import { typedTileDef } from '../../src/core/commands/newTileDef.ts';
+import { type Affine, apply, compose, invert, rotation, type Space } from '../../src/core/geometry/space.ts';
+import { distance } from '../../src/core/geometry/vector.ts';
+import { type Design, type EdgeRef, EMPTY_DESIGN, type Join } from '../../src/core/model/design.ts';
+import { type DesignIndex, indexDesign, type PlacedTile } from '../../src/core/model/designIndex.ts';
+import { shapeEdges, shapeVertices } from '../../src/core/model/shape.ts';
+import type { Motif } from '../../src/core/model/tile.ts';
+import { validateDesign } from '../../src/core/model/validate.ts';
+import { generateStrands } from '../../src/core/pattern/generate.ts';
+import type { StrandTable } from '../../src/core/trace/traceGroup.ts';
+import { expectNear, expectPoint, expectSame, idSource, openText } from './compare.ts';
+import {
+  corpusText,
+  type RecordedAffine,
+  type RecordedGroup,
+  type RecordedStrip,
+  recordedScenario,
+  type XY,
+} from './recordings.ts';
+
+// The shape of what tests/recorder/scenarios/joins.ts, breaks.ts, copies.ts and non-planar.ts save.
+
+export type EdgeAt = readonly [group: number, tile: number, edge: number];
+
+type Action =
+  | { readonly kind: 'addDefinition'; readonly lengths: string; readonly angles: string }
+  | {
+      readonly kind: 'setMotif';
+      readonly polygonID: number;
+      readonly motif: 'Infer' | 'Star';
+      readonly params?: XY;
+    }
+  | { readonly kind: 'copyDefinition' | 'deleteDefinition' | 'place'; readonly polygonID: number }
+  | { readonly kind: 'moveGroup' | 'copyGroup' | 'deleteGroup'; readonly group: number }
+  | { readonly kind: 'rotateGroup'; readonly vertex: EdgeAt }
+  | { readonly kind: 'clickEdges'; readonly edges: readonly EdgeAt[] }
+  | { readonly kind: 'clickWithMouse'; readonly edge: EdgeAt }
+  | { readonly kind: 'dragEdge'; readonly from: EdgeAt; readonly onto: EdgeAt }
+  | { readonly kind: 'clearCanvas' | 'zoom' | 'trace' | 'saveAndOpen' }
+  | { readonly kind: 'setSwitch'; readonly name: string; readonly on: boolean };
+
+interface Step {
+  readonly action: Action;
+  readonly message?: string;
+  readonly threw?: string;
+  readonly groups?: readonly RecordedGroup[];
+  readonly added?: { readonly polygonID: number; readonly vertices: readonly (readonly number[])[] };
+  readonly palette?: readonly { readonly polygonID: number }[];
+  readonly actedOn?: EdgeAt;
+  readonly slfm?: string;
+  readonly savedAs?: string;
+  /** For each group. null when strip view didn't open. */
+  readonly strips?: readonly (readonly RecordedStrip[])[] | null;
+}
+export interface RecordedCase {
+  readonly name: string;
+  readonly start: string;
+  readonly steps: readonly Step[];
+}
+export interface GroupScenario {
+  readonly files: Readonly<Record<string, string>>;
+  readonly cases: readonly RecordedCase[];
+}
+
+export const groupScenario = (name: 'joins' | 'breaks' | 'copies' | 'non-planar'): GroupScenario =>
+  recordedScenario<GroupScenario>(name);
+
+/** px. The legacy app rounds matrices to 6 decimals at every join, which moves far corners by up to 5e-5 px. */
+const POSITION_TOLERANCE = 1e-4;
+
+const affineFrom = <A extends Space, B extends Space>([a, b, c, d, e, f]: RecordedAffine): Affine<A, B> => ({
+  a,
+  b,
+  c,
+  d,
+  e,
+  f,
+});
+
+export function edgeAt(design: Design, [g, t, e]: EdgeAt): EdgeRef {
+  const tile = tileAt(design, g, t);
+  return { tile: tile.id, edge: edgeIndex(e, shapeEdges(tile.def.shape).length) };
+}
+export const groupAt = (design: Design, g: number): GroupId => defined(design.groups[g], `group ${g}`).id;
+export const tileAt = (design: Design, g: number, t: number): PlacedTile =>
+  defined(indexDesign(design).tiles(groupAt(design, g))[t], `tile ${t}`);
+
+/** Runs a command and checks what must hold after any command. */
+export function run(design: Design, command: Command, newId: () => string): Result<Design, CommandError> {
+  const result = execute(design, command, newId);
+  if (result.ok) expect(validateDesign(result.value), command.kind).toEqual([]);
+  return result;
+}
+export function mustRun(design: Design, command: Command, newId: () => string): Design {
+  const result = run(design, command, newId);
+  if (!result.ok) throw new Error(`${command.kind} was refused: ${result.error.kind}`);
+  return result.value;
+}
+
+/** Joins as [tile, edge], [tile, edge], planar, with the lower tile first, in a fixed order. */
+export function joinList(design: Design, group: GroupId): readonly string[] {
+  const index = indexDesign(design);
+  return index
+    .joins(group)
+    .map(({ a, b, planar }) => {
+      const ends = [a, b].map(({ tile, edge }): XY => [index.tile(tile).position, edge]);
+      ends.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+      return JSON.stringify([...ends, planar]);
+    })
+    .sort();
+}
+
+/** Same groups, tiles in the same order and place on the canvas, and the same joins. */
+export function expectGroups(
+  design: Design,
+  wanted: readonly RecordedGroup[],
+  polygonIDs: ReadonlyMap<TileDefId, number>,
+  where: string,
+): void {
+  const index = indexDesign(design);
+  expectSame(design.groups.length, wanted.length, `${where} group count`);
+  wanted.forEach((group, g) => {
+    const id = groupAt(design, g);
+    const tiles = index.tiles(id);
+    expect(
+      tiles.map((tile) => polygonIDs.get(tile.def.id)),
+      `${where} group ${g} tiles`,
+    ).toEqual(group.tiles.map((tile) => tile.polygonID));
+    group.tiles.forEach((tile, t) => {
+      const mine = defined(tiles[t], 'tile');
+      const place = compose(
+        affineFrom<'group', 'canvas'>(group.transform),
+        affineFrom<'tile', 'group'>(tile.transform),
+      );
+      shapeVertices(mine.def.shape).forEach((vertex, v) => {
+        const { x, y } = apply(place, vertex);
+        const at = `${where} group ${g} tile ${t} vertex ${v}`;
+        expectPoint(apply(index.toCanvas(mine), vertex), [x, y], POSITION_TOLERANCE, at);
+      });
+    });
+    expect(joinList(design, id), `${where} group ${g} joins`).toEqual(
+      group.joins.map(({ a, b, planar }) => JSON.stringify([a, b, planar])).sort(),
+    );
+  });
+}
+
+const REFUSALS: readonly (readonly [part: string, kind: CommandError['kind']])[] = [
+  ['already connected', 'alreadyConnected'],
+  ['different lengths', 'edgeLengthMismatch'],
+  ['cannot delete a template tile', 'tileDefInUse'],
+];
+
+/** Repeats a recorded case, comparing the groups after every step. */
+export class CaseReplay {
+  readonly #files: GroupScenario['files'];
+  readonly #newId = idSource('new');
+  readonly #defs = new Map<number, TileDefId>();
+  #design: Design = EMPTY_DESIGN;
+  #stored: StrandTable = new Map();
+  #planar = true;
+
+  constructor(scenario: GroupScenario, start: string) {
+    this.#files = scenario.files;
+    if (start !== 'empty canvas') this.#open(scenario.files[start] ?? corpusText(start));
+  }
+
+  get design(): Design {
+    return this.#design;
+  }
+  /** Files list strands in another order than the generators do, and strip numbers depend on it. */
+  get strands(): StrandTable {
+    return new Map(
+      this.#design.palette.map((def) => [def.id, this.#stored.get(def.id) ?? generateStrands(def)]),
+    );
+  }
+
+  /** In a new window planar mode is on. */
+  #open(text: string): void {
+    this.#planar = true;
+    const { design, storedStrands } = openText(text);
+    this.#design = design;
+    this.#stored = storedStrands;
+    this.#defs.clear();
+    const { palette }: { palette: { polygonID: number }[] } = JSON.parse(text);
+    palette.forEach(({ polygonID }, i) => {
+      this.#defs.set(polygonID, defined(this.#design.palette[i], 'definition').id);
+    });
+  }
+
+  step(step: Step, where: string): void {
+    const { action } = step;
+    if (action.kind === 'saveAndOpen') {
+      // Opening files is tested elsewhere. Here it only matters that the next steps start from the file.
+      this.#open(defined(step.slfm ?? this.#files[step.savedAs ?? ''], 'saved file'));
+      return;
+    }
+    if (action.kind === 'setSwitch') {
+      if (action.name === 'planar') this.#planar = action.on;
+      return;
+    }
+    const before = this.#design;
+    const command = this.#command(step);
+    if (command) {
+      const result = run(before, command, this.#newId);
+      const refusal = REFUSALS.find(([part]) => step.message?.includes(part))?.[1] ?? null;
+      expect(result.ok ? null : result.error.kind, `${where} refused`).toBe(refusal);
+      if (result.ok) this.#design = result.value;
+    }
+    this.#nameNewDefinition(step);
+    if (step.threw !== undefined) {
+      this.#expectOnlyJoinRemoved(before, command, where);
+    } else if (step.groups) {
+      if (action.kind === 'copyGroup') this.#moveCopy(action.group, step, where);
+      const ids = new Map([...this.#defs].map(([polygonID, def]) => [def, polygonID]));
+      expectGroups(this.#design, step.groups, ids, where);
+    } else {
+      expect(this.#design.groups, `${where} groups`).toEqual(before.groups);
+    }
+  }
+
+  #command({ action, groups, actedOn }: Step): Command | null {
+    const design = this.#design;
+    const defId = (polygonID: number) => defined(this.#defs.get(polygonID), `definition ${polygonID}`);
+    /** Where the mouse left a group. How the mouse moves it is up to the editor. */
+    const dropped = (g: number) => {
+      const group = defined(groups?.at(g), 'moved group');
+      const tile = defined(group.tiles[0], 'tile');
+      return compose(
+        affineFrom<'group', 'canvas'>(group.transform),
+        affineFrom<'tile', 'group'>(tile.transform),
+      );
+    };
+    const moved = (g: number): Command => ({
+      kind: 'transformGroup',
+      group: groupAt(design, g),
+      toCanvas: compose(dropped(g), invert(tileAt(design, g, 0).toGroup)),
+    });
+    const joined = (moving: EdgeAt, fixed: EdgeAt): Command => ({
+      kind: 'joinEdges',
+      moving: edgeAt(design, moving),
+      fixed: edgeAt(design, fixed),
+      planar: this.#planar,
+    });
+    switch (action.kind) {
+      case 'addDefinition': {
+        const def = typedTileDef(action, this.#newId);
+        if (!def.ok) throw new Error(`Refused: ${def.error.kind}`);
+        return { kind: 'addTileDef', def: def.value };
+      }
+      case 'setMotif': {
+        const motif: Motif =
+          action.motif === 'Infer'
+            ? { kind: 'infer' }
+            : { kind: 'star', angle: degrees(action.params?.[0] ?? 0), depth: action.params?.[1] ?? 0 };
+        return { kind: 'setMotifs', motifs: [{ def: defId(action.polygonID), motif }] };
+      }
+      case 'copyDefinition':
+        return { kind: 'duplicateTileDef', def: defId(action.polygonID) };
+      case 'deleteDefinition':
+        return { kind: 'deleteTileDef', def: defId(action.polygonID) };
+      case 'place': {
+        const at = affineFrom<'group', 'canvas'>(defined(groups?.at(-1), 'placed group').transform);
+        return { kind: 'placeTile', def: defId(action.polygonID), at };
+      }
+      case 'moveGroup':
+        return moved(action.group);
+      case 'rotateGroup':
+        return moved(action.vertex[0]);
+      case 'copyGroup':
+      case 'deleteGroup':
+        return { kind: action.kind, group: groupAt(design, action.group) };
+      case 'clickEdges': {
+        const [first, second] = action.edges;
+        if (!first) throw new Error('No edge was clicked');
+        if (!second) return { kind: 'breakEdge', edge: edgeAt(design, first) };
+        // Clicking an edge twice only selects and deselects it.
+        return first.join() === second.join() ? null : joined(first, second);
+      }
+      case 'clickWithMouse':
+        return { kind: 'breakEdge', edge: edgeAt(design, defined(actedOn, 'edge acted on')) };
+      case 'dragEdge':
+        return joined(action.from, action.onto);
+      case 'clearCanvas':
+        return { kind: 'clearCanvas' };
+      default:
+        return null;
+    }
+  }
+
+  #nameNewDefinition({ action, added, palette, message }: Step): void {
+    const last = this.#design.palette.at(-1);
+    if (added && last) {
+      this.#defs.set(added.polygonID, last.id);
+      added.vertices.forEach(([x = Number.NaN, y = Number.NaN], v) => {
+        expectPoint(defined(shapeVertices(last.shape)[v], 'vertex'), [x, y], 1e-6, `vertex ${v}`);
+      });
+    }
+    if (!palette) return;
+    if (action.kind === 'setMotif') {
+      const changed = this.#defs.get(action.polygonID);
+      this.#stored = new Map([...this.#stored].filter(([def]) => def !== changed));
+    }
+    if (action.kind === 'copyDefinition' && message === undefined && last) {
+      this.#defs.set(defined(palette.at(-1), 'copied definition').polygonID, last.id);
+    }
+    expect(this.#design.palette.map((def) => def.id)).toEqual(
+      palette.map(({ polygonID }) => this.#defs.get(polygonID)),
+    );
+  }
+
+  /** The legacy shift is random and depends on the zoom, so check ours and then use the recorded one. */
+  #moveCopy(original: number, { groups }: Step, where: string): void {
+    const design = this.#design;
+    const last = design.groups.length - 1;
+    const index = indexDesign(design);
+    const corners = index
+      .tiles(groupAt(design, original))
+      .flatMap((tile) => shapeVertices(tile.def.shape).map((v) => apply(index.toCanvas(tile), v)));
+    const size = (values: readonly number[]) => Math.max(...values) - Math.min(...values);
+    const from = index.toCanvas(tileAt(design, original, 0));
+    const to = index.toCanvas(tileAt(design, last, 0));
+    expectNear(to.e - from.e, size(corners.map((p) => p.x)) / 4, 1e-9, `${where} shift to the right`);
+    expectNear(to.f - from.f, size(corners.map((p) => p.y)) / 4, 1e-9, `${where} shift down`);
+
+    const wanted = defined(groups?.[last], 'copied group');
+    const place = compose(
+      affineFrom<'group', 'canvas'>(wanted.transform),
+      affineFrom<'tile', 'group'>(defined(wanted.tiles[0], 'tile').transform),
+    );
+    const toCanvas = compose(place, invert(tileAt(design, last, 0).toGroup));
+    this.#design = mustRun(
+      design,
+      { kind: 'transformGroup', group: groupAt(design, last), toCanvas },
+      this.#newId,
+    );
+  }
+
+  /** The legacy app fails halfway through breaking a tile that is joined to itself. */
+  #expectOnlyJoinRemoved(before: Design, command: Command | null, where: string): void {
+    if (command?.kind !== 'breakEdge') throw new Error(`${where} failed in the legacy app`);
+    const { tile, edge } = command.edge;
+    const group = indexDesign(before).tile(tile).group.id;
+    const { position } = indexDesign(before).tile(tile);
+    const mentions = (join: string) =>
+      (JSON.parse(join) as unknown[]).some((end) => String(end) === `${position},${edge}`);
+    expect(joinList(this.#design, group), where).toEqual(
+      joinList(before, group).filter((join) => !mentions(join)),
+    );
+    const places = (design: Design) => {
+      const index = indexDesign(design);
+      return index
+        .tiles(group)
+        .map((placed): readonly [TileId, unknown] => [placed.id, index.toCanvas(placed)]);
+    };
+    expect(places(this.#design), where).toEqual(places(before));
+    expect(this.#design.groups.length, where).toBe(before.groups.length);
+  }
+}
+
+/** px between the corners of two joined edges. */
+export function gapOf(index: DesignIndex, { a, b }: Join): number {
+  const ends = [a, b].map(({ tile, edge }) => {
+    const placed = index.tile(tile);
+    const line = defined(shapeEdges(placed.def.shape)[edge], 'edge');
+    return line.map((end) => apply(placed.toGroup, end));
+  });
+  const [p, q] = [defined(ends[0], 'edge'), defined(ends[1], 'edge').toReversed()];
+  return Math.max(...p.map((corner, i) => distance(corner, defined(q[i], 'corner'))));
+}
+
+/**
+ * Builds a design's groups again from single tiles: the first one is placed, the others are taken from the
+ * palette and joined one by one, like a user would do it.
+ *
+ * Shapes with rounded sides don't fit exactly, so positions depend on which joins were clicked. The files
+ * don't say, but edges that were clicked are the ones that fit best.
+ */
+export function rebuild(
+  original: Design,
+  newId: () => string,
+): { readonly design: Design; readonly copies: ReadonlyMap<TileId, TileId> } {
+  const index = indexDesign(original);
+  let design: Design = { ...original, groups: [], crop: { enabled: true, points: [] }, colors: [] };
+  const copies = new Map<TileId, TileId>();
+  const copyOf = ({ tile, edge }: EdgeRef): EdgeRef => ({ tile: defined(copies.get(tile), 'tile'), edge });
+  for (const group of original.groups) {
+    const byFit = index
+      .joins(group.id)
+      .filter((join) => join.planar)
+      .map((join) => ({ join, gap: Math.round(gapOf(index, join) * 100) }))
+      .sort((p, q) => p.gap - q.gap)
+      .map(({ join }) => join);
+
+    for (const start of index.tiles(group.id)) {
+      if (copies.has(start.id)) continue;
+      // A new copy is turned like its definition.
+      const at = compose(index.toCanvas(start), rotation<'group', 'tile'>(-(start.def.turn ?? 0)));
+      design = mustRun(design, { kind: 'placeTile', def: start.def.id, at }, newId);
+      copies.set(start.id, tileAt(design, design.groups.length - 1, 0).id);
+      for (;;) {
+        const next = byFit.find(({ a, b }) => copies.has(a.tile) !== copies.has(b.tile));
+        if (!next) break;
+        const [fixed, added] = copies.has(next.a.tile) ? [next.a, next.b] : [next.b, next.a];
+        const moving = { def: index.tile(added.tile).def.id, edge: added.edge };
+        design = mustRun(design, { kind: 'joinEdges', fixed: copyOf(fixed), moving, planar: true }, newId);
+        const merged = indexDesign(design).tile(copyOf(fixed).tile).group.id;
+        copies.set(added.tile, defined(indexDesign(design).tiles(merged).at(-1), 'added tile').id);
+      }
+    }
+    for (const { a, b, planar } of index.joins(group.id)) {
+      if (planar) continue;
+      const join = { fixed: copyOf(a), moving: copyOf(b), planar: false };
+      design = mustRun(design, { kind: 'joinEdges', ...join }, newId);
+    }
+  }
+  return { design, copies };
+}

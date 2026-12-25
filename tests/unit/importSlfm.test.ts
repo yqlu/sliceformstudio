@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'vitest';
 import { defined } from '../../src/core/brand.ts';
-import { apply } from '../../src/core/geometry/space.ts';
+import { apply, rotation } from '../../src/core/geometry/space.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
 import { edgeLengthOf, shapeEdges, shapeVertices } from '../../src/core/model/shape.ts';
 import { validateDesign } from '../../src/core/model/validate.ts';
-import { placeAbsolute } from '../../src/core/pattern/place.ts';
+import { placeStrands } from '../../src/core/pattern/place.ts';
 import { edgeEnds } from '../../src/core/pattern/strand.ts';
 import { importSlfm } from '../../src/core/slfm/importSlfm.ts';
 import {
@@ -15,16 +15,11 @@ import {
   expectStrand,
   idSource,
   openCorpus,
+  openText,
 } from '../support/compare.ts';
 import { corpusText, DESIGNS, recordedDesign } from '../support/recordings.ts';
 
-/** Opening a painted design renumbers its strands with generateStrands, which is still a stub. */
-const isPainted = (name: string): boolean =>
-  (JSON.parse(corpusText(name)).colorMap ?? []).some(
-    (color: { strips: unknown[] }) => color.strips.length > 0,
-  );
-
-describe.each(DESIGNS.filter((name) => !isPainted(name)))('%s', (name) => {
+describe.each(DESIGNS)('%s', (name) => {
   const { design, storedStrands } = openCorpus(name);
   const recorded = recordedDesign(name);
 
@@ -95,7 +90,7 @@ describe.each(DESIGNS.filter((name) => !isPainted(name)))('%s', (name) => {
         const strands = wanted[g]?.[t] ?? null;
         expect(tile.ownStrands !== undefined, `tile ${t} has its own strands`).toBe(Boolean(strands?.length));
         if (!strands || !tile.ownStrands) return;
-        const placed = placeAbsolute(def.shape, tile.ownStrands);
+        const placed = placeStrands(def.shape, tile.ownStrands);
         expect(placed).toHaveLength(strands.length);
         strands.forEach((strand, s) => {
           expectStrand(
@@ -135,6 +130,64 @@ describe.each(DESIGNS.filter((name) => !isPainted(name)))('%s', (name) => {
     expect(design.settings).toEqual(recorded.settings);
     expectAffine(design.view, recorded.canvasTransform, 1e-6, 'view');
   });
+});
+
+test('keeps how tiles are turned in the palette, which new copies take over', () => {
+  let turned = 0;
+  for (const name of DESIGNS) {
+    const { design } = openCorpus(name);
+    const file: { palette: { transform: number[][] }[] } = JSON.parse(corpusText(name));
+    file.palette.forEach(({ transform: [x = [], y = []] }, i) => {
+      const def = defined(design.palette[i], 'definition');
+      if (def.turn !== undefined) turned++;
+      const at = (row: number[], column: number) => defined(row[column], 'matrix');
+      const wanted = [at(x, 0), at(y, 0), at(x, 1), at(y, 1), at(x, 2), at(y, 2)] as const;
+      expectAffine(rotation(def.turn ?? 0), wanted, 1e-6, `${name} tile ${i}`);
+    });
+  }
+  expect(turned).toBe(32);
+});
+
+test('reads how a template is drawn, not what its form says', () => {
+  // In the recorded editor sessions a new template says mirrorNoCrop and is drawn like mirrorCrop. The other
+  // mismatches are made up.
+  const file = JSON.parse(corpusText('starter/squares'));
+  const template = {
+    startEdge: 0,
+    patternDepth: 1,
+    patternInterval: 1,
+    startProportion: 0.5,
+    endProportion: 0.5,
+    edgesSpec: 'auto',
+    applicableEdges: [],
+    points: [],
+  };
+  const symmetry = (fields: object) => {
+    const palette = [
+      {
+        ...file.palette[0],
+        patternParams: { index: 5, param1: 0, param2: 0 },
+        customTemplate: [{ ...template, ...fields }],
+      },
+    ];
+    const { motif } = defined(openText(JSON.stringify({ ...file, palette })).design.palette[0], 'definition');
+    return motif.kind === 'custom' ? motif.templates[0]?.symmetry : undefined;
+  };
+  const NEW_TEMPLATE = { symmetrySpec: 'mirrorNoCrop', isSymmetric: true, isCropped: true };
+  expect(symmetry(NEW_TEMPLATE)).toBe('mirrorExtend');
+  expect(symmetry({ ...NEW_TEMPLATE, isCropped: false })).toBe('mirrorTruncate');
+  expect(symmetry({ symmetrySpec: 'mirrorCrop', isSymmetric: true, isCropped: false })).toBe(
+    'mirrorTruncate',
+  );
+  expect(symmetry({ symmetrySpec: 'mirrorCrop', isSymmetric: false, isCropped: false })).toBe('none');
+  expect(symmetry({ symmetrySpec: 'noMirror', isSymmetric: true, isCropped: true })).toBe('mirrorExtend');
+  for (const [symmetrySpec, drawn] of [
+    ['mirrorCrop', 'mirrorExtend'],
+    ['mirrorNoCrop', 'mirrorTruncate'],
+    ['noMirror', 'none'],
+  ]) {
+    expect(symmetry({ symmetrySpec })).toBe(drawn);
+  }
 });
 
 test('refuses files it cannot read, without throwing', () => {

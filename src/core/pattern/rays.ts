@@ -1,0 +1,123 @@
+import { defined, type EdgeIndex } from '../brand.ts';
+import { apply, type Point, rotation } from '../geometry/space.ts';
+import {
+  add,
+  alongEdge,
+  angleBetween,
+  cross,
+  direction,
+  distance,
+  type Line,
+  norm,
+  scale,
+  subtract,
+} from '../geometry/vector.ts';
+import type { StrandSpec } from './strand.ts';
+
+/** Half a strand: it enters the tile at an edge and goes on until it meets another ray. */
+export interface Ray {
+  readonly edge: EdgeIndex;
+  readonly proportion: number;
+  /** Radians from the edge's normal. */
+  readonly turn: number;
+  readonly from: Point<'tile'>;
+  /** A pixel along the ray. */
+  readonly to: Point<'tile'>;
+  /** Unit vector. Not computed as `to - from`, which would lose the last digits. */
+  readonly heading: Point<'tile'>;
+}
+
+export function rayFrom(line: Line<'tile'>, edge: EdgeIndex, turn: number, proportion: number): Ray {
+  const along = direction(line);
+  const normal = { x: -along.y, y: along.x };
+  const length = norm(normal);
+  // Turns the other way than `rotation` does, so a positive turn leans towards the edge's second end.
+  const heading = apply(rotation<'tile'>(-turn), { x: normal.x / length, y: normal.y / length });
+  const from = alongEdge(line, proportion);
+  return { edge, proportion, turn, from, to: add(from, heading), heading };
+}
+
+interface Pair {
+  readonly rays: readonly [Ray, Ray];
+  /** Where the rays meet. Empty when they lie on one line. */
+  readonly corners: readonly Point<'tile'>[];
+  /** What both rays measure together, in whole px. */
+  readonly length: number;
+  /** Radians between the rays, to one decimal. */
+  readonly angle: number;
+}
+
+/** Below this, a cross product of unit vectors counts as 0. */
+const PARALLEL = 1e-6;
+
+/**
+ * Joins rays two by two into strands, shortest first, and so that none is left over. null when that is
+ * impossible. A strand starts at the edge with the lower number.
+ *
+ * Symmetric tiles have many pairs of the same length. Lengths and angles are rounded so that these are really
+ * equal, and then the order of the rays decides which ones are chosen and how the strands are numbered.
+ */
+export function pairRays(rays: readonly Ray[]): readonly StrandSpec[] | null {
+  if (rays.length % 2 !== 0) return null;
+  // Shortest first, then the widest angle, then the last ones found.
+  const candidates = possiblePairs(rays)
+    .reverse()
+    .sort((a, b) => a.length - b.length || b.angle - a.angle);
+  const chosen = choosePairs(candidates, rays.length / 2);
+  return (
+    chosen?.map(({ rays: [first, second], corners }) => ({
+      start: { edge: first.edge, proportion: first.proportion },
+      end: { edge: second.edge, proportion: second.proportion },
+      path: { kind: 'absolute', points: corners },
+    })) ?? null
+  );
+}
+
+function possiblePairs(rays: readonly Ray[]): Pair[] {
+  return rays.flatMap((first) =>
+    rays.flatMap((second): Pair[] => {
+      // Only rays that lean to opposite sides are paired. Rays at right angles to their edge never are.
+      if (first.edge >= second.edge || first.turn * second.turn >= 0) return [];
+      const pair = joinRays(first, second);
+      return pair ? [pair] : [];
+    }),
+  );
+}
+
+function joinRays(first: Ray, second: Ray): Pair | null {
+  const rays = [first, second] as const;
+  const angle = Number(
+    angleBetween(subtract(first.to, first.from), subtract(second.to, second.from)).toFixed(1),
+  );
+  const det = cross(first.heading, second.heading);
+  if (Math.abs(det) <= PARALLEL) {
+    // On one line, in whichever direction they point.
+    const apart = cross(first.heading, subtract(second.to, first.from));
+    // Written so that NaN is refused as well.
+    if (!(Math.abs(apart) < PARALLEL)) return null;
+    return { rays, corners: [], length: Math.round(distance(first.from, second.from)), angle };
+  }
+  const between = subtract(first.from, second.from);
+  const firstLength = cross(subtract(second.to, second.from), between) / det;
+  const secondLength = cross(subtract(first.to, first.from), between) / det;
+  if (!(firstLength > 0 && secondLength > 0)) return null;
+  return {
+    rays,
+    corners: [add(first.from, scale(first.heading, firstLength))],
+    length: Math.round(firstLength + secondLength),
+    angle,
+  };
+}
+
+/** Always starts with a pair of the shortest length left, but tries each of those if the rest won't fit. */
+function choosePairs(candidates: readonly Pair[], needed: number): readonly Pair[] | null {
+  if (needed === 0) return [];
+  for (const [i, head] of candidates.entries()) {
+    if (head.length > defined(candidates[0], 'shortest pair').length) break;
+    const rest = candidates.slice(i).filter(({ rays }) => !rays.some((ray) => head.rays.includes(ray)));
+    if (rest.length < needed - 1) continue;
+    const others = choosePairs(rest, needed - 1);
+    if (others) return [head, ...others];
+  }
+  return null;
+}

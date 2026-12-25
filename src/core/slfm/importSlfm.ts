@@ -8,6 +8,7 @@ import {
   hexColor,
   ok,
   type Result,
+  radians,
   type StrandIndex,
   strandIndex,
   type TileDefId,
@@ -29,8 +30,10 @@ import {
   type StrandRef,
   type StripSettings,
 } from '../model/design.ts';
+import { snapSettings } from '../model/settings.ts';
 import { edgeLengthOf, shapeEdges, shapeVertices } from '../model/shape.ts';
 import type { CustomTemplate, EdgePair, Motif, TemplateSymmetry, TileDef, TileShape } from '../model/tile.ts';
+import { edgePairs } from '../pattern/customTemplate.ts';
 import { generateStrands } from '../pattern/generate.ts';
 import { finishStrands, matchStrands, type Strand, type StrandSpec } from '../pattern/strand.ts';
 import type { StrandTable } from '../trace/traceGroup.ts';
@@ -43,6 +46,7 @@ import {
   type LegacyStrand,
   type LegacyTemplate,
   type LegacyTile,
+  type LegacyTileId,
 } from './schema.ts';
 
 export type ImportError =
@@ -81,20 +85,26 @@ export function importSlfm(text: string, newId: () => string): Result<ImportedDe
 }
 
 function convert(file: LegacyDocument, newId: () => string): Result<ImportedDesign, ImportError> {
-  const defs = new Map<number, TileDef>();
+  const defs = new Map<LegacyTileId, TileDef>();
   const stored = new Map<TileDefId, readonly Strand[]>();
   const palette: TileDef[] = [];
-  const addDef = (tile: LegacyTile): boolean => {
+  const addDef = (tile: LegacyTile, turn = 0): boolean => {
     if (!edgesExist(tile)) return false;
     const shape: TileShape = { kind: 'measured', vertices: tile.vertices.map(({ x, y }) => ({ x, y })) };
-    const def = { id: tileDefId(newId()), shape, motif: importMotif(tile, shape) };
+    const def: TileDef = {
+      id: tileDefId(newId()),
+      shape,
+      motif: importMotif(tile, shape),
+      ...(turn === 0 ? {} : { turn: radians(turn) }),
+    };
     palette.push(def);
-    defs.set(tile.polygonID, def);
+    // The first of several with one id counts, as in the legacy app.
+    if (!defs.has(tile.polygonID)) defs.set(tile.polygonID, def);
     stored.set(def.id, importStrands(tile.patterns, shape));
     return true;
   };
   for (const [i, tile] of file.palette.entries()) {
-    if (!addDef(tile)) return err({ kind: 'malformed', path: `palette.${i}.patterns` });
+    if (!addDef(tile, turnOf(tile))) return err({ kind: 'malformed', path: `palette.${i}.patterns` });
   }
 
   const groups: MeasuredGroup[] = [];
@@ -178,6 +188,13 @@ const affine = <A extends Space, B extends Space>([x, y]: LegacyMatrix): Affine<
   f: y[2],
 });
 
+/** Tiles in the palette are turned about their centre, and nothing else. */
+function turnOf({ transform }: LegacyTile): number {
+  if (!transform) return 0;
+  const { a, b } = affine<'tile', 'group'>(transform);
+  return Math.atan2(b, a);
+}
+
 const isFullTile = (placed: LegacyPlacement): placed is LegacyPlacement & LegacyTile =>
   placed.vertices !== undefined && placed.patterns !== undefined;
 
@@ -248,11 +265,15 @@ function importMotif(tile: LegacyTile, shape: TileShape): Motif {
   }
 }
 
-const SYMMETRY: Readonly<Record<LegacyTemplate['symmetrySpec'], TemplateSymmetry>> = {
-  mirrorCrop: 'mirrorExtend',
-  mirrorNoCrop: 'mirrorTruncate',
-  noMirror: 'none',
-};
+/** A template that was added and not changed since says mirrorNoCrop, but is drawn like mirrorCrop. */
+function symmetryOf({
+  symmetrySpec,
+  isSymmetric = symmetrySpec !== 'noMirror',
+  isCropped = symmetrySpec === 'mirrorCrop',
+}: LegacyTemplate): TemplateSymmetry {
+  if (!isSymmetric) return 'none';
+  return isCropped ? 'mirrorExtend' : 'mirrorTruncate';
+}
 
 function importTemplate(template: LegacyTemplate, shape: TileShape): CustomTemplate {
   const edges = shapeEdges(shape);
@@ -271,7 +292,7 @@ function importTemplate(template: LegacyTemplate, shape: TileShape): CustomTempl
     span: template.patternDepth,
   } as const;
   // Strata has a template marked as following the rule whose edges don't.
-  const followsRule = template.edgesSpec === 'auto' && samePairs(pairs, pairsByRule(rule, sides));
+  const followsRule = template.edgesSpec === 'auto' && samePairs(pairs, edgePairs(rule, sides));
 
   // Legacy control points are in the tile frame, dragged on the template's first edge.
   const edge = defined(edges[edgeIndex(template.startEdge, sides)], 'start edge');
@@ -283,21 +304,11 @@ function importTemplate(template: LegacyTemplate, shape: TileShape): CustomTempl
     edges: followsRule ? rule : { kind: 'manual', pairs },
     startOffset: template.startProportion - 0.5,
     endOffset: template.endProportion - 0.5,
-    symmetry: SYMMETRY[template.symmetrySpec],
+    symmetry: symmetryOf(template),
     controlPoints: template.points.map(({ transform: [x, y] }) =>
       scale(apply(turn, subtract({ x: x[2], y: y[2] }, origin)), 1 / length),
     ),
   };
-}
-
-/** The edges that an 'every' rule stands for. */
-export function pairsByRule(
-  rule: Extract<CustomTemplate['edges'], { kind: 'every' }>,
-  sides: number,
-): readonly EdgePair[] {
-  return Array.from({ length: sides }, (_, i) => i)
-    .filter((i) => (i - rule.start) % rule.interval === 0)
-    .map((i) => ({ start: edgeIndex(i, sides), end: edgeIndex(i + rule.span, sides), flipped: false }));
 }
 
 const samePairs = (a: readonly EdgePair[], b: readonly EdgePair[]): boolean =>
@@ -310,7 +321,7 @@ const samePairs = (a: readonly EdgePair[], b: readonly EdgePair[]): boolean =>
 function importJoins(
   listed: readonly (readonly [readonly [number, number], readonly [number, number]])[],
   tiles: readonly MeasuredTile[],
-  defs: ReadonlyMap<number, TileDef>,
+  defs: ReadonlyMap<LegacyTileId, TileDef>,
   toCanvas: Affine<'group', 'canvas'>,
 ): { readonly planarJoins: readonly Join[]; readonly nonPlanarJoins: readonly Join[] } | null {
   const shapes = new Map([...defs.values()].map((def) => [def.id, def.shape]));
@@ -382,9 +393,10 @@ function importCropPoints(
     let best: CropPoint | null = null;
     let bestDistance: number = TOLERANCE.position;
     for (const { point, at } of candidates) {
-      // Corners of neighbouring tiles share a place up to rounding. Take the first of them.
+      // Neighbouring tiles have a corner in the same place only up to a few 1e-4 px, and cut strands have to
+      // be more exact than that. So take the nearest one, and the first if several are equally near.
       const away = distance(at, target);
-      if (away < bestDistance - 1e-3) {
+      if (away < bestDistance) {
         best = point;
         bestDistance = away;
       }
@@ -421,7 +433,7 @@ function importColors(
 
 function importSettings(saved: NonNullable<LegacyDocument['stripViewParams']>): StripSettings {
   // The legacy app skips a saved 0 and keeps whatever was on the slider. Here 0 means 0.
-  return {
+  return snapSettings({
     thickness: saved.thickness ?? DEFAULT_SETTINGS.thickness,
     extension: saved.extension ?? DEFAULT_SETTINGS.extension,
     outline: saved.outline ?? DEFAULT_SETTINGS.outline,
@@ -430,5 +442,5 @@ function importSettings(saved: NonNullable<LegacyDocument['stripViewParams']>): 
     interSpacing: saved.interSpacing ?? DEFAULT_SETTINGS.interSpacing,
     printWidth: saved.printWidth ?? DEFAULT_SETTINGS.printWidth,
     printHeight: saved.printHeight ?? DEFAULT_SETTINGS.printHeight,
-  };
+  });
 }

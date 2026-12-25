@@ -1,0 +1,218 @@
+import { assertNever, defined, type Result, strandIndex, type TileDefId } from '../../src/core/brand.ts';
+import type { Design, ExactTile, MeasuredTile } from '../../src/core/model/design.ts';
+import type { TileDef } from '../../src/core/model/tile.ts';
+import type { Constraint, FreeVariable, SegmentRef } from '../../src/core/optimize/constraint.ts';
+import { originalOf } from '../../src/core/optimize/evaluate.ts';
+import { sameVariable } from '../../src/core/optimize/handles.ts';
+import type { NewMotifs } from '../../src/core/optimize/objective.ts';
+import { generateStrands } from '../../src/core/pattern/generate.ts';
+import { matchStrands, type Strand, stopsOf } from '../../src/core/pattern/strand.ts';
+import type { StrandTable } from '../../src/core/trace/traceGroup.ts';
+import { openText } from './compare.ts';
+import type { RecordedMotif, RecordedStrand, XY } from './recordings.ts';
+
+// The shape of what the optimize-* scenarios save.
+
+export interface RecordedSegmentRef {
+  readonly group: number;
+  readonly tile: number;
+  readonly strand: number;
+  readonly vertexRange: readonly [number, number];
+}
+export interface RecordedVariable {
+  readonly polygonID: number;
+  readonly isCustom: boolean;
+  readonly customIdx: number | null;
+  readonly customTemplateIdx: number | null;
+}
+export interface RecordedConstraint {
+  readonly displayName: string;
+  readonly weight: number;
+  readonly param: number | null;
+  readonly segments: readonly (RecordedSegmentRef & {
+    readonly ends: readonly [XY, XY];
+    readonly patternHandles: readonly (RecordedVariable & {
+      readonly intersectingIdx: number;
+      readonly varied: boolean;
+    })[];
+  })[];
+}
+/** NaN and errors are saved as text. */
+export type RecordedValue = number | string;
+export interface RecordedRun {
+  readonly name: string;
+  readonly design: string;
+  /** Instead of `design`, for files made up by the recorder. */
+  readonly slfm?: string;
+  readonly constraints: readonly RecordedConstraint[];
+  readonly before: { readonly each: readonly RecordedValue[]; readonly weightedSum: RecordedValue };
+  readonly outcome: {
+    readonly variables: readonly RecordedVariable[];
+    readonly start: readonly number[];
+    /** null when nothing was varied. */
+    readonly firstTry?: { readonly vector: readonly number[]; readonly total: RecordedValue };
+    readonly result: readonly number[] | null;
+    readonly error?: string;
+    readonly applied: readonly number[];
+    readonly evaluations: number;
+    readonly rejected: number;
+  };
+  readonly after: { readonly each: readonly RecordedValue[]; readonly weightedSum: RecordedValue } | null;
+  readonly tileDefs: readonly {
+    readonly polygonID: number;
+    readonly motif: RecordedMotif;
+    readonly strands: readonly RecordedStrand[];
+  }[];
+}
+
+/** An opened design with a way from the numbers in recordings to the ids in the model. */
+export class LegacyDesign {
+  readonly design: Design;
+  readonly #stored: StrandTable;
+  readonly #defs = new Map<number, TileDef>();
+
+  constructor(slfm: string) {
+    const { design, storedStrands } = openText(slfm);
+    this.design = design;
+    this.#stored = storedStrands;
+    const file: { palette: { polygonID: number }[] } = JSON.parse(slfm);
+    file.palette.forEach(({ polygonID }, i) => {
+      this.#defs.set(polygonID, defined(design.palette[i], 'definition'));
+    });
+  }
+
+  def(polygonID: number): TileDef {
+    return defined(this.#defs.get(polygonID), `tile ${polygonID}`);
+  }
+
+  /**
+   * The segment that was picked on the canvas. Files list strands in another order than the generators, and
+   * some of them the other way round.
+   */
+  picked({ group, tile, strand, vertexRange: [from, to] }: RecordedSegmentRef): SegmentRef {
+    const placed = defined(this.design.groups[group]?.tiles[tile], 'tile');
+    const def = defined(
+      this.design.palette.find(({ id }) => id === placed.def),
+      'definition',
+    );
+    const stored = defined(this.#stored.get(def.id), 'stored strands');
+    const generated = generateStrands(def);
+    const index = defined(matchStrands(stored, generated)[strand], 'generated strand');
+    const [mine, theirs] = [defined(generated[index], 'strand'), defined(stored[strand], 'strand')];
+    const last = stopsOf(theirs).length - 1;
+    const [a, b] = runsTheSameWay(mine, theirs) ? [from, to] : [last - to, last - from];
+    return { strand: { tile: placed.id, strand: index }, from: a, to: b };
+  }
+
+  /**
+   * The segment that a legacy search measured. It keeps the number of the picked strand but looks it up after
+   * regenerating the motif, so it can be another strand.
+   */
+  searched({ group, tile, strand, vertexRange: [from, to] }: RecordedSegmentRef): SegmentRef {
+    const placed = defined(this.design.groups[group]?.tiles[tile], 'tile');
+    return { strand: { tile: placed.id, strand: strandIndex(strand) }, from, to };
+  }
+
+  variable({ polygonID, isCustom, customIdx, customTemplateIdx }: RecordedVariable): FreeVariable {
+    const def = this.def(polygonID).id;
+    return isCustom
+      ? {
+          kind: 'controlPoint',
+          def,
+          template: defined(customIdx, 'template'),
+          point: defined(customTemplateIdx, 'control point'),
+        }
+      : { kind: 'motifAngle', def };
+  }
+
+  /** `keep` constraints remember the picked segment, also when the search then measures another one. */
+  constraint(recorded: RecordedConstraint, measured: 'picked' | 'searched'): Constraint {
+    const segments = recorded.segments.map((segment) => this[measured](segment));
+    const [first, second] = segments;
+    const one = (): readonly [SegmentRef] => [defined(first, 'segment')];
+    const two = (): readonly [SegmentRef, SegmentRef] => [...one(), defined(second, 'second segment')];
+    const vary: FreeVariable[] = [];
+    for (const handle of recorded.segments.flatMap((segment) => segment.patternHandles)) {
+      const variable = this.variable(handle);
+      if (handle.varied && !vary.some((other) => sameVariable(other, variable))) vary.push(variable);
+    }
+    const base = { weight: recorded.weight, vary };
+    const original = (kind: 'keepGradient' | 'keepLength' | 'keepAngle') => {
+      const [a, b] = recorded.segments.map((segment) => this.picked(segment));
+      const from = defined(a, 'segment');
+      return unwrap(
+        kind === 'keepAngle'
+          ? originalOf(this.design, { kind, segments: [from, defined(b, 'second segment')] })
+          : originalOf(this.design, { kind, segments: [from] }),
+      );
+    };
+    const target = () => defined(recorded.param, 'target');
+    const kind = defined(KINDS[recorded.displayName], recorded.displayName);
+    switch (kind) {
+      case 'parallel':
+      case 'perpendicular':
+      case 'collinear':
+      case 'equalLength':
+      case 'bisect':
+        return { ...base, kind, segments: two() };
+      case 'keepGradient':
+      case 'keepLength':
+        return { ...base, kind, segments: one(), original: original(kind) };
+      case 'keepAngle':
+        return { ...base, kind, segments: two(), original: original(kind) };
+      case 'gradientOf':
+      case 'lengthOf':
+        return { ...base, kind, segments: one(), target: target() };
+      case 'angleOf':
+      case 'lengthRatio':
+      case 'lengthDifference':
+        return { ...base, kind, segments: two(), target: target() };
+      default:
+        return assertNever(kind);
+    }
+  }
+}
+
+const KINDS: Readonly<Record<string, Constraint['kind']>> = {
+  Parallel: 'parallel',
+  Perpendicular: 'perpendicular',
+  Collinear: 'collinear',
+  'Equal length': 'equalLength',
+  Bisect: 'bisect',
+  'Const Gradient': 'keepGradient',
+  'Const Length': 'keepLength',
+  'Const Angle': 'keepAngle',
+  'Angle of': 'angleOf',
+  'Gradient of': 'gradientOf',
+  'Length of': 'lengthOf',
+  'Length ratio of': 'lengthRatio',
+  'Length diff of': 'lengthDifference',
+};
+
+function runsTheSameWay(a: Strand, b: Strand): boolean {
+  const [from, to] = [defined(b.vertices[0], 'vertex'), defined(b.vertices.at(-1), 'vertex')];
+  const start = defined(a.vertices[0], 'vertex');
+  return Math.hypot(start.x - from.x, start.y - from.y) < Math.hypot(start.x - to.x, start.y - to.y);
+}
+
+export function unwrap<T>(result: Result<T, unknown>): T {
+  if (!result.ok) throw new Error(`Failed: ${JSON.stringify(result.error)}`);
+  return result.value;
+}
+
+/** What the setMotifs command does. */
+export function withMotifs(design: Design, motifs: NewMotifs): Design {
+  const changed = new Map(motifs.map(({ def, motif }) => [def, motif]));
+  return {
+    ...design,
+    palette: design.palette.map((def) => ({ ...def, motif: changed.get(def.id) ?? def.motif })),
+  };
+}
+export const defOf = (design: Design, id: TileDefId): TileDef =>
+  defined(
+    design.palette.find((def) => def.id === id),
+    'definition',
+  );
+
+export const allTiles = (design: Design) =>
+  design.groups.flatMap((group): readonly (MeasuredTile | ExactTile)[] => group.tiles);

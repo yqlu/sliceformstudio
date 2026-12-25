@@ -1,0 +1,365 @@
+import { describe, expect, test } from 'vitest';
+import {
+  colorGroupId,
+  defined,
+  degrees,
+  edgeIndex,
+  groupId,
+  hexColor,
+  strandIndex,
+  tileDefId,
+  tileId,
+} from '../../src/core/brand.ts';
+import type { Command } from '../../src/core/commands/command.ts';
+import { regularTileDef, typedTileDef } from '../../src/core/commands/newTileDef.ts';
+import { identity, translation } from '../../src/core/geometry/space.ts';
+import {
+  type ColorGroup,
+  type Crop,
+  DEFAULT_SETTINGS,
+  type Design,
+  EMPTY_DESIGN,
+  type StrandRef,
+} from '../../src/core/model/design.ts';
+import { indexDesign } from '../../src/core/model/designIndex.ts';
+import type { Motif } from '../../src/core/model/tile.ts';
+import {
+  edgeAt,
+  expectGroups,
+  groupAt,
+  groupScenario,
+  joinList,
+  mustRun,
+  run,
+  tileAt,
+} from '../support/commands.ts';
+import { idSource, openCorpus, openText } from '../support/compare.ts';
+import { recordedScenario } from '../support/recordings.ts';
+
+const newId = idSource('new');
+const star: Motif = { kind: 'star', angle: degrees(78.8), depth: 1 };
+
+function refused(design: Design, command: Command): string | null {
+  const result = run(design, command, newId);
+  return result.ok ? null : result.error.kind;
+}
+
+/** A square and a hexagon in the palette, and one of each on the canvas. */
+function twoTiles(): Design {
+  let design = EMPTY_DESIGN;
+  for (const sides of [4, 6]) {
+    const def = regularTileDef(sides, newId);
+    if (!def.ok) throw new Error('Refused');
+    design = mustRun(design, { kind: 'addTileDef', def: def.value }, newId);
+    const at = translation<'group', 'canvas'>(sides * 100, 0);
+    design = mustRun(design, { kind: 'placeTile', def: def.value.id, at }, newId);
+  }
+  return design;
+}
+const defAt = (design: Design, i: number) => defined(design.palette[i], 'definition').id;
+
+describe('joining from the palette', () => {
+  test('adds a copy that is already joined, at every edge', () => {
+    const design = twoTiles();
+    for (let fixed = 0; fixed < 6; fixed++) {
+      for (let edge = 0; edge < 4; edge++) {
+        const moving = { def: defAt(design, 0), edge: edgeIndex(edge, 4) };
+        const command = {
+          kind: 'joinEdges',
+          fixed: edgeAt(design, [1, 0, fixed]),
+          moving,
+          planar: true,
+        } as const;
+        const joined = mustRun(design, command, newId);
+        expect(joined.groups.map((group) => group.tiles.length)).toEqual([1, 2]);
+        expect(joined.palette).toEqual(design.palette);
+        expect(joinList(joined, groupAt(joined, 1))).toEqual([`[[0,${fixed}],[1,${edge}],true]`]);
+
+        // The same as placing the tile first and then clicking both edges.
+        const at = translation<'group', 'canvas'>(-300, 50);
+        const placed = mustRun(design, { kind: 'placeTile', def: moving.def, at }, newId);
+        const onCanvas = { ...command, moving: edgeAt(placed, [2, 0, edge]) };
+        const byHand = mustRun(placed, onCanvas, newId);
+        expect(tileAt(byHand, 1, 1).toGroup).toEqual(tileAt(joined, 1, 1).toGroup);
+      }
+    }
+  });
+
+  test('works the same with planar mode off, because the copy has no place of its own yet', () => {
+    const design = twoTiles();
+    const command = {
+      kind: 'joinEdges',
+      fixed: edgeAt(design, [1, 0, 2]),
+      moving: { def: defAt(design, 0), edge: edgeIndex(1, 4) },
+    } as const;
+    const joined = mustRun(design, { ...command, planar: false }, newId);
+    expect(joinList(joined, groupAt(joined, 1))).toEqual(['[[0,2],[1,1],true]']);
+  });
+
+  test('works for sides that are too short to have a direction', () => {
+    // Both ends of the short sides are rounded to the same place.
+    const def = typedTileDef({ lengths: '[1,1e-9,1,1e-9]', angles: '[90,90,90,90]' }, newId);
+    if (!def.ok) throw new Error('Refused');
+    const added = mustRun(EMPTY_DESIGN, { kind: 'addTileDef', def: def.value }, newId);
+    const design = mustRun(added, { kind: 'placeTile', def: def.value.id, at: identity() }, newId);
+    const moving = { def: def.value.id, edge: edgeIndex(3, 4) };
+    const fixed = edgeAt(design, [0, 0, 1]);
+    const joined = mustRun(design, { kind: 'joinEdges', fixed, moving, planar: true }, newId);
+    expect(Object.values(tileAt(joined, 0, 1).toGroup).every(Number.isFinite)).toBe(true);
+  });
+
+  test('refuses an edge of another length', () => {
+    const { design } = openCorpus('starter/57');
+    const index = indexDesign(design);
+    const free = index
+      .tiles(groupAt(design, 0))
+      .flatMap((tile) => [0, 1, 2, 3, 4].map((e) => edgeAt(design, [0, tile.position, e])))
+      .filter((edge) => !index.partner(edge));
+    const answers = free.flatMap((fixed) =>
+      design.palette.map((def) =>
+        refused(design, {
+          kind: 'joinEdges',
+          fixed,
+          moving: { def: def.id, edge: edgeIndex(0, 5) },
+          planar: true,
+        }),
+      ),
+    );
+    expect(new Set(answers)).toEqual(new Set([null, 'edgeLengthMismatch']));
+  });
+});
+
+test('two edges of one group that already lie on each other can be joined, unlike in the legacy app', () => {
+  const { design } = openCorpus('starter/848');
+  const group = defined(design.groups[0], 'group');
+  if (group.kind !== 'measured') throw new Error('Expected a measured group');
+  for (const missed of group.planarJoins) {
+    const planarJoins = group.planarJoins.filter((join) => join !== missed);
+    const incomplete: Design = { ...design, groups: [{ ...group, planarJoins }] };
+    const command = { kind: 'joinEdges', fixed: missed.a, moving: missed.b, planar: true } as const;
+    const joined = mustRun(incomplete, command, newId);
+    expect(joinList(joined, group.id)).toEqual(joinList(design, group.id));
+    expect(refused(joined, command)).toBe('alreadyConnected');
+  }
+});
+
+test('an edge cannot be joined to itself', () => {
+  const design = twoTiles();
+  const edge = edgeAt(design, [0, 0, 0]);
+  for (const planar of [true, false]) {
+    expect(refused(design, { kind: 'joinEdges', fixed: edge, moving: edge, planar })).toBe(
+      'alreadyConnected',
+    );
+  }
+});
+
+test('a tile joined to itself in a row only loses that join, unlike in the legacy app', () => {
+  const scenario = groupScenario('non-planar');
+  const { steps } = defined(
+    scenario.cases.find(({ name }) => name === 'breaking a tile joined to itself in a row'),
+    'case',
+  );
+  const recorded = steps.filter((step) => step.groups).map((step) => defined(step.groups, 'groups'));
+  const [, beforeSelfJoin, , afterBreak] = recorded;
+  let { design } = openText(defined(scenario.files.pieces, 'file'));
+  const ids = new Map(design.palette.map((def, i) => [def.id, i + 1]));
+  const join = (moving: readonly [number, number, number], fixed: readonly [number, number, number]) => {
+    const planar = moving[0] !== fixed[0];
+    const edges = { moving: edgeAt(design, moving), fixed: edgeAt(design, fixed) };
+    design = mustRun(design, { kind: 'joinEdges', ...edges, planar }, newId);
+  };
+  join([2, 0, 1], [1, 0, 3]);
+  join([2, 0, 1], [1, 1, 3]);
+  join([1, 1, 0], [1, 1, 2]);
+  design = mustRun(design, { kind: 'breakEdge', edge: edgeAt(design, [1, 1, 0]) }, newId);
+  expectGroups(design, defined(beforeSelfJoin, 'groups'), ids, 'row');
+  expect(afterBreak?.[1]?.joins).toEqual([]);
+});
+
+describe('colors', () => {
+  type SavedColors = { colorMap: { color: { hex: string }; strips: { patternList: unknown[] }[] }[] };
+  const summary = (design: Design) =>
+    design.colors.map(({ color, strips }) => ({
+      color,
+      strips: strips.map((strip) =>
+        strip.map(({ tile, strand }) => {
+          const { group, position } = indexDesign(design).tile(tile);
+          return [design.groups.indexOf(group), position, strand];
+        }),
+      ),
+    }));
+
+  test('a new motif takes them off the strands of its tiles, and strips without other strands lose theirs', () => {
+    const recorded =
+      recordedScenario<Record<string, { steps: { do: { kind: string }; after?: { file?: string } }[] }>>(
+        'paint-edit',
+      );
+    const saved = (name: string) =>
+      defined(recorded[name]?.steps.find((step) => step.do.kind === 'save')?.after?.file, 'saved file');
+    // The same strips are painted in both, but one file was saved before the motif changed and one after.
+    const { design } = openText(saved('editAfterReopening'));
+    const octagon = defAt(design, 1);
+    const edited = mustRun(design, { kind: 'setMotifs', motifs: [{ def: octagon, motif: star }] }, newId);
+    const { design: wanted } = openText(saved('saveBeforeRetracing'));
+    expect(edited.palette.map((def) => def.motif)).toEqual(wanted.palette.map((def) => def.motif));
+    expect(design.colors.map((color) => color.strips.length)).toEqual([2, 2]);
+    expect(summary(edited)).toEqual(summary(wanted));
+  });
+
+  test('go with a deleted group', () => {
+    const { copyAndDelete } = recordedScenario<{
+      copyAndDelete: {
+        steps: {
+          after?: {
+            file?: string;
+            strips?: [number, number][][][];
+            colors?: { hex: string; strips: [number, number][] }[];
+          };
+        }[];
+      };
+    }>('paint-groups');
+    const stateAfter = (step: number) => defined(copyAndDelete.steps[step]?.after, 'state');
+    const { design } = openCorpus('starter/hexagons');
+    const copied = mustRun(design, { kind: 'copyGroup', group: groupAt(design, 0) }, newId);
+    const colors = defined(stateAfter(6).colors, 'colors').map(
+      ({ hex, strips }, i): ColorGroup => ({
+        id: colorGroupId(`color${i}`),
+        color: defined(hexColor(hex), 'color'),
+        name: hex,
+        strips: strips.map(([group, strip]) =>
+          defined(stateAfter(5).strips?.[group]?.[strip], 'strip').map(
+            ([tile, strand]): StrandRef => ({
+              tile: tileAt(copied, group, tile).id,
+              strand: strandIndex(strand),
+            }),
+          ),
+        ),
+      }),
+    );
+    const painted = mustRun(copied, { kind: 'setColors', colors }, newId);
+    const left = mustRun(painted, { kind: 'deleteGroup', group: groupAt(painted, 0) }, newId);
+
+    // The file has null for a strand that is gone.
+    const { colorMap }: SavedColors = JSON.parse(defined(stateAfter(9).file, 'saved file'));
+    const wanted = colorMap
+      .map(({ color, strips }) => ({
+        color: color.hex,
+        strips: strips
+          .map(({ patternList }) => patternList.filter((ref) => ref !== null))
+          .filter((strip) => strip.length > 0),
+      }))
+      .filter(({ strips }) => strips.length > 0);
+    expect(wanted).toHaveLength(1);
+    expect(summary(left)).toEqual(wanted);
+  });
+
+  test('are refused on strands of missing tiles, and get different ids', () => {
+    const design = twoTiles();
+    const id = colorGroupId('same');
+    const color = defined(hexColor('#f00'), 'color');
+    const red = (tile: StrandRef['tile']): ColorGroup => ({
+      id,
+      color,
+      name: 'Red',
+      strips: [[{ tile, strand: strandIndex(0) }]],
+    });
+    const { id: tile } = tileAt(design, 0, 0);
+    expect(refused(design, { kind: 'setColors', colors: [red(tileId('gone'))] })).toBe('notFound');
+    const twice = mustRun(design, { kind: 'setColors', colors: [red(tile), red(tile)] }, newId);
+    expect(new Set(twice.colors.map((group) => group.id)).size).toBe(2);
+  });
+});
+
+describe('crop points', () => {
+  test('go with a deleted group', () => {
+    const { design } = openCorpus('gallery/foliage');
+    expect(design.crop.points.length).toBeGreaterThan(2);
+    const more = mustRun(design, { kind: 'copyGroup', group: groupAt(design, 0) }, newId);
+    expect(more.crop).toEqual(design.crop);
+    const point = { kind: 'center', tile: tileAt(more, 1, 0).id } as const;
+    const crop: Crop = { enabled: false, points: [...more.crop.points, point] };
+    const cropped = mustRun(more, { kind: 'setCrop', crop }, newId);
+    const left = mustRun(cropped, { kind: 'deleteGroup', group: groupAt(more, 0) }, newId);
+    expect(left.crop).toEqual({ enabled: false, points: [point] });
+  });
+
+  test('are refused on things that do not exist', () => {
+    const design = twoTiles();
+    const { id: tile } = tileAt(design, 0, 0);
+    const refusal = (point: Crop['points'][number]) =>
+      refused(design, { kind: 'setCrop', crop: { enabled: true, points: [point] } });
+    expect(refusal({ kind: 'vertex', tile, vertex: 3 })).toBeNull();
+    expect(refusal({ kind: 'vertex', tile, vertex: 4 })).toBe('notFound');
+    expect(refusal({ kind: 'center', tile: tileId('gone') })).toBe('notFound');
+    expect(refusal({ kind: 'edgeMidpoint', edge: { tile, edge: edgeIndex(4, 6) } })).toBe('notFound');
+  });
+});
+
+test('a new motif replaces strands that only one copy had', () => {
+  const { design } = openCorpus('old/decagons_infer_v02');
+  const own = design.groups.flatMap((group) => group.tiles.filter((tile) => tile.ownStrands));
+  expect(own.length).toBeGreaterThan(0);
+  const def = defined(own[0], 'tile').def;
+  const changed = mustRun(design, { kind: 'setMotifs', motifs: [{ def, motif: star }] }, newId);
+  for (const group of changed.groups) {
+    for (const tile of group.tiles) {
+      if (tile.def === def) expect(tile).not.toHaveProperty('ownStrands');
+    }
+  }
+});
+
+test('clearing the canvas keeps the palette, the settings and the crop switch', () => {
+  const { design } = openCorpus('gallery/foliage_colored');
+  const cleared = mustRun(design, { kind: 'clearCanvas' }, newId);
+  expect(cleared).toEqual({
+    ...design,
+    groups: [],
+    colors: [],
+    crop: { enabled: design.crop.enabled, points: [] },
+  });
+});
+
+test('settings are changed one by one, and the view as a whole', () => {
+  const settings = mustRun(EMPTY_DESIGN, { kind: 'setSettings', settings: { thickness: 7 } }, newId);
+  expect(settings).toEqual({ ...EMPTY_DESIGN, settings: { ...DEFAULT_SETTINGS, thickness: 7 } });
+  const view = translation<'canvas', 'screen'>(3, 4);
+  expect(mustRun(EMPTY_DESIGN, { kind: 'setView', view }, newId).view).toEqual(view);
+});
+
+test('a definition whose id is taken gets a new one', () => {
+  const design = twoTiles();
+  const def = defined(design.palette[0], 'definition');
+  const added = mustRun(design, { kind: 'addTileDef', def }, newId);
+  expect(added.palette).toHaveLength(3);
+  expect(added.palette[2]).toEqual({ ...def, id: added.palette[2]?.id });
+});
+
+test('says so when something does not exist', () => {
+  const design = twoTiles();
+  const group = groupId('gone');
+  const def = tileDefId('gone');
+  const edge = { tile: tileId('gone'), edge: edgeIndex(0, 3) };
+  const missingEdge = { tile: tileAt(design, 0, 0).id, edge: edgeIndex(4, 6) };
+  const real = edgeAt(design, [0, 0, 0]);
+  const commands: Command[] = [
+    { kind: 'duplicateTileDef', def },
+    { kind: 'deleteTileDef', def },
+    { kind: 'setMotifs', motifs: [{ def, motif: star }] },
+    { kind: 'placeTile', def, at: identity() },
+    { kind: 'transformGroup', group, toCanvas: identity() },
+    { kind: 'copyGroup', group },
+    { kind: 'deleteGroup', group },
+    { kind: 'breakEdge', edge },
+    { kind: 'breakEdge', edge: missingEdge },
+    { kind: 'joinEdges', fixed: edge, moving: real, planar: true },
+    { kind: 'joinEdges', fixed: real, moving: missingEdge, planar: false },
+    { kind: 'joinEdges', fixed: real, moving: { def, edge: edge.edge }, planar: true },
+    {
+      kind: 'joinEdges',
+      fixed: real,
+      moving: { def: defAt(design, 0), edge: missingEdge.edge },
+      planar: true,
+    },
+  ];
+  for (const command of commands) expect(refused(design, command), command.kind).toBe('notFound');
+});

@@ -84,8 +84,8 @@ export interface EdgeEnd {
  * Works out angles and crossings.
  *
  * `lines` holds the tile's edges, followed by any crop lines. `edgeCount` says where the crop lines start.
- * `before` is given after cropping: for each tile edge, the ends that were on it before. They decide whether
- * an end crosses, because its neighbour may have been cropped away.
+ * `before` is given after cropping: for each tile edge, the ends that were on it before, with strands numbered
+ * as in `source`. They decide whether an end crosses, because its neighbour may have been cropped away.
  */
 export function finishStrands(
   paths: readonly StrandPath[],
@@ -112,9 +112,17 @@ export function finishStrands(
   const crossesEnd = paths.map(() => false);
   const onLine = endsByLine(paths, angles, lines.length);
   onLine.forEach((ends, line) => {
-    for (const { end, crosses } of judgeCrossing(ends, before?.[line])) {
+    const uncropped = before?.[line];
+    ends.forEach((end, i) => {
+      // Matched by strand and not by angle, which changes if the strand is cut close to its first corner.
+      const source = paths[end.strand]?.source;
+      const crosses = uncropped
+        ? uncropped.some(
+            (o, j) => o.strand === source && o.atStart === end.atStart && crossesAt(uncropped, j),
+          )
+        : crossesAt(ends, i);
       (end.atStart ? crossesStart : crossesEnd)[end.strand] = crosses;
-    }
+    });
   });
 
   const crossings = findCrossings(vertices);
@@ -174,17 +182,11 @@ function endsByLine(
 }
 
 /** An end crosses when the next or previous end on the same line is at the same position. */
-function judgeCrossing(ends: readonly EdgeEnd[], before: readonly EdgeEnd[] = ends) {
-  const crossesAt = (i: number) => {
-    const here = defined(before[i], 'edge end').proportion;
-    return [before[i - 1], before[i + 1]].some(
-      (other) => other !== undefined && near(other.proportion, here, TOLERANCE.proportion),
-    );
-  };
-  return before.flatMap((original, i) => {
-    const end = before === ends ? original : ends.find((candidate) => sameEnd(candidate, original));
-    return end ? [{ end, crosses: crossesAt(i) }] : [];
-  });
+function crossesAt(ends: readonly EdgeEnd[], i: number): boolean {
+  const here = defined(ends[i], 'edge end').proportion;
+  return [ends[i - 1], ends[i + 1]].some(
+    (other) => other !== undefined && near(other.proportion, here, TOLERANCE.proportion),
+  );
 }
 
 export const sameEnd = (

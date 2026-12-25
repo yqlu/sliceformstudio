@@ -1,4 +1,4 @@
-import type { Degrees, EdgeIndex, TileDefId } from '../brand.ts';
+import type { Degrees, EdgeIndex, Radians, TileDefId } from '../brand.ts';
 import type { ExactLength, PiFraction } from '../exact/ring.ts';
 import type { Point } from '../geometry/space.ts';
 
@@ -62,4 +62,6 @@ export interface TileDef {
   readonly id: TileDefId;
   readonly shape: TileShape;
   readonly motif: Motif;
+  /** How far the tile is turned in the palette, clockwise. New copies start out like that. */
+  readonly turn?: Radians;
 }

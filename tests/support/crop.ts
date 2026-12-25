@@ -134,7 +134,7 @@ const FOUND_STRIPS: Readonly<Record<string, FoundStrip>> = {
             [8.204249, 30.618605, 15],
           ],
         },
-        // These two crossed nothing else. Now they alternate with the strip across the edge.
+        // Nothing decided their level before. Now they alternate with the strip across the edge.
         6: { direction: false },
         7: { direction: true },
       },
@@ -214,8 +214,6 @@ function proportionNow(
   const share = ([from, to]: Line<'canvas'>) =>
     dot(subtract(at, from), subtract(to, from)) / distance(from, to) ** 2;
   const isOn = (p: Point<'canvas'>) => (side: Line<'canvas'>) => distanceToSegment(p, side) < 1e-3;
-  const sides = polygonEdges(region.hull);
-
   const recordedCorners = recordedHull.map(([x, y]): Point<'canvas'> => ({ x, y }));
   const recordedSide = polygonEdges(recordedCorners).find(
     (side) => isOn(at)(side) && Math.abs(share(side) - end.proportion) < 1e-5,
@@ -223,12 +221,8 @@ function proportionNow(
   const [from, to] = defined(recordedSide, 'recorded side');
   const isCorner = (p: Point<'canvas'>) => region.hull.some((corner) => distance(corner, p) < 1e-3);
   if (isCorner(from) && isCorner(to)) return end.proportion;
-  return share(
-    defined(
-      sides.find((side) => isOn(from)(side) && isOn(to)(side)),
-      'side',
-    ),
-  );
+  const side = polygonEdges(region.hull).find((side) => isOn(from)(side) && isOn(to)(side));
+  return share(defined(side, 'side'));
 }
 
 /**

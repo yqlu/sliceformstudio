@@ -12,7 +12,7 @@ import {
 } from '../brand.ts';
 import { ringOf } from '../exact/cyclotomicRing.ts';
 import { ringSize, rotationStep } from '../exact/ring.ts';
-import { isRigid } from '../geometry/space.ts';
+import { isInvertible } from '../geometry/space.ts';
 import type { Design } from '../model/design.ts';
 
 // The Design type as a schema, for files. It only looks at each value by itself. Whether they fit together is up to
@@ -34,9 +34,9 @@ const tile = z.string().transform(tileId);
 const definition = z.string().transform(tileDefId);
 
 const point = z.object({ x: number, y: number });
-const affine = z.object({ a: number, b: number, c: number, d: number, e: number, f: number });
-const placement = affine.refine(isRigid, 'Changes sizes');
-const view = affine.refine(({ a, d }) => a > 0 && d > 0, 'Shows nothing');
+const affine = z
+  .object({ a: number, b: number, c: number, d: number, e: number, f: number })
+  .refine(isInvertible, 'Flattens everything');
 
 const fraction = z.object({ num: z.int(), den: z.int() });
 const length = z.object({
@@ -102,8 +102,8 @@ const join = z.object({ a: edgeRef, b: edgeRef });
 const measuredGroup = z.object({
   kind: z.literal('measured'),
   id: z.string().transform(groupId),
-  toCanvas: placement,
-  tiles: z.array(placedTile.extend({ toGroup: placement, ownStrands })),
+  toCanvas: affine,
+  tiles: z.array(placedTile.extend({ toGroup: affine, ownStrands })),
   planarJoins: z.array(join),
   nonPlanarJoins: z.array(join),
 });
@@ -112,7 +112,7 @@ const exactGroup = z
   .object({
     kind: z.literal('exact'),
     id: z.string().transform(groupId),
-    toCanvas: placement,
+    toCanvas: affine,
     ring: z.object({ order: z.int(), denominator: z.int() }),
     tiles: z.array(placedTile.extend({ rotation: z.int(), vertex0: z.array(z.int()), ownStrands })),
     nonPlanarJoins: z.array(join),
@@ -175,7 +175,7 @@ const design = z.object({
   crop: z.object({ enabled: z.boolean(), points: z.array(cropPoint) }),
   colors: z.array(colorGroup),
   settings,
-  view,
+  view: affine,
 });
 
 /** Without `readonly`, and without the spaces of points, which only exist as types. */

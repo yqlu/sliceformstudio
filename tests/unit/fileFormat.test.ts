@@ -203,8 +203,8 @@ describe('opening', () => {
     ],
     ['a color without a number', (f) => (f.colors[0].color = 'orange'), at('colors.0.color')],
     ['a place out of reach', (f) => (f.groups[1].toCanvas.e = 1e17), at('groups.1.toCanvas.e')],
-    ['a stretched tile', (f) => (f.groups[1].tiles[1].toGroup.a = 2), at('groups.1.tiles.1.toGroup')],
-    ['a flattened group', (f) => (f.groups[0].toCanvas.d = 0), at('groups.0.toCanvas')],
+    ['a flattened tile', (f) => (f.groups[1].tiles[0].toGroup.a = 0), at('groups.1.tiles.0.toGroup')],
+    ['a flattened group', (f) => (f.groups[1].toCanvas.d = 0), at('groups.1.toCanvas')],
     ['a view that shows nothing', (f) => (f.view.a = 0), at('view')],
   ])('a file with %s names the place', (_, damage, error) => {
     expect(open(changed(damage))).toEqual({ ok: false, error });

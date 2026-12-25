@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { defined, degrees, strandIndex } from '../../src/core/brand.ts';
+import { defined, degrees, strandIndex, tileDefId } from '../../src/core/brand.ts';
 import type { Design } from '../../src/core/model/design.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
 import type { TileDef } from '../../src/core/model/tile.ts';
@@ -56,6 +56,18 @@ describe('another Hankin angle', () => {
       }
     }
     expect(reordered).toBeGreaterThan(50);
+  });
+
+  test("close to 90 degrees doesn't mix up the two strands between the same edges", () => {
+    // On a square, the four strands then join opposite edges in pairs.
+    const square: TileDef = {
+      id: tileDefId('square'),
+      shape: { kind: 'regular', sides: 4 },
+      motif: { kind: 'hankin', angle: degrees(89.9), offset: 0 },
+    };
+    expect(numbers(square).map((strand) => edges(square, strand))).toEqual(['1-3', '0-2', '1-3', '0-2']);
+    expect(followStrands(square, at(square, 89.99))).toEqual([0, 1, 2, 3]);
+    expect(followStrands(at(square, 89.99), at(square, 89.99))).toEqual([0, 1, 2, 3]);
   });
 
   test('is refused if a strand connects other edges, even with the same corners and crossings', () => {

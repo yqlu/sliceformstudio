@@ -1,4 +1,7 @@
 import { defined, type StrandIndex, strandIndex } from '../brand.ts';
+import type { Point } from '../geometry/space.ts';
+import { direction, dot, subtract } from '../geometry/vector.ts';
+import { shapeEdges } from '../model/shape.ts';
 import type { TileDef } from '../model/tile.ts';
 import { generateStrands } from '../pattern/generate.ts';
 import type { StrandEnd } from '../pattern/strand.ts';
@@ -20,11 +23,16 @@ export function followStrands(before: TileDef, after: TileDef): readonly StrandI
 }
 
 function identities(def: TileDef): readonly string[] {
-  // Two strands of a Hankin motif leave every edge, often at the same place. They lean to opposite sides.
-  const side = ({ angle }: StrandEnd) => (def.motif.kind !== 'hankin' ? '' : angle < Math.PI / 2 ? 'l' : 'r');
-  return generateStrands(def).map(({ start, end }, i) => {
+  const lines = shapeEdges(def.shape);
+  const place = ({ edge, point }: StrandEnd, towards: Point<'tile'> | undefined) => {
+    if (def.motif.kind !== 'hankin' || edge === null) return edge;
+    // Two strands of a Hankin motif leave every edge, often at the same place. They lean to opposite sides.
+    const lean = dot(subtract(defined(towards, 'vertex'), point), direction(defined(lines[edge], 'edge')));
+    return `${edge}${lean < 0 ? 'l' : 'r'}`;
+  };
+  return generateStrands(def).map(({ start, end, vertices }, i) => {
     const { stops } = defined(strandStops(def)[i], 'stops');
     const sequence = stops.map((stop) => (stop.crossing ? 'x' : 'o')).join('');
-    return `${start.edge}${side(start)} ${end.edge}${side(end)} ${sequence}`;
+    return `${place(start, vertices[1])} ${place(end, vertices.at(-2))} ${sequence}`;
   });
 }

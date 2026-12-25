@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { defined, degrees, tileDefId } from '../../src/core/brand.ts';
+import { defined, degrees, edgeIndex, tileDefId } from '../../src/core/brand.ts';
+import type { Point } from '../../src/core/geometry/space.ts';
 import { shapeVertices } from '../../src/core/model/shape.ts';
 import type { Motif, TileShape } from '../../src/core/model/tile.ts';
 import { extendedRosetteStrands } from '../../src/core/pattern/extendedRosette.ts';
@@ -51,6 +52,9 @@ function spanOf(strands: readonly Strand[], sides: number): number {
   return defined([...spans][0], 'span');
 }
 
+/** Recorded drawings that differ, because the legacy app gave parallel rays a corner about 10^6 px away. */
+const parallel: string[] = [];
+
 describe('Star, Rosette and Extended Rosette', () => {
   const recording = recordedScenario<RegularRecording>('motifs-regular');
   const { palette } = openText(recording.slfm).design;
@@ -91,11 +95,63 @@ describe('Star, Rosette and Extended Rosette', () => {
           expect(strands, where).toHaveLength(sides);
           expect(spanOf(strands, sides), where).toBe(drawn);
           const recorded = drawing.strands.find((s) => s.drawnDepth === drawn);
-          if (recorded) expectEditorStrands(strands, recorded.strands, where);
+          if (recorded && expectEditorStrands(strands, recorded.strands, where) > 0) parallel.push(where);
         }
       }
     },
   );
+
+  test('the recorded ones with mirrored rays that never meet', () => {
+    expect(parallel).toEqual([
+      'Extended Rosette on 6 sides at 30, depth 2',
+      'Extended Rosette on 8 sides at 22.5, depth 2',
+    ]);
+  });
+});
+
+describe('a mirrored strand', () => {
+  const square: TileShape = { kind: 'regular', sides: 4 };
+  /** From the bottom of a square, 50 px wide, to its left side. That is mirrored in a diagonal. x points left. */
+  const cornersOf = (...controlPoints: readonly Point<'edge'>[]) => {
+    const [strand] = draw(square, {
+      kind: 'custom',
+      templates: [
+        {
+          edges: {
+            kind: 'manual',
+            pairs: [{ start: edgeIndex(0, 4), end: edgeIndex(1, 4), flipped: false }],
+          },
+          startOffset: 0,
+          endOffset: 0,
+          symmetry: 'mirrorExtend',
+          controlPoints,
+        },
+      ],
+    });
+    // Adding 0 turns -0 into 0.
+    return defined(strand, 'strand')
+      .vertices.slice(1, -1)
+      .map(({ x, y }) => [x + 0, y + 0]);
+  };
+
+  test('has a corner where its last segment meets the mirror image', () => {
+    expect(cornersOf({ x: 0, y: 0.3 })).toEqual([[0, 0]]);
+    expect(cornersOf({ x: 0.1, y: 0.1 }, { x: 0.1, y: 0.3 })).toHaveLength(3);
+  });
+
+  test('has no such corner if they are parallel, and goes straight on from the points before', () => {
+    // The last control point only gives the direction, here along the diagonal.
+    expect(cornersOf({ x: -0.3, y: 0.3 })).toEqual([]);
+    expect(cornersOf({ x: 0, y: 0.1 }, { x: -0.2, y: 0.3 })).toEqual([
+      [0, 20],
+      [-20, 0],
+    ]);
+  });
+
+  test('has one far away if they are nearly parallel, which is outside the tile', () => {
+    const [[x = 0, y = 0] = []] = cornersOf({ x: -0.3, y: 0.301 });
+    expect(Math.hypot(x, y)).toBeGreaterThan(1000);
+  });
 });
 
 describe('the deepest strands are those that Chrome draws, in every browser', () => {

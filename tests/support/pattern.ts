@@ -1,6 +1,5 @@
 import { expect } from 'vitest';
 import { defined } from '../../src/core/brand.ts';
-import type { Point } from '../../src/core/geometry/space.ts';
 import type { Motif, TileDef } from '../../src/core/model/tile.ts';
 import type { Strand } from '../../src/core/pattern/strand.ts';
 import { stopsOf } from '../../src/core/pattern/strand.ts';
@@ -57,46 +56,52 @@ export interface EditorStrand {
 }
 
 /**
- * Rays that are parallel but for rounding meet far outside the tile. The last bit of Math.sin decides where,
- * and Chrome, which made the recordings, rounds it differently than Node does. So more than 10000 px away,
- * compare 8 digits instead of 4 decimals, and from 1e12 px on, where rounding is all there is, nothing but
- * that.
+ * px. The legacy app gave mirrored rays that are parallel a corner where rounding made them meet. In the
+ * recordings that is always farther away than this, and corners that belong there are much closer.
  */
-function expectCorner(actual: Point<'tile'>, wanted: XY, where: string): void {
-  const away = Math.hypot(...wanted);
-  if (away > 1e12) expect(Math.hypot(actual.x, actual.y), where).toBeGreaterThan(1e12);
-  else expectPoint(actual, wanted, Math.max(LENGTH_TOLERANCE, away * 1e-8), where);
-}
+const NO_CORNER = 1e5;
 
-/** The recorded order and direction count: they decide how strips are numbered. */
+/**
+ * The recorded order and direction count: they decide how strips are numbered. Strands whose mirrored rays
+ * are parallel have to be as recorded except for the corner that they don't have. Returns how many of those
+ * there are.
+ */
 export function expectEditorStrands(
   actual: readonly Strand[],
   wanted: readonly EditorStrand[],
   where: string,
-): void {
+): number {
   expectSame(actual.length, wanted.length, `${where} strand count`);
+  let withoutCorner = 0;
   wanted.forEach((strand, s) => {
     const mine = defined(actual[s], 'strand');
     const at = `${where} strand ${s}`;
+    const corners = strand.corners.filter((corner) => Math.hypot(...corner) < NO_CORNER);
+    const isParallel = corners.length < strand.corners.length;
+    if (isParallel) withoutCorner++;
     for (const which of ['start', 'end'] as const) {
       const [edge, proportion, angle] = strand[which];
       expectSame(mine[which].edge, edge, `${at} ${which} edge`);
       expectNear(mine[which].proportion, proportion, 1e-6, `${at} ${which} proportion`);
-      expectNear(mine[which].angle, angle, 1e-6, `${at} ${which} angle`);
+      // Without any corner, the strand leaves in another direction.
+      if (!isParallel || corners.length > 0) {
+        expectNear(mine[which].angle, angle, 1e-6, `${at} ${which} angle`);
+      }
     }
-    expectSame(mine.vertices.length, strand.corners.length + 2, `${at} vertex count`);
-    strand.corners.forEach((corner, i) => {
-      expectCorner(defined(mine.vertices[i + 1], 'corner'), corner, `${at} corner ${i}`);
+    expectSame(mine.vertices.length, corners.length + 2, `${at} vertex count`);
+    corners.forEach((corner, i) => {
+      expectPoint(defined(mine.vertices[i + 1], 'corner'), corner, LENGTH_TOLERANCE, `${at} corner ${i}`);
     });
-    if (!strand.stops) return;
+    if (!strand.stops || isParallel) return;
     const stops = stopsOf(mine);
     expectSame(stops.length, strand.stops.length, `${at} stop count`);
     strand.stops.forEach(([x, y, crossing], i) => {
       const stop = defined(stops[i], 'stop');
-      expectCorner(stop.point, [x, y], `${at} stop ${i}`);
+      expectPoint(stop.point, [x, y], LENGTH_TOLERANCE, `${at} stop ${i}`);
       expectSame(stop.crossing, crossing === 1, `${at} stop ${i} crossing`);
     });
   });
+  return withoutCorner;
 }
 
 export interface EditorTemplate extends RecordedTemplate {

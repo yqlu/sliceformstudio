@@ -114,15 +114,15 @@ describe('whatever motifs the tiles have', () => {
   });
 });
 
-describe('mirrored rays that are parallel, so that they meet absurdly far away', () => {
+describe('corners that are absurdly far away, as a file can have them', () => {
   test('don’t stop a design from being traced and outlined', () => {
     const { design } = openCorpus('starter/squares');
     const template: CustomTemplate = {
       edges: { kind: 'every', interval: 1, start: 0, span: 1 },
       startOffset: 0,
       endOffset: 0,
-      symmetry: 'mirrorExtend',
-      controlPoints: [{ x: -0.3, y: 0.3 }],
+      symmetry: 'none',
+      controlPoints: [{ x: 1e14, y: 1e14 }],
     };
     const def = defined(design.palette[0], 'definition').id;
     const { design: drawn, traced } = draw(design, [

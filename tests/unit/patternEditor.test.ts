@@ -56,6 +56,11 @@ const STALE_WARNING: Readonly<Record<string, readonly number[]>> = {
   'opening a Custom tile after another can turn Confirm off although nothing shown is outside': [2],
 };
 
+/** Steps after which the legacy warning is only about a corner that mirrored rays don't have if they are parallel. */
+const NOW_INSIDE: Readonly<Record<string, readonly number[]>> = {
+  'mirrored rays that line up, almost line up, or never meet': [8, 9],
+};
+
 interface Step extends EditorStep {
   readonly about: string;
   readonly index: number;
@@ -129,7 +134,8 @@ describe('the strands in every state', () => {
         const def = importMotif(file, tile, motif);
         compare(def, state.strands);
         if (!differs && !isListed(STALE_WARNING, step)) {
-          expect(cornersInside(def.shape, generateStrands(def)), where).toBe(!state.outsideWarning);
+          const isInside = isListed(NOW_INSIDE, step) ? state.outsideWarning : !state.outsideWarning;
+          expect(cornersInside(def.shape, generateStrands(def)), where).toBe(isInside);
           expect(state.canConfirm, where).toBe(!state.outsideWarning);
         }
       }

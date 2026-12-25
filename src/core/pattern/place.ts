@@ -9,7 +9,7 @@ import {
   scaling,
   translation,
 } from '../geometry/space.ts';
-import { add, alongEdge, cross, direction, type Line, scale, subtract } from '../geometry/vector.ts';
+import { add, alongEdge, cross, direction, type Line, norm, scale, subtract } from '../geometry/vector.ts';
 import { edgeLengthOf, shapeEdges } from '../model/shape.ts';
 import type { TemplateSymmetry, TileShape } from '../model/tile.ts';
 import { finishStrands, type PathEnd, type Strand, type StrandPath, type StrandSpec } from './strand.ts';
@@ -90,16 +90,20 @@ const lastPiece = (points: readonly Point<'tile'>[]): Line<'tile'> => [
 ];
 
 /**
- * null if both rays lie on one line, so that the strand runs straight on. Rays that are parallel but not on
- * one line do get a corner, absurdly far away, because rounding keeps them from being exactly parallel. That
- * corner is outside the tile, which is what the user is told.
+ * Below this, the sine of the angle between two rays counts as 0. Control points are rounded to 6 decimals of
+ * an edge length, so rays that are meant to be parallel can be this far off if they are only a pixel long.
  */
+const PARALLEL = 1e-4;
+
+/** null if both rays lie on one line or never meet. The strand then runs straight on without a corner. */
 function whereRaysMeet(first: Line<'tile'>, second: Line<'tile'>): Point<'tile'> | null {
   const [a, b] = first;
   const [c, d] = second;
   const offLine = (p: Point<'tile'>) => Math.abs(cross(subtract(p, a), subtract(c, a)));
   if (offLine(b) < TOLERANCE.collinear && offLine(d) < TOLERANCE.collinear) return null;
-  const heading = direction(first);
-  const reach = cross(subtract(c, a), direction(second)) / cross(heading, direction(second));
-  return Number.isFinite(reach) ? add(a, scale(heading, reach)) : null;
+  const [ahead, back] = [direction(first), direction(second)];
+  const area = cross(ahead, back);
+  // Written so that a ray of length 0 counts as parallel too.
+  if (!(Math.abs(area) > PARALLEL * norm(ahead) * norm(back))) return null;
+  return add(a, scale(ahead, cross(subtract(c, a), back) / area));
 }

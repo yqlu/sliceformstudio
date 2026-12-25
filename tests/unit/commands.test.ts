@@ -198,6 +198,30 @@ test('the two edges that were chosen are joined, even if others are in the same 
   }
 });
 
+test('an edge that comes to lie on two others is joined to one of them only', () => {
+  // Two squares on top of each other, then one below them and one to the right of that. The last square fits
+  // into the corner that is left, where its left side lies on both of the first two.
+  let design = twoTiles();
+  const square = defAt(design, 0);
+  for (let i = 0; i < 2; i++) {
+    design = mustRun(design, { kind: 'placeTile', def: square, at: identity() }, newId);
+  }
+  const [below, left, above, right] = [0, 1, 2, 3] as const;
+  const stacked = { fixed: edgeAt(design, [2, 0, left]), moving: edgeAt(design, [3, 0, left]) };
+  design = mustRun(design, { kind: 'joinEdges', ...stacked, planar: false }, newId);
+  const add = (tile: number, at: number, edge: number) => {
+    const moving = { def: square, edge: edgeIndex(edge, 4) };
+    const fixed = edgeAt(design, [2, tile, at]);
+    design = mustRun(design, { kind: 'joinEdges', fixed, moving, planar: true }, newId);
+  };
+  add(0, below, above);
+  add(2, right, left);
+  add(3, above, below);
+  const partner = (tile: number) => indexDesign(design).partner(edgeAt(design, [2, tile, right]))?.edge;
+  expect(partner(0)).toEqual(edgeAt(design, [2, 4, left]));
+  expect(partner(1)).toBeUndefined();
+});
+
 test('an edge that has a partner is not joined to another one', () => {
   let design = twoTiles();
   const square = defAt(design, 0);

@@ -257,6 +257,12 @@ describe('a new motif', () => {
     ]);
   });
 
+  test('gets the color of the strand that is nearest at both ends', () => {
+    const { paint, change } = squares(lines([0, 2, 0.1, 0.3]));
+    const changed = change(paint([]), lines([0, 2, 0.1, -0.3], [0, 2, 0, 0.2]));
+    expect(origins(changed)).toEqual([[1, 0]]);
+  });
+
   test('gets each color once', () => {
     // Both old strands are nearest to the new one at 0.
     const { paint, change } = squares(lines([0, 2, -0.1, -0.1], [0, 2, -0.2, -0.2]));

@@ -2,8 +2,10 @@ import { describe, expect, test } from 'vitest';
 import { defined, hexColor } from '../../../src/core/brand.ts';
 import { contains } from '../../../src/core/geometry/polygon.ts';
 import { apply, invert, type Point } from '../../../src/core/geometry/space.ts';
+import { add, distance, scale, subtract } from '../../../src/core/geometry/vector.ts';
 import type { Design } from '../../../src/core/model/design.ts';
 import { indexDesign } from '../../../src/core/model/designIndex.ts';
+import type { CustomTemplate } from '../../../src/core/model/tile.ts';
 import { paintStrip } from '../../../src/core/trace/paint.ts';
 import { stripAt, stripViewOf } from '../../../src/editor/tracing/stripView.ts';
 import { colorName, SWATCHES } from '../../../src/editor/tracing/swatches.ts';
@@ -12,6 +14,37 @@ import { idSource, openExact } from '../../support/compare.ts';
 import { DESIGNS, recordedDesign } from '../../support/recordings.ts';
 
 const RED = defined(hexColor('#F44336'), 'color');
+
+test("a click in a ring doesn't hit the ring, and one in another ring inside of it hits that", () => {
+  // Around the corners where tiles meet, each pattern makes a ring that crosses nothing, one inside of the other.
+  const design = openExact('starter/squares');
+  const ring = (offset: number): CustomTemplate => ({
+    edges: { kind: 'every', interval: 1, start: 0, span: 1 },
+    startOffset: -offset,
+    endOffset: offset,
+    symmetry: 'mirrorTruncate',
+    controlPoints: [],
+  });
+  const motifs = design.palette.map(({ id }) => ({
+    def: id,
+    motif: { kind: 'custom' as const, templates: [ring(0.35), ring(0.15)] },
+  }));
+  const view = stripViewOf(mustRun(design, { kind: 'setMotifs', motifs }, idSource('new')));
+  const rings = view.strips.filter(({ strip }) => strip.closed);
+  expect(rings.length).toBeGreaterThan(4);
+  const toCanvas = defined(view.design.groups[0], 'group').toCanvas;
+  for (const { key, drawn } of rings) {
+    const { left, right, top, bottom } = defined(drawn.box ?? undefined, 'box');
+    const center = { x: (left + right) / 2, y: (top + bottom) / 2 };
+    expect(stripAt(view, apply(toCanvas, center), 0)).toBeNull();
+    // Halfway between its outer and its inner border.
+    const corners = drawn.outline.map((polygon) => defined(polygon[0], 'corner'));
+    const radii = corners.map((corner) => distance(corner, center));
+    const t = (Math.min(...radii) + Math.max(...radii)) / 2 / defined(radii[0], 'radius');
+    const on = add(center, scale(subtract(defined(corners[0], 'corner'), center), t));
+    expect(stripAt(view, apply(toCanvas, on), 0)?.key).toBe(key);
+  }
+});
 
 describe('what strip view shows', () => {
   const painted = DESIGNS.filter((name) => recordedDesign(name).traced.colors.length > 0);

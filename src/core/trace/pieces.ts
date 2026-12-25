@@ -1,7 +1,4 @@
 import { defined } from '../brand.ts';
-import type { Point } from '../geometry/space.ts';
-import { samePlace } from '../geometry/vector.ts';
-import { APART } from '../tolerances.ts';
 import type { Section, StripPoint } from './sections.ts';
 
 /**
@@ -56,14 +53,4 @@ function splitAtJumps(
     pieces.push([...rest.slice(0, jump + 1), null]);
     rest = [null, ...rest.slice(jump + 1)];
   }
-}
-
-/** Whether a piece passes over a point, rather than ending there. */
-export function passesOver(
-  piece: Piece,
-  at: Point<'group'>,
-  isNonPlanar: (point: StripPoint) => boolean,
-): boolean {
-  const crossing = piece.slice(1, -1).find((point) => point && samePlace(point.at, at, APART));
-  return crossing ? !isNonPlanar(crossing) : false;
 }

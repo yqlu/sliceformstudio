@@ -1,5 +1,5 @@
 import { defined, type GroupId, type HexColor } from '../../core/brand.ts';
-import { contains } from '../../core/geometry/polygon.ts';
+import { isFilled } from '../../core/geometry/polygon.ts';
 import { distanceToSegment } from '../../core/geometry/segment.ts';
 import { type Affine, apply, invert, type Point } from '../../core/geometry/space.ts';
 import type { Design } from '../../core/model/design.ts';
@@ -187,9 +187,7 @@ export function stripAt(
     const place = defined(inGroup.get(strip.ref.group), 'place');
     return isNear(strip.drawn.box, place, reach) ? [{ strip, place }] : [];
   });
-  const under = near.findLast(({ strip, place }) =>
-    strip.drawn.outline.some((polygon) => contains(polygon, place)),
-  );
+  const under = near.findLast(({ strip, place }) => isFilled(strip.drawn.outline, place));
   if (under) return under.strip;
   let [nearest, toNearest]: [ShownStrip | null, number] = [null, reach];
   for (const { strip, place } of near) {

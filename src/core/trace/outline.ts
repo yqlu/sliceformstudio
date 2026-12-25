@@ -14,7 +14,7 @@ import { findGaps, type Gap } from './gaps.ts';
 import { nonPlanarTest } from './nonPlanar.ts';
 import { pathOf } from './path.ts';
 import { halfWidthFor, OVERLAP, type PieceShape, pieceOutliner } from './pieceOutline.ts';
-import { type Piece, passesOver, visiblePieces } from './pieces.ts';
+import { type Piece, visiblePieces } from './pieces.ts';
 import { extendSections, type StripPoint, sectionsOfPath } from './sections.ts';
 import type { StripOutline, TracedGroup } from './strip.ts';
 import type { TileStrands } from './tileStrands.ts';
@@ -126,10 +126,17 @@ export function piecesOf(design: Design, traced: TracedGroup): StripPieces {
   /** What passes over the end of a piece. */
   const coversOf = (end: StripPoint | null | undefined): readonly Polyline[] => {
     const stop = end ? crossings.at(end) : undefined;
-    const [other] = stop ? crossings.across(stop) : [];
-    if (!end || !other) return [];
+    const others = stop ? crossings.across(stop) : [];
+    const [other] = others;
+    if (!other) return [];
     return defined(pieces[other.strip], 'pieces')
-      .filter(({ points }) => passesOver(points, end.at, isNonPlanar))
+      .filter(({ points }) =>
+        // By the crossing and not by the place: a strip that crosses itself can have a corner right beside it.
+        points.slice(1, -1).some((point) => {
+          const passed = point ? crossings.at(point) : undefined;
+          return passed && others.includes(passed) && point && !isNonPlanar(point);
+        }),
+      )
       .map(({ line }) => line);
   };
   const shapes = pieces.map((ofStrip) =>

@@ -1,7 +1,7 @@
 // Wide strips close the gaps between them. A gap that has closed stays closed, and its strips meet in the middle.
 import { describe, expect, test } from 'vitest';
 import { defined } from '../../src/core/brand.ts';
-import { contains, signedArea } from '../../src/core/geometry/polygon.ts';
+import { contains, isFilled, signedArea } from '../../src/core/geometry/polygon.ts';
 import { distanceToSegment } from '../../src/core/geometry/segment.ts';
 import type { Point } from '../../src/core/geometry/space.ts';
 import { distance } from '../../src/core/geometry/vector.ts';
@@ -106,13 +106,6 @@ function boxAround(points: readonly At[]) {
 const overlap = (a: ReturnType<typeof boxAround>, b: ReturnType<typeof boxAround>): boolean =>
   a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
-/** By the non-zero rule, like the app fills outlines. */
-const isDrawn = (outline: StripOutline, at: At): boolean =>
-  outline.reduce(
-    (sum, polygon) => (contains(polygon, at) ? sum + Math.sign(signedArea(polygon)) : sum),
-    0,
-  ) !== 0;
-
 /** Points of a gap that a strip should cover, away from the borders of strips. */
 function coveredPoints(gap: Gap, halfWidth: number): readonly At[] {
   const lines = linesOf(gap);
@@ -163,7 +156,7 @@ describe('wide strips leave no hole in a gap', () => {
           .slice(0, 60);
         const holes = closed.flatMap((gap) => {
           const near = outlinesNear(outlines, gap);
-          return coveredPoints(gap, halfWidth).filter((at) => !near.some((outline) => isDrawn(outline, at)));
+          return coveredPoints(gap, halfWidth).filter((at) => !near.some((outline) => isFilled(outline, at)));
         });
         expect(holes, `${width.toFixed(1)} px`).toEqual([]);
       }
@@ -189,7 +182,7 @@ test('all strips around a closed gap meet in its middle', () => {
     const around = Array.from({ length: 24 }, (_, i) => {
       const angle = (2 * Math.PI * (i + 0.3)) / 24;
       const beside = { x: at.x + 0.15 * Math.cos(angle), y: at.y + 0.15 * Math.sin(angle) };
-      return outlines.flatMap((outline, strip) => (isDrawn(outline, beside) ? [strip] : []));
+      return outlines.flatMap((outline, strip) => (isFilled(outline, beside) ? [strip] : []));
     });
     expect(around.every((visible) => visible.length === 1)).toBe(true);
     expect(new Set(around.flat())).toEqual(new Set(strips));

@@ -35,7 +35,8 @@ export interface Band {
  *
  * So lines from the point where the gap closed divide it, one towards each strip that closed it, and between two lines
  * the strip that passes over the other one is on top. A line runs where the two neighbours of its strip are equally far
- * away. That is where both of them end, so the border of a strip bends there and doesn't jump.
+ * away. That is where both of them end, so the border of a strip bends there. With four or more sides and strips that are
+ * much too wide for a gap, it can jump by a few px.
  */
 export function changesIn({ sides }: Gap, halfWidth: number, bandOf: (side: number) => Band): Changes {
   const lines = sides.map(({ line }) => line);

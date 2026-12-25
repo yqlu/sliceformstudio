@@ -31,7 +31,10 @@ Everything in these tables is fixed, one commit each, with a test that names the
 | A strand keeps its "crosses" mark at a tile edge even if cropping removed every other strand there, and the outline step fails. | Outline it without a strip on top. | `traceModel.js:681`, `702`, `crop-clicks` |
 | The strand on the adjoining tile is looked up at the same proportion instead of 1 − proportion, so crossings away from the middle of an edge can find the wrong one. Read. | Use 1 − proportion. | `traceModel.js:679`, `700` |
 | Outlines are cached by shape rounded to 0.1 px. | No cache. All outlines of Strata take about 55 to 80 ms without it, and a finer key was still off by up to 0.17 px. | `traceModel.js:456` |
-| **New.** What covers the end of a strip on a crop line is the first strand within 0.001 of the line's length, not the nearest one. | The nearest. | `traceModel.js:648` |
+| **New.** What covers the end of a strip on a crop line is the first strand within 0.001 of the line's length, not the nearest one. | Only what is within 0.05 px, on a line of any length. | `traceModel.js:648` |
+| **New.** Where two strips cross twice in a row, each is cut along all of the other one, also at the crossing where it is on top. That leaves white holes in 36 places of `starter/18filler` and 20 of `starter/pentagonrhomb`, only in the drawing. | Each crossing cuts only where it is itself. If the strips are so wide that both crossings run into each other, they change places halfway. | commit `4d8175c` |
+| **New.** Strips that are too wide for the gaps between them cut each other away, and a gap that had closed opens again as a white hole. | A gap that has closed stays closed. The strips around it meet in the middle, each on top next to the one that it passes over (`core/trace/closedGaps.ts`). | commit `2df8240` |
+| **New.** A strip that crosses itself right beside a corner covers its own end there, so the crossing is missing in the drawing. | What passes over an end is found by the crossing and not by its place. | `traceModel.js:648` |
 | Index 0 is dropped when looking for crossings along a strip. Never seen to happen. | Keep it. | `traceModel.js:492`, `506` |
 | **New.** If a strip crosses another one exactly in its own corner, the slit is right on the crease, and there is a length of 0 between them. The cutting dialog then says that the shortest segment is 0. | Leave it out of the shortest segment. | `traceModel.js:969` |
 | Nearly parallel segments are compared without wrapping angles, so a nearly straight corner stays if the strand runs towards −x. Several small turns in a row all go, even if they add up to more than 4°. | Wrap the difference. Only drop corners while all segments of the merged piece are within 4° of each other. Also, a real corner within 1 px of a slight one no longer goes with it. | `patternModel.js:480`, `motifs-merge` |
@@ -117,7 +120,6 @@ The new design removes many of them by itself: strips are always computed from t
 
 **Strips and export**
 - A reopened painted design can't be saved until strip view has been opened (`serializeModel.js:191`).
-- Where two strips cross twice in a row close together, the end of the lower one is cut out of the upper one, up to its middle. It shows in 36 places of `starter/18filler` and 20 of `starter/pentagonrhomb`, only in the drawing. The fix is small: halfway between the two crossings, the strips change places. It waits for the author's decision, because it changes how those two starters look.
 - The outline switch is ignored after a trace (`traceModel.js:1133`).
 - The sizes in the cutting dialog are out of date after moving the extension slider, and cover all strips instead of the color being downloaded.
 - Mistakes in typed JSON strips give no message, and negative lengths are accepted.

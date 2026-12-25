@@ -47,6 +47,8 @@ export function pieceOutliner(halfWidth: number): PieceOutliner {
     const region = coversStart || coversEnd ? overOwnEnds(shape, halfWidth) : inFull(line);
     const coverAt = (from: Polyline, covers: readonly Polyline[]): Region =>
       covers.flatMap((cover) => {
+        // All of it is in one place, so it covers nothing.
+        if (cover.length < 2) return [];
         const ends = endsNotAbove(cover, from);
         return ends.length > 0 ? cutAtStart(from, inFull(cover), ends, halfWidth) : inFull(cover);
       });
@@ -76,13 +78,13 @@ function cutAtStart(line: Polyline, cover: Region, ends: readonly Polyline[], ha
   // A little larger, so that no seam shows.
   const larger = (of: Polyline) =>
     widen([longer(of.toReversed()).toReversed()].map(longer), halfWidth + OVERLAP);
-  const onTop = ends.flatMap((end) => {
-    const overlap = intersect(larger(line), larger(end)).find((one) =>
-      contains(one, besideStart(end, halfWidth)),
-    );
-    if (!overlap) return [];
-    const isBoth = contains(overlap, besideStart(line, halfWidth));
-    return isBoth ? intersect([overlap], [nearerTo(defined(end[0], 'end'), start, overlap)]) : [overlap];
+  const whole = defined(ends[0], 'end of the cover');
+  const onTop = intersect(larger(line), larger(whole)).flatMap((overlap): Region => {
+    // Either the other crossing, or the strips only touch there.
+    if (!contains(overlap, besideStart(line, halfWidth))) return [overlap];
+    return ends
+      .filter((end) => contains(overlap, besideStart(end, halfWidth)))
+      .flatMap((end) => intersect([overlap], [nearerTo(defined(end[0], 'end'), start, overlap)]));
   });
   return subtract(cover, onTop);
 }

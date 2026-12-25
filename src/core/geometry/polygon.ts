@@ -28,6 +28,10 @@ export function contains<S extends Space>(vertices: Polygon<S>, p: Point<S>): bo
 export const signedArea = <S extends Space>(vertices: Polygon<S>): number =>
   polygonEdges(vertices).reduce((sum, [from, to]) => sum + cross(from, to), 0) / 2;
 
+/** By the non-zero rule, as outlines are drawn: a hole goes round the other way than the polygon that it is in. */
+export const isFilled = <S extends Space>(outline: readonly Polygon<S>[], p: Point<S>): boolean =>
+  outline.reduce((sum, part) => (contains(part, p) ? sum + Math.sign(signedArea(part)) : sum), 0) !== 0;
+
 /** The mean of the vertices, which is not the area centroid. */
 export function vertexMean<S extends Space>(vertices: Polygon<S>): Point<S> {
   const sum = vertices.reduce((total, v) => ({ x: total.x + v.x, y: total.y + v.y }), { x: 0, y: 0 });

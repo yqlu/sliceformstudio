@@ -2,6 +2,7 @@
 // what it made of them is quoted here.
 import { describe, expect, test } from 'vitest';
 import { defined, edgeIndex } from '../../src/core/brand.ts';
+import { contains } from '../../src/core/geometry/polygon.ts';
 import type { CropPoint, Design } from '../../src/core/model/design.ts';
 import { outlineStrips } from '../../src/core/trace/outline.ts';
 import type { StripOutline } from '../../src/core/trace/strip.ts';
@@ -12,13 +13,14 @@ import { type DrawnTile, drawDesign } from '../support/traceDrawing.ts';
 
 type Polylines = readonly (readonly XY[])[];
 
+const box = (left: number, top: number, right: number, bottom: number): DrawnTile['corners'] => [
+  [left, top],
+  [right, top],
+  [right, bottom],
+  [left, bottom],
+];
 const square = (left: number, top: number, strands: Polylines): DrawnTile => ({
-  corners: [
-    [left, top],
-    [left + 100, top],
-    [left + 100, top + 100],
-    [left, top + 100],
-  ],
+  corners: box(left, top, left + 100, top + 100),
   strands,
 });
 
@@ -446,6 +448,31 @@ describe('strips that the legacy app cuts wrongly', () => {
     ]);
   });
 
+  test('a strip that bounces into a strand at the same angle folds back on itself', () => {
+    // The last 40 px of both strands lie on each other. Without the crease, the strip would go straight on.
+    const { strips } = trace(
+      drawDesign([
+        square(0, 0, [
+          [
+            [20, 0],
+            [50, 40],
+            [50, 50],
+            [100, 50],
+          ],
+          [
+            [100, 50],
+            [60, 50],
+            [60, 100],
+          ],
+        ]),
+        square(100, 0, []),
+      ]),
+    );
+    expect(strips.map(({ path, lengths }) => ({ path, lengths }))).toEqual([
+      { path: '0:0 0:1', lengths: [[50], [10], [50], [40], [50]] },
+    ]);
+  });
+
   test("a strand that ends at an edge doesn't bounce into one that goes on", () => {
     // 0:1 finds no partner across the edge, because 0:2 goes on in 1:1. The legacy app tries to join 0:1 and 0:2
     // first. That strip would cross nothing that was decided before, so it waits, and then 0:2 does go on in 1:1.
@@ -547,6 +574,144 @@ test('a loop that crosses one strip twice goes under it once', () => {
   ];
   expect(outlineDistance(defined(outlines[0], 'outline'), [loop])).toBeLessThan(0.002);
   expect(outlineDistance(defined(outlines[1], 'outline'), level)).toBeLessThan(0.002);
+});
+
+describe('strips that end less than a pixel behind a crossing', () => {
+  // The legacy app cuts the slit and ends the strip right after it, as if there were no crossing.
+  /** Two strands that cross at (50, height), one from the left to the right and one the other way. */
+  const crossingAt = (height: number, bottom: number): Polylines => {
+    const x = 50 + (20 * (bottom - height)) / height;
+    return [
+      [
+        [30, 0],
+        [x, bottom],
+      ],
+      [
+        [70, 0],
+        [100 - x, bottom],
+      ],
+    ];
+  };
+  const before = Math.hypot(20, 49.2);
+  const behind = (before * 0.8) / 49.2;
+
+  test.each([
+    ['at a crop line', croppedInTheMiddle(crossingAt(49.2, 100), [])],
+    ['at the outside', drawDesign([{ ...square(0, 0, crossingAt(49.2, 50)), corners: box(0, 0, 100, 50) }])],
+  ])('%s, stick out like those that end at one', (_, drawn) => {
+    const { strips, outlines } = trace(drawn);
+    expect(strips.map(({ path, extended }) => ({ path, extended }))).toEqual([
+      { path: '0:0', extended: { start: false, end: true } },
+      { path: '0:1', extended: { start: false, end: true } },
+    ]);
+    for (const { lengths } of strips) {
+      expect(lengths).toEqual([[Number(before.toFixed(3)), Number((behind + 15).toFixed(3))]]);
+    }
+    // The first one goes under and comes out on the other side.
+    const atTheCrossing = trace(croppedInTheMiddle(crossingAt(50, 100), []));
+    expect(atTheCrossing.strips.map(({ extended }) => extended)).toEqual(
+      strips.map(({ extended }) => extended),
+    );
+    expect(outlines.map((outline) => outline.length)).toEqual([2, 1]);
+    outlines.forEach((outline, i) => {
+      const recorded = defined(atTheCrossing.outlines[i], 'outline');
+      const flat = recorded.map((polygon) => polygon.flatMap(({ x, y }) => [x, y]));
+      expect(outlineDistance(outline, flat)).toBeLessThan(1);
+    });
+  });
+
+  test('with one slit, also if the crop line is so long that the ends count as crossing as well', () => {
+    // Both strips cross 0.3 px before the crop line and end 0.24 px from each other, on a line of 1500 px.
+    const shifted = crossingAt(49.7, 100).map((line) => line.map(([x, y]): XY => [x + 700, y]));
+    const { strips } = trace(
+      cropped(
+        [
+          { corners: box(0, 0, 1500, 100), strands: shifted },
+          { corners: box(0, -100, 1500, 0), strands: [] },
+        ],
+        TOP_HALF,
+      ),
+    );
+    const length = Math.hypot(20, 49.7);
+    for (const { extended, lengths } of strips) {
+      expect(extended).toEqual({ start: false, end: true });
+      expect(lengths).toEqual([[Number(length.toFixed(3)), Number(((length * 0.3) / 49.7 + 15).toFixed(3))]]);
+    }
+    expect(strips).toHaveLength(2);
+  });
+
+  test('also right next to a strand that runs along the crop line', () => {
+    // The level strand is 0.005 px outside, which still counts as inside, and the other one is cut just before it.
+    const { strips, outlines } = trace(
+      croppedInTheMiddle(
+        [
+          [
+            [0, 50.005],
+            [100, 50.005],
+          ],
+          [
+            [50, 0],
+            [50, 100],
+          ],
+        ],
+        [],
+      ),
+    );
+    expect(strips.map(({ lengths }) => lengths)).toEqual([[[50, 50]], [[50, 15]]]);
+    // It sticks out to the other side.
+    const lowest = Math.max(...defined(outlines[1], 'outline').flatMap((part) => part.map(({ y }) => y)));
+    expect(lowest).toBeCloseTo(65, 3);
+  });
+
+  test('from either end, and only there', () => {
+    const [one, other] = crossingAt(49.2, 100);
+    const drawn = croppedInTheMiddle(
+      [one, other].map((line) => defined(line, 'line').toReversed()),
+      [],
+    );
+    expect(trace(drawn).strips.map(({ extended }) => extended)).toEqual([
+      { start: true, end: false },
+      { start: true, end: false },
+    ]);
+    const further = croppedInTheMiddle(crossingAt(48.5, 100), []);
+    expect(trace(further).strips.map(({ extended }) => extended)).toEqual([
+      { start: false, end: false },
+      { start: false, end: false },
+    ]);
+  });
+});
+
+test('a strand that crosses itself has a gap where it goes under', () => {
+  // The level strand crosses its loop, so it goes over and under itself in different pieces.
+  const knot: readonly XY[] = [
+    [20, 100],
+    [80, 40],
+    [80, 20],
+    [20, 20],
+    [20, 40],
+    [80, 100],
+  ];
+  const { strips, outlines } = trace(
+    drawDesign([
+      square(0, 0, [
+        knot,
+        [
+          [0, 50],
+          [100, 50],
+        ],
+      ]),
+    ]),
+  );
+  expect(strips[0]?.lengths.map((segment) => segment.length)).toEqual([3, 1, 1, 1, 3]);
+  // It crosses itself at (50, 70). Only the piece that goes over is there, and not the ends of the two under it.
+  for (const [x, y] of [
+    [51, 70],
+    [49, 70],
+    [50, 71],
+    [50, 69],
+  ] as const) {
+    expect(outlines[0]?.filter((part) => contains(part, { x, y }))).toHaveLength(1);
+  }
 });
 
 describe('strands that return to the edge they started from', () => {

@@ -22,6 +22,7 @@ export interface Strip {
   readonly closed: boolean;
   /** At its first crossing from the start of its path on. It takes turns from there. */
   readonly startsOver: boolean;
+  /** If the strip ends just behind its last crossing, the extension makes its last length longer. */
   readonly extended: { readonly start: boolean; readonly end: boolean };
   readonly lengths: StripLengths;
 }
@@ -30,8 +31,8 @@ export interface TracedGroup {
   readonly group: GroupId;
   readonly strips: readonly Strip[];
   /**
-   * What strip paths refer to: each tile's strands after merging nearly parallel segments and cropping. Where a
-   * strip bounces from one strand into another, both ends still say that they cross.
+   * What strip paths refer to: each tile's strands after merging nearly parallel segments and cropping, with all of
+   * their crossings. Where a strip bounces from one strand into another, both ends still say that they cross.
    */
   readonly strands: ReadonlyMap<TileId, readonly Strand[]>;
   /** Places where strips cross that are on the same level, so the paper can't be put together there. */

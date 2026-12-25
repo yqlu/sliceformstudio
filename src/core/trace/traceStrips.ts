@@ -8,7 +8,7 @@ import { decideOverUnder, findConflicts } from './overUnder.ts';
 import { pairStrandEnds } from './pairEnds.ts';
 import { extendedEnds, type Path } from './path.ts';
 import { sectionsOfPath } from './sections.ts';
-import type { Strip, StripLengths, TracedGroup } from './strip.ts';
+import type { Strip, TracedGroup } from './strip.ts';
 import { lengthsOfPath } from './stripLengths.ts';
 import type { TileStrands } from './tileStrands.ts';
 
@@ -42,7 +42,6 @@ export function traceStrips(
 
 function toStrip(path: Path, position: number, startsOver: boolean, extension: number): Strip {
   const { steps, closed } = path;
-  const extended = extendedEnds(path);
   return {
     index: stripIndex(position),
     path: steps.map(({ tile, strand, reversed }) => ({
@@ -51,15 +50,7 @@ function toStrip(path: Path, position: number, startsOver: boolean, extension: n
     })),
     closed,
     startsOver,
-    extended,
-    lengths: extendLengths(lengthsOfPath(path), extended, extension),
+    extended: extendedEnds(path),
+    lengths: lengthsOfPath(path, extension),
   };
-}
-
-function extendLengths(lengths: StripLengths, extended: Strip['extended'], extension: number): StripLengths {
-  return lengths.map((segment, i) => [
-    ...(extended.start && i === 0 ? [extension] : []),
-    ...segment,
-    ...(extended.end && i === lengths.length - 1 ? [extension] : []),
-  ]);
 }

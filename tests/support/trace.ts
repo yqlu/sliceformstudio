@@ -77,17 +77,14 @@ export const generatedStrands = (design: Design): StrandTable =>
  * other level. On a closed one it is the crossing where the second strand of the path starts, or else the last
  * one before that.
  */
-function directionOf(
-  { path, closed, startsOver, extended }: Strip,
-  strands: TracedGroup['strands'],
-): boolean {
-  if (!closed) return extended.start === startsOver;
+function directionOf({ path, closed, startsOver }: Strip, strands: TracedGroup['strands']): boolean {
   const steps = path.map(({ strand: { tile, strand: number }, reversed }) => {
     const strand = defined(strands.get(tile)?.[number], 'strand');
     const [entry, exit] = reversed ? [strand.end, strand.start] : [strand.start, strand.end];
     return { tile, crossings: strand.crossings.length, entry, exit };
   });
   const [first, last] = [defined(steps[0], 'first strand'), defined(steps.at(-1), 'last strand')];
+  if (!closed) return first.entry.crosses === startsOver;
   const second = steps[1] ?? first;
   const crosses = (from: typeof first, to: typeof first) =>
     from.exit.crosses && !(from.tile === to.tile && from.exit.edge === to.entry.edge);

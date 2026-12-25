@@ -8,7 +8,7 @@ import {
   strandIndex,
 } from '../brand.ts';
 import { near, round6, sortedBy, TOLERANCE } from '../geometry/numeric.ts';
-import { intersect } from '../geometry/segment.ts';
+import { intersect, type Meeting } from '../geometry/segment.ts';
 import type { Point } from '../geometry/space.ts';
 import { angleBetween, direction, distance, type Line, samePlace, subtract } from '../geometry/vector.ts';
 import type { StrandPart } from '../model/design.ts';
@@ -204,16 +204,39 @@ function crossesAt(ends: readonly EdgeEnd[], i: number): boolean {
   );
 }
 
-function findCrossings(polylines: readonly (readonly Point<'tile'>[])[]): readonly (readonly Crossing[])[] {
+/** Two segments that meet within 1% of an end of one of them. The first one is of the strand that is looked at. */
+export interface Touch {
+  readonly meeting: Meeting<'tile'>;
+  readonly own: SegmentRef;
+  readonly other: SegmentRef;
+}
+export interface SegmentRef {
+  readonly strand: number;
+  /** Counted from the start. */
+  readonly segment: number;
+}
+
+/**
+ * Where each strand crosses others and itself. Segments that only touch don't count, unless `isCrossing` says so:
+ * strands that end or bend at the same place are no crossing for a motif.
+ */
+export function findCrossings(
+  polylines: readonly (readonly Point<'tile'>[])[],
+  isCrossing: (touch: Touch) => boolean = () => false,
+): readonly (readonly Crossing[])[] {
   const pieces = polylines.map(segmentsOf);
-  return pieces.map((own) =>
+  return pieces.map((own, strand) =>
     own.flatMap((piece, segment) => {
       const found: Crossing[] = [];
       for (const [other, others] of pieces.entries()) {
-        for (const otherPiece of others) {
+        for (const [i, otherPiece] of others.entries()) {
           const meeting = intersect(piece, otherPiece);
-          if (meeting?.kind === 'crossing')
-            found.push({ point: meeting.point, segment, t: meeting.t, other });
+          if (!meeting) continue;
+          if (meeting.kind === 'touching') {
+            const touch = { meeting, own: { strand, segment }, other: { strand: other, segment: i } };
+            if (!isCrossing(touch)) continue;
+          }
+          found.push({ point: meeting.point, segment, t: Math.max(0, Math.min(1, meeting.t)), other });
         }
       }
       return sortedBy(found, (crossing) => crossing.t);

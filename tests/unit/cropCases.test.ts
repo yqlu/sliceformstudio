@@ -112,6 +112,21 @@ describe('cropping one tile', () => {
     ]);
   });
 
+  test('if both ends are on one edge, each keeps what is true for itself', () => {
+    const petal = {
+      start: { edge: edgeIndex(TOP, 4), proportion: 0.7 },
+      end: { edge: edgeIndex(TOP, 4), proportion: 0.3 },
+      path: { kind: 'absolute' as const, points: [{ x: 0, y: 30 }] },
+    };
+    const other = { ...strandSpec(TOP, BOTTOM), start: petal.start };
+    const uncropped = placeStrands(SQUARE, [petal, other]);
+    const [cut] = crop(uncropped, ...box(-60, -60, 60, 45));
+    expect([cut?.start, cut?.end].map((end) => [end?.edge, end?.crosses])).toEqual([
+      [TOP, true],
+      [TOP, false],
+    ]);
+  });
+
   test('an end keeps crossing when a cut near the first corner turns the strand', () => {
     const uncropped = strands(strandSpec(TOP, LEFT, [[-5, -42]]), strandSpec(TOP, RIGHT, [[5, -42]]));
     const [cut] = crop(uncropped, ...box(-5.8, -60, 60, 60));

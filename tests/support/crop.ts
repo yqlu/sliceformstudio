@@ -188,6 +188,33 @@ export function withFoundStrip(
   );
 }
 
+/**
+ * Strips that the legacy app ends with a slit, because the crop line is less than a pixel behind a crossing. They
+ * stick out past it now. By session and position in the recording.
+ */
+const NOW_EXTENDED: Readonly<Record<string, number>> = {
+  'Points one at a time. Fewer than three crop nothing.': 12,
+};
+
+/** The recorded strips of a session, with the extension that one of them has now at its end. */
+export function withNewExtension(
+  about: string,
+  groups: readonly (readonly RecordedStrip[])[],
+): readonly (readonly RecordedStrip[])[] {
+  return groups.map((strips) =>
+    strips.map((strip, s) => {
+      const last = strip.lengths.at(-1) ?? [];
+      const length = last.at(-1);
+      if (s !== NOW_EXTENDED[about] || length === undefined || last.length < 2 || length >= 1) return strip;
+      return {
+        ...strip,
+        extendedEnd: true,
+        lengths: [...strip.lengths.slice(0, -1), [...last.slice(0, -1), length + 15]],
+      };
+    }),
+  );
+}
+
 /** The other strands of a tile, as if nothing crossed them there. */
 function without(strands: readonly Strand[], taken: readonly Strand[]): readonly Strand[] {
   const left = strands.filter((strand) => !taken.includes(strand));

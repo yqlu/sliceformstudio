@@ -1,10 +1,11 @@
 import type { TileId } from '../brand.ts';
 import { defined } from '../brand.ts';
 import { near, round6, sortedBy, TOLERANCE } from '../geometry/numeric.ts';
-import { distance, samePlace } from '../geometry/vector.ts';
+import { distance } from '../geometry/vector.ts';
 import type { DesignIndex } from '../model/designIndex.ts';
-import type { EdgeEnd } from '../pattern/strand.ts';
-import { crossesBetween, extendedEnds, strandOf } from './path.ts';
+import type { EdgeEnd, StrandEnd } from '../pattern/strand.ts';
+import { isSamePlace } from './everyCrossing.ts';
+import { crossesAtEnds, crossesBetween, strandOf } from './path.ts';
 import type { StripPoint, StripSections } from './sections.ts';
 import type { TileStrands } from './tileStrands.ts';
 
@@ -24,12 +25,6 @@ export interface Stop {
   /** One, or two at an edge between tiles: where the strip leaves one tile and where it enters the other. */
   readonly points: readonly CrossingPoint[];
 }
-
-/**
- * px. Ends that are further apart are not at one place of a crop line. Strands count as crossing there within
- * 0.001 of the line, which is this much if the line is 10000 px long.
- */
-const CROP_LINE_REACH = 10;
 
 /** Tells which strips cross each other where. Goes by strands and not by position: tiles can overlap. */
 export class Crossings {
@@ -88,7 +83,7 @@ function stopsAlong({ path, sections }: StripSections, strip: number): readonly 
 
   const [start, end] = [sections[0]?.[0], sections.at(-1)?.at(-1)];
   const between = sections.slice(1).map((section, i) => [sections[i]?.at(-1), section[0]]);
-  const { start: crossesAtStart, end: crossesAtEnd } = extendedEnds(path);
+  const { start: crossesAtStart, end: crossesAtEnd } = crossesAtEnds(path);
   const places = closed
     ? [[end, start], ...between]
     : [...(crossesAtStart ? [[start]] : []), ...between, ...(crossesAtEnd ? [[end]] : [])];
@@ -134,16 +129,11 @@ function onEdge(tile: TileStrands, ends: readonly EdgeEnd[] = [], proportion: nu
   );
 }
 
-function onCropLine(
-  tile: TileStrands,
-  { proportion, point }: Extract<StripPoint, { readonly kind: 'end' }>['end'],
-): readonly string[] {
+function onCropLine(tile: TileStrands, at: StrandEnd): readonly string[] {
   const here = tile.strands.flatMap(({ start, end }, strand) =>
     [start, end].flatMap((other, i) =>
-      other.edge === null &&
-      near(other.proportion, proportion, TOLERANCE.proportion) &&
-      samePlace(other.point, point, CROP_LINE_REACH)
-        ? [{ key: endKey(tile, strand, i === 0), away: distance(other.point, point) }]
+      other.edge === null && isSamePlace(other, at)
+        ? [{ key: endKey(tile, strand, i === 0), away: distance(other.point, at.point) }]
         : [],
     ),
   );

@@ -104,23 +104,25 @@ export function extendSections(
   extended: { readonly start: boolean; readonly end: boolean },
   extension: number,
 ): readonly Section[] {
-  const beyond = (end: StripPoint, before: StripPoint): StripPoint => {
-    const along = subtract(end.at, before.at);
-    const length = norm(along);
-    // Cropping can leave a piece of length 0 at the end, which has no direction.
-    const by = length > 0 ? (extension * EDGE_UNIT) / length : 0;
-    return { kind: 'extension', at: add(end.at, scale(along, by)) };
-  };
-  const result = [...sections];
-  if (extended.end) {
-    const section = defined(sections.at(-1), 'last section');
-    const end = defined(section.at(-1), 'end');
-    result.push([end, beyond(end, defined(section.at(-2), 'point before the end'))]);
-  }
-  if (extended.start) {
-    const section = defined(sections[0], 'first section');
-    const end = defined(section[0], 'start');
-    result.unshift([beyond(end, defined(section[1], 'point after the start')), end]);
-  }
-  return result;
+  const turned = (all: readonly Section[]) => all.map((section) => section.toReversed()).reverse();
+  const atEnd = extended.end ? extendEnd(sections, extension * EDGE_UNIT) : sections;
+  return extended.start ? turned(extendEnd(turned(atEnd), extension * EDGE_UNIT)) : atEnd;
+}
+
+function extendEnd(sections: readonly Section[], extension: number): readonly Section[] {
+  const last = defined(sections.at(-1), 'last section');
+  const end = defined(last.at(-1), 'end');
+  // Crossings don't tell the direction. One can be right at the end, on either side of it by rounding.
+  const before = sections
+    .flat()
+    .slice(0, -1)
+    .findLast(({ kind }) => kind !== 'crossing');
+  const along = subtract(end.at, defined(before, 'point before the end').at);
+  const length = norm(along);
+  // Cropping can leave a piece of length 0 at the end, which has no direction.
+  const by = length > 0 ? extension / length : 0;
+  const tip: StripPoint = { kind: 'extension', at: add(end.at, scale(along, by)) };
+  // The strip crosses nothing at a plain end, which is just behind its last crossing.
+  const isPlain = end.kind === 'end' && !end.end.crosses;
+  return isPlain ? [...sections.slice(0, -1), [...last.slice(0, -1), tip]] : [...sections, [end, tip]];
 }

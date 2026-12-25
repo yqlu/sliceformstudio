@@ -1,6 +1,6 @@
 import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
-import { defined } from '../../src/core/brand.ts';
+import { defined, edgeIndex } from '../../src/core/brand.ts';
 import { compose, type Point, translation } from '../../src/core/geometry/space.ts';
 import { samePlace } from '../../src/core/geometry/vector.ts';
 import type { CropPoint, Design, MeasuredGroup } from '../../src/core/model/design.ts';
@@ -40,15 +40,54 @@ test.each(DESIGNS)('%s has none, however it is cropped', (name) => {
     number = (number * 7919 + 104729) % 1299709;
     return number % below;
   };
-  const points = (kind: 'center' | 'vertex'): readonly CropPoint[] =>
+  const points = (kind: CropPoint['kind']): readonly CropPoint[] =>
     Array.from({ length: tiles.length === 0 ? 0 : 4 }, () => {
       const tile = defined(tiles[random(tiles.length)], 'tile');
-      return kind === 'center' ? { kind, tile } : { kind, tile, vertex: random(3) };
+      if (kind === 'center') return { kind, tile };
+      if (kind === 'vertex') return { kind, tile, vertex: random(3) };
+      return { kind, edge: { tile, edge: edgeIndex(random(3), 3) } };
     });
-  for (const kind of ['center', 'center', 'vertex', 'vertex'] as const) {
+  for (const kind of ['center', 'center', 'vertex', 'vertex', 'edgeMidpoint', 'edgeMidpoint'] as const) {
     const crop = { enabled: true, points: points(kind) };
     expect(conflictsOf({ ...design, crop }, storedStrands)).toEqual([]);
   }
+});
+
+test.each<{ name: string; about: string; at: readonly (readonly [CropPoint['kind'], number, number])[] }>([
+  {
+    name: 'old/labyrinth_two_groups',
+    about: 'a strand runs along the crop line, and another one ends 0.00004 px beside it',
+    at: [
+      ['edgeMidpoint', 87, 1],
+      ['edgeMidpoint', 22, 3],
+      ['edgeMidpoint', 93, 5],
+      ['edgeMidpoint', 38, 0],
+      ['edgeMidpoint', 48, 7],
+    ],
+  },
+  {
+    name: 'old/garden_cropped_v02',
+    about: 'segments in one line, 30 px apart, which rounding makes meet at their ends',
+    at: [
+      ['edgeMidpoint', 4, 5],
+      ['center', 17, 0],
+      ['edgeMidpoint', 26, 5],
+      ['edgeMidpoint', 1, 1],
+      ['edgeMidpoint', 16, 0],
+      ['center', 9, 0],
+    ],
+  },
+])('$name has none, cropped so that $about', ({ name, at }) => {
+  const { design, storedStrands } = openStored(corpusText(name));
+  const index = indexDesign(design);
+  const tiles = design.groups.flatMap((group) => index.tiles(group.id));
+  const points = at.map(([kind, position, number]): CropPoint => {
+    const { id: tile, def } = defined(tiles[position], 'tile');
+    if (kind === 'center') return { kind, tile };
+    if (kind === 'vertex') return { kind, tile, vertex: number };
+    return { kind, edge: { tile, edge: edgeIndex(number, shapeEdges(def.shape).length) } };
+  });
+  expect(conflictsOf({ ...design, crop: { enabled: true, points } }, storedStrands)).toEqual([]);
 });
 
 test('in random designs, all places where two strips cross on the same level', async () => {
@@ -72,7 +111,7 @@ test('in random designs, all places where two strips cross on the same level', a
         }
       }
     }),
-    { numRuns: 400, seed: 1 },
+    { numRuns: 600, seed: 1 },
   );
   expect(found).toBeGreaterThan(50);
 });

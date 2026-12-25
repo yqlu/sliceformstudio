@@ -1,15 +1,10 @@
 import { assertNever } from '../../core/brand.ts';
 import type { CommandError } from '../../core/commands/command.ts';
 import type { OpenError } from '../../core/file/openDesign.ts';
-import {
-  REGULAR_SIDES,
-  type RegularTileError,
-  type TypedTile,
-  type TypedTileError,
-} from '../../core/typed/newTileDef.ts';
 import { timeAgo } from './time.ts';
 
-// Everything that can go wrong, in words that say what to do about it.
+// Everything that can go wrong, in words that say what to do about it. Tiles that someone types have a module of their
+// own, because few people need it.
 
 export function commandMessage(error: CommandError): string {
   switch (error.kind) {
@@ -124,64 +119,3 @@ export function loadMessage(error: LoadError, name: string): string {
       return assertNever(error);
   }
 }
-
-export function regularTileMessage(error: RegularTileError): string {
-  switch (error.kind) {
-    case 'sidesOutOfRange':
-      return `Enter a whole number from ${REGULAR_SIDES.min} to ${REGULAR_SIDES.max}.`;
-    default:
-      return assertNever(error.kind);
-  }
-}
-
-const FIELD_NAMES = { lengths: 'side lengths', angles: 'angles' } as const satisfies Record<
-  keyof TypedTile,
-  string
->;
-
-/** `typed` is what the error is about. The message quotes from it. */
-export function typedTileMessage(error: TypedTileError, typed: TypedTile): string {
-  switch (error.kind) {
-    case 'blank':
-      return 'Enter side lengths, angles or both.';
-    case 'unexpected': {
-      const rest = typed[error.field].slice(error.at).trimStart();
-      return rest === ''
-        ? `The ${FIELD_NAMES[error.field]} stop too early. Add what is missing at the end.`
-        : `“${firstCharacter(rest)}” can’t be here. Separate numbers with commas, like 1, 2.5, 360/7.`;
-    }
-    case 'unknownName':
-      return `“${nameAt(typed[error.field], error.at)}” has no meaning here. You can use phi, sqrt, cos, sin and tan.`;
-    case 'divisionByZero':
-      return 'This divides by zero. Change the number after the slash.';
-    case 'noRoot':
-      return 'A negative number has no square root. Change the number after sqrt.';
-    case 'tooLarge':
-      return 'This number is too large. Enter a smaller one.';
-    case 'tooDeep':
-      return 'There are too many brackets inside each other. Use fewer.';
-    case 'tooFewSides':
-      return `A tile needs at least 3 sides. Enter more ${FIELD_NAMES[error.field]}, separated by commas.`;
-    case 'lengthNotPositive':
-      return `Side ${error.index + 1} has no length. Enter a number above 0.`;
-    case 'lengthTooLarge':
-      return `Side ${error.index + 1} is too long. A length of 1 is a normal side.`;
-    case 'angleOutOfRange':
-      return `Angle ${error.index + 1} is impossible. Enter a number between 0 and 360 degrees.`;
-    case 'differentCounts':
-      return `There are ${error.lengths} side lengths and ${error.angles} angles. Enter as many of one as of the other.`;
-    case 'wrongAngleSum':
-      return `The angles add up to ${rounded(error.sum)}°, but with this many sides they have to add up to ${error.expected}°.`;
-    case 'doesNotClose':
-      return `The last side misses the start of the first one by ${rounded(error.gap)}. Change a length or an angle.`;
-    default:
-      return assertNever(error);
-  }
-}
-
-const rounded = (value: number): string => String(Number(value.toFixed(2)));
-
-/** Not half of one, as text[0] can be. */
-const firstCharacter = (text: string): string => [...text][0] ?? '';
-
-const nameAt = (text: string, at: number): string => /^\p{L}+/u.exec(text.slice(at))?.[0] ?? text.slice(at);

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import type { CommandError } from '../../../src/core/commands/command.ts';
 import { openDesign } from '../../../src/core/file/openDesign.ts';
-import { regularTileDef, typedTileDef } from '../../../src/core/typed/newTileDef.ts';
+import { typedTileDef } from '../../../src/core/typed/newTileDef.ts';
 import {
   CANNOT_KEEP,
   changedMessage,
@@ -13,10 +13,9 @@ import {
   notKeptMessage,
   openMessage,
   PART_MISSING,
-  regularTileMessage,
   savedMessage,
-  typedTileMessage,
 } from '../../../src/editor/text/messages.ts';
+import { typedTileMessage } from '../../../src/editor/text/typedTileMessage.ts';
 import { idSource } from '../../support/compare.ts';
 import { corpusText } from '../../support/recordings.ts';
 
@@ -109,10 +108,5 @@ describe('a tile that can’t be made', () => {
   });
   test('too many brackets', () => {
     expect(messageFor('('.repeat(200), '')).toMatch(/too many brackets/);
-  });
-  test('a regular one with too many sides', () => {
-    const made = regularTileDef(40, idSource());
-    if (made.ok) throw new Error('This tile can be made');
-    expect(regularTileMessage(made.error)).toBe('Enter a whole number from 3 to 18.');
   });
 });

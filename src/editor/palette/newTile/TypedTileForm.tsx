@@ -11,7 +11,7 @@ import {
 } from '../../../core/typed/newTileDef.ts';
 import { applySuggestions, suggestValues } from '../../../core/typed/suggestValues.ts';
 import { newId, useEditor } from '../../store/editorStore.ts';
-import { typedTileMessage } from '../../text/messages.ts';
+import { typedTileMessage } from '../../text/typedTileMessage.ts';
 import { TextField } from '../../ui/text-field.tsx';
 import { type Closing, closingOf } from './closing.ts';
 import { Examples } from './Examples.tsx';

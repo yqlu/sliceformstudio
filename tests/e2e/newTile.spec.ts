@@ -174,6 +174,38 @@ test('an example fills the fields, and what was typed survives a look at the oth
   await expect(angles).toHaveValue('120, 120, 120, 60, 240, 60');
 });
 
+test('what was entered last is there again, to correct it or for a similar tile', async ({
+  editor,
+  page,
+}) => {
+  await editor.open();
+  const { dialog, lengths, angles, add } = await typing(editor, page);
+  await lengths.fill('1.618, 1, 1.618, 1');
+  const openAgain = async () => {
+    await expect(dialog).toBeHidden();
+    await editor.palette.getByRole('button', { name: 'Add tile' }).click();
+  };
+  for (const close of [
+    () => page.mouse.click(5, 5),
+    () => page.keyboard.press('Escape'),
+    () => dialog.getByRole('button', { name: 'Cancel' }).click(),
+  ]) {
+    await close();
+    await openAgain();
+    await expect(lengths).toHaveValue('1.618, 1, 1.618, 1');
+    await expect(angles).toHaveValue('');
+  }
+  await add.click();
+  await openAgain();
+  await expect(lengths).toHaveValue('1.618, 1, 1.618, 1');
+
+  await dialog.getByRole('tab', { name: 'Regular polygon' }).click();
+  await dialog.getByRole('textbox', { name: 'Number of sides' }).fill('5');
+  await page.keyboard.press('Escape');
+  await openAgain();
+  await expect(dialog.getByRole('figure')).toHaveText('Pentagon');
+});
+
 test('the dialog stays in its place, whatever is in it', async ({ editor, page }) => {
   await page.setViewportSize({ width: 1024, height: 768 });
   await editor.open();

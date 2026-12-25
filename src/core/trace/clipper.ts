@@ -50,7 +50,6 @@ export function widen(lines: readonly Polyline[], halfWidth: number): Region {
 
 export const subtract = (from: Region, cut: Region): Region =>
   combine(from, cut, ClipperLib.ClipType.ctDifference);
-export const intersect = (a: Region, b: Region): Region => combine(a, b, ClipperLib.ClipType.ctIntersection);
 export const union = (a: Region, b: Region): Region => combine(a, b, ClipperLib.ClipType.ctUnion);
 /** What outlines go round in the positive direction, without what they go round the other way. */
 export const goneRound = (region: Region): Region =>

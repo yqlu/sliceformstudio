@@ -80,19 +80,13 @@ export function facesOf(
   const places = new Places(strips, crossings, isNonPlanar);
   const parts = strips.map(({ strip, sections }, i) =>
     sections.map((points, section): Part => {
-      const line = lineOf(sections, section, strip.closed);
-      const from = places.of(points[0]);
       // A loop that crosses nothing begins and ends anywhere.
       const isLoop = strip.closed && sections.length === 1;
-      const start: Place = isLoop ? { kind: 'passage', at: from.at } : from;
-      return {
-        strip: i,
-        section,
-        line: withEnds(line, start, isLoop ? start : places.of(points.at(-1))),
-        from: start,
-        to: isLoop ? start : places.of(points.at(-1)),
-        isOver: { start: places.isOverAt(points[0]), end: places.isOverAt(points.at(-1)) },
-      };
+      const from: Place = isLoop ? { kind: 'passage', at: places.of(points[0]).at } : places.of(points[0]);
+      const to = isLoop ? from : places.of(points.at(-1));
+      const line = withEnds(lineOf(sections, section, strip.closed), from, to);
+      const isOver = { start: places.isOverAt(points[0]), end: places.isOverAt(points.at(-1)) };
+      return { strip: i, section, line, from, to, isOver };
     }),
   );
   const cuts = cutsOf(parts.flat());

@@ -17,6 +17,19 @@ interface Step {
   readonly last: number;
 }
 
+/** A place on a side where another one touches it. `at` is the position of its step. */
+interface Touch {
+  readonly side: Side;
+  readonly at: number;
+}
+
+/** Other points between two steps of a side. */
+interface Change {
+  readonly from: number;
+  readonly to: number;
+  readonly points: readonly At[];
+}
+
 /** The positions in two lists, one from its end and one from its start, up to which both are the same. */
 interface Shared {
   readonly before: number;
@@ -193,7 +206,7 @@ export class FaceOutliner {
   #findTouches(face: Face): void {
     if (this.#touched.has(face)) return;
     this.#touched.add(face);
-    const places = new Map<Mark, { readonly side: Side; readonly at: number }[]>();
+    const places = new Map<Mark, Touch[]>();
     for (const side of face.rings.flat()) {
       if (side.edges.length < 2) continue;
       const { start, end } = this.#spanOf(side);
@@ -204,46 +217,60 @@ export class FaceOutliner {
         else places.set(mark, [{ side, at }]);
       });
     }
-    const changes = new Map<Side, { from: number; to: number; points: readonly At[] }[]>();
+    const changes = new Map<Side, Change[]>();
     for (const [one, other, ...more] of places.values()) {
       if (!one || !other || more.length > 0) continue;
       const isLater = one.side.strip - other.side.strip || one.side.section - other.side.section;
       const [above, below] = isLater > 0 ? [one, other] : [other, one];
-      const [mine, theirs] = [this.#stepsOf(above.side), this.#stepsOf(below.side)];
-      const [own, its] = [this.#spanOf(above.side), this.#spanOf(below.side)];
-      let [back, on] = [0, 0];
-      const isShared = (by: number) => mine[above.at + by]?.mark === theirs[below.at - by]?.mark;
-      while (isShared(-back - 1) && above.at - back - 1 >= own.start && below.at + back + 1 <= its.end)
-        back += 1;
-      while (isShared(on + 1) && above.at + on + 1 <= own.end && below.at - on - 1 >= its.start) on += 1;
-      const [from, to] = [defined(mine[above.at - back], 'corner'), defined(mine[above.at + on], 'corner')];
-      const edges = above.side.edges.slice(from.last, to.first + 1);
-      const points = bendsBetween({ mark: from.mark, width: from.mark.width, edges: [] }, edges, {
-        mark: to.mark,
-        width: to.mark.width,
-        edges: [],
-      });
-      for (const [{ side, at }, before, after, own] of [
-        [above, back, on, points],
-        [below, on, back, points.toReversed()],
+      const change = this.#layOver(above, below);
+      for (const [side, own] of [
+        [above.side, change.above],
+        [below.side, change.below],
       ] as const) {
-        const all = changes.get(side) ?? [];
-        all.push({ from: at - before, to: at + after, points: own });
-        changes.set(side, all);
+        const others = changes.get(side);
+        if (others) others.push(own);
+        else changes.set(side, [own]);
       }
     }
-    for (const [side, all] of changes) {
-      const { start, end } = this.#spanOf(side);
-      const steps = this.#stepsOf(side);
-      const points: At[] = [];
-      let at = start;
-      for (const { from, to, points: own } of all.sort((a, b) => a.from - b.from)) {
-        points.push(...steps.slice(at, from + 1).map(({ mark }) => mark), ...own);
-        at = Math.max(at, to);
-      }
-      points.push(...steps.slice(at, end + 1).map(({ mark }) => mark));
-      this.#seen.set(side, points);
+    for (const [side, all] of changes) this.#seen.set(side, this.#changed(side, all));
+  }
+
+  /** How two sides change where one bend lies over the other. */
+  #layOver(above: Touch, below: Touch): { readonly above: Change; readonly below: Change } {
+    const [mine, theirs] = [this.#stepsOf(above.side), this.#stepsOf(below.side)];
+    const [own, its] = [this.#spanOf(above.side), this.#spanOf(below.side)];
+    // From the place where they touch, both have the same border for a while, in either direction.
+    const isShared = (by: number) =>
+      mine[above.at + by]?.mark === theirs[below.at - by]?.mark &&
+      above.at + by >= own.start &&
+      above.at + by <= own.end &&
+      below.at - by >= its.start &&
+      below.at - by <= its.end;
+    let [back, on] = [0, 0];
+    while (isShared(-back - 1)) back += 1;
+    while (isShared(on + 1)) on += 1;
+    const [from, to] = [defined(mine[above.at - back], 'corner'), defined(mine[above.at + on], 'corner')];
+    const points = bendsBetween(
+      { mark: from.mark, width: from.mark.width, edges: [] },
+      above.side.edges.slice(from.last, to.first + 1),
+      { mark: to.mark, width: to.mark.width, edges: [] },
+    );
+    return {
+      above: { from: above.at - back, to: above.at + on, points },
+      below: { from: below.at - on, to: below.at + back, points: points.toReversed() },
+    };
+  }
+
+  #changed(side: Side, changes: readonly Change[]): readonly At[] {
+    const { start, end } = this.#spanOf(side);
+    const marks = this.#stepsOf(side).map(({ mark }) => mark);
+    const points: At[] = [];
+    let at = start;
+    for (const change of changes.toSorted((a, b) => a.from - b.from)) {
+      points.push(...marks.slice(at, change.from + 1), ...change.points);
+      at = Math.max(at, change.to);
     }
+    return [...points, ...marks.slice(at, end + 1)];
   }
 }
 

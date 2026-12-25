@@ -35,6 +35,7 @@ export class FaceOutliner {
   readonly #steps = new Map<Side, readonly Step[]>();
   readonly #corners = new Map<Side, Shared>();
   readonly #seen = new Map<Side, readonly At[]>();
+  readonly #borders = new Map<Side, readonly At[]>();
   readonly #touched = new Set<Face>();
 
   constructor(faces: Faces, halfWidth: number) {
@@ -89,6 +90,9 @@ export class FaceOutliner {
 
   /** What is between the corners before and after a crossing on the border of the strip on top. */
   #over(side: Side): readonly At[] {
+    // The strip on top needs it, and the one below as well.
+    const known = this.#borders.get(side);
+    if (known) return known;
     const next = this.#acrossFrom(side);
     const from = defined(this.#stepsOf(side)[this.#cornerAfter(side).before], 'corner');
     const to = defined(this.#stepsOf(next)[this.#cornerAfter(next.before).after], 'corner');
@@ -96,9 +100,11 @@ export class FaceOutliner {
     const after = { mark: to.mark, width: this.#widthOf(next, to), edges: next.edges.slice(0, to.first + 1) };
     const border = [from.mark, ...bendsBetween(before, [], after), to.mark];
     // Neither of the two strips goes past where another one has stopped it.
-    return [side, next.before]
+    const kept = [side, next.before]
       .reduce<readonly At[]>((left, one) => keptWithin(left, this.#beyond(one)), border)
       .slice(1, -1);
+    this.#borders.set(side, kept);
+    return kept;
   }
 
   /** Where a side and the one after it have ended, without the way from their crossing to their corner. */

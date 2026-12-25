@@ -58,7 +58,16 @@ class Corner {
 
 interface Hit {
   readonly width: number;
+  readonly on: MovingEdge;
+  /** It has missed all borders of the edge, as they were after that many changes. */
+  missedAt: number;
+}
+
+/** An edge, and what of it still moves. */
+interface MovingEdge {
   readonly edge: Edge;
+  readonly borders: Set<Border>;
+  changes: number;
 }
 
 /** What is left of an edge between two corners. */
@@ -114,7 +123,7 @@ export class Wavefront {
   /** What each edge has been at first. */
   readonly #first = new Map<Edge, Border>();
   readonly #moving = new Set<Border>();
-  readonly #byEdge = new Map<Edge, Set<Border>>();
+  readonly #byEdge: ReadonlyMap<Edge, MovingEdge>;
   #now = 0;
   #lastChange = 0;
   /** Corners know what they run into up to here. */
@@ -128,6 +137,7 @@ export class Wavefront {
   constructor(rings: readonly (readonly Edge[])[]) {
     this.#edges = rings.flat();
     this.#hasOneRing = rings.length === 1;
+    this.#byEdge = new Map(this.#edges.map((edge) => [edge, { edge, borders: new Set(), changes: 0 }]));
     for (const ring of rings) {
       const corners = ring.map((edge, i) => new Corner(edge.from, ring.at(i - 1) ?? edge, edge));
       const borders = ring.map((edge, i) =>
@@ -197,9 +207,7 @@ export class Wavefront {
   #start(edge: Edge, start: Corner, end: Corner): Border {
     const border = new Border(edge, start, end, this.#now);
     this.#moving.add(border);
-    const same = this.#byEdge.get(edge);
-    if (same) same.add(border);
-    else this.#byEdge.set(edge, new Set([border]));
+    this.#movingOf(edge).borders.add(border);
     return border;
   }
 
@@ -207,7 +215,14 @@ export class Wavefront {
     border.became = { width: this.#now, parts };
     this.#lastChange = this.#now;
     this.#moving.delete(border);
-    this.#byEdge.get(border.edge)?.delete(border);
+    this.#movingOf(border.edge).borders.delete(border);
+  }
+
+  /** Something about it is going to change. */
+  #movingOf(edge: Edge): MovingEdge {
+    const on = defined(this.#byEdge.get(edge), 'edge');
+    on.changes += 1;
+    return on;
   }
 
   /** Finds what a corner can run into. */
@@ -216,7 +231,8 @@ export class Wavefront {
     const { from, speed } = corner;
     const cap = from.width > 0 ? null : [corner.before, corner.after].find(({ moves }) => !moves);
     const hits: Hit[] = [];
-    for (const edge of this.#edges) {
+    for (const on of this.#byEdge.values()) {
+      const { edge } = on;
       if (edge === corner.before || edge === corner.after) continue;
       const n = inwards(edge);
       const closing = paceOf(edge) - dot(n, speed);
@@ -226,7 +242,7 @@ export class Wavefront {
       // The end of a strip begins as a point, where the other side of the same strip is as well.
       if (edge.from === cap?.to || edge.to === cap?.from) continue;
       const width = from.width + Math.max(0, away) / closing;
-      if (width <= this.#horizon) hits.push({ width, edge });
+      if (width <= this.#horizon) hits.push({ width, on, missedAt: -1 });
     }
     corner.hits = hits.sort((a, b) => a.width - b.width);
   }
@@ -238,12 +254,16 @@ export class Wavefront {
       if (!first || border.closes < first.width) first = { width: border.closes, border, tip: null };
     }
     for (const tip of this.#moving) {
-      for (const { width, edge } of tip.start.hits) {
+      for (const hit of tip.start.hits) {
+        const { width, on } = hit;
         // One that closes at the same time comes first.
         if (first && width > first.width - 1e-9) break;
-        if (width < this.#now - 1e-6) continue;
-        const border = this.#borderAt(tip, edge, width);
-        if (!border) continue;
+        if (width < this.#now - 1e-6 || hit.missedAt === on.changes) continue;
+        const border = this.#borderAt(tip, on, width);
+        if (!border) {
+          hit.missedAt = on.changes;
+          continue;
+        }
         first = { width, border, tip };
         break;
       }
@@ -252,13 +272,13 @@ export class Wavefront {
   }
 
   /** The part of an edge that a tip runs into. */
-  #borderAt(tip: Border, edge: Edge, width: number): Border | undefined {
+  #borderAt(tip: Border, { edge, borders }: MovingEdge, width: number): Border | undefined {
     const { start: corner } = tip;
     // Where it begins, it runs into those that it would be behind a moment later. That can't be what it has just parted from.
     const isAtOnce = width - corner.from.width < 1e-6;
     const [when, room] = isAtOnce ? [width + NEAR, 1e-7] : [width, NEAR];
     const at = dot(edge.along, corner.place(when));
-    for (const border of this.#byEdge.get(edge) ?? []) {
+    for (const border of borders) {
       const { start, end } = border;
       if (isAtOnce && (start.from === corner.from || end.from === corner.from)) continue;
       if (at < dot(edge.along, start.place(when)) - room || at > dot(edge.along, end.place(when)) + room)

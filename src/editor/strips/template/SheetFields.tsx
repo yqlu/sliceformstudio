@@ -6,11 +6,17 @@ import { fieldBox, LABEL } from '../../ui/field.ts';
 import { IconButton } from '../../ui/icon-button.tsx';
 import { NumberInput } from '../../ui/number-input.tsx';
 import { changeSettings } from './changeSettings.ts';
+import { type OnCorrected, templateField } from './correction.ts';
 import { COMMON_SHEETS, commonSheet, lyingLike } from './sheets.ts';
 import { rangeInMm, shownMm } from './sizes.ts';
 
+interface SheetFieldsProps {
+  readonly settings: StripSettings;
+  readonly onCorrected: OnCorrected;
+}
+
 /** One of the common sheets, or any other size that someone types. */
-export function SheetFields({ settings }: { readonly settings: StripSettings }) {
+export function SheetFields({ settings, onCorrected }: SheetFieldsProps) {
   const id = useId();
   const { printWidth, printHeight } = settings;
   const size = { width: shownMm(printWidth), height: shownMm(printHeight) };
@@ -49,20 +55,16 @@ export function SheetFields({ settings }: { readonly settings: StripSettings }) 
       <div className="flex items-center gap-2">
         <div className="w-24">
           <NumberInput
-            label="Width of the sheet"
-            unit="mm"
+            {...templateField('Width of the sheet', 'mm', WIDTH, onCorrected)}
             value={size.width}
-            range={WIDTH}
             onChange={(mm) => changeSettings({ printWidth: fromMm(mm) })}
           />
         </div>
         <span aria-hidden>×</span>
         <div className="w-24">
           <NumberInput
-            label="Height of the sheet"
-            unit="mm"
+            {...templateField('Height of the sheet', 'mm', HEIGHT, onCorrected)}
             value={size.height}
-            range={HEIGHT}
             onChange={(mm) => changeSettings({ printHeight: fromMm(mm) })}
           />
         </div>

@@ -169,9 +169,75 @@ test('sizes in mm stay as they were typed, in the design and in the file', async
 test('a number that was typed right before the download counts', async ({ editor }) => {
   await openStrips(editor, 'festival_colored');
   const dialog = await openTemplate(editor, 'Red');
-  // More than there can be, so that it only counts when someone goes on.
-  await field(dialog, 'Width of the sheet').fill('900');
-  expect(readTemplate((await download(dialog)).text).width).toBeCloseTo(846.7, 1);
+  await field(dialog, 'Width of the sheet').fill('300');
+  expect(readTemplate((await download(dialog)).text).width).toBe(300);
+});
+
+test.describe('a number that a field can’t have', () => {
+  const press = (dialog: Locator) => dialog.getByRole('button', { name: 'Download' }).click();
+  const heightOf = (file: ReadTemplate) => {
+    const [{ from, to } = { from: { y: 0 }, to: { y: 0 } }] = linesOf(file, 'creases').flat();
+    return (Math.abs(to.y - from.y) / 90) * 25.4;
+  };
+
+  test('is shown before it gets into a file', async ({ editor, page }) => {
+    await openStrips(editor, 'festival_colored');
+    const dialog = await openTemplate(editor, 'Yellow');
+    const downloads: string[] = [];
+    page.on('download', (file) => downloads.push(file.suggestedFilename()));
+    const tries = [
+      ['Scale', '6', '5', 'Scale can be 0.1 to 5 ×, so it is 5 × now.'],
+      ['Strip height', '2', '2.8', 'Strip height can be 2.8 to 14.1 mm, so it is 2.8 mm now.'],
+      ['Strip height', '20', '14.1', 'Strip height can be 2.8 to 14.1 mm, so it is 14.1 mm now.'],
+      // It is that already, but the field says something else.
+      ['Strip height', '20', '14.1', 'Strip height can be 2.8 to 14.1 mm, so it is 14.1 mm now.'],
+      ['Width of the sheet', '1200', '846.7', 'can be 10 to 846.7 mm, so it is 846.7 mm now.'],
+      ['Height of the sheet', '5', '10', 'can be 10 to 846.7 mm, so it is 10 mm now.'],
+      ['Height of the sheet', '900', '846.7', 'can be 10 to 846.7 mm, so it is 846.7 mm now.'],
+    ] as const;
+    for (const [name, typed, taken, message] of tries) {
+      await field(dialog, name).fill(typed);
+      await press(dialog);
+      await expect(dialog.getByText(message)).toBeVisible();
+      await expect(field(dialog, name)).toHaveValue(taken);
+    }
+    // What the file will be like can be seen now.
+    await expect(numberFor(dialog, 'Finished piece')).toContainText('14.1 mm high');
+    await expect(dialog.getByText('strips are too long for the sheet')).toBeVisible();
+    expect(downloads).toEqual([]);
+
+    const file = readTemplate((await download(dialog)).text);
+    expect([file.width, file.height]).toEqual([846.667, 846.667]);
+    expect(heightOf(file)).toBeCloseTo(14.1, 1);
+    await expect(dialog).toBeHidden();
+  });
+
+  test('holds up nobody who has seen what it is now', async ({ editor, page }) => {
+    await openStrips(editor, 'festival_colored');
+    const dialog = await openTemplate(editor, 'Yellow');
+    await enter(dialog, 'Strip height', '20');
+    await expect(field(dialog, 'Strip height')).toHaveValue('14.1');
+    expect(heightOf(readTemplate((await download(dialog)).text))).toBeCloseTo(14.1, 1);
+
+    const again = await openTemplate(editor, 'Yellow');
+    await field(again, 'Strip height').fill('2');
+    await field(again, 'File name').click();
+    await expect(field(again, 'Strip height')).toHaveValue('2.8');
+    const { text } = await downloadBy(page, () => page.keyboard.press('Enter'));
+    expect(heightOf(readTemplate(text))).toBeCloseTo(2.8, 1);
+  });
+
+  test('is no longer talked about once something else has changed', async ({ editor }) => {
+    await openStrips(editor, 'festival_colored');
+    const dialog = await openTemplate(editor, 'Yellow');
+    await field(dialog, 'Strip height').fill('20');
+    await press(dialog);
+    const message = dialog.getByText('so it is 14.1 mm now');
+    await expect(message).toBeVisible();
+    await field(dialog, 'Strip height').fill('10');
+    await expect(message).toBeHidden();
+    expect(heightOf(readTemplate((await download(dialog)).text))).toBeCloseTo(10, 1);
+  });
 });
 
 test('undo in the dialog doesn’t change what someone typed behind it', async ({ editor, page }) => {

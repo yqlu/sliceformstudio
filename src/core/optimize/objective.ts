@@ -18,19 +18,26 @@ import { readVariable, sizeOf, withinRange, writeVariable } from './variables.ts
 export const REFUSED = Number.POSITIVE_INFINITY;
 
 export interface Optimized {
-  /** In the form that the setMotifs command takes. */
+  /** The motifs that changed, in the form that the setMotifs command takes. */
   readonly motifs: readonly { readonly def: TileDefId; readonly motif: Motif }[];
   /** The same constraints for the new motifs, which can number their strands in another order. */
   readonly constraints: readonly Constraint[];
 }
 
-/** What the search minimizes, as a function of all free variables in one vector. */
+/** How far a set of motifs is from what the user wants. Both are REFUSED if it may not be used. */
+export interface Score {
+  /** The weighted sum of all constraints. */
+  readonly misfit: number;
+  /** What the search minimizes: the misfit, plus the repulsion inside each varied definition. */
+  readonly total: number;
+}
+
+/** What to minimize, as a function of all free variables in one vector. */
 export interface Objective {
   readonly variables: readonly FreeVariable[];
   readonly start: Vector;
-  /** The weighted sum of all constraints, plus the repulsion inside each varied definition. */
-  totalAt(vector: Vector): number;
-  /** null where the total is REFUSED. */
+  scoreAt(vector: Vector): Score;
+  /** null where the score is REFUSED. */
   resultAt(vector: Vector): Optimized | null;
 }
 
@@ -67,9 +74,12 @@ export function createObjective(
     let used = 0;
     for (const variable of variables) {
       const def = defined(defs.get(variable.def), 'varied definition');
-      const values = vector.slice(used, used + sizeOf(variable));
+      const from = used;
+      used += sizeOf(variable);
+      const values = vector.slice(from, used);
+      // Writing a control point back where it was can change its last digits.
+      if (values.every((x, i) => x === start[from + i])) continue;
       defs.set(def.id, writeVariable(def, variable, values));
-      used += values.length;
     }
     return defs;
   };
@@ -89,22 +99,25 @@ export function createObjective(
   return ok({
     variables,
     start,
-    totalAt: (vector) => {
+    scoreAt: (vector) => {
+      const refused = { misfit: REFUSED, total: REFUSED };
       const replaced = replacementsAt(vector);
-      if (!replaced) return REFUSED;
-      let total = 0;
+      if (!replaced) return refused;
+      let misfit = 0;
       for (const constraint of constraints) {
         const value = evaluate({ index, replaced }, constraint);
-        if (!value.ok) return REFUSED;
-        total += constraint.weight * value.value;
+        if (!value.ok) return refused;
+        misfit += constraint.weight * value.value;
       }
-      return [...replaced.values()].reduce((sum, { def }) => sum + repulsion(def), total);
+      return { misfit, total: [...replaced.values()].reduce((sum, { def }) => sum + repulsion(def), misfit) };
     },
     resultAt: (vector) => {
       const replaced = replacementsAt(vector);
       return (
         replaced && {
-          motifs: [...replaced.values()].map(({ def }) => ({ def: def.id, motif: def.motif })),
+          motifs: [...replaced.values()]
+            .filter(({ def }) => def !== varied.get(def.id))
+            .map(({ def }) => ({ def: def.id, motif: def.motif })),
           constraints: constraints.map((constraint) =>
             withSegments(constraint, (segment) => {
               const { tile, strand } = segment.strand;

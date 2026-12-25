@@ -5,11 +5,17 @@ import { alongEdge, distance, type Line } from '../../src/core/geometry/vector.t
 import type { Design, ExactTile, MeasuredTile } from '../../src/core/model/design.ts';
 import { shapeEdges, shapeVertices } from '../../src/core/model/shape.ts';
 import type { TileDef } from '../../src/core/model/tile.ts';
-import type { Constraint, FreeVariable, SegmentRef } from '../../src/core/optimize/constraint.ts';
+import type {
+  Constraint,
+  ConstraintKind,
+  FreeVariable,
+  SegmentRef,
+} from '../../src/core/optimize/constraint.ts';
 import { constraintValue, originalOf } from '../../src/core/optimize/evaluate.ts';
 import { sameVariable } from '../../src/core/optimize/handles.ts';
 import type { Optimized } from '../../src/core/optimize/objective.ts';
 import { optimize } from '../../src/core/optimize/optimize.ts';
+import { strandStops } from '../../src/core/optimize/trial.ts';
 import { generateStrands } from '../../src/core/pattern/generate.ts';
 import { matchStrands, type Strand, segmentsOf, stopsOf } from '../../src/core/pattern/strand.ts';
 import type { StrandTable } from '../../src/core/trace/traceGroup.ts';
@@ -203,6 +209,59 @@ function runsTheSameWay(a: Strand, b: Strand): boolean {
 export function unwrap<T>(result: Result<T, unknown>): T {
   if (!result.ok) throw new Error(`Failed: ${JSON.stringify(result.error)}`);
   return result.value;
+}
+
+export const CONSTRAINT_KINDS = [
+  'parallel',
+  'perpendicular',
+  'collinear',
+  'equalLength',
+  'bisect',
+  'angleOf',
+  'lengthRatio',
+  'lengthDifference',
+  'keepAngle',
+  'keepLength',
+  'lengthOf',
+  'keepGradient',
+  'gradientOf',
+] as const satisfies readonly ConstraintKind[];
+
+/** A piece of a strand between two neighbouring stops. `at` holds three numbers from 0 to 1. */
+export function pickSegment(design: Design, at: readonly number[]): SegmentRef {
+  const pick = <T>(items: readonly T[], i: number) =>
+    defined(items[Math.floor((at[i] ?? 0) * items.length)], 'choice');
+  const tile = pick(allTiles(design), 0);
+  const strands = strandStops(defOf(design, tile.def));
+  const strand = pick([...strands.keys()], 1);
+  const from = pick([...defined(strands[strand], 'strand').stops.keys()].slice(1), 2) - 1;
+  return { strand: { tile: tile.id, strand: strandIndex(strand) }, from, to: from + 1 };
+}
+
+/** `value` is the target, or what to hold on to. */
+export function makeConstraint(
+  kind: ConstraintKind,
+  [a, b]: readonly [SegmentRef, SegmentRef],
+  value: number,
+  vary: readonly FreeVariable[] = [],
+): Constraint {
+  const base = { weight: 1, vary };
+  switch (kind) {
+    case 'keepGradient':
+    case 'keepLength':
+      return { ...base, kind, segments: [a], original: value };
+    case 'gradientOf':
+    case 'lengthOf':
+      return { ...base, kind, segments: [a], target: value };
+    case 'keepAngle':
+      return { ...base, kind, segments: [a, b], original: value };
+    case 'angleOf':
+    case 'lengthRatio':
+    case 'lengthDifference':
+      return { ...base, kind, segments: [a, b], target: value };
+    default:
+      return { ...base, kind, segments: [a, b] };
+  }
 }
 
 /** Runs the optimizer and gives the design its motifs. */

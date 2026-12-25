@@ -1,22 +1,27 @@
-import { defined, ok, type Result } from '../brand.ts';
+import { ok, type Result } from '../brand.ts';
 import type { Design } from '../model/design.ts';
 import type { Constraint } from './constraint.ts';
-import { createObjective, type Optimized, type OptimizeError, REFUSED } from './objective.ts';
-import { powell } from './search.ts';
+import { createObjective, type Optimized, type OptimizeError } from './objective.ts';
+import { powell, type Vector } from './search.ts';
 
 /** The search ends when a round gains less than this, and looks 10 times closer along each direction. */
 const PRECISION = 0.001;
+/** Constraints are measured on rounded coordinates, so a gain below this can be chance. */
+const NOISE = 1e-5;
 
 export interface OptimizeProgress {
   /** How many sets of motifs have been tried. */
   readonly tried: number;
-  /** The lowest total so far. */
+  /** The total of the best motifs so far, which are the design's own at first. */
   readonly best: number;
 }
 
 /**
  * Looks for motifs that meet the constraints as well as possible. Pauses after every try, so the caller can
  * report progress or give up by not asking for the next one.
+ *
+ * Returns the best motifs that were tried. No motifs, if none of them brought the design closer to its
+ * constraints: only moving strands further apart or away from the tile's edge isn't what the user asked for.
  */
 export function* optimizeSteps(
   design: Design,
@@ -24,24 +29,21 @@ export function* optimizeSteps(
 ): Generator<OptimizeProgress, Result<Optimized, OptimizeError>, void> {
   const objective = createObjective(design, constraints);
   if (!objective.ok) return objective;
-  const { start, totalAt, resultAt } = objective.value;
+  const { start, scoreAt, resultAt } = objective.value;
 
+  const before = scoreAt(start);
+  let best: { readonly at: Vector | null; readonly total: number } = { at: null, total: before.total };
   let tried = 0;
-  let best = Number.POSITIVE_INFINITY;
-  let accepted = start;
   const search = powell(start, PRECISION);
   let step = search.next();
   while (!step.done) {
-    const total = totalAt(step.value);
-    if (total !== REFUSED) accepted = step.value;
-    if (total < best) best = total;
+    const { misfit, total } = scoreAt(step.value);
+    if (misfit < before.misfit - NOISE && total < best.total) best = { at: step.value, total };
     tried += 1;
-    yield { tried, best };
+    yield { tried, best: best.total };
     step = search.next(total);
   }
-  // The last try that wasn't refused, as in the legacy app. The search itself returns the middle of its last
-  // interval, less than 0.0005 away in all recorded runs, but it hasn't tried that and it might be refused.
-  return ok(defined(resultAt(accepted), 'accepted motifs'));
+  return ok((best.at && resultAt(best.at)) ?? { motifs: [], constraints });
 }
 
 /** Runs the whole search at once. */

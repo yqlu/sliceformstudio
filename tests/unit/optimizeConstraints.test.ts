@@ -25,8 +25,11 @@ import {
 } from '../support/legacyOptimizer.ts';
 import {
   allTiles,
+  CONSTRAINT_KINDS,
   defOf,
   LegacyDesign,
+  makeConstraint,
+  pickSegment,
   type RecordedConstraint,
   type RecordedRun,
   type RecordedSegmentRef,
@@ -153,7 +156,7 @@ describe('totals around the start', () => {
       if (renumbered !== listed(RENUMBERED, probe))
         return `the strands were ${renumbered ? '' : 'not '}renumbered`;
       // Otherwise only the penalty for leaving the tile is different.
-      const now = objective.totalAt(vector);
+      const now = objective.scoreAt(vector).total;
       const expected = legacyTotal(legacy.design, changed, varied, result.constraints) + difference;
       const same = Math.abs(now - expected) <= Math.max(1e-3, 1e-5 * expected);
       return same ? null : `total: got ${now}, expected ${expected}`;
@@ -163,7 +166,7 @@ describe('totals around the start', () => {
       const refused = typeof probe.total === 'string' || probe.total === LEGACY_REFUSED;
       const nowRefused = listed(NOW_REFUSED, probe);
       if (refused && nowRefused) expect.fail(`${probe.offset} was refused before`);
-      expect(objective.totalAt(vector) === REFUSED, probe.offset.join()).toBe(refused || nowRefused);
+      expect(objective.scoreAt(vector).total === REFUSED, probe.offset.join()).toBe(refused || nowRefused);
       const problems = roundings(legacy.design, objective, vector).map((rounding) =>
         mismatch(probe, rounding),
       );
@@ -475,53 +478,10 @@ describe('constraints that cannot be measured', () => {
 });
 
 describe('where the group sits', () => {
-  const KINDS = [
-    'parallel',
-    'perpendicular',
-    'collinear',
-    'equalLength',
-    'bisect',
-    'angleOf',
-    'lengthRatio',
-    'lengthDifference',
-    'keepAngle',
-    'keepLength',
-    'lengthOf',
-    'keepGradient',
-    'gradientOf',
-  ] as const;
   const designs = ['starter/hexagons', 'gallery/dendrite', 'gallery/altair', 'extra/optimize_example'].map(
     (name) => openCorpus(name).design,
   );
 
-  const pickSegment = (design: Design, at: readonly number[]): SegmentRef => {
-    const pick = <T>(items: readonly T[], i: number) =>
-      defined(items[Math.floor((at[i] ?? 0) * items.length)], 'choice');
-    const tile = pick(allTiles(design), 0);
-    const strands = strandStops(defOf(design, tile.def));
-    const strand = pick([...strands.keys()], 1);
-    const from = pick([...defined(strands[strand], 'strand').stops.keys()].slice(1), 2) - 1;
-    return { strand: { tile: tile.id, strand: strandIndex(strand) }, from, to: from + 1 };
-  };
-  const make = (kind: (typeof KINDS)[number], a: SegmentRef, b: SegmentRef): Constraint => {
-    const base = { weight: 1, vary: [] };
-    switch (kind) {
-      case 'keepGradient':
-      case 'keepLength':
-        return { ...base, kind, segments: [a], original: 20 };
-      case 'gradientOf':
-      case 'lengthOf':
-        return { ...base, kind, segments: [a], target: 20 };
-      case 'keepAngle':
-        return { ...base, kind, segments: [a, b], original: 20 };
-      case 'angleOf':
-      case 'lengthRatio':
-      case 'lengthDifference':
-        return { ...base, kind, segments: [a, b], target: 20 };
-      default:
-        return { ...base, kind, segments: [a, b] };
-    }
-  };
   const moved = (design: Design, x: number, y: number, turn: number): Design => {
     const motion = compose(translation<'canvas'>(x, y), rotation<'canvas'>(turn));
     return {
@@ -536,7 +496,7 @@ describe('where the group sits', () => {
     await fc.assert(
       fc.property(
         fc.constantFrom(...designs),
-        fc.constantFrom(...KINDS),
+        fc.constantFrom(...CONSTRAINT_KINDS),
         at,
         at,
         px,
@@ -544,7 +504,8 @@ describe('where the group sits', () => {
         fc.double({ min: 0, max: 2 * Math.PI, noNaN: true }),
         (design, kind, a, b, x, y, angle) => {
           const turn = kind === 'keepGradient' || kind === 'gradientOf' ? 0 : angle;
-          const constraint = make(kind, pickSegment(design, a), pickSegment(design, b));
+          const segments = [pickSegment(design, a), pickSegment(design, b)] as const;
+          const constraint = makeConstraint(kind, segments, 20);
           const before = constraintValue(design, constraint);
           const after = constraintValue(moved(design, x, y, turn), constraint);
           expect(after.ok).toBe(before.ok);

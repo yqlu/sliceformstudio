@@ -252,8 +252,8 @@ describe('a refused step', () => {
   const weighing = (weight: number): Constraint => ({ ...defined(parallel, 'constraint'), weight });
 
   test.each([1, 1e9, 1e12, 1e300])('is worse than any other if the weight is %d', (weight) => {
-    const { start, totalAt } = unwrap(createObjective(legacy.design, [weighing(weight)]));
-    expect(totalAt(start.map((angle) => angle - 30))).toBeGreaterThan(totalAt(start));
+    const { start, scoreAt } = unwrap(createObjective(legacy.design, [weighing(weight)]));
+    expect(scoreAt(start.map((angle) => angle - 30)).total).toBeGreaterThan(scoreAt(start).total);
   });
 
   test('never attracts the search, however far off the start is', () => {
@@ -327,6 +327,29 @@ describe('a run', () => {
     expect(motifs.map(({ def }) => def)).toEqual([
       ...new Set(constraints.flatMap(({ vary }) => vary.map(({ def }) => def))),
     ]);
+  });
+
+  test('returns the best motifs that it tried', () => {
+    const { motifs, constraints: after } = unwrap(optimize(legacy.design, constraints));
+    const { start, scoreAt } = unwrap(createObjective(withMotifs(legacy.design, motifs), after));
+    const best = [...optimizeSteps(legacy.design, constraints)].at(-1)?.best;
+    expect(scoreAt(start).total).toBeCloseTo(defined(best, 'best total'), 9);
+  });
+
+  test('that improves nothing changes nothing, where the legacy app moves a point by 0.0001', () => {
+    // The two segments stay parallel however the point moves.
+    const [x, y] = exactlyParallel.outcome.start;
+    expect(exactlyParallel.outcome.applied).toEqual([x, defined(y, 'y') - 0.0001]);
+    const parallel = open(exactlyParallel);
+    const picked = exactlyParallel.constraints.map((c) => parallel.constraint(c, 'picked'));
+    expect(picked.flatMap(({ vary }) => vary).length).toBeGreaterThan(0);
+    expect(unwrap(optimize(parallel.design, picked))).toEqual({ motifs: [], constraints: picked });
+  });
+
+  test('on constraints that are already met changes nothing', () => {
+    const first = optimized(legacy.design, constraints);
+    expect(first.motifs.length).toBe(1);
+    expect(optimized(first.design, first.constraints).motifs).toEqual([]);
   });
 
   test('without anything to vary changes nothing', () => {

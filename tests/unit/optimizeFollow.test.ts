@@ -82,13 +82,13 @@ describe('another Hankin angle', () => {
         target: 30,
         vary: [{ kind: 'motifAngle', def: def.id }],
       };
-      const { totalAt } = unwrap(createObjective(design, [constraint]));
+      const { scoreAt } = unwrap(createObjective(design, [constraint]));
       for (let angle = 2; angle < 90; angle += 4) {
         const after = at(def, angle);
         const all = (what: typeof edges) => numbers(after).map((strand) => what(after, strand));
         const were = (what: typeof edges) => numbers(def).map((strand) => what(def, strand));
         if (all(edges).sort().join() === were(edges).sort().join()) continue;
-        expect(totalAt([angle]), `${name} at ${angle}`).toBe(REFUSED);
+        expect(scoreAt([angle]).total, `${name} at ${angle}`).toBe(REFUSED);
         if (all(sequence).join() === were(sequence).join()) lookedTheSame += 1;
       }
     }

@@ -1,8 +1,8 @@
 import type { TypedNumber } from '../exact/expression.ts';
-import { exactLength, lengthValue } from '../exact/length.ts';
+import { lengthValue } from '../exact/length.ts';
 import { asAngle, asLength } from '../exact/number.ts';
 import { type ExactLength, type PiFraction, piFraction } from '../exact/ring.ts';
-import { cosinesFor } from '../recognize/guess.ts';
+import { simpleLengths } from '../exact/simpleLengths.ts';
 
 /** A typed decimal, which may be rounded. */
 export interface Decimal {
@@ -84,7 +84,7 @@ export function angleFor(entry: TypedNumber, decimal: Decimal | null): PiFractio
 }
 
 /** What else is known about the tile that a length is for. */
-export interface LengthContext {
+export interface TypedContext {
   /** Q of its angles, which say what cosines to expect. */
   readonly order: number;
   /** Sides of other tiles that it may be meant to fit onto. */
@@ -94,26 +94,18 @@ export interface LengthContext {
 /** All lengths that a decimal can stand for, the most likely first. */
 export function lengthsFor(
   decimal: Decimal,
-  { order, others }: LengthContext,
+  { order, others }: TypedContext,
 ): readonly Candidate<ExactLength>[] {
-  const fractions = Array.from({ length: 12 }, (_, i) => i + 1).map((den) => ({
-    exact: exactLength(Math.round(decimal.value * den), [], den),
-    howMany: 0.3 * den ** 2 * Math.ceil(decimal.value),
-  }));
   // Sides go with the angles, if those have cosines of their own.
   const doubtInCosine = (angle: PiFraction) => (order > 3 && order % angle.den !== 0 ? 2 : 1);
-  const withCosine = cosinesFor(order).flatMap((angle) =>
-    [1, 2].flatMap((den) =>
-      [-3, -2, -1, 1, 2, 3].map((coeff) => {
-        const cosines = [{ coeff, angle }];
-        const integer = Math.round(decimal.value * den - lengthValue(exactLength(0, cosines)));
-        const howMany = den * angle.den * Math.abs(coeff) * (1 + Math.abs(integer)) * doubtInCosine(angle);
-        return { exact: exactLength(integer, cosines, den), howMany };
-      }),
-    ),
-  );
+  const simple = simpleLengths(decimal.value, order).map(({ value: exact, integer, den, cosine }) => {
+    if (!cosine) return { exact, howMany: 0.3 * den ** 2 * Math.ceil(decimal.value) };
+    const { coeff, angle } = cosine;
+    const howMany = den * angle.den * Math.abs(coeff) * (1 + Math.abs(integer)) * doubtInCosine(angle);
+    return { exact, howMany };
+  });
   const fitting = others.map((exact) => ({ exact, howMany: others.length }));
-  return [...fractions, ...withCosine, ...fitting]
+  return [...simple, ...fitting]
     .flatMap(({ exact, howMany }) => {
       const doubt = doubtIn(decimal, lengthValue(exact));
       return doubt === null ? [] : [{ exact, byChance: doubt * howMany * decimal.step }];
@@ -128,7 +120,7 @@ const ROUND_NUMBER = 20;
 export function lengthFor(
   entry: TypedNumber,
   decimal: Decimal | null,
-  context: LengthContext,
+  context: TypedContext,
 ): ExactLength | null {
   const asTyped = entry.exact && asLength(entry.exact);
   if (!decimal || (asTyped && asTyped.denominator <= ROUND_NUMBER)) return null;

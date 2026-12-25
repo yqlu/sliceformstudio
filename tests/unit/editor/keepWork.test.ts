@@ -158,7 +158,7 @@ describe('changes in a panel', () => {
     unsaved,
     undo: null,
     redo: null,
-    apply: () => {},
+    apply: () => true,
   });
   const angles = () =>
     keptDesigns().map(({ text }) => {

@@ -57,6 +57,20 @@ function editor(design = DESIGN) {
   const shown = (def: TileDef = DECAGON) => shownDesign(now()).palette.find(({ id }) => id === def.id)?.motif;
   return { store, now, panel, close, saved, shown };
 }
+/** Longer than it is high, so the motif that it starts with leaves it. */
+const LONG: TileDef = {
+  id: tileDefId('long'),
+  shape: {
+    kind: 'measured',
+    vertices: [
+      { x: 50, y: 25 },
+      { x: -50, y: 25 },
+      { x: -50, y: -25 },
+      { x: 50, y: -25 },
+    ],
+  },
+  motif: { kind: 'none' },
+};
 const place = (def: TileDef, x = 0): Command => ({ kind: 'placeTile', def: def.id, at: translation(x, 0) });
 
 beforeEach(() => void vi.useFakeTimers());
@@ -144,22 +158,24 @@ describe('a draft', () => {
     close();
     expect(now().notice).toBeNull();
     expect(shown(SQUARE)).toEqual({ kind: 'none' });
-    const long: TileDef = {
-      ...SQUARE,
-      id: tileDefId('long'),
-      shape: {
-        kind: 'measured',
-        vertices: [
-          { x: 50, y: 25 },
-          { x: -50, y: 25 },
-          { x: -50, y: -25 },
-          { x: 50, y: -25 },
-        ],
-      },
-    };
-    const other = editor({ ...EMPTY_DESIGN, palette: [long] });
-    other.panel(long.id);
-    expect(other.shown(long)?.kind).toBe('hankin');
+    const other = editor({ ...EMPTY_DESIGN, palette: [LONG] });
+    other.panel(LONG.id);
+    expect(other.shown(LONG)?.kind).toBe('hankin');
+  });
+
+  test('is applied by saving, also if it is only what the tile started with', () => {
+    const { now, panel, saved } = editor();
+    panel(SQUARE.id);
+    expect(now().draft?.apply()).toBe(true);
+    expect(saved(SQUARE)).toEqual(defaultMotif('star', SQUARE.shape));
+    expect(now().past).toHaveLength(1);
+    expect(now().draft?.apply()).toBe(true);
+    expect(now().past).toHaveLength(1);
+
+    const other = editor({ ...EMPTY_DESIGN, palette: [LONG] });
+    other.panel(LONG.id);
+    expect(other.now().draft?.apply()).toBe(false);
+    expect(other.saved(LONG)).toEqual({ kind: 'none' });
   });
 });
 
@@ -240,6 +256,17 @@ describe('leaving a draft', () => {
     expect(now().past).toHaveLength(1);
     expect(now().notice).toMatchObject({ tone: 'info', text: 'The new motif of the decagon was applied.' });
     expect(shown(SQUARE)?.kind).toBe('star');
+  });
+
+  test('opening another tile also keeps the motif that a tile started with, or says that it is gone', () => {
+    const { now, panel, saved } = editor({ ...DESIGN, palette: [...DESIGN.palette, LONG] });
+    panel(SQUARE.id);
+    panel(LONG.id);
+    expect(saved(SQUARE)).toEqual(defaultMotif('star', SQUARE.shape));
+    expect(now().notice?.text).toBe('The new motif of the square was applied.');
+    panel(DECAGON.id);
+    expect(saved(LONG)).toEqual({ kind: 'none' });
+    expect(now().notice?.text).toMatch(/wasn’t applied, because some of its strands leave/);
   });
 
   test('opening another tile offers it back if it can’t be applied', () => {

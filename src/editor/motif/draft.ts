@@ -199,9 +199,13 @@ export class MotifDraft {
   get #leavesTile(): boolean {
     return problemOf({ ...this.#def, motif: this.#edited.motif })?.kind === 'leavesTile';
   }
+  /** Whether the canvas shows something that the design doesn't have. */
+  get #isChanged(): boolean {
+    return !sameData(this.#def.motif, this.#edited.motif);
+  }
   /** Whether there is something here that someone did and that would be lost. */
   get #isUnsaved(): boolean {
-    return this.#steps.past.length > 0 && !sameData(this.#def.motif, this.#edited.motif);
+    return this.#steps.past.length > 0 && this.#isChanged;
   }
 
   #goTo(edited: Edited): void {
@@ -224,8 +228,9 @@ export class MotifDraft {
   /** Another tile was opened, or the panel was closed. The panel also closes if its tile was deleted. */
   #left(): void {
     this.#end();
-    if (!this.#isUnsaved) return;
     const { design, panel, run, say } = this.#store.getState();
+    // Whoever goes on to another tile keeps what is on the canvas, also if the tile only started with it.
+    if (panel ? !this.#isChanged : !this.#isUnsaved) return;
     const { id, shape } = this.#def;
     const work: Work = { edited: this.#edited, steps: this.#steps };
     if (!defIn(design, id)) {
@@ -283,7 +288,7 @@ export class MotifDraft {
       unsaved: this.#isUnsaved ? this.#commandsFor(motif) : null,
       undo: isUndoNext(this.#steps, design, past.length) ? () => this.#move(stepBack) : null,
       redo: isRedoNext(this.#steps, design, future.length) ? () => this.#move(stepOn) : null,
-      apply: () => this.#isUnsaved && this.apply(),
+      apply: () => !this.#isChanged || this.apply(),
     });
   }
 

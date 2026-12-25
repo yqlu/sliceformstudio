@@ -32,9 +32,9 @@ export function MotifPanel({ def }: { readonly def: TileDefId }) {
   return draft && <MotifEditor draft={draft} />;
 }
 
-const LARGE = 'column:h-[clamp(11rem,33dvh,18rem)]';
+const LARGE = 'column:[--drawing-height:clamp(11rem,33dvh,18rem)]';
 /** So that both sliders are in view below it, also on a small laptop. */
-const LEAVES_ROOM = 'column:h-[clamp(11rem,calc(100dvh-36.5rem),18rem)]';
+const LEAVES_ROOM = 'column:[--drawing-height:clamp(11rem,calc(100dvh-36.5rem),18rem)]';
 
 /** They stay open for the next tile too. */
 let lastOpenSections: readonly Section[] = [];
@@ -53,7 +53,8 @@ function MotifEditor({ draft }: { readonly draft: MotifDraft }) {
   const problem = useMemo(() => problemOf(drafted), [drafted]);
   const shown = useMemo(() => (tried ? { ...def, motif: tried } : drafted), [def, tried, drafted]);
   const copies = useInferredCopies(def.id, shown.motif.kind === 'infer');
-  const templates = motif.kind === 'custom' ? motif.templates : [];
+  const isCustom = motif.kind === 'custom';
+  const templates = isCustom ? motif.templates : [];
 
   const close = () => editorStore.getState().showPanel(null);
   return (
@@ -91,20 +92,21 @@ function MotifEditor({ draft }: { readonly draft: MotifDraft }) {
         </>
       }
     >
-      <div className="flex flex-col gap-4">
+      <div className={`flex flex-col gap-4 [--drawing-height:11rem] ${isCustom ? LARGE : LEAVES_ROOM}`}>
         <MotifChoice draft={draft} state={state} />
-        {/* It stays in view while its settings are scrolled. On a phone, sliders come first, as the canvas is close by. */}
+        {/*
+          It stays in view while its settings are scrolled, if that leaves room for them. On a phone, sliders come first, as the
+          canvas is close by.
+        */}
         <div
-          className={`sticky -top-4 z-1 -mx-4 -my-2 bg-table px-4 py-2 ${motif.kind === 'custom' ? '' : 'max-column:order-last'}`}
+          className={`-top-4 z-1 roomy:sticky -mx-4 -my-2 bg-table px-4 py-2 ${isCustom ? '' : 'max-column:order-last'}`}
         >
-          <div
-            className={`h-44 rounded-control border border-line bg-canvas ${motif.kind === 'custom' ? LARGE : LEAVES_ROOM}`}
-          >
+          <div className="h-(--drawing-height) rounded-control border border-line bg-canvas">
             <MotifDrawing
               def={shown}
               strands={copies?.example ?? generateStrands(shown)}
               selected={tried ? [] : selected}
-              hasNumbers={!tried && motif.kind === 'custom' && openSections.includes('edges')}
+              hasNumbers={!tried && isCustom && openSections.includes('edges')}
               onPick={(template, isAdded) => draft.pick(template, isAdded)}
               onMovePoint={(template, point, to) =>
                 draft.change(
@@ -121,28 +123,31 @@ function MotifEditor({ draft }: { readonly draft: MotifDraft }) {
             />
           </div>
         </div>
-        {motif.kind === 'custom' ? (
-          <CustomFields
-            shape={def.shape}
-            templates={templates}
-            selected={selected}
-            openSections={openSections}
-            onToggle={toggle}
-            onSelect={(next) => draft.select(next)}
-            onChange={(...change) => draft.change(...change)}
-          />
-        ) : motif.kind === 'infer' ? (
-          <div className="flex flex-col gap-2">
-            <p>Each copy on the canvas continues the strands of the tiles that it is joined to.</p>
-            {copies && inferredMessages(copies).map((message) => <p key={message}>{message}</p>)}
-          </div>
-        ) : motif.kind === 'none' ? null : (
-          <ParameterFields
-            def={def}
-            motif={motif}
-            onChange={(next, setting) => draft.change(next, setting)}
-          />
-        )}
+        {/* What gets the keyboard is never scrolled behind the drawing. */}
+        <div className="flex flex-col gap-4 empty:hidden roomy:**:scroll-mt-[calc(var(--drawing-height)+1.5rem)]">
+          {isCustom ? (
+            <CustomFields
+              shape={def.shape}
+              templates={templates}
+              selected={selected}
+              openSections={openSections}
+              onToggle={toggle}
+              onSelect={(next) => draft.select(next)}
+              onChange={(...change) => draft.change(...change)}
+            />
+          ) : motif.kind === 'infer' ? (
+            <div className="flex flex-col gap-2">
+              <p>Each copy on the canvas continues the strands of the tiles that it is joined to.</p>
+              {copies && inferredMessages(copies).map((message) => <p key={message}>{message}</p>)}
+            </div>
+          ) : motif.kind === 'none' ? null : (
+            <ParameterFields
+              def={def}
+              motif={motif}
+              onChange={(next, setting) => draft.change(next, setting)}
+            />
+          )}
+        </div>
       </div>
     </Panel>
   );

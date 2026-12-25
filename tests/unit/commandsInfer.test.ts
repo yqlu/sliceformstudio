@@ -505,6 +505,18 @@ describe('strands from an earlier time', () => {
     const inferred = mustRun(design, { kind: 'inferMotifs' }, newId);
     expect(strandCounts(inferred, [middle, right])).toEqual([0, 0]);
   });
+  test('stay after a motif changes, except on the tiles next to it', () => {
+    const { design, middle, right } = row(false);
+    const plain = defined(design.palette[0], 'definition').id;
+    const motif = { kind: 'star', angle: degrees(60), depth: 1 } as const;
+    const edited = mustRun(design, { kind: 'setMotifs', motifs: [{ def: plain, motif }] }, newId);
+    const strands = (of: Design, t: number) => tileAt(of, 0, t).tile.ownStrands;
+    // Two strands arrive from the star now, and the old one from the right. They can't be paired.
+    expect(strands(edited, middle)).toEqual([]);
+    // This tile is only joined to another inferred one. What it would get is out of date, but nobody asked.
+    expect(strands(edited, right)).toEqual(strands(design, right));
+    expect(strandCounts(edited, [right])).toEqual([1]);
+  });
   test('are copied with a group', () => {
     const { design } = row(false);
     const copied = mustRun(design, { kind: 'copyGroup', group: groupAt(design, 0) }, newId);

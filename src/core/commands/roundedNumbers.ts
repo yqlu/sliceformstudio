@@ -17,15 +17,19 @@ export function asDecimal(text: string, { from, to, value }: TypedNumber): Decim
   return decimals === undefined ? null : { value, step: 10 ** -decimals.length };
 }
 
-const NOISE = 1e-12;
+/** Rounding errors in the last bits are smaller. */
+export const NOISE = 1e-12;
 
-/** Whether two values differ by more than rounding errors in the last bits. */
 export const differs = (a: number, b: number): boolean => Math.abs(a - b) > NOISE;
 
-/** Whether a decimal is this number rounded, or cut off after the last place. But not if it is the number itself. */
-function standsFor({ value, step }: Decimal, exact: number): boolean {
+/** Most people round a number, and few only cut it off after the last place. So 0.58 is not likely to be 2 - sqrt(2). */
+const IF_CUT_OFF = 2;
+
+/** How doubtful it is that a decimal is this number with fewer places. null if it can't be, or if it is the number itself. */
+function doubtIn({ value, step }: Decimal, exact: number): number | null {
   const off = exact - value;
-  return differs(exact, value) && off > -step / 2 - NOISE && off < step - NOISE;
+  if (!differs(exact, value) || off < -step / 2 - NOISE || off > step - NOISE) return null;
+  return off > step / 2 + NOISE ? IF_CUT_OFF : 1;
 }
 
 /** An exact value that a decimal can stand for. */
@@ -33,7 +37,7 @@ interface Candidate<T> {
   readonly exact: T;
   /**
    * About how many values there are, within one step of the decimal, that are at least as simple as this one. The more
-   * there are, the more likely it is that this one is there by chance.
+   * there are, the more likely it is that this one is there by chance. Twice that if the decimal is only cut off.
    */
   readonly byChance: number;
 }
@@ -66,13 +70,15 @@ export const inDegrees = ({ num, den }: PiFraction): number => (180 * num) / den
 /** The angle that a rounded number of degrees probably stands for. */
 export function angleFor(entry: TypedNumber, decimal: Decimal | null): PiFraction | null {
   const asTyped = entry.exact && asAngle(entry.exact);
-  if (!decimal || (asTyped && asTyped.den <= MAX_ANGLE_DENOMINATOR)) return null;
+  // Half degrees are normally meant as they are, like whole ones.
+  if (!decimal || decimal.value % 0.5 === 0 || (asTyped && asTyped.den <= MAX_ANGLE_DENOMINATOR)) return null;
   const [best] = ANGLE_DENOMINATORS.flatMap((den) => {
     const below = Math.floor((decimal.value / 180) * den);
-    const byChance = (decimal.step * den ** 2) / 180;
-    return [below, below + 1]
-      .map((num) => ({ exact: piFraction(num, den), byChance }))
-      .filter(({ exact }) => standsFor(decimal, inDegrees(exact)));
+    return [below, below + 1].flatMap((num) => {
+      const exact = piFraction(num, den);
+      const doubt = doubtIn(decimal, inDegrees(exact));
+      return doubt === null ? [] : [{ exact, byChance: (doubt * decimal.step * den ** 2) / 180 }];
+    });
   }).sort(byLikelihood);
   return best && best.byChance <= MAX_BY_CHANCE ? best.exact : null;
 }
@@ -92,22 +98,26 @@ export function lengthsFor(
 ): readonly Candidate<ExactLength>[] {
   const fractions = Array.from({ length: 12 }, (_, i) => i + 1).map((den) => ({
     exact: exactLength(Math.round(decimal.value * den), [], den),
-    howMany: 0.3 * den ** 2,
+    howMany: 0.3 * den ** 2 * Math.ceil(decimal.value),
   }));
+  // Sides go with the angles, if those have cosines of their own.
+  const doubtInCosine = (angle: PiFraction) => (order > 3 && order % angle.den !== 0 ? 2 : 1);
   const withCosine = cosinesFor(order).flatMap((angle) =>
     [1, 2].flatMap((den) =>
       [-3, -2, -1, 1, 2, 3].map((coeff) => {
         const cosines = [{ coeff, angle }];
         const integer = Math.round(decimal.value * den - lengthValue(exactLength(0, cosines)));
-        const howMany = den * angle.den * Math.abs(coeff) * (1 + Math.abs(integer));
+        const howMany = den * angle.den * Math.abs(coeff) * (1 + Math.abs(integer)) * doubtInCosine(angle);
         return { exact: exactLength(integer, cosines, den), howMany };
       }),
     ),
   );
   const fitting = others.map((exact) => ({ exact, howMany: others.length }));
   return [...fractions, ...withCosine, ...fitting]
-    .filter(({ exact }) => standsFor(decimal, lengthValue(exact)))
-    .map(({ exact, howMany }) => ({ exact, byChance: howMany * decimal.step }))
+    .flatMap(({ exact, howMany }) => {
+      const doubt = doubtIn(decimal, lengthValue(exact));
+      return doubt === null ? [] : [{ exact, byChance: doubt * howMany * decimal.step }];
+    })
     .sort(byLikelihood);
 }
 

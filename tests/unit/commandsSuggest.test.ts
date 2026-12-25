@@ -97,16 +97,27 @@ describe('nothing is suggested', () => {
     '1.9',
     '0.99',
     '2.51',
+    // 2 - sqrt(2) is 0.5858 and 1/sqrt(3) is 0.5774.
+    '0.58',
+    // 19/6 and 23/6.
+    '3.17',
+    '3.83',
   ])('for a length of %s', (typed) => {
     expect(suggested(`[1, ${typed}, 1, ${typed}]`)).toEqual([]);
   });
 
-  test.each(['60', '67.5', '11.25', '36.87', '53.13', '29.99', '51', '100.1'])(
+  // 540/13 is 41.538, and 1800/13 is 138.46.
+  test.each(['60', '67.5', '11.25', '36.87', '53.13', '29.99', '51', '100.1', '41.5', '138.4'])(
     'for an angle of %s degrees',
     (typed) => {
       expect(suggested('', `[${typed}, 90, 90]`)).toEqual([]);
     },
   );
+
+  test('for a side that goes with other angles than the tile has', () => {
+    expect(suggested('[1, 1.24, 1, 1.24]')).toEqual(['length 1, 3: 2/phi']);
+    expect(suggested('[1, 1.24, 1, 1.24]', '[45, 135, 45, 135]')).toEqual([]);
+  });
 
   test('for numbers that are already exact, or part of an expression', () => {
     expect(suggested('[1, phi, 1, phi]')).toEqual([]);
@@ -121,7 +132,7 @@ describe('nothing is suggested', () => {
   });
 
   test('for a number that is round enough to be meant, although there is a cosine close to it', () => {
-    expect(suggested('[1, 1.24, 1, 1.24]', '[360/7, 900/7, 360/7, 900/7]')).toEqual([
+    expect(suggested('[1, 1.247, 1, 1.247]', '[360/7, 900/7, 360/7, 900/7]')).toEqual([
       'length 1, 3: 2*cos(360/7)',
     ]);
     expect(suggested('[1, 1.25, 1, 1.25]', '[360/7, 900/7, 360/7, 900/7]')).toEqual([]);
@@ -140,6 +151,15 @@ describe('nothing is suggested', () => {
     const typed = { lengths: '[2, 1, 0.728, 1, sqrt(phi), 2]', angles: '[90, 90, 270, 90, 90, 90]' };
     expect(kindOf(typed)).toBe('measured');
     expect(suggestValues(typed)).toEqual({ suggestions: [], closes: false });
+  });
+
+  test('that would take an outline further from closing', () => {
+    // The last side is 0.6102 long, and 1/phi is 0.618.
+    const triangle = { lengths: '[1, 0.8, 0.61]', angles: '[37.6, 89.4, 53]' };
+    expect(suggestValues(triangle)).toEqual({ suggestions: [], closes: false });
+    // As typed, the angles add up to 360 degrees, but 900/7 and 51.53 don't.
+    const rhomb = { lengths: '', angles: '[51.43, 128.57, 51.47, 128.53]' };
+    expect(suggestValues(rhomb)).toEqual({ suggestions: [], closes: false });
   });
 
   test('that would open an outline which closes', () => {

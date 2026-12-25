@@ -4,7 +4,7 @@ import { UNIT } from '../exact/length.ts';
 import { asAngle, asLength } from '../exact/number.ts';
 import { type ExactLength, type PiFraction, piFraction } from '../exact/ring.ts';
 import { near, TOLERANCE, toRadians } from '../geometry/numeric.ts';
-import { samePlace } from '../geometry/vector.ts';
+import { distance, samePlace } from '../geometry/vector.ts';
 import { isPolygon } from '../model/exactShape.ts';
 import { centered, walkPolygon } from '../model/shape.ts';
 import type { ExactShape, TileDef, TileShape } from '../model/tile.ts';
@@ -49,6 +49,17 @@ export type TypedTileError =
  * start by 2.5 px. The last side then takes up the difference.
  */
 export function typedTileDef(typed: TypedTile, newId: () => string): Result<TileDef, TypedTileError> {
+  const outline = readOutline(typed);
+  return outline.ok ? ok(newTileDef(outline.value.shape, newId)) : outline;
+}
+
+export interface TypedOutline {
+  readonly shape: TileShape;
+  /** How far the end of the last side, as typed, is from the start of the first one. In edge units. */
+  readonly gap: number;
+}
+
+export function readOutline(typed: TypedTile): Result<TypedOutline, TypedTileError> {
   const sides = readSides(typed);
   if (!sides.ok) return sides;
   const { lengths, angles } = sides.value;
@@ -74,7 +85,7 @@ export function typedTileDef(typed: TypedTile, newId: () => string): Result<Tile
   const isComplete = [exact.angles, exact.lengths].every((list) => list.length === outline.length - 1);
   const shape: TileShape =
     isComplete && isPolygon(exact) ? exact : { kind: 'measured', vertices: centered(outline.slice(0, -1)) };
-  return ok(newTileDef(shape, newId));
+  return ok({ shape, gap: distance(start, end) });
 }
 
 interface Sides {

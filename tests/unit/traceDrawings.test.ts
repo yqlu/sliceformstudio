@@ -703,6 +703,36 @@ describe('strips that end right behind a crossing', () => {
     expect(whole(49.2)).toEqual([true, true]);
     expect(whole(48.9)).toEqual([false, false]);
   });
+
+  test('also if the only slit is at the other end', () => {
+    /** Near its tip, a level strand crosses an upright one right on one crop line, and ends at the other one. */
+    const acrossTheTip = (width: number) => {
+      const [x, y] = [50 - width / 2, 50 - 1.5 * width];
+      const upright: readonly XY[] = [
+        [x, 0],
+        [x, 100],
+      ];
+      const level: readonly XY[] = [
+        [0, y],
+        [100, y],
+      ];
+      const tiles = [square(0, 0, [upright, level]), square(0, -100, [])];
+      const { strips } = trace(
+        cropped(tiles, [
+          ['vertex', 1, 0],
+          ['vertex', 1, 1],
+          ['center', 0],
+        ]),
+      );
+      const { extended, lengths } = defined(
+        strips.find(({ path }) => path === '0:1'),
+        'strip',
+      );
+      return { extended, lengths };
+    };
+    expect(acrossTheTip(3)).toEqual({ extended: { start: true, end: true }, lengths: [[15, 18]] });
+    expect(acrossTheTip(5)).toEqual({ extended: { start: true, end: false }, lengths: [[15, 5]] });
+  });
 });
 
 test('a strand that crosses itself has a gap where it goes under', () => {

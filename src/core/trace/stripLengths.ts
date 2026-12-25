@@ -41,20 +41,23 @@ export function extendedEnds(path: CroppedPath, lengths: StripLengths): AtEnds {
   const least = (isCut: boolean) => (isCut ? LEAST_BEHIND_SLIT : APART);
   const fromEnd = lengths.map((segment) => segment.toReversed()).toReversed();
   return {
-    start: crosses.start || beforeFirstSlit(lengths) < least(path.isCut.start),
-    end: crosses.end || beforeFirstSlit(fromEnd) < least(path.isCut.end),
+    start: crosses.start || beforeFirstSlit(lengths, crosses.end) < least(path.isCut.start),
+    end: crosses.end || beforeFirstSlit(fromEnd, crosses.start) < least(path.isCut.end),
   };
 }
 
-/** px. Infinity if there is no slit, because then nothing has to be held. */
-function beforeFirstSlit(lengths: StripLengths): number {
+/**
+ * px. A crossing at the other end is a slit too, although it isn't in the lengths before that end is extended. Infinity if
+ * there is no slit at all, because then nothing has to be held.
+ */
+function beforeFirstSlit(lengths: StripLengths, crossesAtOtherEnd: boolean): number {
   let before = 0;
   for (const [length = 0, ...rest] of lengths) {
     before += length;
     // Only slits divide a segment. There can be creases before the first one.
     if (rest.length > 0) return before;
   }
-  return Number.POSITIVE_INFINITY;
+  return crossesAtOtherEnd ? before : Number.POSITIVE_INFINITY;
 }
 
 /** Whether nothing holds a strip, because it crosses no other one. */

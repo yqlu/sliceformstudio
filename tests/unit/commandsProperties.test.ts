@@ -125,10 +125,7 @@ describe('joining two groups', () => {
         const index = indexDesign(joined);
         expect(joined.groups).toHaveLength(1);
         expect(tileIds(joined, 0)).toEqual([...tileIds(design, 0), ...tileIds(design, 1)]);
-        // Where tiles lie on top of each other, another edge can be in the way.
-        fc.pre(
-          index.partner(fixed)?.edge.tile === moving.tile && index.partner(fixed)?.edge.edge === moving.edge,
-        );
+        expect(index.partner(fixed)?.edge).toEqual(moving);
 
         const joinsOf = (d: Design) => d.groups.flatMap((group) => indexDesign(d).joins(group.id));
         const added = joinsOf(joined).length - joinsOf(design).length;

@@ -23,8 +23,8 @@ type JoinEdges = Extract<Command, { kind: 'joinEdges' }>;
 
 /**
  * Merges the moving edge's group into the fixed edge's. In planar mode it moves until the edges lie on each
- * other, and every other pair of edges that ends up in the same place is joined too. Otherwise nothing moves
- * and only the two edges are joined.
+ * other, and other edges that end up in the same place are joined too. Otherwise nothing moves and only the
+ * two edges are joined.
  */
 export function joinEdges(
   design: Design,
@@ -92,11 +92,14 @@ function mergeGroups(index: DesignIndex, fixed: EdgeRef, moving: EdgeRef, planar
     nonPlanarJoins: [...stays.nonPlanarJoins, ...comes.nonPlanarJoins],
   };
   if (!planar) return joinInPlace(merged, fixed, moving);
-  const found = touchingPairs(
-    freeEdges(index, index.tiles(stays.id)),
-    freeEdges(index, index.tiles(comes.id)).map(({ ref, line }) => ({ ref, line: placeLine(place, line) })),
+  // Where tiles overlap, other edges can be in the same place as the two that were chosen.
+  const others = touchingPairs(
+    freeEdges(index, index.tiles(stays.id)).filter(({ ref }) => !sameEdge(ref, fixed)),
+    freeEdges(index, index.tiles(comes.id))
+      .filter(({ ref }) => !sameEdge(ref, moving))
+      .map(({ ref, line }) => ({ ref, line: placeLine(place, line) })),
   );
-  return { ...merged, planarJoins: [...merged.planarJoins, ...found] };
+  return { ...merged, planarJoins: [...merged.planarJoins, { a: fixed, b: moving }, ...others] };
 }
 
 const joinInPlace = (group: MeasuredGroup, a: EdgeRef, b: EdgeRef): MeasuredGroup => ({

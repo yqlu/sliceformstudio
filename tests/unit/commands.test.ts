@@ -143,6 +143,29 @@ test('two edges of one group that already lie on each other can be joined, unlik
   }
 });
 
+test('the two edges that were chosen are joined, even if others are in the same place', () => {
+  // Two squares exactly on top of each other, in one group.
+  let design = twoTiles();
+  const square = defAt(design, 0);
+  for (let i = 0; i < 2; i++) {
+    design = mustRun(design, { kind: 'placeTile', def: square, at: identity() }, newId);
+  }
+  const stacked = { fixed: edgeAt(design, [2, 0, 0]), moving: edgeAt(design, [3, 0, 0]) };
+  design = mustRun(design, { kind: 'joinEdges', ...stacked, planar: false }, newId);
+  const hexagon = edgeAt(design, [1, 0, 4]);
+  for (const upper of [0, 1]) {
+    const chosen = edgeAt(design, [2, upper, 2]);
+    for (const pair of [
+      { fixed: chosen, moving: hexagon },
+      { fixed: hexagon, moving: chosen },
+    ]) {
+      const joined = mustRun(design, { kind: 'joinEdges', ...pair, planar: true }, newId);
+      expect(indexDesign(joined).partner(chosen)).toEqual({ edge: hexagon, planar: true });
+      expect(indexDesign(joined).partner(edgeAt(design, [2, 1 - upper, 2]))).toBeUndefined();
+    }
+  }
+});
+
 test('an edge that has a partner is not joined to another one', () => {
   let design = twoTiles();
   const square = defAt(design, 0);

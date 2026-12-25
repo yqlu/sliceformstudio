@@ -180,12 +180,14 @@ describe('the shape of a typed tile', () => {
     expect(kindOf(typed.lengths, typed.angles)).toBe('measured');
   });
 
-  test('is refused as before if the outline is too far from closing', () => {
+  test('is refused if the outline is too far from closing, or if a number is out of range', () => {
     expect(kindOf('[1, phi, 1, sqrt(2)]')).toBe('doesNotClose');
     expect(kindOf('', '[360/7, 360/7, 360/7]')).toBe('wrongAngleSum');
     expect(kindOf('[1, 1 - phi, 1, 1 - phi]')).toBe('lengthNotPositive');
     expect(kindOf('', '[360/7 + 360, 1, 1]')).toBe('angleOutOfRange');
     expect(kindOf('[1, phi*phi - phi - 1, 1, 1]')).toBe('lengthNotPositive');
+    expect(kindOf('[1, 1e6, 1, 1e6]')).toBe('exact');
+    expect(kindOf('[1, 1e7, 1, 1e7]')).toBe('lengthTooLarge');
   });
 
   test('is in the same place as with rounded numbers', async () => {

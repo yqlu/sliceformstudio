@@ -35,7 +35,7 @@ export type TypedTileError =
   | { readonly kind: 'blank' }
   | { readonly kind: ExpressionMistake; readonly field: keyof TypedTile; readonly at: number }
   | { readonly kind: 'tooFewSides'; readonly field: keyof TypedTile }
-  | { readonly kind: 'lengthNotPositive' | 'angleOutOfRange'; readonly index: number }
+  | { readonly kind: 'lengthNotPositive' | 'lengthTooLarge' | 'angleOutOfRange'; readonly index: number }
   | { readonly kind: 'differentCounts'; readonly lengths: number; readonly angles: number }
   /** In degrees. */
   | { readonly kind: 'wrongAngleSum'; readonly sum: number; readonly expected: number }
@@ -111,8 +111,13 @@ const newTileDef = (shape: TileShape, newId: () => string): TileDef => ({
 
 type ValueError = Extract<TypedTileError, { readonly index: number }>;
 
-const checkLength = (length: number, index: number): ValueError | null =>
-  length > 0 ? null : { kind: 'lengthNotPositive', index };
+/** Edge units, which is 14 km on paper. Far larger tiles would have places with numbers that no file can have. */
+const MAX_LENGTH = 1e6;
+
+function checkLength(length: number, index: number): ValueError | null {
+  if (length > MAX_LENGTH) return { kind: 'lengthTooLarge', index };
+  return length > 0 ? null : { kind: 'lengthNotPositive', index };
+}
 
 const checkAngle = (angle: number, index: number): ValueError | null =>
   angle > 0 && angle < 360 ? null : { kind: 'angleOutOfRange', index };

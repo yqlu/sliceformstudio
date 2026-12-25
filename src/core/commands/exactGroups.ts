@@ -51,6 +51,8 @@ export function mergeExactly(index: DesignIndex, { a, b }: Join, others: readonl
     tiles: [...fixed.tiles, ...movedAgainst(index, fixed, moving, ring)],
     nonPlanarJoins: [...stays.nonPlanarJoins, ...comes.nonPlanarJoins],
   };
+  // Numbers can get too large to be exact, and then a file can't have them either.
+  if (!merged.tiles.every(({ vertex0 }) => ringOf(ring.order).isVector(vertex0))) return null;
   // Turned and moved together, the tiles of each group are joined to each other as before.
   const before = [stays, comes].flatMap(({ id }) => index.joins(id).filter(({ planar }) => planar)).length;
   const { joins, stacked } = matchGroup(merged, (id) => index.def(id));

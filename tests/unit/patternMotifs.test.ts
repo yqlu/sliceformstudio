@@ -2,8 +2,10 @@ import { describe, expect, test } from 'vitest';
 import { defined, degrees, tileDefId } from '../../src/core/brand.ts';
 import { shapeVertices } from '../../src/core/model/shape.ts';
 import type { Motif, TileShape } from '../../src/core/model/tile.ts';
+import { extendedRosetteStrands } from '../../src/core/pattern/extendedRosette.ts';
 import { generateStrands } from '../../src/core/pattern/generate.ts';
 import { defaultMotif, MOTIF_PARAMETERS, snapToRange } from '../../src/core/pattern/parameters.ts';
+import { rosetteStrands } from '../../src/core/pattern/rosette.ts';
 import type { Strand } from '../../src/core/pattern/strand.ts';
 import { expectPoint, openCorpus, openText } from '../support/compare.ts';
 import { type EditorStrand, expectEditorStrands } from '../support/pattern.ts';
@@ -49,24 +51,6 @@ function spanOf(strands: readonly Strand[], sides: number): number {
   return defined([...spans][0], 'span');
 }
 
-/**
- * The depth is a floor of a number that is whole at some angles, the default ones among them. There the last
- * bit of Math.sin decides, in which Chrome and Node differ. Chrome made the recordings: it draws depth 2 for
- * an Extended Rosette on a square at 90 degrees, and 9 on 16 sides at 22.5 degrees. Node 24 on Windows
- * draws 3 and 8.
- */
-function depthsNearby(
-  shape: TileShape,
-  kind: (typeof REGULAR_KINDS)[keyof typeof REGULAR_KINDS],
-  angle: number,
-  depth: number,
-): readonly number[] {
-  const sides = shapeVertices(shape).length;
-  return [-1e-9, 1e-9]
-    .map((off) => spanOf(draw(shape, { kind, angle: degrees(angle + off), depth }), sides))
-    .sort((a, b) => a - b);
-}
-
 describe('Star, Rosette and Extended Rosette', () => {
   const recording = recordedScenario<RegularRecording>('motifs-regular');
   const { palette } = openText(recording.slfm).design;
@@ -105,20 +89,49 @@ describe('Star, Rosette and Extended Rosette', () => {
             continue;
           }
           expect(strands, where).toHaveLength(sides);
-          const drawnHere = spanOf(strands, sides);
-          if (drawnHere !== drawn) {
-            expect(
-              [drawnHere, drawn].sort((a, b) => a - b),
-              where,
-            ).toEqual(depthsNearby(shape, kind, drawing.angle, asked));
-            continue;
-          }
+          expect(spanOf(strands, sides), where).toBe(drawn);
           const recorded = drawing.strands.find((s) => s.drawnDepth === drawn);
           if (recorded) expectEditorStrands(strands, recorded.strands, where);
         }
       }
     },
   );
+});
+
+describe('the deepest strands are those that Chrome draws, in every browser', () => {
+  const { motifs } = recordedScenario<{
+    readonly motifs: readonly {
+      readonly motif: 'Rosette' | 'Extended Rosette';
+      readonly sides: number;
+      /** [angle, limit]: from this angle on, up to the next one. */
+      readonly limits: readonly (readonly [number, number])[];
+    }[];
+  }>('motifs-depth-limits');
+
+  test.each(motifs)('$motif on $sides sides', ({ motif, sides, limits }) => {
+    const { angle } = MOTIF_PARAMETERS[REGULAR_KINDS[motif]](sides);
+    const generate = motif === 'Rosette' ? rosetteStrands : extendedRosetteStrands;
+    const drawn: [number, number][] = [];
+    for (let i = Math.floor(angle.min * 100); i <= Math.ceil(angle.max * 100); i++) {
+      const at = snapToRange(angle, i / 100);
+      const [first] = generate(sides, degrees(at), Number.POSITIVE_INFINITY);
+      // Limits of a triangle or a square can go all the way round.
+      const limit = limits.findLast(([from]) => from <= at)?.[1] ?? Number.NaN;
+      const wanted = limit < 0 ? undefined : limit % sides;
+      if (first?.end.edge !== wanted) drawn.push([at, first?.end.edge ?? -1]);
+    }
+    // The end of this slider is 60 up to rounding. Chrome draws depth 6 at 60 and 5 at the end, where it is 6
+    // now as well.
+    expect(drawn).toEqual(motif === 'Extended Rosette' && sides === 18 ? [[60.00000000000001, 6]] : []);
+  });
+
+  test('a Rosette on 12 sides at 15 degrees has depth 5 when 6 is chosen', () => {
+    const shape: TileShape = { kind: 'regular', sides: 12 };
+    const spans = [14.99, 15, 15.01].map((angle) =>
+      spanOf(draw(shape, { kind: 'rosette', angle: degrees(angle), depth: 6 }), 12),
+    );
+    expect(spans).toEqual([6, 5, 5]);
+  });
 });
 
 interface HankinTile {

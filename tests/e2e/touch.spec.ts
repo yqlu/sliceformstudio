@@ -15,11 +15,11 @@ test('one finger on a tile moves its group, and a second one puts it back and zo
   page,
 }) => {
   await editor.openText(TWO);
-  const [square, decagon] = [await editor.tile(0), await editor.tile(1)];
+  const [square, decagon] = [await editor.tileWith(4), await editor.tileWith(10)];
   const to = shifted(square.middle, { x: 10, y: 120 });
   await editor.touch([{ from: square.middle, to }]);
-  expect(far((await editor.tile(0)).middle, to)).toBeLessThan(0.5);
-  expect(await editor.tile(1)).toEqual(decagon);
+  expect(far((await editor.tileWith(4)).middle, to)).toBeLessThan(0.5);
+  expect(await editor.tileWith(10)).toEqual(decagon);
   // Right after a swipe, the browser takes a tap as the end of it.
   await page.keyboard.press('Control+z');
   await expect(editor.button('Undo')).toBeDisabled();

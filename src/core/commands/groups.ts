@@ -68,6 +68,13 @@ export function transformGroup(
   return ok(replaceGroup(design, id, [{ ...index.group(id), toCanvas }]));
 }
 
+export function bringToFront(design: Design, id: GroupId): Result<Design, CommandError> {
+  const index = indexDesign(design);
+  if (!index.hasGroup(id)) return err({ kind: 'notFound' });
+  if (design.groups.at(-1)?.id === id) return ok(design);
+  return ok({ ...design, groups: [...design.groups.filter((group) => group.id !== id), index.group(id)] });
+}
+
 /**
  * About half the side of a normal tile, so that every tile of a copy can be told from the one under it. At an
  * odd angle, because tiles repeat in straight lines and a copy should not look like it continues them.

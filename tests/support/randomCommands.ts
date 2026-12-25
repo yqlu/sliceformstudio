@@ -78,6 +78,7 @@ export const COMMAND_KINDS = [
   'setMotifs',
   'placeTile',
   'transformGroup',
+  'bringToFront',
   'copyGroup',
   'deleteGroup',
   'joinEdges',
@@ -148,6 +149,7 @@ export function commandFrom(design: Design, { kind, n, flag, by }: Choice): Comm
       const from = index.hasGroup(group) ? index.group(group).toCanvas : identity<'group', 'canvas'>();
       return { kind, group, toCanvas: compose(by, from) };
     }
+    case 'bringToFront':
     case 'copyGroup':
     case 'deleteGroup':
       return { kind, group };

@@ -20,7 +20,7 @@ export function Palette() {
   const isEmpty = useEditor((state) => state.opening === null) && palette.length === 0;
   const selection = useEditor(selectionOf);
   const clicked = defOf(selection.kind === 'group' ? selection.tile : undefined, index);
-  const underPointer = defOf(tileUnderPointer(useHighlight()), index);
+  const underPointer = defOf(useHighlight(tileUnderPointer), index);
   return (
     <section
       aria-label="Tiles"

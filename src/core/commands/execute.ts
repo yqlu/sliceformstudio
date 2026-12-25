@@ -2,7 +2,7 @@ import { assertNever, ok, type Result } from '../brand.ts';
 import type { Design } from '../model/design.ts';
 import { breakEdge } from './breakEdge.ts';
 import type { Command, CommandError } from './command.ts';
-import { clearCanvas, copyGroup, deleteGroup, placeTile, transformGroup } from './groups.ts';
+import { bringToFront, clearCanvas, copyGroup, deleteGroup, placeTile, transformGroup } from './groups.ts';
 import { inferMotifs } from './infer.ts';
 import { joinEdges } from './joinEdges.ts';
 import { joinTouching } from './joinTouching.ts';
@@ -41,6 +41,8 @@ export function execute(design: Design, command: Command, newId: () => string): 
       return placeTile(design, command.def, command.at, newId);
     case 'transformGroup':
       return transformGroup(design, command.group, command.toCanvas);
+    case 'bringToFront':
+      return bringToFront(design, command.group);
     case 'copyGroup':
       return copyGroup(design, command.group, newId);
     case 'deleteGroup':

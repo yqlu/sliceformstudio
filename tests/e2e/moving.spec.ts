@@ -29,23 +29,23 @@ for (const zoomSteps of [-5, 0, 3]) {
   }) => {
     await editor.openText(BESIDE_MIDDLE);
     for (let i = 0; i < Math.abs(zoomSteps); i++) await page.keyboard.press(zoomSteps < 0 ? '-' : '+');
-    const before = await editor.tile(0);
-    const other = await editor.tile(1);
+    const before = await editor.tileWith(4);
+    const other = await editor.tileWith(3);
     const corner = at(before.vertices, 2);
     const goal = turned(40, before.middle, corner);
     await editor.drag(corner, goal, {
       meanwhile: async () => {
-        expect(missedTurn(before, await editor.tile(0), 40, before.middle)).toBeLessThan(0.5);
+        expect(missedTurn(before, await editor.tileWith(4), 40, before.middle)).toBeLessThan(0.5);
         await page.keyboard.down('Shift');
         await page.mouse.move(goal.x, goal.y);
-        expect(missedTurn(before, await editor.tile(0), 45, before.middle)).toBeLessThan(0.01);
+        expect(missedTurn(before, await editor.tileWith(4), 45, before.middle)).toBeLessThan(0.01);
       },
     });
     await page.keyboard.up('Shift');
-    expect(missedTurn(before, await editor.tile(0), 45, before.middle)).toBeLessThan(0.01);
-    expect(await editor.tile(1)).toEqual(other);
+    expect(missedTurn(before, await editor.tileWith(4), 45, before.middle)).toBeLessThan(0.01);
+    expect(await editor.tileWith(3)).toEqual(other);
     await editor.button('Undo').click();
-    expect(moved(await editor.tile(0), before)).toBeLessThan(0.01);
+    expect(moved(await editor.tileWith(4), before)).toBeLessThan(0.01);
     await expect(editor.button('Undo')).toBeDisabled();
   });
 }
@@ -88,26 +88,26 @@ test('a corner that is let go where it was makes no step', async ({ editor, page
 
 test('the arrow keys move what is selected, and otherwise the view', async ({ editor, page }) => {
   await editor.openText(TWO);
-  const [square, decagon] = [await editor.tile(0), await editor.tile(1)];
+  const [square, decagon] = [await editor.tileWith(4), await editor.tileWith(10)];
   await page.mouse.click(square.middle.x, square.middle.y);
   await expect(bar(editor)).toContainText('1 tile');
   for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowUp');
   const goal = shifted(square.middle, { x: 60, y: -10 });
-  expect(far((await editor.tile(0)).middle, goal)).toBeLessThan(0.01);
-  expect(await editor.tile(1)).toEqual(decagon);
+  expect(far((await editor.tileWith(4)).middle, goal)).toBeLessThan(0.01);
+  expect(await editor.tileWith(10)).toEqual(decagon);
   await page.keyboard.press('r');
   // One step for all moves, and one for the turn.
   await page.keyboard.press('Control+z');
-  expect(far((await editor.tile(0)).middle, goal)).toBeLessThan(0.01);
+  expect(far((await editor.tileWith(4)).middle, goal)).toBeLessThan(0.01);
   await page.keyboard.press('Control+z');
-  expect(moved(await editor.tile(0), square)).toBeLessThan(0.01);
+  expect(moved(await editor.tileWith(4), square)).toBeLessThan(0.01);
   await expect(editor.button('Undo')).toBeDisabled();
 
   await page.keyboard.press('Escape');
   await expect(bar(editor)).toBeEmpty();
   await page.keyboard.press('ArrowRight');
-  await expect.poll(async () => (await editor.tile(1)).middle.x).toBeLessThan(decagon.middle.x - 50);
+  await expect.poll(async () => (await editor.tileWith(10)).middle.x).toBeLessThan(decagon.middle.x - 50);
 });
 
 test('what was dragged is selected, but an edge goes on waiting', async ({ editor, page }) => {

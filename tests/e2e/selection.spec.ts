@@ -106,7 +106,7 @@ test('an impatient user gets no stale selection and no error', async ({ editor, 
 
 test('nothing else can happen in the middle of a drag', async ({ editor, page }) => {
   await editor.openText(TWO);
-  const { middle } = await editor.tile(0);
+  const { middle } = await editor.tileWith(4);
   const to = shifted(middle, { x: 60, y: -50 });
   await editor.drag(middle, to, {
     meanwhile: async () => {
@@ -114,7 +114,7 @@ test('nothing else can happen in the middle of a drag', async ({ editor, page })
     },
   });
   expect(await count(editor)).toBe(2);
-  expect(far((await editor.tile(0)).middle, to)).toBeLessThan(0.5);
+  expect(far((await editor.tileWith(4)).middle, to)).toBeLessThan(0.5);
   await page.keyboard.press('Control+z');
   await expect(editor.button('Undo')).toBeDisabled();
 });

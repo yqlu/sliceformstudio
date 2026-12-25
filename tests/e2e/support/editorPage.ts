@@ -89,6 +89,13 @@ export class EditorPage {
     return found;
   }
 
+  /** The lowest tile with this many sides. What was moved comes to the front, so its place in the order changes. */
+  async tileWith(sides: number): Promise<TileOnScreen> {
+    const found = (await this.groups()).flat().find(({ vertices }) => vertices.length === sides);
+    if (!found) throw new Error(`There is no tile with ${sides} sides`);
+    return found;
+  }
+
   /** Around all tiles. */
   async bounds() {
     const corners = (await this.groups()).flat().flatMap(({ vertices }) => vertices);

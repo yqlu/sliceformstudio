@@ -4,13 +4,13 @@ import { expect, test } from './support/test.ts';
 test('a click selects a group and a click beside it selects nothing', async ({ editor, page }) => {
   await editor.open('girih_ii');
   const { middle } = await editor.tile(0);
-  const parts = editor.canvas.locator('[data-group]');
+  // Its tiles and its outline are drawn again in blue.
+  const parts = editor.canvas.locator('[data-group] > use');
   await page.mouse.click(middle.x, middle.y);
-  // The group and its highlight, and the tile under the mouse.
-  await expect(parts).toHaveCount(3);
+  await expect(parts).toHaveCount(2);
   const { x, y } = await editor.canvasBox();
   await page.mouse.click(x + 30, y + 30);
-  await expect(parts).toHaveCount(1);
+  await expect(parts).toHaveCount(0);
 });
 
 test('what the mouse is on is marked: a joined edge in red, all else in blue', async ({ editor, page }) => {

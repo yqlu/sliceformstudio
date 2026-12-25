@@ -1,9 +1,10 @@
 import { type EdgeIndex, edgeIndex, type TileId } from '../../core/brand.ts';
 import { contains, polygonArea } from '../../core/geometry/polygon.ts';
-import { distanceToSegment } from '../../core/geometry/segment.ts';
+import { distanceToSegment, nearestOn, placeLine } from '../../core/geometry/segment.ts';
 import { apply, invert, type Point } from '../../core/geometry/space.ts';
 import { distance } from '../../core/geometry/vector.ts';
 import type { EdgeRef } from '../../core/model/design.ts';
+import { edgeOf } from '../../core/model/designIndex.ts';
 import { shapeEdges, shapeVertices } from '../../core/model/shape.ts';
 import type { TileShape } from '../../core/model/tile.ts';
 import type { Precision } from './precision.ts';
@@ -85,6 +86,24 @@ export function targetAt(scene: Scene, at: Point<'canvas'>, reach: Reach): Canva
   const isInMiddle = distance(tile.middle, at) < PART_MIDDLE * sizeOf(shape).depth;
   const nearest = isInMiddle ? null : nearestIn(near.slice(under), at, reachInside(shape, reach));
   return nearest ?? { kind: 'tile', tile: tile.placed.id };
+}
+
+/** Whether later tiles hide an edge where it is the nearest to a point. */
+export function isCovered({ index, tiles }: Scene, edge: EdgeRef, at: Point<'canvas'>): boolean {
+  const place = tiles.findIndex(({ placed }) => placed.id === edge.tile);
+  const tile = tiles[place];
+  if (!tile) return false;
+  const nearest = nearestOn(at, placeLine(tile.toCanvas, edgeOf(index, edge)));
+  return tiles.slice(place + 1).some((other) => {
+    if (distance(other.middle, nearest) > other.radius) return false;
+    const { shape } = other.placed.def;
+    const point = inTile(other, nearest);
+    // Tiles side by side only touch.
+    return (
+      contains(shapeVertices(shape), point) &&
+      shapeEdges(shape).every((line) => distanceToSegment(point, line) > 1)
+    );
+  });
 }
 
 /** The edge of a single tile that a point is on, or null. */

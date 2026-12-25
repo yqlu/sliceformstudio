@@ -1,14 +1,14 @@
 import { memo } from 'react';
 import { freeEdges } from '../../core/commands/edges.ts';
-import { apply, type Point } from '../../core/geometry/space.ts';
+import type { Point } from '../../core/geometry/space.ts';
 import type { Line } from '../../core/geometry/vector.ts';
-import type { EdgeRef, Group } from '../../core/model/design.ts';
-import { type DesignIndex, edgeInGroup, type PlacedTile } from '../../core/model/designIndex.ts';
-import { shapeVertices } from '../../core/model/shape.ts';
+import type { Group } from '../../core/model/design.ts';
+import type { DesignIndex, PlacedTile } from '../../core/model/designIndex.ts';
 import type { TileDef } from '../../core/model/tile.ts';
 import { placeStrands } from '../../core/pattern/place.ts';
-import { layersOf } from '../drawing/layers.ts';
-import { dotsPath, matrix, motifPath, polygonPath, segmentsPath, strandsPath } from '../drawing/paths.ts';
+import { dotsPath, matrix, motifPath, segmentsPath, strandsPath } from '../drawing/paths.ts';
+import { groupLayers, type Layer, layerPathIds, outlineInGroup } from './groupLayers.ts';
+import { LayerMarks } from './LayerMarks.tsx';
 
 interface GroupDrawingProps {
   readonly group: Group;
@@ -31,14 +31,14 @@ const GroupContent = memo(function GroupContent({ group, index }: GroupDrawingPr
 
 /**
  * All outlines are one path, and all edges are three, because one long path is drawn much faster than many short ones.
- * Strands come last, so that nothing is in front of them.
+ * Strands come after them, so that nothing is in front of them but what is marked right now.
  *
  * Colors are on the elements around the paths, so that highlights can use the same paths in other colors.
  */
 function LayerDrawing({ layer, group, index }: GroupDrawingProps & { readonly layer: Layer }) {
   const { tiles, joins, linked } = layer;
   const free = freeEdges(index, tiles).map(({ line }) => line);
-  const ids = layerPathIds(group, layer);
+  const ids = layerPathIds(group.id, layer.number);
   return (
     <>
       <g className="fill-tile">
@@ -62,49 +62,9 @@ function LayerDrawing({ layer, group, index }: GroupDrawingProps & { readonly la
           <TileStrands key={tile.id} placed={tile} />
         ))}
       </g>
+      <LayerMarks group={group.id} layer={layer.number} />
     </>
   );
-}
-
-/** What is drawn at once. Only tiles that overlap others are in a layer of their own, in front of those. */
-interface Layer {
-  /** From 0 at the back. */
-  readonly number: number;
-  readonly tiles: readonly PlacedTile[];
-  /** Edges that lie on each other, one line for both. */
-  readonly joins: readonly Line<'group'>[];
-  /** Edges that were joined where they are. Dashes tell that the partner is somewhere else. */
-  readonly linked: readonly Line<'group'>[];
-}
-
-function groupLayers(index: DesignIndex, group: Group): readonly Layer[] {
-  const tiles = index.tiles(group.id);
-  const numbers = layerNumbers(index, group);
-  const layerOf = ({ tile }: EdgeRef) => numbers[index.tile(tile).position] ?? 0;
-  const joins = index
-    .joins(group.id)
-    .map(({ a, b, planar }) => ({ a, b, planar, layer: Math.max(layerOf(a), layerOf(b)) }));
-  return Array.from({ length: Math.max(0, ...numbers) + 1 }, (_, number) => ({
-    number,
-    tiles: tiles.filter((_, i) => numbers[i] === number),
-    joins: joins.flatMap(({ a, planar, layer }) =>
-      planar && layer === number ? [edgeInGroup(index, a)] : [],
-    ),
-    linked: joins
-      .flatMap(({ a, b, planar }) => (planar ? [] : [a, b]))
-      .filter((edge) => layerOf(edge) === number)
-      .map((edge) => edgeInGroup(index, edge)),
-  }));
-}
-
-/** Shapes never change, so where the tiles of a list are never does either. */
-const knownLayers = new WeakMap<Group['tiles'], readonly number[]>();
-
-/** The layer of each tile of a group. */
-function layerNumbers(index: DesignIndex, { id, tiles }: Group): readonly number[] {
-  const numbers = knownLayers.get(tiles) ?? layersOf(index.tiles(id).map(cornersInGroup));
-  knownLayers.set(tiles, numbers);
-  return numbers;
 }
 
 /**
@@ -143,19 +103,6 @@ export const StrandDefinitions = memo(function StrandDefinitions({
 });
 
 const strandsId = ({ id }: TileDef): string => `strands-${id}`;
-
-/** For <use>, in the group's own coordinates. */
-const layerPathIds = ({ id }: Pick<Group, 'id'>, { number }: Pick<Layer, 'number'>) => ({
-  tiles: `tiles-${id}-${number}`,
-  freeEdges: `free-edges-${id}-${number}`,
-  handles: `handles-${id}-${number}`,
-});
-export const groupPathIds = (index: DesignIndex, group: Group) =>
-  [...new Set(layerNumbers(index, group))].map((number) => layerPathIds(group, { number }));
-
-export const cornersInGroup = ({ def, toGroup }: PlacedTile): readonly Point<'group'>[] =>
-  shapeVertices(def.shape).map((corner) => apply(toGroup, corner));
-export const outlineInGroup = (tile: PlacedTile): string => polygonPath(cornersInGroup(tile));
 
 /**
  * Each end once. These corners always have a handle. The others only get one while the pointer is on their tile, to keep the

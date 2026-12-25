@@ -1,4 +1,5 @@
-import type { TileId } from '../../../core/brand.ts';
+import type { GroupId, TileId } from '../../../core/brand.ts';
+import type { Command } from '../../../core/commands/command.ts';
 import { type Affine, compose, translation } from '../../../core/geometry/space.ts';
 import { subtract } from '../../../core/geometry/vector.ts';
 import type { EdgeRef, Group } from '../../../core/model/design.ts';
@@ -71,6 +72,12 @@ export function joinByEdge(store: EditorStore, edge: EdgeRef, from: CanvasPointe
   };
 }
 
+/** What was moved last covers the others, so that nothing gets lost under them. */
+export const movedTo = (group: GroupId, toCanvas: Affine<'group', 'canvas'>): readonly Command[] => [
+  { kind: 'transformGroup', group, toCanvas },
+  { kind: 'bringToFront', group },
+];
+
 const movedWith =
   (from: CanvasPointer, { toCanvas }: Group): PlaceAt =>
   ({ at }) => {
@@ -97,7 +104,7 @@ function follow(store: EditorStore, tile: TileId, { id: group, toCanvas }: Group
         : ({ kind: 'group', group, tile } as const);
       const place = placeAt(pointer);
       if (place === toCanvas) select(selection);
-      else run({ kind: 'transformGroup', group, toCanvas: place }, () => selection);
+      else run(movedTo(group, place), () => selection);
     },
     cancel: stop,
   };

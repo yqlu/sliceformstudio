@@ -530,6 +530,7 @@ test('says so when something does not exist', () => {
     { kind: 'setMotifs', motifs: [{ def, motif: star }] },
     { kind: 'placeTile', def, at: identity() },
     { kind: 'transformGroup', group, toCanvas: identity() },
+    { kind: 'bringToFront', group },
     { kind: 'copyGroup', group },
     { kind: 'deleteGroup', group },
     { kind: 'breakEdge', edge },
@@ -545,4 +546,13 @@ test('says so when something does not exist', () => {
     },
   ];
   for (const command of commands) expect(refused(design, command), command.kind).toBe('notFound');
+});
+
+test('bringing a group to the front changes the order and nothing else', () => {
+  const design = twoTiles();
+  const [first, second] = design.groups;
+  const swapped = mustRun(design, { kind: 'bringToFront', group: defined(first, 'group').id }, newId);
+  expect(swapped).toEqual({ ...design, groups: [second, first] });
+  // No undo step for one that is there already.
+  expect(mustRun(design, { kind: 'bringToFront', group: defined(second, 'group').id }, newId)).toBe(design);
 });

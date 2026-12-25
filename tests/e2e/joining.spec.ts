@@ -89,8 +89,8 @@ test('a new join stays as it is until the mouse has left it once', async ({ edit
 
 test('an edge that is let go somewhere else has only moved its group', async ({ editor, page }) => {
   await editor.openText(APART);
-  const square = await editor.tile(0);
-  const decagon = await editor.tile(1);
+  const square = await editor.tileWith(4);
+  const decagon = await editor.tileWith(10);
   const target = at(decagon.edges, 5);
   const beside = beyond(decagon, target, 30);
   await editor.drag(at(square.edges, 1), beside, {
@@ -99,13 +99,13 @@ test('an edge that is let go somewhere else has only moved its group', async ({ 
     },
   });
   expect(await sizes(editor)).toEqual([1, 1]);
-  expect(far(at((await editor.tile(0)).edges, 1), beside)).toBeLessThan(0.5);
+  expect(far(at((await editor.tileWith(4)).edges, 1), beside)).toBeLessThan(0.5);
 
   // Escape puts it back, also when it is near.
-  const before = await editor.tile(0);
+  const before = await editor.tileWith(4);
   await editor.drag(at(before.edges, 1), target, { meanwhile: () => page.keyboard.press('Escape') });
   expect(await sizes(editor)).toEqual([1, 1]);
-  expect(await editor.tile(0)).toEqual(before);
+  expect(await editor.tileWith(4)).toEqual(before);
 });
 
 test('while an edge waits, only the edges that it can be joined to are marked', async ({ editor, page }) => {

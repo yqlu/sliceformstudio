@@ -24,5 +24,6 @@ export function highlight(next: Highlight | null): void {
   if (!isSame) store.setState({ current: next });
 }
 
-/** What isn't in the design any more has to be left out. */
-export const useHighlight = (): Highlight | null => useStore(store, ({ current }) => current);
+/** Select what matters, so that nothing else is drawn again. What isn't in the design any more has to be left out. */
+export const useHighlight = <T>(select: (now: Highlight | null) => T): T =>
+  useStore(store, ({ current }) => select(current));

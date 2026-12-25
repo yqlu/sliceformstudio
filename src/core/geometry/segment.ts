@@ -1,5 +1,5 @@
 import { type Affine, apply, type Point, type Space } from './space.ts';
-import { distance, dot, type Line, samePlace, scale, subtract } from './vector.ts';
+import { add, distance, dot, type Line, samePlace, scale, subtract } from './vector.ts';
 
 export interface Meeting<S extends Space> {
   /** 'touching' is within 1% of an end of either segment, on it or just past it. Strands don't cross there. */
@@ -34,6 +34,13 @@ export function distanceToSegment<S extends Space>(point: Point<S>, [from, to]: 
   const t = dot(subtract(point, from), along) / dot(along, along);
   if (!(t > 0)) return distance(point, from);
   return t < 1 ? distance(subtract(point, from), scale(along, t)) : distance(point, to);
+}
+
+/** The point of a segment that is the nearest to another point. */
+export function nearestOn<S extends Space>(point: Point<S>, [from, to]: Line<S>): Point<S> {
+  const along = subtract(to, from);
+  const t = Math.min(1, Math.max(0, dot(subtract(point, from), along) / dot(along, along)));
+  return add(from, scale(along, t));
 }
 
 export const placeLine = <A extends Space, B extends Space>(

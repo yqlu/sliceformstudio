@@ -9,7 +9,7 @@ import { CLICK_REACH, joinableEdges, nearestEdge, type PickedEdge, waitingEdge }
 import { isJustJoined, setJustJoined } from '../justJoined.ts';
 import type { Precision } from '../precision.ts';
 import { sceneOf } from '../scene.ts';
-import type { CanvasTarget } from '../targets.ts';
+import { type CanvasTarget, isCovered } from '../targets.ts';
 import type { CanvasPointer, CanvasTool, Cursor, Press } from '../tool.ts';
 import { joinByEdge, moveByTile, turnByVertex } from './dragGroup.ts';
 
@@ -24,7 +24,8 @@ interface Look {
 
 /** Selecting, moving, turning, joining and breaking. */
 export function tilesTool(store: EditorStore): CanvasTool {
-  const index = () => sceneOf(shownDesign(store.getState())).index;
+  const scene = () => sceneOf(shownDesign(store.getState()));
+  const index = () => scene().index;
 
   function clickTile(tile: TileId, isDouble: boolean): void {
     const { select, showPanel } = store.getState();
@@ -98,7 +99,8 @@ export function tilesTool(store: EditorStore): CanvasTool {
     if (!waiting || isOnWaiting) return { target, joinTo: null, isMisfit: false };
     const reach = CLICK_REACH[pointer.precision] * pointer.screenPx;
     const joinable = joinableEdges(index(), waiting, switches.planar);
-    const joinTo = nearestEdge(joinable, pointer.at, reach);
+    const nearest = nearestEdge(joinable, pointer.at, reach);
+    const joinTo = nearest && isCovered(scene(), nearest, pointer.at) ? null : nearest;
     return { target, joinTo, isMisfit: joinTo === null && target?.kind === 'edge' };
   }
 

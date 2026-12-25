@@ -1,10 +1,9 @@
-import { lazy, Suspense } from 'react';
 import { isAtStart, shownDesign } from '../store/editorState.ts';
 import { editorStore, useEditor } from '../store/editorStore.ts';
 import { Button } from '../ui/button.tsx';
-import { loadPart } from './loadPart.ts';
+import { whenNeeded } from './whenNeeded.tsx';
 
-const StartPage = lazy(() => loadPart(import('../files/StartPage.tsx').then((part) => part.StartPage)));
+const StartPage = whenNeeded(async () => (await import('../files/StartPage.tsx')).StartPage);
 
 /** What to do first, for as long as there is nothing on the canvas. */
 export function EmptyCanvas() {
@@ -17,9 +16,7 @@ export function EmptyCanvas() {
     return (
       // The canvas is still behind it. At its edge there is room for the line that shows that the keyboard is there.
       <div className="absolute inset-0.75 overflow-y-auto bg-canvas">
-        <Suspense>
-          <StartPage />
-        </Suspense>
+        <StartPage />
       </div>
     );
   }

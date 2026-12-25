@@ -1,23 +1,27 @@
-import { lazy, Suspense } from 'react';
 import { assertNever } from '../../core/brand.ts';
 import type { Dialog } from '../store/editorState.ts';
-import { useEditor } from '../store/editorStore.ts';
-import { loadPart } from './loadPart.ts';
+import { editorStore, useEditor } from '../store/editorStore.ts';
+import { whenNeeded } from './whenNeeded.tsx';
 
-const NewDesignDialog = lazy(() =>
-  loadPart(import('../files/NewDesignDialog.tsx').then((part) => part.NewDesignDialog)),
+const close = () => editorStore.getState().showDialog(null);
+
+const NewDesignDialog = whenNeeded(
+  async () => (await import('../files/NewDesignDialog.tsx')).NewDesignDialog,
+  close,
 );
-const OpenDesignDialog = lazy(() =>
-  loadPart(import('../files/OpenDesignDialog.tsx').then((part) => part.OpenDesignDialog)),
+const OpenDesignDialog = whenNeeded(
+  async () => (await import('../files/OpenDesignDialog.tsx')).OpenDesignDialog,
+  close,
 );
-const NewTileDialog = lazy(() =>
-  loadPart(import('../palette/NewTileDialog.tsx').then((part) => part.NewTileDialog)),
+const NewTileDialog = whenNeeded(
+  async () => (await import('../palette/NewTileDialog.tsx')).NewTileDialog,
+  close,
 );
 
 /** The open dialog. Each one is loaded when it is needed. */
 export function Dialogs() {
   const dialog = useEditor((state) => state.dialog);
-  return dialog && <Suspense>{contentOf(dialog)}</Suspense>;
+  return dialog && contentOf(dialog);
 }
 
 function contentOf(dialog: Dialog) {

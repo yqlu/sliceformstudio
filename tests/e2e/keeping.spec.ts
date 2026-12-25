@@ -95,6 +95,9 @@ test('without a connection, what isn’t loaded yet is missing, and the rest wor
   await expect(editor.notice).toContainText('This part of the editor couldn’t be loaded.');
   await move(editor, 120);
   await isKept(page);
+  await context.setOffline(false);
+  await editor.button('New').click();
+  await expect(page.getByRole('dialog', { name: 'New design' })).toBeVisible();
   // The browser itself reports what it can't load.
   editor.complaints.splice(0);
 });

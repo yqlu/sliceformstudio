@@ -60,6 +60,25 @@ test('a dialog keeps the keyboard until it closes and then gives it back', async
   await expect(editor.palette.getByRole('button', { name: 'Add tile' })).toBeFocused();
 });
 
+test('Escape closes a dialog at once', async ({ editor, page }) => {
+  await editor.open('girih_ii');
+  for (const [button, title] of [
+    ['New', 'New design'],
+    ['Open', 'Open a design'],
+    ['Add tile', 'Add tile'],
+  ] as const) {
+    await editor.button(button).focus();
+    await page.keyboard.press('Enter');
+    const dialog = page.getByRole('dialog', { name: title });
+    await expect(dialog).toBeVisible();
+    // Enough for a tooltip, which would need an Escape of its own.
+    await page.waitForTimeout(700);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(editor.button(button)).toBeFocused();
+  }
+});
+
 test('a panel takes the keyboard and gives it back', async ({ editor, page }) => {
   await editor.open('girih_ii');
   const edit = editor.button('Edit motif').nth(1);

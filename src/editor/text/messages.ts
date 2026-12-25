@@ -109,7 +109,7 @@ export function savedMessage(outcome: 'saved' | 'broken' | 'notLoaded', name: st
 }
 
 export const PART_MISSING =
-  'This part of the editor couldn’t be loaded. Check your connection and reload this page.';
+  'This part of the editor couldn’t be loaded. Check your connection and try again, or reload this page.';
 
 export type LoadError = 'notInGallery' | 'notLoaded';
 

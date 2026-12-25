@@ -213,12 +213,14 @@ function findCrossings(polylines: readonly (readonly Point<'tile'>[])[]): readon
   const pieces = polylines.map(segmentsOf);
   return pieces.map((own) =>
     own.flatMap((piece, segment) => {
-      const found = pieces.flatMap((others, other) =>
-        others.flatMap((otherPiece): Crossing[] => {
+      const found: Crossing[] = [];
+      for (const [other, others] of pieces.entries()) {
+        for (const otherPiece of others) {
           const meeting = intersect(piece, otherPiece);
-          return meeting?.kind === 'crossing' ? [{ point: meeting.point, segment, t: meeting.t, other }] : [];
-        }),
-      );
+          if (meeting?.kind === 'crossing')
+            found.push({ point: meeting.point, segment, t: meeting.t, other });
+        }
+      }
       return sortedBy(found, (crossing) => crossing.t);
     }),
   );

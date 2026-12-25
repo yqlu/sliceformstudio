@@ -162,7 +162,7 @@ class Canvas {
   /** With tiles by their place in the group. */
   strips(group: number) {
     const index = indexDesign(this.design);
-    return traceGroup(this.design, groupAt(this.design, group), this.#strands).strips.map(
+    return traceGroup(this.design, groupAt(this.design, group), { stored: this.#strands }).strips.map(
       ({ path, lengths }) => ({
         lengths,
         path: path.map(({ strand: { tile, strand }, reversed }) => ({
@@ -390,7 +390,9 @@ test('strands that arrive at any place and angle go straight on, and are traced 
       const corners = generateStrands(def).flatMap(({ vertices }) => vertices.slice(1, -1));
       fc.pre(corners.every((corner) => contains(shapeVertices(def.shape), corner)));
       const index = indexDesign(design);
-      const { strips, strands } = traceGroup(design, groupAt(design, 0), generatedStrands(design));
+      const { strips, strands } = traceGroup(design, groupAt(design, 0), {
+        stored: generatedStrands(design),
+      });
       /** One end of a strand in the group: where it is and which way the strand goes from there. */
       const endOf = ({ strand: { tile, strand }, reversed }: Strip['path'][number], isEntry: boolean) => {
         const { start, end, vertices } = defined(strands.get(tile)?.[strand], 'strand');

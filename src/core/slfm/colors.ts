@@ -2,7 +2,8 @@ import { colorGroupId, hexColor } from '../brand.ts';
 import { isCropped } from '../crop/crop.ts';
 import { mergeSameColors } from '../model/colors.ts';
 import type { ColorGroup, Design } from '../model/design.ts';
-import { traceDesign } from '../trace/traceDesign.ts';
+import { indexDesign } from '../model/designIndex.ts';
+import { traceGroup } from '../trace/traceGroup.ts';
 import { findPaintedPieces } from './paintedPieces.ts';
 import type { StrandFinder } from './placedStrands.ts';
 import type { LegacyDocument } from './schema.ts';
@@ -27,5 +28,9 @@ export function importColors(
 /** Only a crop line can put pieces of one strand into different strips. */
 export function colorsWithParts(design: Design): readonly ColorGroup[] {
   if (design.colors.length === 0 || !isCropped(design)) return design.colors;
-  return findPaintedPieces(design.colors, traceDesign(design));
+  const { surfaces } = indexDesign(design);
+  // In the legacy app, what a crop cuts off and nothing holds is a strip too. If it was left out here, its paint would go to
+  // another piece of the same strand.
+  const traced = surfaces.map(({ groups: [first] }) => traceGroup(design, first, { withScraps: true }));
+  return findPaintedPieces(design.colors, traced);
 }

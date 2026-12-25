@@ -7,11 +7,19 @@ import { partnersOn } from './surfaceTiles.ts';
 import { strandsToTrace } from './tileStrands.ts';
 import { traceStrips } from './traceStrips.ts';
 
-/**
- * Traces the surface that a group is on. Merges nearly parallel segments and crops before. `stored` has strands of definitions
- * in place of those that their motifs make.
- */
-export function traceGroup(design: Design, group: GroupId, stored?: StrandTable): TracedGroup {
+interface TraceOptions {
+  /** Strands of definitions, in place of those that their motifs make. */
+  readonly stored?: StrandTable;
+  /** Also lists what a crop cuts off and nothing holds, although it isn't a strip. */
+  readonly withScraps?: boolean;
+}
+
+/** Traces the surface that a group is on. Merges nearly parallel segments and crops before. */
+export function traceGroup(
+  design: Design,
+  group: GroupId,
+  { stored, withScraps = false }: TraceOptions = {},
+): TracedGroup {
   const index = indexDesign(design);
   const surface = index.surface(group);
   const strands = stored ? new DesignStrands(index, stored) : strandsIn(index);
@@ -19,6 +27,6 @@ export function traceGroup(design: Design, group: GroupId, stored?: StrandTable)
   return {
     group: surface.groups[0],
     strands: new Map(tiles.map((tile) => [tile.placed.id, tile.strands])),
-    ...traceStrips(index, partnersOn(index, surface), tiles, design.settings.extension),
+    ...traceStrips(index, partnersOn(index, surface), tiles, design.settings.extension, withScraps),
   };
 }

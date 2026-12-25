@@ -83,7 +83,7 @@ export function openStored(text: string): MeasuredImport {
       strips: strips.map(({ patternList }) => patternList.flatMap(strandRef)),
     }),
   );
-  const traced = traceAll(opened.design, opened.storedStrands);
+  const traced = traceAll(opened.design, opened.storedStrands, true);
   const painted = findPaintedPieces(mergeSameColors(colors), traced);
   return { ...opened, design: { ...opened.design, colors: painted } };
 }
@@ -125,8 +125,8 @@ export function withPlacedStrands(
 export const NOW_FILLED: readonly string[] = ['old/bourgoin31_infer'];
 
 /** In the order in which the legacy app has them. */
-export const traceAll = (design: Design, strands: StrandTable): readonly TracedGroup[] =>
-  surfacesInOrder(design).map(({ groups: [first] }) => traceGroup(design, first, strands));
+export const traceAll = (design: Design, stored: StrandTable, withScraps = false): readonly TracedGroup[] =>
+  surfacesInOrder(design).map(({ groups: [first] }) => traceGroup(design, first, { stored, withScraps }));
 
 /** What the app traces with, while recordings are compared through the strands in the file. */
 export const generatedStrands = (design: Design): StrandTable =>

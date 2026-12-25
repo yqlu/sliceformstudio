@@ -128,7 +128,8 @@ describe('colors in a cropped design', () => {
     await fc.assert(
       fc.property(anyDesign, corners, choices, (name, region, chosen) => {
         const design = cropped(uncropped(name), region);
-        const traced = trace(design);
+        // In the legacy app, loose pieces were strips too and could be painted.
+        const traced = traceAll(design, generatedStrands(design), true);
         const before = painted(design, traced, chosen);
         const named = ({ tile, strand }: PaintedStrand) => ({ tile, strand });
         const inFile = before.design.colors.map((color) => ({

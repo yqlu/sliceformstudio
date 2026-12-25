@@ -16,17 +16,20 @@ import type { TileStrands } from './tileStrands.ts';
  * Traces every strip of a surface. They are numbered in the order in which over and under are decided, and that
  * goes by the first strand of each. See decideOverUnder.
  *
- * What a crop cuts off and nothing holds isn't a strip.
+ * What a crop cuts off and nothing holds isn't a strip. `withScraps` lists it all the same.
  */
 export function traceStrips(
   index: DesignIndex,
   joined: readonly Join[],
   tiles: readonly TileStrands[],
   extension: number,
+  withScraps: boolean,
 ): Pick<TracedGroup, 'strips' | 'conflicts'> {
+  const isScrap = ({ path, lengths }: MeasuredPath) =>
+    (path.isCut.start || path.isCut.end) && isLoose(path, lengths);
   const found = followStrands(tiles, pairStrandEnds(joined, tiles))
-    .map((path) => ({ path, lengths: lengthsOfPath(path) }))
-    .filter(({ path, lengths }) => !((path.isCut.start || path.isCut.end) && isLoose(path, lengths)));
+    .map((path): MeasuredPath => ({ path, lengths: lengthsOfPath(path) }))
+    .filter((measured) => withScraps || !isScrap(measured));
   const paths = found.map(({ path }) => path);
   const byId = new Map(tiles.map((tile) => [tile.placed.id, tile]));
   const inSections = paths.map((path) => ({ path, sections: sectionsOfPath(path) }));

@@ -2,13 +2,24 @@
 // opening a file has to renumber them. A mistake there paints the wrong strips.
 import { describe, expect, test } from 'vitest';
 import { colorGroupId, defined, hexColor } from '../../src/core/brand.ts';
-import type { ColorGroup, Design } from '../../src/core/model/design.ts';
+import { cropSpots } from '../../src/core/crop/cropSpots.ts';
+import { apply } from '../../src/core/geometry/space.ts';
+import type { ColorGroup, Design, PaintedStrand } from '../../src/core/model/design.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
 import { isDrawn, type TileDef } from '../../src/core/model/tile.ts';
-import { recolorStrips, strandsOf } from '../../src/core/trace/recolor.ts';
-import { openText } from '../support/compare.ts';
+import {
+  type NamedStrip,
+  namedStrips,
+  recolorStrips,
+  strandKey,
+  strandsOf,
+} from '../../src/core/trace/recolor.ts';
+import { groupAt, mustRun } from '../support/commands.ts';
+import { idSource, openText } from '../support/compare.ts';
 import { generateStrands } from '../support/drawn.ts';
+import { shownStrips } from '../support/paint.ts';
 import { corpusText, DESIGNS, recordedDesign, recordedScenario, type XY } from '../support/recordings.ts';
+import { openSaved } from '../support/savedFile.ts';
 import { generatedStrands, NOW_FILLED, traceAll } from '../support/trace.ts';
 
 interface FileStrand {
@@ -263,3 +274,47 @@ test.each(saved.filter(({ about }) => about.startsWith('paint-crop')))(
     expect(tracedAsInApp(design).colors).toEqual(wanted);
   },
 );
+
+test('paint on a piece that a crop cuts loose stays there, and doesn’t go to a strip on the same strand', () => {
+  const name = 'gallery/brimstone';
+  const file = JSON.parse(corpusText(name));
+  const { design: whole } = openText(corpusText(name));
+  const [group] = whole.groups;
+  const { id, toCanvas } = defined(group, 'group');
+  const spots = cropSpots(indexDesign(whole), id);
+  const vertices = [147, 101, 55].map((n) => apply(toCanvas, defined(spots[n], 'spot').at));
+  const cropped = { ...file, cropData: { vertices, cropMode: true } };
+  const { design } = openText(JSON.stringify(cropped));
+
+  const strands = generatedStrands(design);
+  const strips = (withScraps: boolean) => traceAll(design, strands, withScraps).flatMap(namedStrips);
+  const nameOf = (strip: NamedStrip) => JSON.stringify(strip.strands);
+  const shown = strips(false);
+  const isShown = new Set(shown.map(nameOf));
+  const loose = strips(true).filter((strip) => !isShown.has(nameOf(strip)));
+  expect([shown.length, loose.length]).toEqual([8, 18]);
+
+  const index = indexDesign(design);
+  /** The file names whole strands, by the numbers that they have in it. */
+  const inFile = ({ tile, strand }: PaintedStrand) => {
+    const { def, position } = index.tile(tile);
+    const { patterns } = (file as File).palette[design.palette.indexOf(def)] ?? { patterns: [] };
+    return [0, position, renumbering(patterns, def).indexOf(strand)];
+  };
+  let shared = 0;
+  for (const { strands: painted } of loose) {
+    const isOn = (other: PaintedStrand) => painted.some((one) => strandKey(one) === strandKey(other));
+    if (shown.some((strip) => strip.strands.some(isOn))) shared++;
+    const colorMap = [{ color: { hex: '#FF0000' }, strips: [{ patternList: painted.map(inFile) }] }];
+    const opened = openSaved(JSON.stringify({ ...cropped, colorMap }));
+    expect(shownStrips(opened).filter(({ color }) => color)).toEqual([]);
+    // It is hidden, so that it is there again without the crop.
+    const names = (of: Design, all: readonly PaintedStrand[]) =>
+      all.map(({ tile, strand }) => [indexDesign(of).tile(tile).position, strand]);
+    const hidden = opened.colors.flatMap((color) => color.strips.flat());
+    expect(names(opened, hidden)).toEqual(names(design, painted));
+    const all = mustRun(opened, { kind: 'setCrop', group: groupAt(opened, 0), crop: null }, idSource('new'));
+    expect(shownStrips(all).filter(({ color }) => color)).toHaveLength(1);
+  }
+  expect(shared).toBe(5);
+});

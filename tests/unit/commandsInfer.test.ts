@@ -1,18 +1,30 @@
+import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { defined, degrees, edgeIndex, type TileDefId } from '../../src/core/brand.ts';
 import { regularTileDef } from '../../src/core/commands/newTileDef.ts';
-import { identity } from '../../src/core/geometry/space.ts';
+import { apply, identity, type Point } from '../../src/core/geometry/space.ts';
+import { cross, distance, dot, subtract } from '../../src/core/geometry/vector.ts';
 import { type Design, EMPTY_DESIGN } from '../../src/core/model/design.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
 import { shapeEdges } from '../../src/core/model/shape.ts';
-import type { Motif } from '../../src/core/model/tile.ts';
+import type { CustomTemplate, Motif } from '../../src/core/model/tile.ts';
 import { generateStrands } from '../../src/core/pattern/generate.ts';
+import { cornersInside } from '../../src/core/pattern/inside.ts';
 import { placeStrands } from '../../src/core/pattern/place.ts';
-import type { Strand, StrandSpec } from '../../src/core/pattern/strand.ts';
+import { type Strand, type StrandSpec, strandLengths } from '../../src/core/pattern/strand.ts';
+import type { Strip } from '../../src/core/trace/strip.ts';
+import { traceGroup } from '../../src/core/trace/traceGroup.ts';
 import { type EdgeAt, edgeAt, groupAt, mustRun, tileAt } from '../support/commands.ts';
-import { expectStrand, idSource, openText } from '../support/compare.ts';
+import {
+  expectLengths,
+  expectNear,
+  expectStrand,
+  idSource,
+  LENGTH_TOLERANCE,
+  openText,
+} from '../support/compare.ts';
 import { type RecordedStrand, type RecordedTrace, recordedScenario } from '../support/recordings.ts';
-import { expectRecordedStrips } from '../support/trace.ts';
+import { expectRecordedStrips, generatedStrands } from '../support/trace.ts';
 
 type Action =
   | { readonly do: 'setMotif'; readonly polygonID: number; readonly motif: 'Infer' }
@@ -117,6 +129,21 @@ class Canvas {
     const placed = tileAt(this.design, group, tile);
     return placeStrands(placed.def.shape, placed.tile.ownStrands ?? []);
   }
+
+  /** With tiles by their place in the group. */
+  strips(group: number) {
+    const index = indexDesign(this.design);
+    return traceGroup(this.design, groupAt(this.design, group), this.#strands).strips.map(
+      ({ path, lengths }) => ({
+        lengths,
+        path: path.map(({ strand: { tile, strand }, reversed }) => ({
+          tile: index.tile(tile).position,
+          strand,
+          reversed,
+        })),
+      }),
+    );
+  }
 }
 
 describe('squares between octagons, as in Fig. 6 of the journal paper', () => {
@@ -139,9 +166,62 @@ describe('squares between octagons, as in Fig. 6 of the journal paper', () => {
   });
 });
 
-test.each(['unevenEdges', 'offCentre', 'perpendicular'] as const)('%s', (name) => {
-  const once = recorded[name];
-  new Canvas(once.input).play(once);
+test('strands at right angles to the edges are never paired', () => {
+  const { perpendicular } = recorded;
+  new Canvas(perpendicular.input).play(perpendicular);
+});
+
+describe('strands that are not symmetric about the middle of an edge', () => {
+  /** The only inferred tile that sees two strand ends. */
+  const TILE = 2;
+  test.each(['unevenEdges', 'offCentre'] as const)('%s: they go straight on in the inferred tile', (name) => {
+    const { input, actions, placed, traced } = recorded[name];
+    const canvas = new Canvas(input).play({ actions });
+    // The legacy app copied the neighbour's proportions and angles without mirroring them.
+    for (const { group, tile, strands } of placed) {
+      if (tile !== TILE) {
+        canvas.expectStrands(group, tile, strands);
+        continue;
+      }
+      const [strand] = canvas.strands(group, tile);
+      const [old] = strands;
+      expect(strands).toHaveLength(1);
+      for (const which of ['start', 'end'] as const) {
+        const [end, before] = [defined(strand, 'strand')[which], defined(old, 'recorded strand')[which]];
+        expect(end.edge).toBe(before.edge);
+        expectNear(end.proportion, 1 - before.proportion, 1e-6, `${which} proportion`);
+        expectNear(end.angle, Math.PI - before.angle, 1e-6, `${which} angle`);
+        expect(Math.abs(end.angle - before.angle)).toBeGreaterThan(0.4);
+      }
+    }
+
+    // Strands 1/0, 2/0 and 8/0 are one strip now, without a crease between them.
+    const strips = canvas.strips(0);
+    const isThrough = (path: readonly { readonly tile: number }[]) => path.some(({ tile }) => tile === TILE);
+    const [through, ...more] = strips.filter(({ path }) => isThrough(path));
+    expect(more).toEqual([]);
+    expect(through?.path.map(({ tile }) => tile)).toEqual([1, TILE, 8]);
+    const [own] = canvas.strands(0, TILE).map(strandLengths);
+    const [[first], [second]] = [defined(own?.[0], 'segment'), defined(own?.[1], 'segment')];
+    const side = 20.615528;
+    expectLengths(
+      defined(through, 'strip').lengths,
+      [[side], [side + (first ?? 0)], [(second ?? 0) + side], [side]],
+      LENGTH_TOLERANCE,
+      'strip through the inferred tile',
+    );
+    // All other strips are as recorded.
+    const others = (traced?.groups[0] ?? []).filter(
+      ({ path }) => !path.some(({ tile }) => [1, 2, 8].includes(tile)),
+    );
+    const mine = strips.filter(({ path }) => !isThrough(path));
+    expect(mine.map(({ path }) => path)).toEqual(
+      others.map(({ path }) => path.map(({ tile, strand, reversed }) => ({ tile, strand, reversed }))),
+    );
+    others.forEach(({ lengths }, i) => {
+      expectLengths(defined(mine[i], 'strip').lengths, lengths, LENGTH_TOLERANCE, `other strip ${i}`);
+    });
+  });
 });
 
 test('inferred tiles that touch never get a strand across the edge between them', () => {
@@ -159,6 +239,71 @@ test('a tile whose strands cannot be paired does not stop the others', () => {
   expect(placed.at(-1)).toEqual({ group: 0, tile: 15, strands: [] });
   expect(canvas.strands(0, 14)).toHaveLength(0);
   expect(canvas.strands(0, 15)).toHaveLength(2);
+});
+
+test('strands that arrive at any place and angle go straight on, and are traced as one strip', async () => {
+  const newId = idSource('new');
+  const { input } = recorded.unevenEdges;
+  const { design: start } = openText(input);
+  const [plain, inferred] = start.palette.map((def) => def.id);
+  if (!plain || !inferred) throw new Error('No definitions');
+  /** Hundredths, because fast-check prefers doubles very close to 0. */
+  const between = (min: number, max: number) => fc.integer({ min, max }).map((n) => n / 100);
+  const template: fc.Arbitrary<CustomTemplate> = fc.record({
+    // As in the recording, so that strands arrive at two neighbouring edges of an inferred tile.
+    edges: fc.constant({
+      kind: 'manual',
+      pairs: [{ start: edgeIndex(0, 4), end: edgeIndex(3, 4), flipped: false }],
+    }),
+    startOffset: between(-45, 45),
+    endOffset: between(-45, 45),
+    symmetry: fc.constantFrom('mirrorExtend', 'mirrorTruncate', 'none'),
+    controlPoints: fc.array(fc.record({ x: between(-40, 40), y: between(10, 60) }), {
+      minLength: 1,
+      maxLength: 2,
+    }),
+  });
+  let checked = 0;
+  await fc.assert(
+    fc.property(fc.array(template, { minLength: 1, maxLength: 2 }), (templates) => {
+      const motifs = [
+        { def: plain, motif: { kind: 'custom', templates } },
+        { def: inferred, motif: { kind: 'infer' } },
+      ] as const;
+      const empty = mustRun(start, { kind: 'setMotifs', motifs }, newId);
+      const { shape } = defined(empty.palette[0], 'definition');
+      fc.pre(cornersInside(shape, defined(generatedStrands(empty).get(plain), 'strands')));
+      const design = mustRun(empty, { kind: 'inferMotifs' }, newId);
+      const index = indexDesign(design);
+      const { strips, strands } = traceGroup(design, groupAt(design, 0), generatedStrands(design));
+      /** One end of a strand in the group: where it is and which way the strand goes from there. */
+      const endOf = ({ strand: { tile, strand }, reversed }: Strip['path'][number], isEntry: boolean) => {
+        const { vertices } = defined(strands.get(tile)?.[strand], 'strand');
+        const [end, next] = isEntry === reversed ? [vertices.at(-1), vertices.at(-2)] : vertices;
+        const place = (p: Point<'tile'> | undefined) => apply(index.tile(tile).toGroup, defined(p, 'vertex'));
+        return { at: place(end), into: subtract(place(next), place(end)) };
+      };
+      for (const { path } of strips) {
+        path.forEach((step, i) => {
+          if (index.tile(step.strand.tile).def.id !== inferred) return;
+          const [before, after] = [path[i - 1], path[i + 1]];
+          if (!before || !after) throw new Error(`Strand ${i} of ${path.length} has no neighbour`);
+          for (const [one, other] of [
+            [endOf(before, false), endOf(step, true)],
+            [endOf(step, false), endOf(after, true)],
+          ] as const) {
+            expectNear(distance(one.at, other.at), 0, 1e-3, 'gap');
+            const turn = Math.atan2(cross(one.into, other.into), -dot(one.into, other.into));
+            // The cosine of an angle is rounded to 3 decimals, which matters most for very flat strands.
+            expectNear(turn, 0, Math.acos(0.9995), 'turn');
+            checked++;
+          }
+        });
+      }
+    }),
+    { seed: 20150729, numRuns: 300 },
+  );
+  expect(checked).toBeGreaterThan(200);
 });
 
 test('says so when no tile has an inferred motif', () => {

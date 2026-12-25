@@ -1,5 +1,5 @@
 // Replays tests/recorder/scenarios/infer.ts.
-import { describe, expect, test } from 'vitest';
+import { expect, test } from 'vitest';
 import { defined, degrees, edgeIndex, type TileId } from '../../src/core/brand.ts';
 import type { Design } from '../../src/core/model/design.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
@@ -37,8 +37,6 @@ const recording = recordedScenario<{
     readonly steps: readonly Result[];
     readonly flatterStars: Result;
   };
-  readonly unevenEdges: Case;
-  readonly offCentre: Case;
   readonly perpendicular: Case;
   readonly touchingTiles: { readonly input: string; readonly steps: readonly Result[] };
   readonly oneJoinedEdge: Case;
@@ -138,14 +136,6 @@ test('flatter stars: the ends at the outer squares cannot be paired up, so those
   expectRecorded(design, inferred, flatterStars);
   const failed = [...inferred.values()].filter((strands) => strands === null);
   expect(failed).toHaveLength(flatterStars.logged.length);
-});
-
-describe.each(['unevenEdges', 'offCentre'] as const)('%s', (name) => {
-  test('gives the recorded strands', () => {
-    const { input, ...result } = recording[name];
-    const design = prepare(input, result.actions);
-    expectRecorded(design, infer(design), result);
-  });
 });
 
 test('strands at right angles to the edges are never paired', () => {

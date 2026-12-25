@@ -6,7 +6,6 @@ import { NumberInput } from './number-input.tsx';
 
 interface SliderFieldProps {
   readonly label: string;
-  /** Shown after the number, for example ° or px. */
   readonly unit?: string;
   readonly value: number;
   readonly range: ParameterRange;
@@ -23,10 +22,16 @@ export function SliderField({ label, unit, value, range, onChange, disabled = fa
         <label htmlFor={id} className={`flex-1 ${LABEL}`}>
           {label}
         </label>
-        <div className="w-18">
-          <NumberInput id={id} value={value} range={range} onChange={onChange} disabled={disabled} />
+        <div className="w-20">
+          <NumberInput
+            id={id}
+            unit={unit}
+            value={value}
+            range={range}
+            onChange={onChange}
+            disabled={disabled}
+          />
         </div>
-        {unit && <span className="w-4 text-ink-muted">{unit}</span>}
       </div>
       <Slider.Root
         value={value}

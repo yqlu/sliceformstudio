@@ -225,8 +225,8 @@ function suggestClosing(
   const corners = angles.map((_, vertex) => defined(angles.at(vertex - 1), 'angle'));
   const lengths = entries.map(({ value }) => value);
   const isRounded = (length: number) => asDecimal(typed.lengths, entryWith(length)) !== null;
-  const outline = { lengths, headings: headingsOf(corners, size), size };
-  const sides = findSides(outline, guesses, isRounded)?.choices[0];
+  const outline = { lengths, headings: headingsOf(corners, size), size, rest: null };
+  const sides = findSides(outline, { guesses, canFollow: isRounded })?.choices[0];
   if (!sides) return null;
   const changed = sides.map((side, i) => (differs(lengthValue(side), lengths[i] ?? 0) ? side : null));
   if (entries.some((entry, i) => changed[i] && !asDecimal(typed.lengths, entry))) return null;

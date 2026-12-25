@@ -3,12 +3,13 @@ import { defined, edgeIndex, type TileId, tileDefId } from '../../src/core/brand
 import { execute } from '../../src/core/commands/execute.ts';
 import { exactLength, lengthValue, UNIT } from '../../src/core/exact/length.ts';
 import { type ExactLength, type PiFraction, piFraction } from '../../src/core/exact/ring.ts';
-import { sortedBy } from '../../src/core/geometry/numeric.ts';
+import { roundTo, sortedBy } from '../../src/core/geometry/numeric.ts';
 import { translation } from '../../src/core/geometry/space.ts';
 import { type Design, type EdgeRef, EMPTY_DESIGN } from '../../src/core/model/design.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
 import type { KnownShape } from '../../src/core/model/exactShape.ts';
-import type { TileShape } from '../../src/core/model/tile.ts';
+import { centered, walkPolygon } from '../../src/core/model/shape.ts';
+import type { MeasuredShape, TileShape } from '../../src/core/model/tile.ts';
 import { idSource } from './compare.ts';
 import type { XY } from './recordings.ts';
 
@@ -192,6 +193,35 @@ export function halfRectangles(height: ExactLength, diagonal: ExactLength, count
     }),
   );
   return { shapes: [{ kind: 'exact', angles, lengths: [UNIT, height, diagonal] }], tiles };
+}
+
+/** A list that goes round, from another place on. */
+const from = <T>(list: readonly T[], first: number): readonly T[] => [
+  ...list.slice(first),
+  ...list.slice(0, first),
+];
+
+/** The same tiling, with another side of every tile as the first one. */
+export const beginningWith = ({ shapes, tiles }: Tiling, first: number): Tiling => ({
+  shapes: shapes.map((shape) =>
+    shape.kind === 'exact'
+      ? { ...shape, angles: from(shape.angles, first), lengths: from(shape.lengths, first) }
+      : shape,
+  ),
+  tiles: tiles.map((tile) => ({ ...tile, corners: from(tile.corners, first) })),
+});
+
+/**
+ * The outline that comes out if someone types the sides of a tile with a few decimals, beginning with side `first`. The
+ * last one then takes up what all others are off. The corners keep their numbers.
+ */
+export function typedShape(shape: TileShape, decimals: number, first = 0): MeasuredShape {
+  if (shape.kind !== 'exact') throw new Error('Not exact');
+  const corners = walkPolygon(
+    from(shape.lengths, first).map((length) => roundTo(lengthValue(length), decimals)),
+    from(shape.angles, first).map(({ num, den }) => (Math.PI * num) / den),
+  ).slice(0, -1);
+  return { kind: 'measured', vertices: centered(from(corners, corners.length - first)) };
 }
 
 /** Equal for places that only differ by rounding errors. The shift keeps symmetrical places away from the limits. */

@@ -8,32 +8,52 @@ export interface SimpleLength {
   readonly integer: number;
   readonly den: number;
   /** null for fractions. */
-  readonly cosine: { readonly coeff: number; readonly angle: PiFraction } | null;
+  readonly cosine: Cosine | null;
+}
+interface Cosine {
+  readonly coeff: number;
+  readonly angle: PiFraction;
 }
 
-const FRACTIONS = Array.from({ length: 12 }, (_, i) => i + 1);
+/**
+ * What could be meant by a number that is rounded or measured, and off by less than `reach`. These are fractions, and
+ * whole and half multiples of 1 and of one cosine, such as the diagonals of regular polygons. `order` is Q of the tile's
+ * angles, see cosinesFor.
+ */
+export function simpleLengths(near: number, order: number, reach: number): readonly SimpleLength[] {
+  return formsFor(order).flatMap(({ den, cosine, part }) => {
+    const integer = Math.round(near * den - part);
+    if (Math.abs((integer + part) / den - near) >= reach) return [];
+    return [{ value: exactLength(integer, cosine ? [cosine] : [], den), integer, den, cosine }];
+  });
+}
+
+/** A simple length without its integer. */
+interface Form extends Pick<SimpleLength, 'den' | 'cosine'> {
+  /** The value of coeff · 2cos(angle). */
+  readonly part: number;
+}
+
+const FRACTIONS = Array.from({ length: 12 }, (_, i): Form => ({ den: i + 1, cosine: null, part: 0 }));
 const COEFFICIENTS = [-3, -2, -1, 1, 2, 3];
 
-/**
- * What could be meant by a number that is rounded or measured: of each form the one that is the nearest, however far away
- * that is. These are fractions, and whole and half multiples of 1 and of one cosine, such as the diagonals of regular
- * polygons. `order` is Q of the tile's angles, see cosinesFor.
- */
-export function simpleLengths(near: number, order: number): readonly SimpleLength[] {
-  const fractions = FRACTIONS.map((den): SimpleLength => {
-    const integer = Math.round(near * den);
-    return { value: exactLength(integer, [], den), integer, den, cosine: null };
-  });
+const forms = new Map<number, readonly Form[]>();
+
+/** Up to 1,000 of them, so they are only listed once for each order. */
+function formsFor(order: number): readonly Form[] {
+  const known = forms.get(order);
+  if (known) return known;
   const withCosine = cosinesFor(order).flatMap((angle) =>
     [1, 2].flatMap((den) =>
-      COEFFICIENTS.map((coeff): SimpleLength => {
+      COEFFICIENTS.map((coeff): Form => {
         const cosine = { coeff, angle };
-        const integer = Math.round(near * den - lengthValue(exactLength(0, [cosine])));
-        return { value: exactLength(integer, [cosine], den), integer, den, cosine };
+        return { den, cosine, part: lengthValue(exactLength(0, [cosine])) };
       }),
     ),
   );
-  return [...fractions, ...withCosine];
+  const all = [...FRACTIONS, ...withCosine];
+  forms.set(order, all);
+  return all;
 }
 
 /**

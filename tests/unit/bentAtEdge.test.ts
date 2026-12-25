@@ -4,11 +4,11 @@
 import { describe, expect, test } from 'vitest';
 import { defined, degrees, edgeIndex, tileDefId } from '../../src/core/brand.ts';
 import { inferMotifs } from '../../src/core/commands/infer.ts';
-import { exactLength, lengthValue, UNIT } from '../../src/core/exact/length.ts';
+import { exactLength, UNIT } from '../../src/core/exact/length.ts';
 import { piFraction } from '../../src/core/exact/ring.ts';
 import { openDesign } from '../../src/core/file/openDesign.ts';
 import { saveDesign } from '../../src/core/file/saveDesign.ts';
-import { roundTo, toRadians } from '../../src/core/geometry/numeric.ts';
+import { toRadians } from '../../src/core/geometry/numeric.ts';
 import { distanceToSegment } from '../../src/core/geometry/segment.ts';
 import type { Point } from '../../src/core/geometry/space.ts';
 import { cross, direction, distance, dot } from '../../src/core/geometry/vector.ts';
@@ -34,6 +34,7 @@ import {
   kitesAndDarts,
   type Tiling,
   TilingBuilder,
+  typedShape,
 } from '../support/tilings.ts';
 import { generatedStrands, traceAll } from '../support/trace.ts';
 
@@ -87,17 +88,6 @@ const endsIn = (strands: readonly Strand[]): readonly StrandEnd[] =>
   strands.flatMap(({ start, end }) => [start, end]);
 const isBent = ({ bend }: StrandEnd): boolean => bend !== undefined;
 
-/** The shape that comes out if someone types its sides with a few decimals, starting with any of them. */
-function typed(shape: TileShape, decimals: number, first: number): TileShape {
-  if (shape.kind !== 'exact') throw new Error('Not exact');
-  const from = <T>(list: readonly T[], start: number) => [...list.slice(start), ...list.slice(0, start)];
-  const corners = walkPolygon(
-    from(shape.lengths, first).map((length) => roundTo(lengthValue(length), decimals)),
-    from(shape.angles, first).map(({ num, den }) => (Math.PI * num) / den),
-  ).slice(0, -1);
-  return { kind: 'measured', vertices: centered(from(corners, corners.length - first)) };
-}
-
 const connections = (def: TileDef): string =>
   generateStrands(def)
     .map(({ start, end }) => `${start.edge}-${end.edge}`)
@@ -110,7 +100,7 @@ const connections = (def: TileDef): string =>
  */
 function buildTyped(tiling: Tiling, wanted: Design, decimals: number): Design {
   const shapes = wanted.palette.map((def) => {
-    const options = shapeVertices(def.shape).map((_, first) => typed(def.shape, decimals, first));
+    const options = shapeVertices(def.shape).map((_, first) => typedShape(def.shape, decimals, first));
     return defined(
       options.find((shape) => connections({ ...def, shape }) === connections(def)),
       'order in which to type the sides',

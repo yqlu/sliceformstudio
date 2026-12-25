@@ -98,12 +98,14 @@ export function lengthsFor(
 ): readonly Candidate<ExactLength>[] {
   // Sides go with the angles, if those have cosines of their own.
   const doubtInCosine = (angle: PiFraction) => (order > 3 && order % angle.den !== 0 ? 2 : 1);
-  const simple = simpleLengths(decimal.value, order).map(({ value: exact, integer, den, cosine }) => {
-    if (!cosine) return { exact, howMany: 0.3 * den ** 2 * Math.ceil(decimal.value) };
-    const { coeff, angle } = cosine;
-    const howMany = den * angle.den * Math.abs(coeff) * (1 + Math.abs(integer)) * doubtInCosine(angle);
-    return { exact, howMany };
-  });
+  const simple = simpleLengths(decimal.value, order, decimal.step + NOISE).map(
+    ({ value: exact, integer, den, cosine }) => {
+      if (!cosine) return { exact, howMany: 0.3 * den ** 2 * Math.ceil(decimal.value) };
+      const { coeff, angle } = cosine;
+      const howMany = den * angle.den * Math.abs(coeff) * (1 + Math.abs(integer)) * doubtInCosine(angle);
+      return { exact, howMany };
+    },
+  );
   const fitting = others.map((exact) => ({ exact, howMany: others.length }));
   return [...simple, ...fitting]
     .flatMap(({ exact, howMany }) => {

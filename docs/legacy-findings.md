@@ -158,5 +158,6 @@ The new design removes many of them by itself: strips are always computed from t
 - `symmetrySpec` can disagree with `isSymmetric` and `isCropped`. The last two decide what is drawn.
 - Motif values can lie outside their slider's range.
 - Crop points can be out of date if the design was moved after cropping. In one real file they are 166 px off.
+- People typed rounded sizes, such as 1.62 for φ. The last side of a tile closes it, so it takes up what all others are off, and so do the angles at both of its ends: with 1.73 for √3 they can be off by 0.6 degrees. All other sides and angles are as they were typed. No design at hand has sizes with only 2 decimals, but `recognize` expects them.
 - A palette tile has its own stored rotation, and new copies start with it. 84 of 807 definitions are turned like this.
 - The color names can differ from the swatches: four gallery files call #9C26B0 "Purple", and today's Purple is #9C27B0.

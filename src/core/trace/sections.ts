@@ -13,6 +13,7 @@ export type StripPoint =
       readonly at: Point<'group'>;
       readonly tile: TileStrands;
       readonly strand: number;
+      readonly atStart: boolean;
       readonly end: StrandEnd;
     }
   | {
@@ -20,8 +21,8 @@ export type StripPoint =
       readonly at: Point<'group'>;
       readonly tile: TileStrands;
       readonly strand: number;
-      /** The strand it crosses, in the same tile. */
-      readonly other: number;
+      /** Position in the strand's list of crossings. */
+      readonly crossing: number;
     }
   | { readonly kind: 'corner' | 'extension'; readonly at: Point<'group'> };
 
@@ -34,23 +35,20 @@ function sectionsOfStep(step: Step): readonly Section[] {
   const { start, end, vertices, crossings } = strandOf(step);
   const toGroup = (p: Point<'tile'>) => apply(tile.placed.toGroup, p);
   const sections: StripPoint[][] = [];
-  let section: StripPoint[] = [{ kind: 'end', at: toGroup(start.point), tile, strand, end: start }];
+  let section: StripPoint[] = [
+    { kind: 'end', at: toGroup(start.point), tile, strand, atStart: true, end: start },
+  ];
   vertices.slice(1).forEach((vertex, segment) => {
-    for (const crossing of crossings.filter((c) => c.segment === segment)) {
-      const point: StripPoint = {
-        kind: 'crossing',
-        at: toGroup(crossing.point),
-        tile,
-        strand,
-        other: crossing.other,
-      };
+    crossings.forEach((crossing, i) => {
+      if (crossing.segment !== segment) return;
+      const point: StripPoint = { kind: 'crossing', at: toGroup(crossing.point), tile, strand, crossing: i };
       sections.push([...section, point]);
       section = [point];
-    }
+    });
     const isLast = segment === vertices.length - 2;
     section.push(
       isLast
-        ? { kind: 'end', at: toGroup(end.point), tile, strand, end }
+        ? { kind: 'end', at: toGroup(end.point), tile, strand, atStart: false, end }
         : { kind: 'corner', at: toGroup(vertex) },
     );
   });

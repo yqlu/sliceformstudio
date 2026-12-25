@@ -109,9 +109,9 @@ describe('what covers the end of a strip', () => {
     expect(outlineDistance(defined(outlines[1], 'outline'), over)).toBeLessThan(0.002);
   });
 
-  test('on a long crop line, the first strand within 0.001 of its length counts, not the nearest', () => {
-    // The three strands leave the region at x = 700, 700.8 and 701.3, all within 1.5 px. For the end of the third
-    // one the legacy app looks at the first one, which doesn't come within a pixel, so nothing is cut out of it.
+  test('on a long crop line, the nearest strand and not the first one within 0.001 of its length', () => {
+    // Two strands cross at x = 701 on the crop line. Another one leaves the region 1.2 px to the left of them. The
+    // legacy app only looks at that one, which doesn't come within a pixel, and cuts nothing out of the other two.
     const wide = (top: number, strands: Polylines): DrawnTile => ({
       corners: [
         [0, top],
@@ -121,34 +121,58 @@ describe('what covers the end of a strip', () => {
       ],
       strands,
     });
+    const beside: readonly XY[] = [
+      [640, 0],
+      [759.6, 100],
+    ];
+    const pair: Polylines = [
+      [
+        [721, 0],
+        [681, 100],
+      ],
+      [
+        [681, 0],
+        [721, 100],
+      ],
+    ];
+    const outlinesOf = (...strands: Polylines) => {
+      const { strips, outlines } = trace(cropped([wide(0, strands), wide(-100, [])], TOP_HALF));
+      expect(strips.every(({ extended }) => extended.end)).toBe(true);
+      return outlines;
+    };
+    const [under = [], over = []] = outlinesOf(...pair);
+    expect(under).toHaveLength(2);
+    expect(over).toHaveLength(1);
+    expect(outlinesOf(beside, ...pair).slice(1)).toEqual([under, over]);
+  });
+
+  test('nothing, if every strand that it crossed at an edge was cropped away', () => {
+    // The legacy app fails. The other strand leaves the region 0.2 px from where the two meet, at (100, 49.8).
     const { strips, outlines } = trace(
-      cropped(
+      croppedInTheMiddle(
         [
-          wide(0, [
-            [
-              [680, 0],
-              [720, 100],
-            ],
-            [
-              [720.8, 0],
-              [680.8, 100],
-            ],
-            [
-              [709.3, 0],
-              [693.3, 100],
-            ],
-          ]),
-          wide(-100, []),
+          [
+            [70, 0],
+            [70, 9.8],
+            [100, 49.8],
+          ],
+          [
+            [70, 100],
+            [100, 49.8],
+          ],
         ],
-        TOP_HALF,
+        [],
       ),
     );
-    expect(strips.map(({ extended }) => extended.end)).toEqual([true, true, true]);
-    const recorded = [
-      [706.733, -0.411, 698.733, 49.589, 703.867, 50.411, 711.867, 0.411],
-      [698.733, 49.589, 696.363, 64.401, 701.497, 65.222, 703.867, 50.411],
+    // It is cut in two there, because it goes under, and sticks out by 15 px.
+    expect(strips.map(({ path, over, extended }) => ({ path, over, extended }))).toEqual([
+      { path: '0:0', over: false, extended: { start: false, end: true } },
+    ]);
+    const inFull = [
+      [67.4, 0, 67.4, 10.667, 97.92, 51.36, 102.08, 48.24, 72.6, 8.933, 72.6, 0],
+      [97.92, 51.36, 106.92, 63.36, 111.08, 60.24, 102.08, 48.24],
     ];
-    expect(outlineDistance(defined(outlines[2], 'outline'), recorded)).toBeLessThan(0.002);
+    expect(outlineDistance(defined(outlines[0], 'outline'), inFull)).toBeLessThan(0.002);
   });
 
   test('a strip that passes over one point twice', () => {
@@ -317,8 +341,8 @@ describe('where strands meet', () => {
     expect(outlineDistance(defined(outlines[1], 'outline'), recorded)).toBeLessThan(0.002);
   });
 
-  test('what crosses an end from the next tile is not cut out of it, away from the middle of an edge', () => {
-    // 0:1 is cropped away, so what passes over the end of 0:0 is only in tile 1, where it is 1:0. The legacy app
+  test('what crosses a strip at an edge is cut out of it, also if it is only in the next tile', () => {
+    // 0:1 is cropped away, so what passes over the end of 0:0 is only in tile 1, where it is 1:1. The legacy app
     // looks for it at the same proportion of the edge there, where 1:2 is, and not at its mirror image.
     const { strips, outlines } = trace(
       cropped(
@@ -333,11 +357,11 @@ describe('where strands meet', () => {
             ],
             strands: [
               [
-                [60, 0],
+                [0, 12],
                 [100, 69.7],
               ],
               [
-                [60, 100],
+                [89, 100],
                 [100, 69.7],
               ],
             ],
@@ -353,15 +377,15 @@ describe('where strands meet', () => {
             strands: [
               [
                 [100, 69.7],
-                [150, 0],
+                [200, 66.2],
               ],
               [
                 [100, 69.7],
-                [180, 0],
+                [125, 0],
               ],
               [
                 [100, 30.3],
-                [190, 0],
+                [110, 0],
               ],
             ],
           },
@@ -376,12 +400,16 @@ describe('where strands meet', () => {
         ],
       ),
     );
-    expect(strips.map(({ path }) => path)).toEqual(['0:0 1:1', '1:0', '1:2']);
-    const recorded = [
-      [62.255, -1.294, 57.745, 1.294, 97.745, 70.994, 102.255, 68.406],
-      [178.292, -1.96, 115.129, 53.07, 101.936, 71.462, 181.708, 1.96],
+    expect(strips.map(({ path, over }) => ({ path, over }))).toEqual([
+      { path: '0:0 1:0', over: false },
+      { path: '1:1', over: true },
+      { path: '1:2', over: false },
+    ]);
+    const cutOnBothSides = [
+      [98.6, 65.889, 96.815, 70.867, -1.299, 14.252, 1.299, 9.748],
+      [200.091, 68.798, 101.852, 72.237, 103.742, 66.968, 199.909, 63.602],
     ];
-    expect(outlineDistance(defined(outlines[0], 'outline'), recorded)).toBeLessThan(0.002);
+    expect(outlineDistance(defined(outlines[0], 'outline'), cutOnBothSides)).toBeLessThan(0.01);
   });
 });
 

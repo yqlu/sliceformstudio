@@ -34,6 +34,15 @@ test('the selected group is copied and deleted, with keys and with buttons', asy
   }
 });
 
+test('holding the key down makes one copy', async ({ editor, page }) => {
+  await editor.openText(TWO);
+  const { middle } = await editor.tile(0);
+  await page.mouse.click(middle.x, middle.y);
+  for (let i = 0; i < 5; i++) await page.keyboard.down('d');
+  await page.keyboard.up('d');
+  expect(await count(editor)).toBe(3);
+});
+
 test('without a selection, copy and delete do nothing', async ({ editor, page }) => {
   await editor.openText(TWO);
   await page.keyboard.press('d');

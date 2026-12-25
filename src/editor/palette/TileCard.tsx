@@ -43,7 +43,7 @@ export const TileCard = memo(function TileCard(props: TileCardProps) {
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key !== 'Enter') return;
     event.preventDefault();
-    addToCanvas(def.id);
+    if (!event.repeat) addToCanvas(def.id);
   };
   return (
     <li ref={card} className="relative shrink-0 border-line border-r column:border-r-0 column:border-b">

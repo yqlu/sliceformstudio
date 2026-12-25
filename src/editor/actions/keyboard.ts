@@ -23,7 +23,8 @@ export function listenToKeyboard(actions: readonly Action[], store: EditorStore)
     if (meant.length === 0) return;
     // Also if there is nothing to do right now, so that the browser doesn't do something else instead.
     event.preventDefault();
-    meant.find(({ isEnabled }) => isEnabled?.(state) ?? true)?.run();
+    const action = meant.find(({ isEnabled }) => isEnabled?.(state) ?? true);
+    if (!event.repeat || !action?.onlyOnce) action?.run();
   };
   window.addEventListener('keydown', onKeyDown);
   return () => window.removeEventListener('keydown', onKeyDown);

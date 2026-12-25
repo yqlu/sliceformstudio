@@ -26,6 +26,7 @@ const isSelected =
 export const copySelection: Action = {
   label: 'Copy',
   keys: ['d'],
+  onlyOnce: true,
   isEnabled: isSelected('group', 'tileDef'),
   run: () => {
     const { run, ...state } = editorStore.getState();

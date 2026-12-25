@@ -4,7 +4,6 @@ import {
   groupId,
   ok,
   type Result,
-  radians,
   type TileDefId,
   type TileId,
   tileId,
@@ -22,6 +21,7 @@ import {
 } from '../model/designIndex.ts';
 import { changeJoins, changeTiles } from '../model/group.ts';
 import type { TileDef } from '../model/tile.ts';
+import { uprightTurn } from '../model/upright.ts';
 import { APART } from '../tolerances.ts';
 import { measuredGroup, replaceGroup, shifted } from './changeGroup.ts';
 import type { CommandError } from './command.ts';
@@ -36,7 +36,7 @@ export function singleTile(
 ): { readonly tile: TileId; readonly group: Group } {
   const tile = tileId(newId());
   const id = groupId(newId());
-  const toGroup = rotation<'tile', 'group'>(def.turn ?? radians(0));
+  const toGroup = rotation<'tile', 'group'>(uprightTurn(def));
   const measured: Group = {
     kind: 'measured',
     id,

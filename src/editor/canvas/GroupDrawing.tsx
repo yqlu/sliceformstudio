@@ -31,7 +31,7 @@ const GroupContent = memo(function GroupContent({ group, index }: GroupDrawingPr
 
 /**
  * All outlines are one path, and all edges are three, because one long path is drawn much faster than many short ones.
- * Strands come after them, so that nothing is in front of them but what is marked right now.
+ * Strands come before them, because the drawing is about tiles.
  *
  * Colors are on the elements around the paths, so that highlights can use the same paths in other colors.
  */
@@ -43,6 +43,11 @@ function LayerDrawing({ layer, group, index }: GroupDrawingProps & { readonly la
     <>
       <g className="fill-tile">
         <path id={ids.tiles} d={tiles.map(outlineInGroup).join('')} />
+      </g>
+      <g className="stroke-(length:--strand-width) stroke-strand">
+        {tiles.map((tile) => (
+          <TileStrands key={tile.id} placed={tile} />
+        ))}
       </g>
       <g className="stroke-(length:--edge-width) stroke-edge-free">
         <path id={ids.freeEdges} d={segmentsPath(free)} />
@@ -56,11 +61,6 @@ function LayerDrawing({ layer, group, index }: GroupDrawingProps & { readonly la
       </g>
       <g className="stroke-(length:--handle-width) stroke-edge-free [stroke-linecap:round]">
         <path id={ids.handles} d={dotsPath(endsOf(free))} />
-      </g>
-      <g className="stroke-(length:--strand-width) stroke-strand">
-        {tiles.map((tile) => (
-          <TileStrands key={tile.id} placed={tile} />
-        ))}
       </g>
       <LayerMarks group={group.id} layer={layer.number} />
     </>

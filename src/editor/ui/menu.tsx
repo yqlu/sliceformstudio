@@ -3,7 +3,7 @@ import { Check } from 'lucide-react';
 import type { ReactElement, ReactNode } from 'react';
 
 const ITEM =
-  'grid cursor-default grid-cols-[1rem_1fr_auto] items-center gap-2 rounded-control px-2 py-1.5 outline-none pointer-coarse:py-3 data-highlighted:bg-hover data-disabled:text-ink-disabled';
+  'grid grid-cols-[1rem_1fr_auto] items-center gap-2 rounded-control px-2 py-1.5 outline-none pointer-coarse:py-3 data-highlighted:bg-hover data-disabled:text-ink-disabled';
 
 interface MenuProps {
   /** The button that opens it. */

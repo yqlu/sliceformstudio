@@ -34,11 +34,11 @@
   --color-on-accent: #ffffff;
   --color-danger: #b3261e;
 
-  /* The drawing. Strands stand out, and everything else stays behind them. */
-  --color-strand: #14233b;
+  /* The drawing. It is about how tiles fit together, so their edges stand out, and strands stay behind them. */
   --color-tile: #f8fafc;
-  --color-edge-free: #7d899b;
-  --color-edge-joined: #3c9a62;
+  --color-strand: #a3afc0;
+  --color-edge-free: #465369;
+  --color-edge-joined: #1f8048;
   --color-edge-break: #d92d20;
   --color-strip-line: #000000;
   /* Where two strips can't be put together. */
@@ -90,6 +90,13 @@
     crosshair;
 }
 
+/* While someone works on a motif, it is the other way round. */
+@utility about-motif {
+  --color-strand: #14233b;
+  --color-edge-free: #7d899b;
+  --color-edge-joined: #3c9a62;
+}
+
 /* For what lies in front of the canvas, while that has the keyboard and shows it. */
 @custom-variant keyboard-on-canvas (:where([data-canvas]:focus-visible ~ *) &);
 
@@ -130,6 +137,28 @@
     overscroll-behavior: none;
     user-select: none;
     -webkit-text-size-adjust: 100%;
+  }
+  /* All that a click does something to. What is disabled keeps the arrow. */
+  :where(
+    button,
+    a[href],
+    summary,
+    label:has(
+      [role="checkbox"],
+      [role="radio"],
+      [role="switch"],
+      input[type="checkbox"],
+      input[type="radio"]
+    ),
+    [role="button"],
+    [role="checkbox"],
+    [role="radio"],
+    [role="switch"],
+    [role="tab"],
+    [role="option"],
+    [role^="menuitem"]
+  ):not(:disabled, [data-disabled], [aria-disabled="true"]) {
+    cursor: pointer;
   }
   :focus-visible {
     outline: 2px solid var(--color-accent);

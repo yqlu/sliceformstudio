@@ -118,7 +118,14 @@ function Groups() {
   const index = motion ? indexDesign(motion.drawn) : scene.index;
   // Before the first paint, so that nothing is seen at its goal already.
   useLayoutEffect(() => (motion ? play(motion) : undefined), [motion]);
-  return index.design.groups.map((group) => <GroupDrawing key={group.id} group={group} index={index} />);
+  const isAboutMotif = useEditor(({ panel }) => panel?.kind === 'motif');
+  return (
+    <g className={isAboutMotif ? 'about-motif' : undefined}>
+      {index.design.groups.map((group) => (
+        <GroupDrawing key={group.id} group={group} index={index} />
+      ))}
+    </g>
+  );
 }
 
 /** What screen readers say about the drawing, and which keys work on it. */

@@ -3,7 +3,7 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import type { ComponentProps } from 'react';
 
 export const buttonStyle = cva(
-  'inline-flex h-control shrink-0 cursor-default items-center justify-center gap-1.5 rounded-control font-medium text-body whitespace-nowrap transition-colors data-disabled:text-ink-disabled',
+  'inline-flex h-control shrink-0 items-center justify-center gap-1.5 rounded-control font-medium text-body whitespace-nowrap transition-colors data-disabled:text-ink-disabled',
   {
     variants: {
       look: {

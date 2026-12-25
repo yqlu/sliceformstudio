@@ -21,7 +21,7 @@ describe('the picture of a design', () => {
     const design = openSaved(readFileSync(`static/${starterUrl(starter, 'slfm')}`, 'utf8'));
     const picture = pictureOf(design) ?? '';
     const tiles = design.groups.flatMap((group) => group.tiles.map(({ id }) => id));
-    expect(count(picture, '<use ')).toBe(tiles.length);
+    expect(count(picture, 'href="#s')).toBe(tiles.length);
     // One closed outline for each.
     expect(count(picture, 'Z')).toBe(tiles.length);
     expect(picture.length).toBeLessThan(15_000);
@@ -30,14 +30,16 @@ describe('the picture of a design', () => {
 
   test('shows strands that only one copy of a tile has', () => {
     const picture = pictureOf(openSaved(corpusText('old/5star_infer_v02'))) ?? '';
-    expect(count(picture, '<use ')).toBe(11);
+    expect(count(picture, 'href="#s')).toBe(11);
     expect(count(picture, '<path ')).toBeGreaterThan(5);
   });
 
   test('has thinner lines if there are many tiles', () => {
-    const widthIn = (picture: string | null) => Number(/stroke-width="([\d.]+)"/.exec(picture ?? '')?.[1]);
+    // Of the edges of tiles, which come last.
+    const widthIn = (picture: string | null) =>
+      Number([...(picture ?? '').matchAll(/stroke-width="([\d.]+)"/g)].at(-1)?.[1]);
     expect(widthIn(pictureOf(openSaved(corpusText('starter/hexagons'))))).toBe(1);
-    expect(widthIn(pictureOf(largeStrata()))).toBe(0.3);
+    expect(widthIn(pictureOf(largeStrata()))).toBe(0.35);
   });
 
   test('is none if there is nothing on the canvas', () => {

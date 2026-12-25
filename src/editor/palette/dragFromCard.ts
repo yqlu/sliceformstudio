@@ -1,0 +1,59 @@
+import { defined, type EdgeIndex } from '../../core/brand.ts';
+import { apply, type Point, translation } from '../../core/geometry/space.ts';
+import { midpoint } from '../../core/geometry/vector.ts';
+import { indexDesign } from '../../core/model/designIndex.ts';
+import { shapeEdges } from '../../core/model/shape.ts';
+import type { TileDef } from '../../core/model/tile.ts';
+import type { Follower } from '../canvas/followPress.ts';
+import { highlight } from '../canvas/highlights.ts';
+import { DROP_REACH, joinableEdges, nearestEdge } from '../canvas/joinable.ts';
+import { precisionOf } from '../canvas/PointerInput.ts';
+import type { Viewport } from '../canvas/Viewport.ts';
+import { turnOf } from '../drawing/turn.ts';
+import { editorStore } from '../store/editorStore.ts';
+import { NOTHING } from '../store/mode.ts';
+import { showDragged } from './DraggedTile.tsx';
+
+/** Brings a copy of a tile to the canvas. If it is held by an edge, letting go near another edge joins the two. */
+export function dragFromCard(def: TileDef, edge: EdgeIndex | null, viewport: Viewport): Follower {
+  const { design, run, switches } = editorStore.getState();
+  // The pointer is in the middle of the tile or of the edge.
+  const held: Point<'group'> =
+    edge === null
+      ? { x: 0, y: 0 }
+      : apply(turnOf(def), midpoint(defined(shapeEdges(def.shape)[edge], 'edge')));
+  const picked = edge === null ? null : { def: def.id, edge };
+  const joinable = picked ? joinableEdges(indexDesign(design), picked, switches.planar) : [];
+
+  const edgeNear = (event: PointerEvent) =>
+    viewport.isOver(event)
+      ? nearestEdge(joinable, viewport.toCanvas(event), DROP_REACH[precisionOf(event)] / viewport.zoom)
+      : null;
+  const stop = () => {
+    highlight(null);
+    showDragged(null);
+  };
+  return {
+    move: (event) => {
+      const { zoom } = viewport;
+      showDragged({ def, zoom, x: event.clientX - held.x * zoom, y: event.clientY - held.y * zoom });
+      if (picked) highlight({ kind: 'joinable', picked, to: edgeNear(event) });
+    },
+    drop: (event) => {
+      stop();
+      if (!viewport.isOver(event)) return;
+      const fixed = edgeNear(event);
+      if (picked && fixed) {
+        run({ kind: 'joinEdges', fixed, moving: picked, planar: true }, () => NOTHING);
+        return;
+      }
+      const { x, y } = viewport.toCanvas(event);
+      const at = translation<'group', 'canvas'>(x - held.x, y - held.y);
+      run({ kind: 'placeTile', def: def.id, at }, ({ groups }) => {
+        const placed = defined(groups.at(-1), 'new group');
+        return { kind: 'group', group: placed.id, tile: placed.tiles[0]?.id };
+      });
+    },
+    cancel: stop,
+  };
+}

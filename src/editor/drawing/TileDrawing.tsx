@@ -1,22 +1,37 @@
-import { radians } from '../../core/brand.ts';
-import { apply, rotation } from '../../core/geometry/space.ts';
-import { shapeVertices } from '../../core/model/shape.ts';
+import type { Ref } from 'react';
+import type { EdgeIndex } from '../../core/brand.ts';
+import { apply } from '../../core/geometry/space.ts';
+import { shapeEdges, shapeVertices } from '../../core/model/shape.ts';
 import type { TileDef } from '../../core/model/tile.ts';
 import { boxAround } from './box.ts';
-import { matrix, motifPath, polygonPath } from './paths.ts';
+import { matrix, motifPath, polygonPath, segmentsPath } from './paths.ts';
+import { turnOf } from './turn.ts';
 
 /** px around the drawing, for the width of its lines. */
 const MARGIN = 2;
+
+/** An edge to draw attention to. The looks are the same as on the canvas. */
+export interface EdgeMark {
+  readonly edge: EdgeIndex;
+  readonly look: 'hover' | 'joinable' | 'picked';
+}
+const MARKS: Readonly<Record<EdgeMark['look'], string>> = {
+  hover: 'stroke-accent/60',
+  joinable: 'stroke-accent/40',
+  picked: 'stroke-accent [stroke-linecap:round]',
+};
 
 interface TileDrawingProps {
   readonly def: TileDef;
   /** px, for both sides. Tiles that would be smaller at 1:1 are drawn at 1:1. */
   readonly size: number;
+  readonly marks?: readonly EdgeMark[];
+  readonly ref?: Ref<SVGSVGElement>;
 }
 
 /** A tile with its strands, turned as in the palette. */
-export function TileDrawing({ def, size }: TileDrawingProps) {
-  const turn = rotation<'tile', 'group'>(def.turn ?? radians(0));
+export function TileDrawing({ def, size, marks = [], ref }: TileDrawingProps) {
+  const turn = turnOf(def);
   const corners = shapeVertices(def.shape).map((corner) => apply(turn, corner));
   const box = boxAround(corners);
   if (!box) return null;
@@ -25,11 +40,12 @@ export function TileDrawing({ def, size }: TileDrawingProps) {
   const margin = MARGIN / scale;
   return (
     <svg
+      ref={ref}
       aria-hidden
       width={width * scale + 2 * MARGIN}
       height={height * scale + 2 * MARGIN}
       viewBox={`${box.left - margin} ${box.top - margin} ${width + 2 * margin} ${height + 2 * margin}`}
-      className="max-h-full max-w-full fill-none"
+      className="max-h-full max-w-full overflow-visible fill-none"
     >
       <path d={polygonPath(corners)} className="fill-tile stroke-edge-free" strokeWidth={1.25 / scale} />
       <path
@@ -39,6 +55,15 @@ export function TileDrawing({ def, size }: TileDrawingProps) {
         strokeWidth={1.5 / scale}
         strokeLinejoin="round"
       />
+      <g transform={matrix(turn)} strokeWidth={4 / scale}>
+        {marks.map(({ edge, look }) => (
+          <path
+            key={edge}
+            d={segmentsPath(shapeEdges(def.shape).slice(edge, edge + 1))}
+            className={MARKS[look]}
+          />
+        ))}
+      </g>
     </svg>
   );
 }

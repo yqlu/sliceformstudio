@@ -23,7 +23,7 @@ export const GroupDrawing = ({ group, index }: GroupDrawingProps) => (
 );
 
 /**
- * All outlines are one path, and all edges are two, because one long path is drawn much faster than many short ones.
+ * All outlines are one path, and all edges are three, because one long path is drawn much faster than many short ones.
  * Strands come last, so that nothing is in front of them.
  *
  * Colors are on the elements around the paths, so that highlights can use the same paths in other colors.
@@ -40,7 +40,11 @@ const GroupContent = memo(function GroupContent({ group, index }: GroupDrawingPr
         <path id={ids.freeEdges} d={segmentsPath(freeEdges(index, tiles).map(({ line }) => line))} />
       </g>
       <g className="stroke-(length:--edge-width) stroke-edge-joined">
-        <path d={segmentsPath(joinedEdges(index, group))} />
+        <path d={segmentsPath(edgesOnEachOther(index, group))} />
+        <path
+          d={segmentsPath(linkedEdges(index, group))}
+          className="[stroke-dasharray:calc(var(--edge-width)*5)_calc(var(--edge-width)*4)]"
+        />
       </g>
       <g className="stroke-(length:--strand-width) stroke-strand">
         {tiles.map((tile) => (
@@ -94,11 +98,13 @@ export const groupPathIds = ({ id }: Pick<Group, 'id'>) => ({
   freeEdges: `free-edges-${id}`,
 });
 
-const outlineInGroup = ({ def, toGroup }: PlacedTile): string =>
+export const outlineInGroup = ({ def, toGroup }: PlacedTile): string =>
   polygonPath(shapeVertices(def.shape).map((corner) => apply(toGroup, corner)));
 
-/** A planar join is one line. At any other join, the two edges are in different places. */
-const joinedEdges = (index: DesignIndex, group: Group): readonly Line<'group'>[] =>
-  index
-    .joins(group.id)
-    .flatMap(({ a, b, planar }) => (planar ? [a] : [a, b]).map((edge) => edgeInGroup(index, edge)));
+/** One line for both. */
+const edgesOnEachOther = (index: DesignIndex, group: Group): readonly Line<'group'>[] =>
+  index.joins(group.id).flatMap(({ a, planar }) => (planar ? [edgeInGroup(index, a)] : []));
+
+/** Joined where they are. Dashes tell that the partner is somewhere else. */
+const linkedEdges = (index: DesignIndex, group: Group): readonly Line<'group'>[] =>
+  group.nonPlanarJoins.flatMap(({ a, b }) => [edgeInGroup(index, a), edgeInGroup(index, b)]);

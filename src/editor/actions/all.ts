@@ -1,6 +1,8 @@
 import type { Action } from './action.ts';
 import { newDesign, openFile, save } from './files.ts';
 import { redo, undo } from './history.ts';
+import { JOINING } from './joining.ts';
+import { clearCanvas, copySelection, deleteSelection, MOVING, selectNothing } from './tiles.ts';
 import { PANNING, zoomIn, zoomOut, zoomToActualSize, zoomToFit } from './view.ts';
 
 /** All that have a shortcut. If several have the same keys, the first one that is enabled counts. */
@@ -10,9 +12,16 @@ export const ACTIONS: readonly Action[] = [
   newDesign,
   openFile,
   save,
+  copySelection,
+  deleteSelection,
+  clearCanvas,
+  selectNothing,
   zoomIn,
   zoomOut,
   zoomToFit,
   zoomToActualSize,
+  // The arrows go to other edges while one waits, move the group that is selected, and otherwise move the view.
+  ...JOINING,
+  ...MOVING,
   ...PANNING,
 ];

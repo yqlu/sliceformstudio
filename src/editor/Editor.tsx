@@ -7,6 +7,7 @@ import { openTemplate, templateIn } from './files/template.ts';
 import { Dialogs } from './frame/Dialogs.tsx';
 import { EmptyCanvas } from './frame/EmptyCanvas.tsx';
 import { Notices } from './frame/Notices.tsx';
+import { SelectionBar } from './frame/SelectionBar.tsx';
 import { SidePanel } from './frame/SidePanel.tsx';
 import { TopBar } from './frame/TopBar.tsx';
 import { ZoomBar } from './frame/ZoomBar.tsx';
@@ -29,7 +30,11 @@ export default function Editor() {
           <div className="relative min-h-0 min-w-0 flex-1">
             <Canvas />
             <EmptyCanvas />
-            <ZoomBar />
+            {/* The first one is at the bottom if they don't fit beside each other. */}
+            <div className="pointer-events-none absolute inset-x-3 bottom-3 flex flex-wrap-reverse items-center gap-2">
+              <ZoomBar />
+              <SelectionBar />
+            </div>
           </div>
           <SidePanel />
         </main>

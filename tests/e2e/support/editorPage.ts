@@ -141,7 +141,7 @@ export class EditorPage {
 
 const between = (a: Place, b: Place): Place => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 
-function tileFrom(vertices: readonly Place[]): TileOnScreen {
+export function tileFrom(vertices: readonly Place[]): TileOnScreen {
   const sum = vertices.reduce((total, { x, y }) => ({ x: total.x + x, y: total.y + y }), { x: 0, y: 0 });
   return {
     vertices,

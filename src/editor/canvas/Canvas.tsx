@@ -3,6 +3,7 @@ import { shownDesign } from '../store/editorState.ts';
 import { editorStore, useEditor } from '../store/editorStore.ts';
 import { GroupDrawing, StrandDefinitions } from './GroupDrawing.tsx';
 import { Highlights } from './Highlights.tsx';
+import { offerJoins } from './offerJoins.ts';
 import { PointerInput } from './PointerInput.ts';
 import { boundsOf, sceneOf } from './scene.ts';
 import { canvasTools } from './tools/canvasTools.ts';
@@ -57,6 +58,8 @@ export function Canvas() {
       }),
     [],
   );
+
+  useEffect(() => offerJoins(editorStore), []);
 
   return (
     <section

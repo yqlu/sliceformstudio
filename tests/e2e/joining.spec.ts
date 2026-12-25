@@ -1,0 +1,304 @@
+import { DECAGON, designText, place, RECTANGLE, SQUARE, TRIANGLE } from './support/designs.ts';
+import type { EditorPage } from './support/editorPage.ts';
+import { expect, test } from './support/test.ts';
+import { ACCENT, at, beyond, far, marks, moved, RED, shifted } from './support/tileParts.ts';
+
+/** A square on the left and a turned decagon on the right, with room between them. */
+const APART = designText([SQUARE, DECAGON], place(SQUARE, 0, 0, 20), place(DECAGON, 260, 40, 7));
+
+const sizes = async (editor: EditorPage) => (await editor.groups()).map((tiles) => tiles.length);
+const bar = (editor: EditorPage) => editor.page.getByRole('group', { name: 'Selection' });
+/** How far the nearest pair of edges of two tiles is apart. */
+async function gap(editor: EditorPage): Promise<number> {
+  const [one, other] = at(await editor.groups(), 0);
+  if (!one || !other) throw new Error('The tiles aren’t in one group');
+  return Math.min(...one.edges.flatMap((a) => other.edges.map((b) => far(a, b))));
+}
+
+for (const [name, wheel] of [
+  ['from far away', 900],
+  ['at the zoom that shows all', 0],
+  ['from close by', -300],
+] as const) {
+  test.describe(`${name}, two tiles are joined`, () => {
+    test.beforeEach(async ({ editor, page }) => {
+      await editor.openText(APART);
+      const { x, y } = (await editor.bounds()).middle;
+      await page.mouse.move(x, y);
+      if (wheel) await page.mouse.wheel(0, wheel);
+    });
+
+    test('by a click on an edge of each', async ({ editor, page }) => {
+      const [square, decagon] = [await editor.tile(0), await editor.tile(1)];
+      await page.mouse.click(at(square.edges, 1).x, at(square.edges, 1).y);
+      await expect(bar(editor)).toContainText('Pick one of the marked edges');
+      await page.mouse.click(at(decagon.edges, 5).x, at(decagon.edges, 5).y);
+      expect(await sizes(editor)).toEqual([2]);
+      expect(await gap(editor)).toBeLessThan(0.01);
+      // The one that was clicked first has moved to the other one.
+      expect(far((await editor.tile(0, 0)).middle, decagon.middle)).toBeLessThan(0.01);
+      await expect(bar(editor)).toBeEmpty();
+
+      await editor.button('Undo').click();
+      expect(moved(await editor.tile(0), square)).toBeLessThan(0.01);
+      await expect(editor.button('Undo')).toBeDisabled();
+    });
+
+    test('by dragging an edge of one near an edge of the other', async ({ editor }) => {
+      const [square, decagon] = [await editor.tile(0), await editor.tile(1)];
+      const target = at(decagon.edges, 5);
+      await editor.drag(at(square.edges, 1), shifted(target, { x: -6, y: 6 }), {
+        meanwhile: async () => {
+          const picked = (await marks(editor)).filter(({ color }) => color === ACCENT);
+          expect(picked).toHaveLength(1);
+          expect(far(at(at(picked, 0).edges, 0), target)).toBeLessThan(0.01);
+        },
+      });
+      expect(await sizes(editor)).toEqual([2]);
+      expect(await gap(editor)).toBeLessThan(0.01);
+      expect(far((await editor.tile(0, 0)).middle, decagon.middle)).toBeLessThan(0.01);
+      await editor.button('Undo').click();
+      expect(moved(await editor.tile(0), square)).toBeLessThan(0.01);
+      await expect(editor.button('Undo')).toBeDisabled();
+    });
+  });
+}
+
+test('an edge that is let go somewhere else has only moved its group', async ({ editor, page }) => {
+  await editor.openText(APART);
+  const square = await editor.tile(0);
+  const decagon = await editor.tile(1);
+  const target = at(decagon.edges, 5);
+  const beside = beyond(decagon, target, 30);
+  await editor.drag(at(square.edges, 1), beside, {
+    meanwhile: async () => {
+      expect((await marks(editor)).filter(({ color }) => color === ACCENT)).toEqual([]);
+    },
+  });
+  expect(await sizes(editor)).toEqual([1, 1]);
+  expect(far(at((await editor.tile(0)).edges, 1), beside)).toBeLessThan(0.5);
+
+  // Escape puts it back, also when it is near.
+  const before = await editor.tile(0);
+  await editor.drag(at(before.edges, 1), target, { meanwhile: () => page.keyboard.press('Escape') });
+  expect(await sizes(editor)).toEqual([1, 1]);
+  expect(await editor.tile(0)).toEqual(before);
+});
+
+test('while an edge waits, only the edges that it can be joined to are marked', async ({ editor, page }) => {
+  await editor.openText(
+    designText(
+      [SQUARE, RECTANGLE, TRIANGLE],
+      place(SQUARE, 0, 0),
+      place(RECTANGLE, 150, 0, 30),
+      place(TRIANGLE, 300, 0),
+    ),
+  );
+  const [square, rectangle, triangle] = [await editor.tile(0), await editor.tile(1), await editor.tile(2)];
+  await page.mouse.click(at(square.edges, 0).x, at(square.edges, 0).y);
+  const { x, y } = await editor.canvasBox();
+  await page.mouse.move(x + 20, y + 20);
+  const all = await marks(editor);
+  expect(all.filter(({ color }) => color === ACCENT).flatMap(({ edges }) => edges)).toHaveLength(1);
+  const fitting = all.filter(({ color }) => color !== ACCENT).flatMap(({ edges }) => edges);
+  // Not its own ones, and not the two long ones.
+  const expected = [at(rectangle.edges, 1), at(rectangle.edges, 3), ...triangle.edges];
+  expect(fitting).toHaveLength(expected.length);
+  for (const edge of expected) expect(Math.min(...fitting.map((mark) => far(mark, edge)))).toBeLessThan(0.01);
+});
+
+test('Escape, a click beside the tiles or another click on the edge end its wait', async ({
+  editor,
+  page,
+}) => {
+  await editor.openText(APART);
+  const edge = at((await editor.tile(0)).edges, 1);
+  const { x, y } = await editor.canvasBox();
+  const ways: readonly (() => Promise<void>)[] = [
+    () => page.keyboard.press('Escape'),
+    () => page.mouse.click(x + 20, y + 20),
+    () => page.mouse.click(edge.x, edge.y),
+    () => bar(editor).getByRole('button').click(),
+  ];
+  for (const end of ways) {
+    await page.mouse.click(edge.x, edge.y);
+    await expect(bar(editor)).toContainText('Pick one');
+    await end();
+    await expect(bar(editor)).toBeEmpty();
+  }
+  await expect(editor.button('Undo')).toBeDisabled();
+});
+
+test('a refused join says why, and the edge goes on waiting', async ({ editor, page }) => {
+  await editor.openText(
+    designText([SQUARE, RECTANGLE], place(SQUARE, 0, 0), place(RECTANGLE, 150, 0, 30), place(SQUARE, 0, 150)),
+  );
+  const click = async (group: number, edge: number) => {
+    const place = at((await editor.tile(group)).edges, edge);
+    await page.mouse.click(place.x, place.y);
+  };
+  await click(0, 1);
+  await click(1, 0);
+  await expect(editor.notice).toContainText('different lengths');
+  await click(0, 2);
+  await expect(editor.notice).toContainText('already in the same group');
+  expect(await sizes(editor)).toEqual([1, 1, 1]);
+  await click(1, 3);
+  expect(await sizes(editor)).toEqual([2, 1]);
+});
+
+test('an edge is told when nothing fits it', async ({ editor, page }) => {
+  await editor.openText(designText([RECTANGLE, SQUARE], place(RECTANGLE, 0, 0), place(SQUARE, 150, 0)));
+  const edge = at((await editor.tile(0)).edges, 0);
+  await page.mouse.click(edge.x, edge.y);
+  await expect(bar(editor)).toContainText('No edge on the canvas fits this one');
+});
+
+test('a click on a joined edge breaks it, and a double click breaks no more than one', async ({
+  editor,
+  page,
+}) => {
+  await editor.open('girih_ii');
+  const tiles = at(await editor.groups(), 0);
+  const edges = tiles.flatMap((tile) => tile.edges);
+  const joined = edges.find((edge) => edges.filter((other) => far(edge, other) < 0.5).length === 2);
+  if (!joined) throw new Error('Nothing is joined');
+  await page.mouse.move(joined.x, joined.y);
+  expect((await marks(editor)).map(({ color }) => color)).toEqual([RED]);
+  await page.mouse.dblclick(joined.x, joined.y);
+  const [first = 0, second = 0, ...more] = await sizes(editor);
+  expect(first + second).toBe(tiles.length);
+  expect(more).toEqual([]);
+  await editor.button('Undo').click();
+  expect(await sizes(editor)).toEqual([tiles.length]);
+});
+
+test('while an edge waits, a click on a joined one breaks nothing', async ({ editor, page }) => {
+  await editor.open('girih_ii');
+  await editor.palette.getByRole('button', { name: /^Decagon/ }).press('Enter');
+  const added = at((await editor.tile(1)).edges, 0);
+  await page.mouse.click(added.x, added.y);
+  const edges = at(await editor.groups(), 0).flatMap((tile) => tile.edges);
+  const { middle } = await editor.bounds();
+  const joined = edges
+    .filter((edge) => edges.filter((other) => far(edge, other) < 0.5).length === 2)
+    .sort((p, q) => far(p, middle) - far(q, middle))[0];
+  if (!joined) throw new Error('Nothing is joined');
+  await page.mouse.click(joined.x, joined.y);
+  await expect(editor.notice).toContainText('already joined');
+  await expect(bar(editor)).toContainText('Pick one of the marked edges');
+  expect(await sizes(editor)).toEqual([101, 1]);
+});
+
+test.describe('joining edges without moving tiles', () => {
+  const switchOf = (editor: EditorPage) =>
+    editor.page.getByRole('menuitemcheckbox', { name: 'Join edges without moving tiles' });
+  const flip = async (editor: EditorPage) => {
+    await editor.button('More options').click();
+    await switchOf(editor).click();
+  };
+
+  test('links two edges where they are, which shows when the mouse is on one', async ({ editor, page }) => {
+    await editor.openText(APART);
+    await flip(editor);
+    await expect(switchOf(editor)).toHaveAttribute('aria-checked', 'true');
+    await page.keyboard.press('Escape');
+    const before = (await editor.groups()).flat();
+    const [one, other] = [at(at(before, 0).edges, 1), at(at(before, 1).edges, 5)];
+    await page.mouse.click(one.x, one.y);
+    await page.mouse.click(other.x, other.y);
+    expect(await sizes(editor)).toEqual([2]);
+    const after = at(await editor.groups(), 0);
+    // The group of the second click comes first.
+    expect(far(at(after, 1).middle, at(before, 0).middle)).toBeLessThan(0.01);
+    expect(far(at(after, 0).middle, at(before, 1).middle)).toBeLessThan(0.01);
+
+    await page.mouse.move(one.x, one.y);
+    const marked = await marks(editor);
+    expect(marked.map(({ color }) => color)).toEqual([RED, RED]);
+    const pair = at(marked, 1).edges;
+    expect(pair).toHaveLength(2);
+    for (const edge of [one, other])
+      expect(Math.min(...pair.map((mark) => far(mark, edge)))).toBeLessThan(0.01);
+    // A line leads from one to the other.
+    const middle = { x: (one.x + other.x) / 2, y: (one.y + other.y) / 2 };
+    expect(far(at(at(marked, 0).edges, 0), middle)).toBeLessThan(0.01);
+  });
+
+  test('works within a group, and has to stay on until such joins are gone', async ({ editor, page }) => {
+    await editor.openText(designText([SQUARE], place(SQUARE, 0, 0)));
+    const before = await editor.tile(0);
+    const [left, right] = [at(before.edges, 1), at(before.edges, 3)];
+    const join = async () => {
+      await page.mouse.click(left.x, left.y);
+      await page.mouse.click(right.x, right.y);
+    };
+    await join();
+    await expect(editor.notice).toContainText('already in the same group');
+    await page.keyboard.press('Escape');
+    await flip(editor);
+    await page.keyboard.press('Escape');
+    await join();
+    await expect(editor.button('Undo')).toBeEnabled();
+    expect(await editor.tile(0)).toEqual(before);
+    await page.mouse.move(left.x, left.y);
+    expect((await marks(editor)).map(({ color }) => color)).toEqual([RED, RED]);
+
+    await flip(editor);
+    await expect(editor.notice).toContainText('don’t lie on each other');
+    await expect(switchOf(editor)).toHaveAttribute('aria-checked', 'true');
+    await page.keyboard.press('Escape');
+    await page.mouse.click(left.x, left.y);
+    await flip(editor);
+    await expect(switchOf(editor)).toHaveAttribute('aria-checked', 'false');
+    await page.keyboard.press('Escape');
+    // Undo brings the join back, and with it the switch.
+    await editor.button('Undo').click();
+    await editor.button('More options').click();
+    await expect(switchOf(editor)).toHaveAttribute('aria-checked', 'true');
+  });
+
+  test('an edge that is dragged to another one is linked where it is let go, in one step', async ({
+    editor,
+    page,
+  }) => {
+    await editor.openText(APART);
+    await flip(editor);
+    await page.keyboard.press('Escape');
+    const square = await editor.tile(0);
+    const target = at((await editor.tile(1)).edges, 5);
+    const to = shifted(target, { x: -8 });
+    await editor.drag(at(square.edges, 1), to);
+    expect(await sizes(editor)).toEqual([2]);
+    expect(far(at((await editor.tile(0, 1)).edges, 1), to)).toBeLessThan(0.5);
+    await editor.button('Undo').click();
+    expect(await editor.tile(0)).toEqual(square);
+    await expect(editor.button('Undo')).toBeDisabled();
+  });
+});
+
+test('two tiles can be joined with the keyboard alone', async ({ editor, page }) => {
+  await editor.openText(APART);
+  const decagon = await editor.tile(1);
+  await editor.canvas.focus();
+  await page.keyboard.press('g');
+  await expect(bar(editor)).toContainText('1 tile');
+  await page.keyboard.press('e');
+  await expect(bar(editor)).toContainText('Pick one of the marked edges');
+  await page.keyboard.press('e');
+  await page.keyboard.press('Shift+E');
+  const first = at((await editor.tile(0)).edges, 0);
+  await page.keyboard.press('ArrowRight');
+  await expect(bar(editor)).toContainText('Press Enter');
+  const picked = (await marks(editor)).filter(({ color }) => color === ACCENT).flatMap(({ edges }) => edges);
+  // The nearest one comes first.
+  const nearest = Math.min(...decagon.edges.map((edge) => far(edge, first)));
+  const goal = picked.find((edge) => far(edge, first) > 1);
+  expect(goal && far(goal, first)).toBeCloseTo(nearest, 3);
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('Enter');
+  expect(await sizes(editor)).toEqual([2]);
+  expect(await gap(editor)).toBeLessThan(0.01);
+  await expect(bar(editor)).toContainText('Group of 2 tiles');
+});

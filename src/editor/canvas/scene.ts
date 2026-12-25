@@ -50,8 +50,8 @@ function makeScene(design: Design): Scene {
   };
 }
 
-/** What zoom to fit shows. null if the canvas is empty. */
-export const boundsOf = ({ tiles }: Scene): Box | null =>
+/** Around all of these tiles. null if there are none. */
+export const boundsOf = ({ tiles }: Pick<Scene, 'tiles'>): Box | null =>
   boxAround(
     tiles.flatMap(({ placed, toCanvas }) =>
       shapeVertices(placed.def.shape).map((corner) => apply(toCanvas, corner)),

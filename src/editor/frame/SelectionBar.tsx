@@ -1,0 +1,130 @@
+import { Copy, Pencil, SquarePlus, Trash2, Unlink, X } from 'lucide-react';
+import { assertNever, type TileDefId } from '../../core/brand.ts';
+import type { DesignIndex } from '../../core/model/designIndex.ts';
+import { ActionButton } from '../actions/ActionButton.tsx';
+import {
+  addToCanvas,
+  breakSelection,
+  copySelection,
+  deleteSelection,
+  selectNothing,
+} from '../actions/tiles.ts';
+import { joinableEdges, type PickedEdge } from '../canvas/joinable.ts';
+import { sceneOf } from '../canvas/scene.ts';
+import { selectionOf } from '../store/editorState.ts';
+import { editorStore, useEditor } from '../store/editorStore.ts';
+import type { Selection } from '../store/mode.ts';
+import { tileName } from '../text/names.ts';
+import { Button } from '../ui/button.tsx';
+import { IconButton } from '../ui/icon-button.tsx';
+
+/** Says what is selected or what to do next, and has the buttons for it. */
+export function SelectionBar() {
+  const selection = useEditor(selectionOf);
+  const { index } = useEditor(({ design }) => sceneOf(design));
+  const planar = useEditor(({ switches }) => switches.planar);
+  const label = labelFor(selection, index, planar);
+  const look = 'pointer-events-auto mx-auto flex min-w-0 items-center border-line bg-popup';
+  return (
+    <fieldset
+      aria-label="Selection"
+      className={label === null ? undefined : `${look} rounded-control border`}
+    >
+      {/* Always there, because screen readers only read out changes in something that they know already. */}
+      <p aria-live="polite" className="min-w-0 truncate pr-2 pl-3 empty:hidden">
+        {label}
+      </p>
+      <Buttons selection={selection} index={index} />
+    </fieldset>
+  );
+}
+
+function labelFor(selection: Selection, index: DesignIndex, planar: boolean): string | null {
+  const nextStep = (picked: PickedEdge) =>
+    joinableEdges(index, picked, planar).length > 0
+      ? 'Pick one of the marked edges'
+      : 'No edge on the canvas fits this one';
+  switch (selection.kind) {
+    case 'none':
+      return null;
+    case 'tileDef':
+      return `${tileName(index.def(selection.def).shape)} in the palette`;
+    case 'group': {
+      const { length } = index.tiles(selection.group);
+      return length === 1 ? '1 tile' : `Group of ${length} tiles`;
+    }
+    case 'edge':
+      return selection.onto ? 'Press Enter to join these two edges' : nextStep(selection.edge);
+    case 'paletteEdge':
+      return nextStep(selection);
+    case 'join':
+      return 'Joined edges';
+    default:
+      return assertNever(selection);
+  }
+}
+
+interface ButtonsProps {
+  readonly selection: Selection;
+  readonly index: DesignIndex;
+}
+
+function Buttons({ selection, index }: ButtonsProps) {
+  switch (selection.kind) {
+    case 'none':
+      return null;
+    case 'tileDef':
+      return (
+        <>
+          <Button look="quiet" onClick={() => addToCanvas(selection.def)}>
+            <SquarePlus className="size-icon" aria-hidden />
+            <span className="sr-only column:not-sr-only">Add to canvas</span>
+          </Button>
+          <CopyAndDelete />
+          <Cancel />
+        </>
+      );
+    case 'group':
+      return (
+        <>
+          {selection.tile && <EditMotif def={index.tile(selection.tile).def.id} />}
+          <CopyAndDelete />
+          <Cancel />
+        </>
+      );
+    case 'join':
+      return (
+        <>
+          <Button look="quiet" onClick={breakSelection.run}>
+            <Unlink className="size-icon" aria-hidden />
+            {breakSelection.label}
+          </Button>
+          <Cancel />
+        </>
+      );
+    case 'edge':
+    case 'paletteEdge':
+      return <Cancel />;
+    default:
+      return assertNever(selection);
+  }
+}
+
+const CopyAndDelete = () => (
+  <>
+    <ActionButton action={copySelection} icon={Copy} side="top" />
+    <ActionButton action={deleteSelection} icon={Trash2} side="top" />
+  </>
+);
+
+/** Escape does the same, but fingers have none. */
+const Cancel = () => <ActionButton action={selectNothing} icon={X} side="top" />;
+
+const EditMotif = ({ def }: { readonly def: TileDefId }) => (
+  <IconButton
+    icon={Pencil}
+    label="Edit motif"
+    side="top"
+    onClick={() => editorStore.getState().showPanel({ kind: 'motif', def })}
+  />
+);

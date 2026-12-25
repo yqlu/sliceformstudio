@@ -2,12 +2,14 @@ import type { GroupId } from '../../core/brand.ts';
 import type { Point } from '../../core/geometry/space.ts';
 import { isKeyboardOnCanvas } from './keyboardFocus.ts';
 import type { Scene } from './scene.ts';
-import { type CanvasTarget, reachAt, targetAt } from './targets.ts';
+import { type CanvasTarget, type Precision, reachAt, targetAt } from './targets.ts';
 import type { CanvasPointer, CanvasTool, Cursor, Drag, Press } from './tool.ts';
 import type { Viewport } from './Viewport.ts';
 
-/** px in the window that a press may move and still be a click. */
-const CLICK_DISTANCE = { fine: 4, coarse: 10 };
+/** px in the window that a press may move and still be a click, and how far apart two clicks are a double click. */
+const CLICK_DISTANCE: Readonly<Record<Precision, number>> = { fine: 4, coarse: 10 };
+/** ms between two clicks. */
+const DOUBLE_CLICK = 500;
 
 /** The mouse button with the wheel. */
 const MIDDLE = 1;
@@ -35,6 +37,7 @@ export class PointerInput {
   readonly #listening = new AbortController();
   readonly #touches = new Set<number>();
   #active: ActivePress | null = null;
+  #lastClick: PointerEvent | null = null;
   #isSpaceHeld = false;
 
   constructor(container: HTMLElement, options: PointerInputOptions) {
@@ -103,9 +106,7 @@ export class PointerInput {
     if (event.pointerId !== active.pointerId) return;
     let { drag } = active;
     if (!drag) {
-      const { clientX, clientY } = active.from.event;
-      const moved = Math.hypot(event.clientX - clientX, event.clientY - clientY);
-      if (moved <= CLICK_DISTANCE[precisionOf(event)]) return;
+      if (isSamePlace(active.from.event, event)) return;
       drag = active.press.drag?.() ?? null;
       if (!drag) {
         // It is a pan now, and no click any more.
@@ -124,7 +125,20 @@ export class PointerInput {
     if (active?.pointerId !== event.pointerId) return;
     this.#active = null;
     if (active.drag) active.drag.drop(this.#pointer(event));
-    else active.press.click?.();
+    else active.press.click?.(this.#isDoubleClick(event));
+    // What is under the mouse can be something else now.
+    if (event.pointerType !== 'touch' && this.#options.viewport().isOver(event)) {
+      this.#hover(this.#pointer(event));
+    }
+  }
+
+  #isDoubleClick(event: PointerEvent): boolean {
+    const last = this.#lastClick;
+    const isDouble =
+      last !== null && event.timeStamp - last.timeStamp < DOUBLE_CLICK && isSamePlace(last, event);
+    // A third click is the first one again.
+    this.#lastClick = isDouble ? null : event;
+    return isDouble;
   }
 
   #lost(event: PointerEvent): void {
@@ -158,11 +172,16 @@ export class PointerInput {
   #pointer(event: PointerEvent): CanvasPointer {
     const viewport = this.#options.viewport();
     const at: Point<'canvas'> = viewport.toCanvas(event);
+    const precision = precisionOf(event);
     const target = (besides?: GroupId): CanvasTarget | null =>
-      targetAt(this.#options.scene(), at, reachAt(viewport.zoom, precisionOf(event)), besides);
-    return { at, target, event };
+      targetAt(this.#options.scene(), at, reachAt(viewport.zoom, precision), besides);
+    return { at, target, precision, screenPx: 1 / viewport.zoom, event };
   }
 }
 
-const precisionOf = ({ pointerType }: PointerEvent): 'fine' | 'coarse' =>
+export const precisionOf = ({ pointerType }: PointerEvent): Precision =>
   pointerType === 'touch' ? 'coarse' : 'fine';
+
+/** Whether the pointer is still close enough to where it was for a click. */
+export const isSamePlace = (from: PointerEvent, to: PointerEvent): boolean =>
+  Math.hypot(to.clientX - from.clientX, to.clientY - from.clientY) <= CLICK_DISTANCE[precisionOf(to)];

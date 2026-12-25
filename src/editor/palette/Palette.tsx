@@ -1,19 +1,29 @@
 import { Plus } from 'lucide-react';
-import { shownDesign } from '../store/editorState.ts';
+import { assertNever, type TileDefId, type TileId } from '../../core/brand.ts';
+import type { DesignIndex } from '../../core/model/designIndex.ts';
+import { type Highlight, useHighlight } from '../canvas/highlights.ts';
+import { sceneOf } from '../canvas/scene.ts';
+import { selectionOf, shownDesign } from '../store/editorState.ts';
 import { editorStore, useEditor } from '../store/editorStore.ts';
 import { Button } from '../ui/button.tsx';
-import { TileCard } from './TileCard.tsx';
+import { DraggedTile } from './DraggedTile.tsx';
+import { CARD_HELP, TileCard } from './TileCard.tsx';
 
 /** The tile definitions of the design: a column on the left, or a strip at the bottom of a small screen. */
 export function Palette() {
-  const palette = useEditor((state) => shownDesign(state).palette);
+  const { index } = useEditor((state) => sceneOf(shownDesign(state)));
+  const { palette } = index.design;
   const isEmpty = useEditor((state) => state.opening === null) && palette.length === 0;
+  const selection = useEditor(selectionOf);
+  const clicked = defOf(selection.kind === 'group' ? selection.tile : undefined, index);
+  const underPointer = defOf(tileUnderPointer(useHighlight()), index);
   return (
     <section
       aria-label="Tiles"
       className="flex h-palette-strip shrink-0 border-line border-t bg-table column:h-auto column:w-palette column:flex-col column:border-t-0 column:border-r"
     >
-      <header className="flex items-center justify-between border-line p-2 column:border-b column:pl-3">
+      {/* It leaves the same space for a scrollbar as the list, so that everything is in line. */}
+      <header className="scrollbar-thin scrollbar-gutter-both flex shrink-0 items-center justify-between overflow-hidden border-line p-2 column:border-b column:pl-3">
         <h2 className="hidden font-semibold column:block">Tiles</h2>
         <Button look="quiet" onClick={() => editorStore.getState().showDialog({ kind: 'newTile' })}>
           <Plus className="size-icon" aria-hidden />
@@ -23,12 +33,41 @@ export function Palette() {
       {isEmpty ? (
         <p className="self-center p-3 text-ink-muted column:self-start">No tiles yet.</p>
       ) : (
-        <ul className="flex min-h-0 flex-1 overflow-auto column:flex-col">
+        <ul className="scrollbar-thin scrollbar-gutter-both flex min-h-0 flex-1 overflow-x-auto overflow-y-hidden column:flex-col column:overflow-y-auto column:overflow-x-hidden">
           {palette.map((def) => (
-            <TileCard key={def.id} def={def} />
+            <TileCard
+              key={def.id}
+              def={def}
+              isCopyClicked={def.id === clicked}
+              isCopyUnderPointer={def.id === underPointer}
+            />
           ))}
         </ul>
       )}
+      <p id={CARD_HELP} hidden>
+        Enter adds a copy to the canvas. The space bar selects the tile, to copy or delete it.
+      </p>
+      <DraggedTile />
     </section>
   );
+}
+
+const defOf = (tile: TileId | undefined, index: DesignIndex): TileDefId | null =>
+  tile && index.hasTile(tile) ? index.tile(tile).def.id : null;
+
+function tileUnderPointer(highlight: Highlight | null): TileId | undefined {
+  if (!highlight) return undefined;
+  switch (highlight.kind) {
+    case 'joinable':
+      return undefined;
+    case 'tile':
+    case 'vertex':
+      return highlight.tile;
+    case 'edge':
+    case 'join':
+    case 'joinTo':
+      return highlight.edge.tile;
+    default:
+      return assertNever(highlight);
+  }
 }

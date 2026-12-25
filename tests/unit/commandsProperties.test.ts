@@ -24,6 +24,7 @@ import {
   ROUNDED_TILES,
 } from '../support/randomCommands.ts';
 import { expectSameAfterSaving } from '../support/savedFile.ts';
+import { asOtherNet } from '../support/surfaces.ts';
 
 const SEED = { seed: 20150729 };
 
@@ -200,6 +201,7 @@ test('any sequence of commands never throws, changes no design in place, and giv
       (name) => [openCorpus(name).design, openExact(name)],
     ),
     openExact('old/cylinder_v02'),
+    asOtherNet(openExact('starter/6434')),
   ];
   const done = new Map<string, number>();
   await fc.assert(
@@ -220,7 +222,7 @@ test('any sequence of commands never throws, changes no design in place, and giv
         expectSameAfterSaving(design);
       },
     ),
-    { ...SEED, numRuns: 300 },
+    { ...SEED, numRuns: 400 },
   );
   for (const kind of COMMAND_KINDS) expect(done.get(`${kind} done`) ?? 0, kind).toBeGreaterThan(5);
   for (const refusal of [
@@ -229,7 +231,9 @@ test('any sequence of commands never throws, changes no design in place, and giv
     'joinEdges edgeLengthMismatch',
     'joinEdges notFound',
     'breakEdge notJoined',
-    'inferMotifs nothingToInfer',
+    'setCrop croppedAndLinked',
+    'setCrop noCropArea',
+    'linkEdges croppedAndLinked',
     'deleteTileDef tileDefInUse',
   ]) {
     expect(done.get(refusal) ?? 0, refusal).toBeGreaterThan(5);

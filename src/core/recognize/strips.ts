@@ -3,10 +3,10 @@ import { isCropped } from '../crop/crop.ts';
 import type { Design } from '../model/design.ts';
 import { indexDesign } from '../model/designIndex.ts';
 import type { Surface } from '../model/surface.ts';
-import { generateStrands } from '../pattern/generate.ts';
 import { namedStrips, strandKey } from '../trace/recolor.ts';
 import { traceGroup } from '../trace/traceGroup.ts';
 import { isCorrected } from './shape.ts';
+import { successorsFrom } from './successors.ts';
 import type { TileReading } from './tile.ts';
 
 type Readings = ReadonlyMap<TileDefId, TileReading>;
@@ -51,14 +51,9 @@ const tilesOf = (design: Design, { groups }: Surface) =>
   groups.flatMap((id) => indexDesign(design).tiles(id)).map(({ tile }) => tile);
 
 function hasSameStrips(before: Design, after: Design, surface: Surface, readings: Readings): boolean {
-  const successorsOn = new Map(
-    tilesOf(before, surface).map(({ id, def, ownStrands }) => [
-      id,
-      ownStrands ? null : readings.get(def)?.successors,
-    ]),
-  );
+  const successorsOn = successorsFrom(before, after, readings);
   const nameBefore: NameStrand = (painted) => {
-    const next = successorsOn.get(painted.tile)?.[painted.strand];
+    const next = successorsOn(painted.tile)?.[painted.strand];
     return strandKey(next ? { ...painted, strand: next.strand } : painted);
   };
   return stripNames(before, surface, nameBefore).join() === stripNames(after, surface, strandKey).join();
@@ -68,8 +63,7 @@ type NameStrand = typeof strandKey;
 
 /** Each strip by the strands it runs through, whatever the order. */
 function stripNames(design: Design, { groups: [first] }: Surface, nameOf: NameStrand): readonly string[] {
-  const strands = new Map(design.palette.map((def) => [def.id, generateStrands(def)]));
-  return namedStrips(traceGroup(design, first, strands))
+  return namedStrips(traceGroup(design, first))
     .map((strip) => strip.strands.map(nameOf).sort().join(' '))
     .sort();
 }

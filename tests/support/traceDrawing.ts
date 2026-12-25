@@ -12,8 +12,8 @@ import {
 } from '../../src/core/model/design.ts';
 import type { TileDef } from '../../src/core/model/tile.ts';
 import { finishStrands, type PathEnd, type Strand } from '../../src/core/pattern/strand.ts';
+import type { StrandTable } from '../../src/core/pattern/strandsIn.ts';
 import { APART } from '../../src/core/tolerances.ts';
-import type { StrandTable } from '../../src/core/trace/traceGroup.ts';
 import type { XY } from './recordings.ts';
 
 /** A tile and its strands, all as points of the group. Strands start and end on edges of the tile. */

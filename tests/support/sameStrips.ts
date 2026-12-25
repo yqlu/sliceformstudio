@@ -5,11 +5,11 @@ import { apply, type Point } from '../../src/core/geometry/space.ts';
 import { distance } from '../../src/core/geometry/vector.ts';
 import type { Design } from '../../src/core/model/design.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
+import { DesignStrands, type StrandTable } from '../../src/core/pattern/strandsIn.ts';
 import { pathOf } from '../../src/core/trace/path.ts';
 import type { Strip, TracedGroup } from '../../src/core/trace/strip.ts';
 import { lengthsOfPath } from '../../src/core/trace/stripLengths.ts';
 import { strandsToTrace } from '../../src/core/trace/tileStrands.ts';
-import type { StrandTable } from '../../src/core/trace/traceGroup.ts';
 import { expectSame } from './compare.ts';
 import { type Passage, passagesOf } from './passages.ts';
 
@@ -30,12 +30,13 @@ type Step = Strip['path'][number];
  */
 export function writtenLike(wanted: TracedWith, actual: TracedWith, tolerance: number): TracedGroup {
   const { design, strands, group } = actual;
+  const index = indexDesign(design);
   const strandIn = matchStrands(wanted, actual, tolerance);
   const stripOf = new Map(
     group.strips.flatMap((strip) => strip.path.map((step) => [nameOf(step), strip] as const)),
   );
   const tiles = new Map(
-    strandsToTrace(indexDesign(design), indexDesign(design).surface(group.group), strands).map((tile) => [
+    strandsToTrace(index, index.surface(group.group), new DesignStrands(index, strands)).map((tile) => [
       tile.placed.id,
       tile,
     ]),

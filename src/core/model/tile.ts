@@ -27,12 +27,17 @@ export interface MeasuredShape {
 
 /** The recipe for a tile's strands. */
 export type Motif =
+  | DrawnMotif
+  /** Each copy continues the strands of the tiles that it is joined or linked to. */
+  | { readonly kind: 'infer' };
+
+/** One that says all by itself, so that every copy of a tile has the same strands. */
+export type DrawnMotif =
   | { readonly kind: 'none' }
   | { readonly kind: 'star'; readonly angle: Degrees; readonly depth: number }
   | { readonly kind: 'rosette'; readonly angle: Degrees; readonly depth: number }
   | { readonly kind: 'extendedRosette'; readonly angle: Degrees; readonly depth: number }
   | { readonly kind: 'hankin'; readonly angle: Degrees; readonly offset: number }
-  | { readonly kind: 'infer' }
   /** A tile whose templates were all deleted is valid and has no strands. */
   | { readonly kind: 'custom'; readonly templates: readonly CustomTemplate[] };
 
@@ -94,3 +99,9 @@ export interface TileDef {
   /** How far the tile is turned in the palette, clockwise. New copies start out like that. */
   readonly turn?: Radians;
 }
+
+export interface DrawnDef extends TileDef {
+  readonly motif: DrawnMotif;
+}
+/** The others have different strands in each place, see strandsIn. */
+export const isDrawn = (def: TileDef): def is DrawnDef => def.motif.kind !== 'infer';

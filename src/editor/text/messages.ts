@@ -20,8 +20,6 @@ export function commandMessage(error: CommandError): string {
       return 'These tiles are already in the same group. Pick an edge of another group.';
     case 'notJoined':
       return 'This edge isn’t joined to anything, so there is nothing to break.';
-    case 'nothingToInfer':
-      return 'No tile on the canvas has an inferred motif. Edit a tile and choose Inferred as its motif first.';
     case 'noCropArea':
       return 'A crop needs three corners that aren’t on one line.';
     case 'croppedAndLinked':

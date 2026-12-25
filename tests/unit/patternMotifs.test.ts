@@ -7,11 +7,11 @@ import { snapToRange } from '../../src/core/model/parameterRange.ts';
 import { shapeVertices } from '../../src/core/model/shape.ts';
 import type { Motif, TileShape } from '../../src/core/model/tile.ts';
 import { extendedRosetteStrands } from '../../src/core/pattern/extendedRosette.ts';
-import { generateStrands } from '../../src/core/pattern/generate.ts';
 import { defaultMotif, MOTIF_PARAMETERS } from '../../src/core/pattern/parameters.ts';
 import { rosetteStrands } from '../../src/core/pattern/rosette.ts';
 import type { Strand } from '../../src/core/pattern/strand.ts';
 import { expectPoint, openCorpus, openText } from '../support/compare.ts';
+import { generateStrands } from '../support/drawn.ts';
 import { type EditorStrand, expectEditorStrands } from '../support/pattern.ts';
 import { recordedScenario, type XY } from '../support/recordings.ts';
 

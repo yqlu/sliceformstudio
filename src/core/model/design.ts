@@ -1,7 +1,7 @@
 import type { ColorGroupId, EdgeIndex, GroupId, HexColor, StrandIndex, TileDefId, TileId } from '../brand.ts';
 import type { RingSize, RingVector, RotationStep } from '../exact/ring.ts';
 import type { Affine, Point } from '../geometry/space.ts';
-import type { StrandSpec, TileDef } from './tile.ts';
+import type { TileDef } from './tile.ts';
 
 /** A flat piece: tiles joined edge to edge that move together. Read placement and joins through DesignIndex. */
 export type Group = MeasuredGroup | ExactGroup;
@@ -29,11 +29,6 @@ export interface ExactGroup extends GroupBase {
 interface TileBase {
   readonly id: TileId;
   readonly def: TileDefId;
-  /**
-   * Strands of this copy only, in place of the definition's: the result of the Infer command, or strands a
-   * version 0.2 file stored for one placed tile. An empty list says that inferring was tried and gave none.
-   */
-  readonly ownStrands?: readonly StrandSpec[];
 }
 export interface MeasuredTile extends TileBase {
   readonly toGroup: Affine<'tile', 'group'>;

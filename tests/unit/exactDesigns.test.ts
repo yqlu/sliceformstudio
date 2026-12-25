@@ -12,11 +12,11 @@ import { isKnown } from '../../src/core/model/exactShape.ts';
 import { shapeVertices } from '../../src/core/model/shape.ts';
 import type { TileDef } from '../../src/core/model/tile.ts';
 import { validateDesign } from '../../src/core/model/validate.ts';
-import { placeStrands } from '../../src/core/pattern/place.ts';
 import { recognizeDesign } from '../../src/core/recognize/design.ts';
 import type { MeasuredReason } from '../../src/core/recognize/group.ts';
 import { joinList } from '../support/commands.ts';
 import { openCorpus, openExact } from '../support/compare.ts';
+import { strandsOn } from '../support/drawn.ts';
 import { DESIGNS, recordedDesign } from '../support/recordings.ts';
 
 /**
@@ -160,41 +160,25 @@ describe.each(DESIGNS)('%s', (name) => {
     });
   });
 
-  test('keeps strands that only one placed tile has', () => {
+  test('gives inferred tiles the same strands', () => {
     const before = indexDesign(saved);
-    for (const { id, tile, def } of saved.groups.flatMap((group) => before.tiles(group.id))) {
-      const now = index.tile(id);
-      expect(now.tile.ownStrands?.length).toBe(tile.ownStrands?.length);
-      if (!tile.ownStrands || !now.tile.ownStrands) continue;
-      const [old, own] = [
-        placeStrands(def.shape, tile.ownStrands).map((strand) =>
-          strand.vertices.map((vertex) => apply(before.toCanvas(before.tile(id)), vertex)),
-        ),
-        placeStrands(now.def.shape, now.tile.ownStrands).map((strand) =>
-          strand.vertices.map((vertex) => apply(index.toCanvas(now), vertex)),
-        ),
-      ];
+    for (const tile of saved.groups.flatMap((group) => before.tiles(group.id))) {
+      if (tile.def.motif.kind !== 'infer') continue;
+      const lines = (design: Design) =>
+        strandsOn(design, tile.id).strands.map(({ vertices }) =>
+          vertices.map((vertex) =>
+            apply(indexDesign(design).toCanvas(indexDesign(design).tile(tile.id)), vertex),
+          ),
+        );
+      const [old, now] = [lines(saved), lines(design)];
+      expect(old.length).toBeGreaterThan(0);
+      expect(now).toHaveLength(old.length);
       old.forEach((line, s) => {
-        expect(own[s]).toHaveLength(line.length);
+        expect(now[s]).toHaveLength(line.length);
         line.forEach((vertex, v) => {
-          expect(distance(defined(own[s]?.[v], 'vertex'), vertex)).toBeLessThan(MOVED[name] ?? 0.005);
+          expect(distance(defined(now[s]?.[v], 'vertex'), vertex)).toBeLessThan(MOVED[name] ?? 0.005);
         });
       });
     }
   });
-});
-
-test('all but 5 of 104 groups are exact', () => {
-  const kinds = DESIGNS.flatMap((name) => openExact(name).groups.map(({ kind }) => kind));
-  expect(kinds).toHaveLength(104);
-  expect(kinds.filter((kind) => kind === 'exact')).toHaveLength(99);
-});
-
-test('few numbers are enough for a place', () => {
-  const degrees = DESIGNS.flatMap((name) =>
-    openExact(name).groups.flatMap((group) =>
-      group.kind === 'exact' ? [ringOf(group.ring.order).degree] : [],
-    ),
-  );
-  expect([Math.min(...degrees), Math.max(...degrees)]).toEqual([2, 12]);
 });

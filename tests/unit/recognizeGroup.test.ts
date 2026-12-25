@@ -21,13 +21,13 @@ import { isKnown } from '../../src/core/model/exactShape.ts';
 import { shapeVertices } from '../../src/core/model/shape.ts';
 import type { CustomTemplate, MeasuredShape, Motif } from '../../src/core/model/tile.ts';
 import { validateDesign } from '../../src/core/model/validate.ts';
-import { generateStrands } from '../../src/core/pattern/generate.ts';
 import { recognizeDesign } from '../../src/core/recognize/design.ts';
 import { namedStrips, recolorStrips } from '../../src/core/trace/recolor.ts';
 import { typedTileDef } from '../../src/core/typed/newTileDef.ts';
 import { groupAt, mustRun, rebuild, tileAt } from '../support/commands.ts';
 import { idSource, openCorpus, openExact } from '../support/compare.ts';
 import { cropped } from '../support/crops.ts';
+import { generateStrands } from '../support/drawn.ts';
 import { writtenLike } from '../support/sameStrips.ts';
 import {
   beginningWith,
@@ -560,30 +560,6 @@ describe('what is on a tile stays there', () => {
     expect(shape && isKnown(shape)).toBe(true);
     // 3 + 1, less a full turn.
     expect(turn).toBeCloseTo(4 - 2 * Math.PI, 6);
-  });
-
-  test('strands of its own', () => {
-    const before = turnedRhombus({ kind: 'infer' });
-    const [tile] = measuredGroup(before).tiles;
-    const end = (edge: number) => ({ edge: edgeIndex(edge, 4), proportion: 0.5 });
-    const strands = (x: number, y: number) => [
-      { start: end(0), end: end(2), path: { kind: 'absolute' as const, points: [{ x, y }] } },
-    ];
-    const own = withGroup(before, {
-      tiles: measuredGroup(before).tiles.map((other) =>
-        other === tile ? { ...other, ownStrands: strands(10, 0) } : other,
-      ),
-    });
-    const { design } = recognizeDesign(own);
-    expect(design.groups[0]?.kind).toBe('exact');
-    const [first, second] = design.groups[0]?.tiles ?? [];
-    expect(second?.ownStrands).toBeUndefined();
-    expect(first?.ownStrands).toHaveLength(1);
-    const path = first?.ownStrands?.[0]?.path;
-    const [corner] = path?.kind === 'absolute' ? path.points : [];
-    const at = (of: Design, point: { x: number; y: number }) =>
-      apply(indexDesign(of).toCanvas(tileAt(of, 0, 0)), point);
-    expect(distance(at(design, defined(corner, 'corner')), at(own, { x: 10, y: 0 }))).toBeLessThan(1e-5);
   });
 
   test('colors', () => {

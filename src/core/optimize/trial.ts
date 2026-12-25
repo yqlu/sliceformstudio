@@ -2,7 +2,7 @@ import { err, ok, type Result, type StrandIndex, type TileDefId } from '../brand
 import { type Affine, apply } from '../geometry/space.ts';
 import type { Line } from '../geometry/vector.ts';
 import type { DesignIndex } from '../model/designIndex.ts';
-import type { TileDef } from '../model/tile.ts';
+import { type DrawnDef, isDrawn } from '../model/tile.ts';
 import { generateStrands } from '../pattern/generate.ts';
 import { type Stop, stopsOf } from '../pattern/strand.ts';
 import type { FreeVariable, SegmentRef } from './constraint.ts';
@@ -13,7 +13,7 @@ export type ConstraintProblem =
   | { readonly kind: 'missingSegment'; readonly segment: SegmentRef }
   /** There is a corner between the two ends. */
   | { readonly kind: 'bentSegment'; readonly segment: SegmentRef }
-  /** The placed tile has strands of its own, inferred or from an old file. Changing a motif can't move them. */
+  /** The tile is inferred, so its strands continue those next to it and have nothing of their own that could be changed. */
   | { readonly kind: 'notFromMotif'; readonly segment: SegmentRef }
   | { readonly kind: 'missingVariable'; readonly variable: FreeVariable }
   /** Bisect needs segments that cross. These don't, or one ends on the other. */
@@ -27,7 +27,7 @@ export interface Trial {
   readonly replaced: ReadonlyMap<TileDefId, Replacement>;
 }
 export interface Replacement {
-  readonly def: TileDef;
+  readonly def: DrawnDef;
   /** The number that each strand of the design has here. See followStrands. */
   readonly places: readonly StrandIndex[];
 }
@@ -38,10 +38,10 @@ export interface StrandStops {
   readonly stops: readonly Stop[];
   readonly template: number | undefined;
 }
-const stopsByDef = new WeakMap<TileDef, readonly StrandStops[]>();
+const stopsByDef = new WeakMap<DrawnDef, readonly StrandStops[]>();
 
 /** Every strand of a definition, as the stops that segments are counted in. */
-export function strandStops(def: TileDef): readonly StrandStops[] {
+export function strandStops(def: DrawnDef): readonly StrandStops[] {
   let strands = stopsByDef.get(def);
   if (!strands) {
     strands = generateStrands(def).map((strand) => ({ stops: stopsOf(strand), template: strand.template }));
@@ -51,7 +51,7 @@ export function strandStops(def: TileDef): readonly StrandStops[] {
 }
 
 export interface LocatedSegment {
-  readonly def: TileDef;
+  readonly def: DrawnDef;
   readonly strand: StrandStops;
   readonly ends: Line<'canvas'>;
   readonly toCanvas: Affine<'tile', 'canvas'>;
@@ -64,7 +64,7 @@ export function locate(
   const { strand: ref, from, to } = segment;
   if (!index.hasTile(ref.tile)) return err({ kind: 'missingSegment', segment });
   const placed = index.tile(ref.tile);
-  if (placed.tile.ownStrands) return err({ kind: 'notFromMotif', segment });
+  if (!isDrawn(placed.def)) return err({ kind: 'notFromMotif', segment });
   const replacement = replaced.get(placed.def.id);
   const def = replacement?.def ?? placed.def;
   const strand = strandStops(def)[replacement?.places[ref.strand] ?? ref.strand];

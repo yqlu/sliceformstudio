@@ -86,7 +86,6 @@ export const COMMAND_KINDS = [
   'linkEdges',
   'breakEdge',
   'joinTouching',
-  'inferMotifs',
   'clearCanvas',
   'setCrop',
   'setColors',
@@ -163,7 +162,6 @@ export function commandFrom(design: Design, { kind, n, flag, by }: Choice): Comm
     case 'breakEdge':
       return { kind, edge: real(flag ? edges : joined, p, noEdge) };
     case 'joinTouching':
-    case 'inferMotifs':
     case 'clearCanvas':
       return { kind };
     case 'setCrop': {

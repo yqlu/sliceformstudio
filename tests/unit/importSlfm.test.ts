@@ -6,9 +6,9 @@ import { indexDesign } from '../../src/core/model/designIndex.ts';
 import { edgeLengthOf, shapeEdges, shapeVertices } from '../../src/core/model/shape.ts';
 import { validateDesign } from '../../src/core/model/validate.ts';
 import { placeStrands } from '../../src/core/pattern/place.ts';
-import { edgeEnds } from '../../src/core/pattern/strand.ts';
+import { edgeEnds, matchStrands } from '../../src/core/pattern/strand.ts';
 import { importSlfm } from '../../src/core/slfm/importSlfm.ts';
-import { joinList } from '../support/commands.ts';
+import { joinList, tileAt } from '../support/commands.ts';
 import {
   expectAffine,
   expectNear,
@@ -19,7 +19,9 @@ import {
   openCorpus,
   openText,
 } from '../support/compare.ts';
+import { strandsOn } from '../support/drawn.ts';
 import { corpusText, DESIGNS, recordedDesign } from '../support/recordings.ts';
+import { specsFrom } from '../support/trace.ts';
 
 describe.each(DESIGNS)('%s', (name) => {
   const { design, storedStrands } = openCorpus(name);
@@ -77,26 +79,17 @@ describe.each(DESIGNS)('%s', (name) => {
     });
   });
 
-  test('keeps strands that only one placed tile has', () => {
-    const index = indexDesign(design);
-    const wanted = design.groups.map(
-      (group, g) => recorded.inferred?.[g] ?? index.tiles(group.id).map(() => null),
-    );
-    design.groups.forEach((group, g) => {
-      index.tiles(group.id).forEach(({ tile, def }, t) => {
-        const strands = wanted[g]?.[t] ?? null;
-        expect(tile.ownStrands !== undefined, `tile ${t} has its own strands`).toBe(Boolean(strands?.length));
-        if (!strands || !tile.ownStrands) return;
-        const placed = placeStrands(def.shape, tile.ownStrands);
-        expect(placed).toHaveLength(strands.length);
-        strands.forEach((strand, s) => {
-          expectStrand(
-            defined(placed[s], 'strand'),
-            strand,
-            shapeEdges(def.shape).length,
-            `tile ${t} strand ${s}`,
-          );
-        });
+  test('gives inferred tiles the strands that the file stored', () => {
+    recorded.inferred?.forEach((tiles, g) => {
+      tiles.forEach((strands, t) => {
+        if (!strands?.length) return;
+        const { id, def } = tileAt(design, g, t);
+        expect(def.motif.kind).toBe('infer');
+        const stored = placeStrands(def.shape, specsFrom(strands, shapeEdges(def.shape).length));
+        // In the same order, but some of them ran the other way.
+        const now = strandsOn(design, id).strands;
+        expect(now).toHaveLength(stored.length);
+        expect(matchStrands(stored, now)).toEqual(stored.map((_, s) => s));
       });
     });
   });

@@ -34,7 +34,7 @@ export function validateDesign({ palette, groups, links, colors }: Design): Prob
     ...usedTwice('Color', colors.map(idOf)),
     ...palette.flatMap(shapeProblems),
     ...checked.flatMap(({ group, problems, joins }) => [
-      ...tileProblems(group, defs, tiles),
+      ...tileProblems(group, defs),
       ...problems,
       ...joinProblems(group, joins, tiles),
       ...cropProblems(group),
@@ -67,14 +67,9 @@ const idOf = ({ id }: { readonly id: string }): string => id;
 const shapeProblems = ({ id, shape }: TileDef): Problems =>
   isKnown(shape) && !isPolygon(shape) ? [`Tile definition ${id} has an impossible shape`] : [];
 
-function tileProblems({ id: group, tiles }: Group, defs: Defs, all: Tiles): Problems {
+function tileProblems({ id: group, tiles }: Group, defs: Defs): Problems {
   if (tiles.length === 0) return [`Group ${group} has no tiles`];
-  return tiles.flatMap(({ id, def, ownStrands = [] }) => {
-    if (!defs.has(def)) return [`Tile ${id} uses missing definition ${def}`];
-    return ownStrands.flatMap(({ start, end }) =>
-      [start, end].flatMap(({ edge }) => edgeProblems(`A strand of tile ${id}`, { tile: id, edge }, all)),
-    );
-  });
+  return tiles.flatMap(({ id, def }) => (defs.has(def) ? [] : [`Tile ${id} uses missing definition ${def}`]));
 }
 
 function edgeProblems(where: string, { tile, edge }: EdgeRef, tiles: Tiles): Problems {

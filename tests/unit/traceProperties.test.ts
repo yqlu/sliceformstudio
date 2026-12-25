@@ -6,10 +6,10 @@ import { compose, rotation, translation } from '../../src/core/geometry/space.ts
 import type { Design } from '../../src/core/model/design.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
 import type { StrandEnd } from '../../src/core/pattern/strand.ts';
+import type { StrandTable } from '../../src/core/pattern/strandsIn.ts';
 import { outlineStrips } from '../../src/core/trace/outline.ts';
 import type { Strip, TracedGroup } from '../../src/core/trace/strip.ts';
 import { totalLength } from '../../src/core/trace/stripTotals.ts';
-import type { StrandTable } from '../../src/core/trace/traceGroup.ts';
 import { expectLengths } from '../support/compare.ts';
 import { uncropped } from '../support/crops.ts';
 import { randomDesign } from '../support/randomDesign.ts';

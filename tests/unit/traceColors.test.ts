@@ -17,6 +17,7 @@ import { indexDesign } from '../../src/core/model/designIndex.ts';
 import { shapeEdges } from '../../src/core/model/shape.ts';
 import type { StrandSpec } from '../../src/core/model/tile.ts';
 import { placeStrands } from '../../src/core/pattern/place.ts';
+import type { StrandTable } from '../../src/core/pattern/strandsIn.ts';
 import { type PaintPlace, paintStrip } from '../../src/core/trace/paint.ts';
 import {
   type ColoredStrips,
@@ -26,7 +27,6 @@ import {
   strandsOf,
 } from '../../src/core/trace/recolor.ts';
 import type { TracedGroup } from '../../src/core/trace/strip.ts';
-import type { StrandTable } from '../../src/core/trace/traceGroup.ts';
 import { type RecordedColors, withoutRepetition } from '../support/recordedColors.ts';
 import {
   corpusText,

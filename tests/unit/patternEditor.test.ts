@@ -4,14 +4,19 @@ import { defined, edgeIndex, tileDefId } from '../../src/core/brand.ts';
 import { apply, invert } from '../../src/core/geometry/space.ts';
 import { type ParameterRange, snapToRange } from '../../src/core/model/parameterRange.ts';
 import { edgeLengthOf, shapeEdges } from '../../src/core/model/shape.ts';
-import type { CustomTemplate, Motif, TileDef, TileShape } from '../../src/core/model/tile.ts';
+import {
+  type CustomTemplate,
+  isDrawn,
+  type Motif,
+  type TileDef,
+  type TileShape,
+} from '../../src/core/model/tile.ts';
 import {
   edgePairs,
   moveTemplateStart,
   templateFrame,
   withControlPointCount,
 } from '../../src/core/pattern/customTemplate.ts';
-import { generateStrands } from '../../src/core/pattern/generate.ts';
 import { strandsInside } from '../../src/core/pattern/inside.ts';
 import { addedTemplate } from '../../src/core/pattern/newTemplate.ts';
 import {
@@ -21,6 +26,7 @@ import {
   openingMotif,
 } from '../../src/core/pattern/parameters.ts';
 import { expectPoint, openText } from '../support/compare.ts';
+import { generateStrands } from '../support/drawn.ts';
 import {
   type EditorAction,
   type EditorMotif,
@@ -127,7 +133,7 @@ describe('the strands in every state', () => {
       const { action, state, palette, placed = [], file, tile, where } = step;
       const differs = isListed(OUT_OF_STEP, step);
       const compare = (def: TileDef, wanted: EditorState['strands']) => {
-        const check = () => expectEditorStrands(generateStrands(def), wanted, where);
+        const check = () => expectEditorStrands(isDrawn(def) ? generateStrands(def) : [], wanted, where);
         if (differs) expect(check, `${where} is listed as different`).toThrow();
         else check();
       };
@@ -136,7 +142,7 @@ describe('the strands in every state', () => {
         const def = importMotif(file, tile, motif);
         compare(def, state.strands);
         if (!differs && !isListed(STALE_WARNING, step)) {
-          const isInside = strandsInside(def.shape, generateStrands(def));
+          const isInside = !isDrawn(def) || strandsInside(def.shape, generateStrands(def));
           expect(isInside === state.outsideWarning, where).toBe(isListed(WARNING_CHANGED, step));
           expect(state.canConfirm, where).toBe(!state.outsideWarning);
         }
@@ -148,7 +154,7 @@ describe('the strands in every state', () => {
         const copiesDiffer = differs && step.about === UNEQUAL;
         for (const copy of copiesDiffer ? [] : placed) {
           expect(copy.motif, where).toEqual(palette.motif);
-          expectEditorStrands(generateStrands(def), copy.strands, where);
+          expectEditorStrands(isDrawn(def) ? generateStrands(def) : [], copy.strands, where);
         }
       }
     }

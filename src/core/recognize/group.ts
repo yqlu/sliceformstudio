@@ -192,12 +192,11 @@ export function putTogether(
     ring,
     toCanvas: compose(toCanvas, place),
     crop: movedCrop(crop, moved, invert(place)),
-    tiles: placed.map(({ id: tile, def, ownStrands, place: { rotation, vertex0 } }) => ({
+    tiles: placed.map(({ id: tile, def, place: { rotation, vertex0 } }) => ({
       id: tile,
       def,
       rotation,
       vertex0,
-      ...(ownStrands ? { ownStrands } : {}),
     })),
   };
   return ok({ group, moved: farthest });

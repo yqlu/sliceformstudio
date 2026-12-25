@@ -362,13 +362,11 @@ describe('breaking an edge', () => {
   });
 });
 
-test('new motifs and inferred strands leave exact groups exact', () => {
+test('new motifs leave exact groups exact', () => {
   const before = openExact('old/decagons_infer_v02');
-  const places = (design: Design) =>
-    design.groups.map((_, g) => exactGroup(design, g).tiles.map(({ ownStrands: __, ...tile }) => tile));
-  const inferred = mustRun(before, { kind: 'inferMotifs' }, newId);
-  expect(places(inferred)).toEqual(places(before));
   const star = { kind: 'star', angle: degrees(60), depth: 1 } as const;
   const motifs = before.palette.map(({ id: def }) => ({ def, motif: star }));
-  expect(places(mustRun(inferred, { kind: 'setMotifs', motifs }, newId))).toEqual(places(before));
+  const after = mustRun(before, { kind: 'setMotifs', motifs }, newId);
+  expect(after.groups.map(({ kind }) => kind)).toEqual(['exact']);
+  expect(after.groups).toBe(before.groups);
 });

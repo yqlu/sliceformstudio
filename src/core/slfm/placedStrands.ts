@@ -1,47 +1,57 @@
-import { edgeIndex, type StrandIndex, strandIndex } from '../brand.ts';
+import { err, ok, type Result, strandIndex, type TileId } from '../brand.ts';
+import type { Design, StrandRef } from '../model/design.ts';
+import { indexDesign } from '../model/designIndex.ts';
 import { shapeVertices } from '../model/shape.ts';
-import type { StrandSpec } from '../model/tile.ts';
-import { generateStrands } from '../pattern/generate.ts';
-import { matchStrands } from '../pattern/strand.ts';
-import type { Definition } from './definitions.ts';
-import type { LegacyPlacement } from './schema.ts';
+import { isDrawn } from '../model/tile.ts';
+import { matchStrands, type Strand } from '../pattern/strand.ts';
+import { strandsIn } from '../pattern/strandsIn.ts';
+import type { ImportedTile } from './groups.ts';
+import type { ImportError } from './importError.ts';
 import { edgesExist, importStrands, isFullTile } from './strands.ts';
 
+type ImportedTiles = ReadonlyMap<string, ImportedTile>;
+
 /** Only version 0.2 files store strands per placed tile. They matter when they differ from the definition's. */
-export function importOwnStrands(
-  placed: LegacyPlacement,
-  { def, stored }: Definition,
-): readonly StrandSpec[] | null | 'malformed' {
-  if (!isFullTile(placed)) return null;
-  if (!edgesExist(placed)) return 'malformed';
-  if (placed.vertices.length !== shapeVertices(def.shape).length) return 'malformed';
-  const own = importStrands(placed.patterns, def.shape);
-  const same = own.length === stored.length && matchStrands(own, stored).every((match) => match !== null);
-  const fromMotif = def.motif.kind !== 'none' && def.motif.kind !== 'infer';
-  if (own.length === 0 || (same && fromMotif)) return null;
-  const sides = placed.vertices.length;
-  return placed.patterns.map((strand) => ({
-    start: { edge: edgeIndex(strand.start.edge, sides), proportion: strand.start.proportion },
-    end: { edge: edgeIndex(strand.end.edge, sides), proportion: strand.end.proportion },
-    path: { kind: 'absolute', points: strand.internalVertices.map(([x, y]) => ({ x, y })) },
-    ...(strand.customIndex === undefined ? {} : { template: strand.customIndex }),
-  }));
+export function importPlacedStrands(
+  tiles: ImportedTiles,
+): Result<ReadonlyMap<TileId, readonly Strand[]>, ImportError> {
+  const placed = new Map<TileId, readonly Strand[]>();
+  for (const [name, { id, legacy, definition }] of tiles) {
+    if (!isFullTile(legacy)) continue;
+    const { def, stored } = definition;
+    if (!edgesExist(legacy) || legacy.vertices.length !== shapeVertices(def.shape).length) {
+      const [group, tile] = name.split('/');
+      return err({ kind: 'malformed', path: `polylist.${group}.tiles.${tile}.patterns` });
+    }
+    const own = importStrands(legacy.patterns, def.shape);
+    const isSame = own.length === stored.length && matchStrands(own, stored).every((match) => match !== null);
+    if (!(isSame && isDrawn(def) && def.motif.kind !== 'none')) placed.set(id, own);
+  }
+  return ok(placed);
 }
 
-/**
- * Tells how the strands of a placed tile are numbered now, because motifs list them in another order than files. Only
- * looks for them when it is asked, which few files need.
- */
-export function newNumbers(
-  placed: LegacyPlacement,
-  { def, stored }: Definition,
-  ownStrands: readonly StrandSpec[] | null,
-): (old: number) => StrandIndex | null {
-  if (ownStrands) return (old) => (old < ownStrands.length ? strandIndex(old) : null);
-  let numbers: readonly (StrandIndex | null)[] | undefined;
-  return (old) => {
-    const before = () => (placed.patterns ? importStrands(placed.patterns, def.shape) : stored);
-    numbers ??= matchStrands(before(), generateStrands(def));
-    return numbers[old] ?? null;
+/** Finds a strand by its numbers in the file: group, tile and strand. null if there is none now. */
+export type StrandFinder = (at: readonly [number, number, number]) => StrandRef | null;
+
+/** Motifs list their strands in another order than files. Only looks for them when it is asked, which few files need. */
+export function strandFinder(tiles: ImportedTiles, design: Design): StrandFinder {
+  const numbers = new Map<TileId, ReturnType<typeof matchStrands>>();
+  return ([g, t, old]) => {
+    const tile = tiles.get(`${g}/${t}`);
+    if (!tile) return null;
+    const { id } = tile;
+    const known = numbers.get(id) ?? newNumbers(tile, strandsIn(indexDesign(design)).of(id).strands);
+    numbers.set(id, known);
+    const strand = known[old] ?? null;
+    return strand === null ? null : { tile: id, strand };
   };
+}
+
+function newNumbers(
+  { legacy, definition: { def, stored } }: ImportedTile,
+  now: readonly Strand[],
+): ReturnType<typeof matchStrands> {
+  // Version 0.3 forgot what inferring gave, and that was in the same order.
+  if (!isDrawn(def) && !legacy.patterns) return now.map((_, i) => strandIndex(i));
+  return matchStrands(legacy.patterns ? importStrands(legacy.patterns, def.shape) : stored, now);
 }

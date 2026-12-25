@@ -44,7 +44,6 @@ export function offeredVariables(
   const { motif } = def;
   switch (motif.kind) {
     case 'none':
-    case 'infer':
       return [];
     case 'star':
     case 'rosette':

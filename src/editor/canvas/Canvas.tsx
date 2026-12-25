@@ -86,7 +86,6 @@ export function Canvas() {
       {/* Tiles are found by where they are. So nothing in here needs the pointer, or a new style with each cursor. */}
       <div ref={layer} className="pointer-events-none absolute inset-0 origin-top-left cursor-default">
         <svg aria-hidden className="absolute size-full overflow-visible fill-none [stroke-linejoin:round]">
-          <Definitions />
           <g ref={world}>
             <Drawing />
           </g>
@@ -96,8 +95,6 @@ export function Canvas() {
     </section>
   );
 }
-
-const Definitions = () => <StrandDefinitions palette={useEditor((state) => shownDesign(state).palette)} />;
 
 const notWithoutCode = () => editorStore.getState().setMode('tiles');
 const StripsDrawing = whenNeeded(
@@ -118,7 +115,14 @@ function Groups() {
   const index = motion ? indexDesign(motion.drawn) : scene.index;
   // Before the first paint, so that nothing is seen at its goal already.
   useLayoutEffect(() => (motion ? play(motion) : undefined), [motion]);
-  return index.design.groups.map((group) => <GroupDrawing key={group.id} group={group} index={index} />);
+  return (
+    <>
+      <StrandDefinitions index={index} />
+      {index.design.groups.map((group) => (
+        <GroupDrawing key={group.id} group={group} index={index} />
+      ))}
+    </>
+  );
 }
 
 /** What screen readers say about the drawing, and which keys work on it. */

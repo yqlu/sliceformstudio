@@ -25,6 +25,7 @@ import { regularTileDef } from '../../src/core/typed/newTileDef.ts';
 import { mustRun } from '../support/commands.ts';
 import { idSource } from '../support/compare.ts';
 import { cropCommands, cropped, uncropped } from '../support/crops.ts';
+import { strandsOn } from '../support/drawn.ts';
 import { BLUE, clickStrip, RED, shownStrips } from '../support/paint.ts';
 import { expectSameAfterSaving } from '../support/savedFile.ts';
 
@@ -49,6 +50,8 @@ const lines = (
     controlPoints,
   })),
 });
+
+const star = (depth: number, angle = 45): Motif => ({ kind: 'star', depth, angle: degrees(angle) });
 
 const withBoth = (one: Motif, other: Motif): Motif => ({
   kind: 'custom',
@@ -317,7 +320,6 @@ describe('a motif', () => {
       )
       .sort();
   };
-  const star = (depth: number, angle = 45): Motif => ({ kind: 'star', depth, angle: degrees(angle) });
   const everySecond = (controlPoints: readonly Point<'edge'>[]): Motif => ({
     kind: 'custom',
     templates: [
@@ -433,6 +435,77 @@ describe('a crop', () => {
   });
 });
 
+describe('an inferred tile', () => {
+  const INFER: Motif = { kind: 'infer' };
+  /** Stars around an inferred tile in the middle, "m", whose strands lead from each side to the next. */
+  function between() {
+    let tiles = Tiles.with(star(1, 60), INFER, star(1, 60)).place('m', 0, 1);
+    for (const side of ['left', 'top', 'right', 'bottom'] as const) {
+      tiles = tiles.add(side, 'm', side, side === 'right' ? 2 : 0);
+    }
+    return tiles;
+  }
+  /** The painted strands of the middle one, by the sides that they connect. */
+  const painted = (tiles: Tiles): readonly string[] => {
+    const id = tiles.id('m');
+    const sideOf = (at: number | null) => Object.entries(SIDE).find(([, edge]) => edge === at)?.[0] ?? '';
+    const { strands } = strandsOn(tiles.design, id);
+    return tiles.design.colors
+      .flatMap(({ strips }) => strips.flat())
+      .filter(({ tile }) => tile === id)
+      .map(({ strand }) => {
+        const { start, end } = defined(strands[strand], 'strand');
+        return [sideOf(start.edge), sideOf(end.edge)].sort().join('-');
+      })
+      .sort();
+  };
+
+  test('keeps the color of strands between the same edges when the tiles next to it get another motif', () => {
+    const start = between().paint('m', RED, 0).paint('m', RED, 1);
+    const [one, other] = painted(start);
+    expect(new Set([one, other]).size).toBe(2);
+    const flatter = start.motif(star(1, 50)).motif(star(1, 50), 2);
+    expect(strandsOn(flatter.design, flatter.id('m')).strands).not.toEqual(
+      strandsOn(start.design, start.id('m')).strands,
+    );
+    expect(painted(flatter)).toEqual([one, other]);
+    saved(flatter);
+  });
+
+  test('gets other strands when a tile next to it goes, and strips decide about those', () => {
+    const all = [0, 1, 2, 3].reduce((tiles, strand) => tiles.paint('m', RED, strand), between());
+    expect(painted(all)).toEqual(['bottom-left', 'bottom-right', 'left-top', 'right-top']);
+    // The new one, from the bottom to the top, joins two red strips.
+    const without = all.motif({ kind: 'none' }, 2);
+    expect(painted(without)).toEqual(['bottom-left', 'bottom-top', 'left-top']);
+    // Two of them are new again. Each is joined to a strand of a star that has stayed red.
+    expect(painted(without.motif(star(1, 60), 2))).toEqual(painted(all));
+
+    const twoGone = without.motif({ kind: 'none' }, 0);
+    expect(strandsOn(twoGone.design, twoGone.id('m')).strands).toEqual([]);
+    expect(twoGone.design.colors).toEqual([]);
+    const back = twoGone.motif(star(1, 60), 0).motif(star(1, 60), 2);
+    expect(strandsOn(back.design, back.id('m')).strands).toHaveLength(4);
+    expect(painted(back)).toEqual([]);
+  });
+
+  test('is the same over a link, also if that takes the place of a join in one edit', () => {
+    const start = [0, 1, 2, 3].reduce((tiles, strand) => tiles.paint('m', RED, strand), between());
+    const at = { tile: start.id('m'), edge: edge('right') };
+    const partner = defined(indexDesign(start.design).partner(at), 'partner').edge;
+    // Only the beginning and the end of an edit count.
+    const both: readonly Command[] = [
+      { kind: 'breakEdge', edge: at },
+      { kind: 'linkEdges', link: { a: at, b: partner } },
+    ];
+    const linked = executeAll(start.design, both, newId);
+    if (!linked.ok) throw new Error(linked.error.kind);
+    expect(linked.value.groups).toHaveLength(2);
+    expect(start.changed(linked.value).strips).toEqual(start.strips);
+    expect(painted(start.changed(linked.value))).toEqual(painted(start));
+  });
+});
+
 describe('several commands in one edit', () => {
   test('a tile that gets an inferred motif keeps the colors of strands between the same edges', () => {
     // The strand of the middle tile runs beside those of the others, so it is a strip of its own.
@@ -444,13 +517,8 @@ describe('several commands in one edit', () => {
     start = start.paint('b', RED);
     expect(start.strips.filter((strip) => !strip.endsWith('none'))).toEqual(['b0: red']);
     const { def } = indexDesign(start.design).tile(start.id('b'));
-    const infer: readonly Command[] = [
-      { kind: 'setMotifs', motifs: [{ def: def.id, motif: { kind: 'infer' } }] },
-      { kind: 'inferMotifs' },
-    ];
-    const result = executeAll(start.design, infer, newId);
-    if (!result.ok) throw new Error(result.error.kind);
-    const { strips } = start.changed(result.value);
+    const motifs = [{ def: def.id, motif: { kind: 'infer' } as const }];
+    const { strips } = start.changed(mustRun(start.design, { kind: 'setMotifs', motifs }, newId));
     expect(strips.filter((strip) => /^b\d/.test(strip))).toHaveLength(4);
     const red = strips.filter((strip) => strip.endsWith('red'));
     expect(red).toHaveLength(1);

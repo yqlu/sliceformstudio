@@ -1,6 +1,5 @@
 import type { Design } from '../model/design.ts';
 import { indexDesign } from '../model/designIndex.ts';
-import { generateStrands } from '../pattern/generate.ts';
 import type { TracedGroup } from './strip.ts';
 import { traceGroup } from './traceGroup.ts';
 
@@ -27,7 +26,5 @@ export function traceDesign(design: Design): readonly TracedGroup[] {
   return trace.traced;
 }
 
-function traceAll(design: Design): readonly TracedGroup[] {
-  const strands = new Map(design.palette.map((def) => [def.id, generateStrands(def)]));
-  return indexDesign(design).surfaces.map(({ groups: [first] }) => traceGroup(design, first, strands));
-}
+const traceAll = (design: Design): readonly TracedGroup[] =>
+  indexDesign(design).surfaces.map(({ groups: [first] }) => traceGroup(design, first));

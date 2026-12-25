@@ -19,7 +19,7 @@ import { indexDesign } from '../../src/core/model/designIndex.ts';
 import { shapeEdges, shapeVertices } from '../../src/core/model/shape.ts';
 import type { TileShape } from '../../src/core/model/tile.ts';
 import { type Strand, segmentsOf } from '../../src/core/pattern/strand.ts';
-import { expectNear, openCorpus } from '../support/compare.ts';
+import { expectNear } from '../support/compare.ts';
 import {
   chord,
   depthBehind,
@@ -28,7 +28,8 @@ import {
   placedTiles,
   uncroppedStrands,
 } from '../support/crop.ts';
-import { DESIGNS } from '../support/recordings.ts';
+import { corpusText, DESIGNS } from '../support/recordings.ts';
+import { openStored } from '../support/trace.ts';
 
 interface Tile {
   readonly name: string;
@@ -38,7 +39,7 @@ interface Tile {
 
 /** One of each kind of tile that is on a canvas in the corpus. */
 const TILES: readonly Tile[] = DESIGNS.filter((name) => !name.endsWith('_colored')).flatMap((name) => {
-  const { design, storedStrands } = openCorpus(name);
+  const { design, storedStrands } = openStored(corpusText(name));
   const byDef = new Map(placedTiles(indexDesign(design)).map((placed) => [placed.def.id, placed]));
   return [...byDef.values()].flatMap((placed, i) => {
     const strands = uncroppedStrands(placed, storedStrands);

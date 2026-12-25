@@ -3,13 +3,15 @@ import { cropGroups } from '../crop/cropGroups.ts';
 import { parseJson, readAs } from '../json.ts';
 import { DEFAULT_SETTINGS, type Design, type StripSettings } from '../model/design.ts';
 import { snapToSliders } from '../model/settings.ts';
+import { withStoredStrands } from '../pattern/storedStrands.ts';
+import type { StrandTable } from '../pattern/strandsIn.ts';
 import { recognizeDesign } from '../recognize/design.ts';
-import type { StrandTable } from '../trace/traceGroup.ts';
 import { colorsWithParts, importColors } from './colors.ts';
 import { cropSpotsAt } from './cropPoints.ts';
 import { importDefinitions } from './definitions.ts';
 import { importGroups } from './groups.ts';
 import type { ImportError } from './importError.ts';
+import { importPlacedStrands, strandFinder } from './placedStrands.ts';
 import { documentV02, documentV03, type LegacyDocument } from './schema.ts';
 
 export type { ImportError } from './importError.ts';
@@ -52,20 +54,27 @@ function convert(file: LegacyDocument, newId: () => string): Result<MeasuredImpo
   const placed = importGroups(file, definitions.value, newId);
   if (!placed.ok) return placed;
   const { all } = definitions.value;
-  const { groups, links, findStrand } = placed.value;
-
-  const uncropped: Design = {
+  const { groups, links, tiles } = placed.value;
+  const placedStrands = importPlacedStrands(tiles);
+  if (!placedStrands.ok) return placedStrands;
+  const plain: Design = {
     palette: all.map(({ def }) => def),
     groups,
     links,
-    colors: importColors(file, findStrand, newId),
+    colors: [],
     settings: importSettings(file),
   };
+  const { design: whole, strands } = withStoredStrands(plain, placedStrands.value, newId);
+
   const { vertices = [], cropMode = true } = file.cropData ?? {};
-  const design = { ...uncropped, groups: cropGroups(groups, cropSpotsAt(vertices, uncropped), cropMode) };
+  const design: Design = {
+    ...whole,
+    groups: cropGroups(whole.groups, cropSpotsAt(vertices, whole), cropMode),
+    colors: importColors(file, strandFinder(tiles, whole), newId),
+  };
   return ok({
     design: { ...design, colors: colorsWithParts(design) },
-    storedStrands: new Map(all.map(({ def, stored }) => [def.id, stored])),
+    storedStrands: new Map([...all.map(({ def, stored }) => [def.id, stored] as const), ...strands]),
   });
 }
 

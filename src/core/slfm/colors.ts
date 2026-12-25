@@ -3,8 +3,8 @@ import { isCropped } from '../crop/crop.ts';
 import { mergeSameColors } from '../model/colors.ts';
 import type { ColorGroup, Design } from '../model/design.ts';
 import { traceDesign } from '../trace/traceDesign.ts';
-import type { StrandFinder } from './groups.ts';
 import { findPaintedPieces } from './paintedPieces.ts';
+import type { StrandFinder } from './placedStrands.ts';
 import type { LegacyDocument } from './schema.ts';
 
 export function importColors(

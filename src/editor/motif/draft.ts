@@ -304,13 +304,7 @@ export class MotifDraft {
   }
 
   #commandsFor(motif: Motif): readonly Command[] {
-    const { id } = this.#def;
-    const { groups } = this.#store.getState().design;
-    const isOnCanvas = groups.some(({ tiles }) => tiles.some(({ def }) => def === id));
-    return [
-      { kind: 'setMotifs', motifs: [{ def: id, motif }] },
-      ...(motif.kind === 'infer' && isOnCanvas ? [{ kind: 'inferMotifs' } as const] : []),
-    ];
+    return [{ kind: 'setMotifs', motifs: [{ def: this.#def.id, motif }] }];
   }
 
   /** Once per frame at most. If one takes longer than that to draw, what comes in the meantime is skipped. */

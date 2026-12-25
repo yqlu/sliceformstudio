@@ -18,11 +18,11 @@ import type { Design } from '../../src/core/model/design.ts';
 import { type DesignIndex, indexDesign, type PlacedTile } from '../../src/core/model/designIndex.ts';
 import { shapeEdges } from '../../src/core/model/shape.ts';
 import { mergeNearParallel } from '../../src/core/pattern/merge.ts';
-import { placeStrands } from '../../src/core/pattern/place.ts';
 import type { Strand } from '../../src/core/pattern/strand.ts';
-import type { StrandTable } from '../../src/core/trace/traceGroup.ts';
+import type { StrandTable } from '../../src/core/pattern/strandsIn.ts';
 import { expectNear, expectSame, expectStrand } from './compare.ts';
 import { regionOf, type SpotRef } from './crops.ts';
+import { drawn } from './drawn.ts';
 import type {
   RecordedCrop,
   RecordedEnd,
@@ -34,14 +34,12 @@ import type {
 
 /** The strands of a placed tile as they are just before cropping. */
 export function uncroppedStrands(
-  { def, tile }: PlacedTile,
+  { def }: PlacedTile,
   stored: StrandTable,
   merge: typeof mergeNearParallel = mergeNearParallel,
 ): readonly Strand[] {
-  const strands = tile.ownStrands
-    ? placeStrands(def.shape, tile.ownStrands)
-    : defined(stored.get(def.id), 'stored strands');
-  return def.motif.kind === 'infer' ? strands : merge(strands, def.shape);
+  const strands = defined(stored.get(drawn(def).id), 'stored strands');
+  return merge(strands, def.shape);
 }
 
 export const placedTiles = (index: DesignIndex): readonly PlacedTile[] =>

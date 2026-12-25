@@ -11,6 +11,7 @@ import {
   fileMessage,
   INFERRED_IN_USE,
   keptMessage,
+  LOST_CROP,
   missingJoinsMessage,
   notKeptMessage,
   ONLY_STRIPS_CHANGED,
@@ -35,10 +36,16 @@ test.each<[CommandError['kind'], RegExp]>([
   ['edgeAlreadyJoined', /already joined/],
   ['alreadyConnected', /same group/],
   ['notJoined', /nothing to break/],
-  ['nothingToInfer', /inferred motif/],
+  ['noCropArea', /three corners/],
+  ['croppedAndLinked', /not both/],
 ])('a command refused with %s is explained', (kind, words) => {
   expectPlain(commandMessage({ kind }));
   expect(commandMessage({ kind })).toMatch(words);
+});
+
+test('a crop that is gone says how to get it back', () => {
+  expectPlain(LOST_CROP);
+  expect(LOST_CROP).toMatch(/Undo/);
 });
 
 test('a switch that has to stay on says what needs it', () => {

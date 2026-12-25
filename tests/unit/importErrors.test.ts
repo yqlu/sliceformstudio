@@ -2,9 +2,9 @@ import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { defined } from '../../src/core/brand.ts';
 import { validateDesign } from '../../src/core/model/validate.ts';
-import { generateStrands } from '../../src/core/pattern/generate.ts';
 import { type ImportError, importMeasured, importSlfm } from '../../src/core/slfm/importSlfm.ts';
 import { recolorStrips } from '../../src/core/trace/recolor.ts';
+import { traceDesign } from '../../src/core/trace/traceDesign.ts';
 import { idSource, openText } from '../support/compare.ts';
 import { corpusText, recordedScenario } from '../support/recordings.ts';
 import { traceAll } from '../support/trace.ts';
@@ -148,8 +148,7 @@ test('a damaged file is refused or gives a design that everything else can work 
       recolorStrips(design.colors, traceAll(design, storedStrands));
       for (const either of [design, exact.value]) {
         expect(validateDesign(either)).toEqual([]);
-        const generated = new Map(either.palette.map((def) => [def.id, generateStrands(def)]));
-        recolorStrips(either.colors, traceAll(either, generated));
+        recolorStrips(either.colors, traceDesign(either));
       }
     }),
     { numRuns: 400, seed: 1 },

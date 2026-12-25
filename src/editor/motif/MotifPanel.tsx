@@ -2,6 +2,7 @@ import { CircleAlert } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { useStore } from 'zustand/react';
 import type { TileDefId } from '../../core/brand.ts';
+import { isDrawn } from '../../core/model/tile.ts';
 import { generateStrands } from '../../core/pattern/generate.ts';
 import { shownDesign } from '../store/editorState.ts';
 import { editorStore, useEditor } from '../store/editorStore.ts';
@@ -89,7 +90,7 @@ function MotifEditor({ draft }: { readonly draft: MotifDraft }) {
               if (!isUnread && draft.apply()) close();
             }}
           >
-            {motif.kind === 'infer' && def.motif.kind === 'infer' ? 'Infer again' : 'Apply'}
+            Apply
           </Button>
         </>
       }
@@ -106,7 +107,7 @@ function MotifEditor({ draft }: { readonly draft: MotifDraft }) {
           <div className="h-(--drawing-height) rounded-control border border-line bg-canvas">
             <MotifDrawing
               def={shown}
-              strands={copies?.example ?? generateStrands(shown)}
+              strands={copies?.example ?? (isDrawn(shown) ? generateStrands(shown) : [])}
               selected={tried ? [] : selected}
               hasNumbers={!tried && isCustom && openSections.includes('edges')}
               onPick={(template, isAdded) => draft.pick(template, isAdded)}

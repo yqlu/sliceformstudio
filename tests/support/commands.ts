@@ -29,13 +29,13 @@ import { type Design, type EdgeRef, EMPTY_DESIGN, type Join } from '../../src/co
 import { type DesignIndex, indexDesign, type PlacedTile } from '../../src/core/model/designIndex.ts';
 import { shapeEdges, shapeVertices } from '../../src/core/model/shape.ts';
 import type { Surface } from '../../src/core/model/surface.ts';
-import type { Motif } from '../../src/core/model/tile.ts';
+import { isDrawn, type Motif } from '../../src/core/model/tile.ts';
 import { validateDesign } from '../../src/core/model/validate.ts';
-import { generateStrands } from '../../src/core/pattern/generate.ts';
+import type { StrandTable } from '../../src/core/pattern/strandsIn.ts';
 import { tilesOn } from '../../src/core/trace/surfaceTiles.ts';
-import type { StrandTable } from '../../src/core/trace/traceGroup.ts';
 import { typedTileDef } from '../../src/core/typed/newTileDef.ts';
 import { expectAffine, expectPoint, expectSame, idSource, openExactText, openText } from './compare.ts';
+import { generateStrands } from './drawn.ts';
 import {
   corpusText,
   type RecordedAffine,
@@ -323,7 +323,9 @@ export class CaseReplay {
   /** Files list strands in another order than the generators do, and strip numbers depend on it. */
   get strands(): StrandTable {
     return new Map(
-      this.#design.palette.map((def) => [def.id, this.#stored.get(def.id) ?? generateStrands(def)]),
+      this.#design.palette
+        .filter(isDrawn)
+        .map((def) => [def.id, this.#stored.get(def.id) ?? generateStrands(def)]),
     );
   }
 

@@ -4,12 +4,12 @@ import { describe, expect, test } from 'vitest';
 import { colorGroupId, defined, hexColor } from '../../src/core/brand.ts';
 import type { ColorGroup, Design } from '../../src/core/model/design.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
-import type { TileDef } from '../../src/core/model/tile.ts';
-import { generateStrands } from '../../src/core/pattern/generate.ts';
+import { isDrawn, type TileDef } from '../../src/core/model/tile.ts';
 import { recolorStrips, strandsOf } from '../../src/core/trace/recolor.ts';
 import { openText } from '../support/compare.ts';
+import { generateStrands } from '../support/drawn.ts';
 import { corpusText, DESIGNS, recordedDesign, recordedScenario, type XY } from '../support/recordings.ts';
-import { traceAll } from '../support/trace.ts';
+import { generatedStrands, NOW_FILLED, traceAll } from '../support/trace.ts';
 
 interface FileStrand {
   readonly start: { readonly coords: XY };
@@ -41,25 +41,25 @@ function renumbering(patterns: readonly FileStrand[], def: TileDef): readonly nu
 }
 
 /**
- * Turns [tile, strand] as the recordings number them into the names that `stripKeys` uses. Tiles with strands
- * of their own keep the numbers they have in the file.
+ * Turns [tile, strand] as the recordings number them into the names that `stripKeys` uses. The strands of inferred tiles
+ * keep the numbers they have in the file.
  */
 function namesIn(
   text: string,
   design: Design,
-  hasOwnStrands: (group: number, tile: number) => boolean = () => false,
+  isInferred: (group: number, tile: number) => boolean = () => false,
 ) {
   const file: File = JSON.parse(text);
   const numbers = new Map(
-    file.palette.map(({ polygonID, patterns }, i) => [
-      polygonID,
-      renumbering(patterns, defined(design.palette[i], 'definition')),
-    ]),
+    file.palette.map(({ polygonID, patterns }, i) => {
+      const def = defined(design.palette[i], 'definition');
+      return [polygonID, isDrawn(def) ? renumbering(patterns, def) : []] as const;
+    }),
   );
   return (group: number, strands: readonly XY[]): string =>
     keyOf(
       strands.map(([tile, strand]) => {
-        if (hasOwnStrands(group, tile)) return `${group}/${tile}/${strand}`;
+        if (isInferred(group, tile)) return `${group}/${tile}/${strand}`;
         const { polygonID } = defined(file.polylist[group]?.tiles[tile], 'tile');
         return `${group}/${tile}/${defined(numbers.get(polygonID)?.[strand], 'strand')}`;
       }),
@@ -83,8 +83,7 @@ function stripKeys(design: Design, { strips }: ColorGroup): readonly string[] {
 
 /** The strips and colors as the app finds them, which only has the strands that the motifs make. */
 function tracedAsInApp(design: Design) {
-  const strands = new Map(design.palette.map((def) => [def.id, generateStrands(def)]));
-  const traced = traceAll(design, strands);
+  const traced = traceAll(design, generatedStrands(design));
   const colorless = { id: colorGroupId('any'), color: defined(hexColor('#000'), 'color') };
   return {
     strips: traced.map((group) =>
@@ -98,29 +97,32 @@ function tracedAsInApp(design: Design) {
 }
 
 describe('strips traced through generated strands instead of those in the file', () => {
-  test.each(DESIGNS)('%s has the recorded strips and colours', (name) => {
-    const text = corpusText(name);
-    const { design } = openText(text);
-    const { traced, inferred } = recordedDesign(name);
-    const nameOf = namesIn(text, design, (group, tile) => Boolean(inferred?.[group]?.[tile]));
-    const recorded = traced.groups.map((strips, group) =>
-      strips.map(({ path }) =>
-        nameOf(
-          group,
-          path.map(({ tile, source }): XY => [tile, source]),
+  test.each(DESIGNS.filter((name) => !NOW_FILLED.includes(name)))(
+    '%s has the recorded strips and colours',
+    (name) => {
+      const text = corpusText(name);
+      const { design } = openText(text);
+      const { traced, inferred } = recordedDesign(name);
+      const nameOf = namesIn(text, design, (group, tile) => Boolean(inferred?.[group]?.[tile]));
+      const recorded = traced.groups.map((strips, group) =>
+        strips.map(({ path }) =>
+          nameOf(
+            group,
+            path.map(({ tile, source }): XY => [tile, source]),
+          ),
         ),
-      ),
-    );
-    const { strips, colors } = tracedAsInApp(design);
-    // Strips are numbered in the order of the strands, so only the numbers may differ.
-    expect(strips.map((group) => group.toSorted())).toEqual(recorded.map((group) => group.toSorted()));
-    expect(colors).toEqual(
-      traced.colors.map(({ hex, strips: painted }) => ({
-        color: hex,
-        strips: painted.map(([group, strip]) => defined(recorded[group]?.[strip], 'strip')),
-      })),
-    );
-  });
+      );
+      const { strips, colors } = tracedAsInApp(design);
+      // Strips are numbered in the order of the strands, so only the numbers may differ.
+      expect(strips.map((group) => group.toSorted())).toEqual(recorded.map((group) => group.toSorted()));
+      expect(colors).toEqual(
+        traced.colors.map(({ hex, strips: painted }) => ({
+          color: hex,
+          strips: painted.map(([group, strip]) => defined(recorded[group]?.[strip], 'strip')),
+        })),
+      );
+    },
+  );
 });
 
 const isPainted = (name: string): boolean =>

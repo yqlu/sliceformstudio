@@ -3,10 +3,9 @@ import { freeEdges } from '../../core/commands/edges.ts';
 import type { Point } from '../../core/geometry/space.ts';
 import type { Line } from '../../core/geometry/vector.ts';
 import type { Group } from '../../core/model/design.ts';
-import type { DesignIndex, PlacedTile } from '../../core/model/designIndex.ts';
-import type { TileDef } from '../../core/model/tile.ts';
-import { placeStrands } from '../../core/pattern/place.ts';
-import { dotsPath, matrix, motifPath, segmentsPath, strandsPath } from '../drawing/paths.ts';
+import type { DesignIndex } from '../../core/model/designIndex.ts';
+import { type SharedStrands, strandsIn } from '../../core/pattern/strandsIn.ts';
+import { dotsPath, matrix, segmentsPath, strandsPath } from '../drawing/paths.ts';
 import { groupLayers, type Layer, layerPathIds, outlineInGroup } from './groupLayers.ts';
 import { LayerMarks } from './LayerMarks.tsx';
 
@@ -39,6 +38,7 @@ function LayerDrawing({ layer, group, index }: GroupDrawingProps & { readonly la
   const { tiles, joins, linked } = layer;
   const free = freeEdges(index, tiles).map(({ line }) => line);
   const ids = layerPathIds(group.id, layer.number);
+  const strands = strandsIn(index);
   return (
     <>
       <g className="fill-tile">
@@ -58,8 +58,8 @@ function LayerDrawing({ layer, group, index }: GroupDrawingProps & { readonly la
         <path id={ids.handles} d={dotsPath(endsOf(free))} />
       </g>
       <g className="stroke-(length:--strand-width) stroke-strand">
-        {tiles.map((tile) => (
-          <TileStrands key={tile.id} placed={tile} />
+        {tiles.map(({ id, toGroup }) => (
+          <use key={id} href={`#${strandsId(strands.of(id))}`} transform={matrix(toGroup)} />
         ))}
       </g>
       <LayerMarks group={group.id} layer={layer.number} />
@@ -69,7 +69,8 @@ function LayerDrawing({ layer, group, index }: GroupDrawingProps & { readonly la
 
 /**
  * A new index comes with every change, but most changes leave the tiles and joins of a group as they are: moving it, giving
- * its tiles another motif, and all that happens to other groups. The shape of a definition never changes.
+ * its tiles another motif, and all that happens to other groups. The shape of a definition never changes. An inferred tile can
+ * have other neighbors in another group that it is linked to.
  */
 function looksTheSame(
   { group: a, index: before }: GroupDrawingProps,
@@ -77,37 +78,30 @@ function looksTheSame(
 ): boolean {
   const joinsOf = (group: Group) => (group.kind === 'measured' ? group.joins : null);
   const [links, others] = [before.links(a.id), after.links(b.id)];
+  const [strands, now] = [strandsIn(before), strandsIn(after)];
   return (
     a.id === b.id &&
     a.tiles === b.tiles &&
     joinsOf(a) === joinsOf(b) &&
     links.length === others.length &&
-    links.every((link, i) => link === others[i])
+    links.every((link, i) => link === others[i]) &&
+    a.tiles.every(({ id }) => strands.of(id).id === now.of(id).id)
   );
 }
 
-function TileStrands({ placed: { tile, def, toGroup } }: { readonly placed: PlacedTile }) {
-  const transform = matrix(toGroup);
-  if (!tile.ownStrands) return <use href={`#${strandsId(def)}`} transform={transform} />;
-  return <path d={strandsPath(placeStrands(def.shape, tile.ownStrands))} transform={transform} />;
-}
+/**
+ * The strands of each tile definition, and of each kind of surroundings that inferred tiles have, once. The tiles on the canvas
+ * refer to them, so a new motif only changes these few paths.
+ */
+export const StrandDefinitions = ({ index }: Pick<GroupDrawingProps, 'index'>) => (
+  <defs>
+    {strandsIn(index).all.map((shared) => (
+      <path key={shared.id} id={strandsId(shared)} d={strandsPath(shared.strands)} />
+    ))}
+  </defs>
+);
 
-/** The strands of each tile definition, once. The tiles on the canvas refer to them. */
-export const StrandDefinitions = memo(function StrandDefinitions({
-  palette,
-}: {
-  readonly palette: readonly TileDef[];
-}) {
-  return (
-    <defs>
-      {palette.map((def) => (
-        <path key={def.id} id={strandsId(def)} d={motifPath(def)} />
-      ))}
-    </defs>
-  );
-});
-
-const strandsId = ({ id }: TileDef): string => `strands-${id}`;
+const strandsId = ({ id }: SharedStrands): string => `strands-${id}`;
 
 /** Each end once. Only these corners have a handle. The others get one under the pointer, to keep the pattern clear. */
 function endsOf(edges: readonly Line<'group'>[]): readonly Point<'group'>[] {

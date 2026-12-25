@@ -103,6 +103,9 @@ const MOVE = 0.25;
  */
 export const MEANT_TO_TOUCH = 5;
 
+/** px. Two strands that are at most this far apart, for longer than the other number, run in the same place. */
+export const ON_EACH_OTHER = { apart: 0.1, along: APART } as const;
+
 /** How far things may move when a file with rounded positions gets exact ones. */
 export const RECOGNIZE = {
   /** px, for corners of tiles. */

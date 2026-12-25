@@ -4,10 +4,10 @@ import { defined, edgeIndex } from '../../src/core/brand.ts';
 import type { Point } from '../../src/core/geometry/space.ts';
 import { shapeEdges } from '../../src/core/model/shape.ts';
 import type { TileShape } from '../../src/core/model/tile.ts';
-import { generateStrands } from '../../src/core/pattern/generate.ts';
 import { mergeNearParallel } from '../../src/core/pattern/merge.ts';
 import { placeStrands } from '../../src/core/pattern/place.ts';
 import { expectPoint, openCorpus } from '../support/compare.ts';
+import { generateStrands } from '../support/drawn.ts';
 import { cornersNowKept, type EditorStep, expectStrands, importMotif } from '../support/pattern.ts';
 import { type RecordedStrand, recordedDesign, recordedScenario } from '../support/recordings.ts';
 

@@ -15,10 +15,7 @@ import { idSource, openCorpus } from '../support/compare.ts';
 import { expectEveryStrandOnce, generatedStrands, traceAll } from '../support/trace.ts';
 
 function draw(design: Design, motifs: readonly { readonly def: TileDefId; readonly motif: Motif }[]) {
-  const newId = idSource('new');
-  let drawn = mustRun(design, { kind: 'setMotifs', motifs }, newId);
-  if (motifs.some(({ motif }) => motif.kind === 'infer'))
-    drawn = mustRun(drawn, { kind: 'inferMotifs' }, newId);
+  const drawn = mustRun(design, { kind: 'setMotifs', motifs }, idSource('new'));
   return { design: drawn, traced: traceAll(drawn, generatedStrands(drawn)) };
 }
 

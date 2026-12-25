@@ -6,8 +6,8 @@ import { samePlace } from '../../src/core/geometry/vector.ts';
 import type { Design } from '../../src/core/model/design.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
 import { validateDesign } from '../../src/core/model/validate.ts';
+import type { StrandTable } from '../../src/core/pattern/strandsIn.ts';
 import { APART } from '../../src/core/tolerances.ts';
-import type { StrandTable } from '../../src/core/trace/traceGroup.ts';
 import { expectPoint, openCorpus, openText } from '../support/compare.ts';
 import { expectCut, expectHull, placedTiles, toSpot, uncroppedStrands } from '../support/crop.ts';
 import { cropped as croppedTo, regionOf, spotAt, uncropped as withoutCrop } from '../support/crops.ts';
@@ -91,7 +91,7 @@ test('which cropped designs also need nearly parallel segments merged', () => {
     const { design, storedStrands } = openCorpus(name);
     return placedTiles(indexDesign(design)).some((placed) => {
       const asStored = uncroppedStrands(placed, storedStrands, (strands) => strands);
-      return uncroppedStrands(placed, storedStrands) !== asStored && !placed.tile.ownStrands;
+      return uncroppedStrands(placed, storedStrands) !== asStored;
     });
   });
   expect(merged.map(({ name }) => name)).toEqual([

@@ -1,36 +1,42 @@
 import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { colorGroupId, defined, degrees, edgeIndex, hexColor, type TileDefId } from '../../src/core/brand.ts';
-import { unpairedTiles } from '../../src/core/commands/infer.ts';
 import { contains } from '../../src/core/geometry/polygon.ts';
 import { apply, identity, type Point } from '../../src/core/geometry/space.ts';
 import { add, cross, distance, dot, subtract } from '../../src/core/geometry/vector.ts';
 import { type Design, EMPTY_DESIGN } from '../../src/core/model/design.ts';
-import { indexDesign } from '../../src/core/model/designIndex.ts';
+import { allTiles, indexDesign } from '../../src/core/model/designIndex.ts';
 import { shapeEdges, shapeVertices } from '../../src/core/model/shape.ts';
-import type { CustomTemplate, Motif, StrandSpec } from '../../src/core/model/tile.ts';
-import { generateStrands } from '../../src/core/pattern/generate.ts';
-import { placeStrands } from '../../src/core/pattern/place.ts';
+import { type CustomTemplate, isDrawn, type Motif, type TileShape } from '../../src/core/model/tile.ts';
+import { fillTile, type WhyEmpty } from '../../src/core/pattern/fill.ts';
 import { type Strand, strandLengths } from '../../src/core/pattern/strand.ts';
+import { strandsIn } from '../../src/core/pattern/strandsIn.ts';
 import { recolorStrips, strandsOf } from '../../src/core/trace/recolor.ts';
 import type { Strip } from '../../src/core/trace/strip.ts';
+import { traceDesign } from '../../src/core/trace/traceDesign.ts';
 import { traceGroup } from '../../src/core/trace/traceGroup.ts';
 import { regularTileDef } from '../../src/core/typed/newTileDef.ts';
-import { type EdgeAt, edgeAt, groupAt, mustRun, tileAt } from '../support/commands.ts';
+import { edgeAt, groupAt, mustRun, tileAt } from '../support/commands.ts';
 import {
   expectLengths,
   expectNear,
   expectStrand,
   idSource,
   LENGTH_TOLERANCE,
+  openCorpus,
+  openExactText,
   openText,
 } from '../support/compare.ts';
+import { uncropped } from '../support/crops.ts';
+import { generateStrands, strandsOn } from '../support/drawn.ts';
 import {
   corpusText,
   type RecordedStrand,
   type RecordedTrace,
   recordedScenario,
 } from '../support/recordings.ts';
+import { expectSameAfterSaving } from '../support/savedFile.ts';
+import { conflictCount } from '../support/surfaces.ts';
 import { expectRecordedStrips, generatedStrands } from '../support/trace.ts';
 
 type Action =
@@ -96,9 +102,10 @@ class Canvas {
     );
   }
 
-  play({ actions, placed, traced }: Step): this {
+  /** `nowEmpty` has tiles that got strands in the legacy app, and get none now. */
+  play({ actions, placed, traced }: Step, nowEmpty: readonly number[] = []): this {
     for (const action of actions) {
-      if (action.do === 'infer') this.design = mustRun(this.design, { kind: 'inferMotifs' }, this.#newId);
+      // The legacy app waited for a click on Infer. Now there is nothing to click.
       if (action.do !== 'setMotif') continue;
       const motif: Motif =
         action.motif === 'Infer'
@@ -106,15 +113,16 @@ class Canvas {
           : { kind: 'star', angle: degrees(action.param1), depth: action.param2 };
       const def = defined(this.#defs.get(action.polygonID), 'definition');
       this.design = mustRun(this.design, { kind: 'setMotifs', motifs: [{ def, motif }] }, this.#newId);
-      this.#strands.set(def, generateStrands(indexDesign(this.design).def(def)));
+      const changed = indexDesign(this.design).def(def);
+      if (isDrawn(changed)) this.#strands.set(def, generateStrands(changed));
     }
-    if (placed) this.expectPlaced(placed);
+    if (placed) this.expectPlaced(placed, nowEmpty);
     if (traced) expectRecordedStrips(this.design, this.#strands, traced.groups);
     return this;
   }
 
   /** The recordings list every tile with an inferred motif. */
-  expectPlaced(placed: readonly Placed[]): void {
+  expectPlaced(placed: readonly Placed[], nowEmpty: readonly number[] = []): void {
     const index = indexDesign(this.design);
     const inferred = this.design.groups.flatMap((group, g) =>
       index
@@ -123,7 +131,10 @@ class Canvas {
         .map((tile) => [g, tile.position]),
     );
     expect(inferred).toEqual(placed.map(({ group, tile }) => [group, tile]));
-    for (const { group, tile, strands } of placed) this.expectStrands(group, tile, strands);
+    for (const { group, tile, strands } of placed) {
+      expect(strands.length > 0 || !nowEmpty.includes(tile)).toBe(true);
+      this.expectStrands(group, tile, nowEmpty.includes(tile) ? [] : strands);
+    }
   }
 
   expectStrands(group: number, tile: number, wanted: readonly RecordedStrand[]): void {
@@ -136,13 +147,16 @@ class Canvas {
   }
 
   strands(group: number, tile: number) {
-    const placed = tileAt(this.design, group, tile);
-    return placeStrands(placed.def.shape, placed.tile.ownStrands ?? []);
+    return strandsOn(this.design, tileAt(this.design, group, tile).id).strands;
   }
 
-  /** By their place in the only group. */
-  unpaired(): readonly number[] {
-    return unpairedTiles(this.design).map((tile) => indexDesign(this.design).tile(tile).position);
+  /** The tiles of the only group that are empty for this reason, by their place. */
+  empty(why: WhyEmpty): readonly number[] {
+    const [group] = this.design.groups;
+    return indexDesign(this.design)
+      .tiles(defined(group, 'group').id)
+      .filter(({ id }) => strandsOn(this.design, id).whyEmpty === why)
+      .map(({ position }) => position);
   }
 
   /** With tiles by their place in the group. */
@@ -161,74 +175,73 @@ class Canvas {
   }
 }
 
+/**
+ * Between flatter stars, two of the four strands in each of these squares stick out of it by 5 px. The legacy app drew them
+ * over the tiles next door. Now such a tile stays empty and says why.
+ */
+const LEAVING_WITH_FLATTER_STARS = [1, 3, 6, 8];
+
 describe('squares between octagons, as in Fig. 6 of the journal paper', () => {
   const { input, steps, save, changeNeighbours, flatterStars } = recorded.journalFigure6;
+  const [set, filled] = steps.map((step) => defined(step, 'step'));
 
-  test('setting the motif empties the squares, and inferring fills them', () => {
-    const canvas = new Canvas(input);
-    for (const step of steps) canvas.play(step);
+  test('are filled as soon as they are inferred', () => {
+    // The legacy app emptied them first, and filled them with the next step.
+    const canvas = new Canvas(input).play({ actions: defined(set, 'step').actions });
+    canvas.play({ ...defined(filled, 'step'), actions: [] });
   });
-  test('saved files lose the inferred strands, and inferring again brings them back', () => {
+  test('are filled in a saved file, although it has nothing about that', () => {
     const canvas = new Canvas(save.savedText);
-    canvas.play({ actions: [], traced: save.reload.traced });
-    canvas.play(save.thenInfer);
+    expect(canvas.empty('noPairs')).toEqual([]);
+    canvas.play({ ...save.thenInfer, actions: [] });
   });
-  test('changing the neighbours infers the squares again', () => {
+  test('follow when the tiles next to them change', () => {
     const { actions, placed: stale } = defined(changeNeighbours.steps[0], 'step');
     const canvas = new Canvas(input).play({ actions });
     // The legacy app left the old strands there. Now they are the same as in the recording where the motifs were
     // changed first and Infer was pressed after that.
     expect(stale).not.toEqual(flatterStars.placed);
-    canvas.play({ ...flatterStars, actions: [] });
-    expect(mustRun(canvas.design, { kind: 'inferMotifs' }, idSource('new'))).toEqual(canvas.design);
+    canvas.play({ placed: flatterStars.placed, actions: [] }, LEAVING_WITH_FLATTER_STARS);
 
     // Also squares that were empty in between, because their strands didn't meet.
-    expect(canvas.unpaired().length).toBeGreaterThan(0);
+    expect(canvas.empty('noPairs').length).toBeGreaterThan(0);
     const { palette } = openText(input).design;
     const motifs = palette
       .filter(({ motif }) => motif.kind === 'star')
       .map(({ id, motif }) => ({ def: id, motif }));
     const octagons = motifs.filter(({ def }) => indexDesign(canvas.design).def(def).motif.kind === 'star');
     canvas.design = mustRun(canvas.design, { kind: 'setMotifs', motifs: octagons }, idSource('new'));
-    canvas.expectPlaced(defined(defined(steps[1], 'step').placed, 'inferred strands'));
+    canvas.expectPlaced(defined(filled?.placed, 'inferred strands'));
   });
 
-  test('squares that were not inferred yet stay empty when the neighbours change', () => {
-    const [setInfer, , ...changes] = defined(changeNeighbours.steps[0], 'step').actions;
-    const canvas = new Canvas(input).play({ actions: [defined(setInfer, 'action'), ...changes] });
-    canvas.expectPlaced(defined(defined(steps[0], 'step').placed, 'empty squares'));
-    expect(canvas.unpaired()).toEqual([]);
-  });
-
-  test('strips keep their colors through squares that are inferred again', () => {
+  test('strips keep their colors through them when the angle of the stars changes', () => {
     const canvas = new Canvas(input);
-    for (const step of steps) canvas.play(step);
-    const trace = (design: Design) =>
-      design.groups.map((group) => traceGroup(design, group.id, generatedStrands(design)));
-    const before = trace(canvas.design);
+    for (const step of steps) canvas.play({ actions: step.actions });
+    const before = traceDesign(canvas.design);
     const color = defined(hexColor('#F00'), 'color');
     const strips = before.flatMap((group) => group.strips.map((strip) => strandsOf(strip, group)));
     const newId = idSource('new');
-    const colors = [{ id: colorGroupId('red'), color, name: 'Red', strips }];
+    const colors = [{ id: colorGroupId('red'), color, strips }];
     const painted = mustRun(canvas.design, { kind: 'setColors', colors }, newId);
     const motifs = painted.palette.flatMap(({ id, motif }) =>
       motif.kind === 'star' ? [{ def: id, motif: { ...motif, angle: degrees(motif.angle - 2) } }] : [],
     );
     const edited = mustRun(painted, { kind: 'setMotifs', motifs }, newId);
-    expect(edited.groups).not.toEqual(painted.groups);
     // Every strand still connects the same edges, and has its color.
     const named = (design: Design) =>
       new Set(design.colors[0]?.strips.flat().map(({ tile, strand }) => `${tile}/${strand}`));
     expect(named(edited).size).toBe(named(painted).size);
-    const [found] = recolorStrips(edited.colors, trace(edited));
+    const [found] = recolorStrips(edited.colors, traceDesign(edited));
     expect(found?.strips).toHaveLength(strips.length);
   });
-  test('squares whose strands do not meet stay empty, and are listed', () => {
-    const canvas = new Canvas(input).play(flatterStars);
+  test('stay empty if their strands do not meet, or leave the tile, and say why', () => {
+    const { actions, placed, logged } = flatterStars;
+    const canvas = new Canvas(input).play({ actions, placed }, LEAVING_WITH_FLATTER_STARS);
     // The legacy app only mentions them on the console, one message for each.
-    expect(canvas.unpaired()).toHaveLength(flatterStars.logged.length);
+    expect(canvas.empty('noPairs')).toHaveLength(logged.length);
+    expect(canvas.empty('leavesTile')).toEqual(LEAVING_WITH_FLATTER_STARS);
     for (const { group, tile, strands } of flatterStars.placed) {
-      expect(canvas.unpaired().includes(tile), `tile ${tile} of ${group}`).toBe(strands.length === 0);
+      expect(canvas.empty('noPairs').includes(tile), `tile ${tile} of ${group}`).toBe(strands.length === 0);
     }
   });
 });
@@ -293,7 +306,11 @@ describe('strands that are not symmetric about the middle of an edge', () => {
 
 test('inferred tiles that touch never get a strand across the edge between them', () => {
   const canvas = new Canvas(recorded.touchingTiles.input);
-  for (const step of recorded.touchingTiles.steps) canvas.play(step);
+  for (const { actions, ...step } of recorded.touchingTiles.steps) {
+    // Before Infer was clicked, the legacy app had something else there.
+    const isInferred = actions.some((action) => action.do === 'infer');
+    canvas.play(isInferred ? { actions, ...step } : { actions });
+  }
 });
 
 test('a tile whose strands cannot be paired does not stop the others', () => {
@@ -306,20 +323,16 @@ test('a tile whose strands cannot be paired does not stop the others', () => {
   expect(placed.at(-1)).toEqual({ group: 0, tile: 15, strands: [] });
   expect(canvas.strands(0, 14)).toHaveLength(0);
   expect(canvas.strands(0, 15)).toHaveLength(2);
-  expect(canvas.unpaired()).toEqual([14]);
+  expect(canvas.empty('noPairs')).toEqual([14]);
 });
 
-test('an inferred tile that no strand arrives at is empty, but not listed', () => {
+test('an inferred tile that no strand arrives at says so', () => {
   const { input, actions } = recorded.unevenEdges;
-  const [set, ...others] = actions;
-  if (!set) throw new Error('No actions');
-  const canvas = new Canvas(input).play({ actions: [set] });
-  // Nothing was inferred yet.
-  expect(canvas.unpaired()).toEqual([]);
-  canvas.play({ actions: others });
+  const canvas = new Canvas(input).play({ actions });
   for (const tile of [0, 4]) expect(canvas.strands(0, tile)).toHaveLength(0);
   // One strand arrives at tile 4, and none at tile 0.
-  expect(canvas.unpaired()).toEqual([4]);
+  expect(canvas.empty('noStrands')).toEqual([0]);
+  expect(canvas.empty('noPairs')).toEqual([4]);
 });
 
 test('strands that run parallel are not paired, although rounded angles make them meet far away', () => {
@@ -332,37 +345,14 @@ test('strands that run parallel are not paired, although rounded angles make the
     'triangle',
   );
   const motifs = [{ def: triangle.id, motif: { kind: 'infer' } }] as const;
-  const empty = mustRun(start, { kind: 'setMotifs', motifs }, newId);
-  const design = mustRun(empty, { kind: 'inferMotifs' }, newId);
+  const design = mustRun(start, { kind: 'setMotifs', motifs }, newId);
   const triangles = indexDesign(design)
     .tiles(groupAt(design, 0))
     .filter(({ def }) => def.id === triangle.id);
   expect(triangles).toHaveLength(8);
-  expect(triangles.map(({ tile }) => tile.ownStrands)).toEqual(triangles.map(() => []));
-  expect(unpairedTiles(design)).toEqual(triangles.map(({ id }) => id));
-});
-
-test('an inferred tile that was joined later is not listed, because it can be inferred now', () => {
-  const newId = idSource('new');
-  let design = EMPTY_DESIGN;
-  for (const motif of [{ kind: 'star', angle: degrees(60), depth: 1 }, { kind: 'infer' }] as const) {
-    const def = regularTileDef(4, newId);
-    if (!def.ok) throw new Error('Refused');
-    design = mustRun(design, { kind: 'addTileDef', def: { ...def.value, motif } }, newId);
+  for (const { id } of triangles) {
+    expect(strandsOn(design, id)).toMatchObject({ strands: [], whyEmpty: 'noPairs' });
   }
-  const [star, inferred] = design.palette.map((def) => def.id);
-  if (!star || !inferred) throw new Error('No definitions');
-  design = mustRun(design, { kind: 'placeTile', def: inferred, at: identity() }, newId);
-  design = mustRun(design, { kind: 'inferMotifs' }, newId);
-  for (const edge of [1, 3]) {
-    const moving = { def: star, edge: edgeIndex(1, 4) };
-    const fixed = edgeAt(design, [0, 0, edge]);
-    design = mustRun(design, { kind: 'joinEdges', fixed, moving }, newId);
-  }
-  const strands = (from: Design) => tileAt(from, 0, 0).tile.ownStrands;
-  expect(strands(design)).toEqual([]);
-  expect(unpairedTiles(design)).toEqual([]);
-  expect(strands(mustRun(design, { kind: 'inferMotifs' }, newId))).toHaveLength(2);
 });
 
 test('strands that arrive at any place and angle go straight on, and are traced as one strip', async () => {
@@ -394,12 +384,11 @@ test('strands that arrive at any place and angle go straight on, and are traced 
         { def: plain, motif: { kind: 'custom', templates } },
         { def: inferred, motif: { kind: 'infer' } },
       ] as const;
-      const empty = mustRun(start, { kind: 'setMotifs', motifs }, newId);
+      const design = mustRun(start, { kind: 'setMotifs', motifs }, newId);
       // A strand that leaves its tile arrives at the edge from the wrong side.
-      const def = defined(empty.palette[0], 'definition');
+      const def = defined(design.palette[0], 'definition');
       const corners = generateStrands(def).flatMap(({ vertices }) => vertices.slice(1, -1));
       fc.pre(corners.every((corner) => contains(shapeVertices(def.shape), corner)));
-      const design = mustRun(empty, { kind: 'inferMotifs' }, newId);
       const index = indexDesign(design);
       const { strips, strands } = traceGroup(design, groupAt(design, 0), generatedStrands(design));
       /** One end of a strand in the group: where it is and which way the strand goes from there. */
@@ -430,97 +419,189 @@ test('strands that arrive at any place and angle go straight on, and are traced 
         });
       }
     }),
-    { seed: 20150729, numRuns: 300 },
+    { seed: 20150729, numRuns: 400 },
   );
   expect(checked).toBeGreaterThan(200);
 });
 
-test('says so when no tile has an inferred motif', () => {
-  const canvas = new Canvas(recorded.unevenEdges.input);
-  expect(() => canvas.play({ actions: [{ do: 'infer' }] })).toThrow('nothingToInfer');
+/** A row of squares, one letter for each: s has a star, i is inferred, and x is empty. */
+function row(kinds: string) {
+  const newId = idSource('new');
+  const motifs: Readonly<Record<string, Motif>> = {
+    s: { kind: 'star', angle: degrees(60), depth: 1 },
+    i: { kind: 'infer' },
+    x: { kind: 'none' },
+  };
+  const defs = new Map<string, TileDefId>();
+  let design = EMPTY_DESIGN;
+  for (const [kind, motif] of Object.entries(motifs)) {
+    const def = regularTileDef(4, newId);
+    if (!def.ok) throw new Error('Refused');
+    defs.set(kind, def.value.id);
+    design = mustRun(design, { kind: 'addTileDef', def: { ...def.value, motif } }, newId);
+  }
+  const [first = '', ...others] = kinds;
+  const defOf = (kind: string) => defined(defs.get(kind), 'definition');
+  design = mustRun(design, { kind: 'placeTile', def: defOf(first), at: identity() }, newId);
+  // Edge 3 is on the right and edge 1 on the left.
+  others.forEach((kind, i) => {
+    const moving = { def: defOf(kind), edge: edgeIndex(1, 4) };
+    design = mustRun(design, { kind: 'joinEdges', fixed: edgeAt(design, [0, i, 3]), moving }, newId);
+  });
+  return { design, defOf, newId };
+}
+
+describe('an inferred tile goes by its direct neighbors, and by nothing else', () => {
+  const counts = (design: Design) =>
+    indexDesign(design)
+      .tiles(groupAt(design, 0))
+      .map(({ id }) => strandsOn(design, id).strands.length);
+
+  test('and never by another inferred one, whichever comes first', () => {
+    expect(counts(row('sis').design)).toEqual([4, 2, 4]);
+    // With a strand from the other inferred tile, one of the two would have some.
+    for (const kinds of ['siis', 'iis', 'sii']) {
+      const { design } = row(kinds);
+      const inferred = counts(design).filter((_, t) => kinds[t] === 'i');
+      expect(inferred, kinds).toEqual(inferred.map(() => 0));
+    }
+  });
+
+  test('so it doesn’t matter how it got there', () => {
+    const { design, newId } = row('sis');
+    const [group] = design.groups;
+    const [left, middle, right] = defined(group, 'group').tiles;
+    const id = defined(middle, 'tile').id;
+    const wanted = strandsOn(design, id).strands;
+    const broken = mustRun(design, { kind: 'breakEdge', edge: edgeAt(design, [0, 1, 3]) }, newId);
+    expect(strandsOn(broken, id)).toMatchObject({ strands: [], whyEmpty: 'noPairs' });
+    const fixed = { tile: id, edge: edgeIndex(3, 4) };
+    const moving = { tile: defined(right, 'tile').id, edge: edgeIndex(1, 4) };
+    const again = mustRun(broken, { kind: 'joinEdges', fixed, moving }, newId);
+    expect(strandsOn(again, id).strands).toEqual(wanted);
+    // Without either of them, no strand arrives.
+    const alone = mustRun(
+      mustRun(broken, { kind: 'breakEdge', edge: { tile: id, edge: edgeIndex(1, 4) } }, newId),
+      { kind: 'deleteGroup', group: indexDesign(broken).tile(defined(left, 'tile').id).group.id },
+      newId,
+    );
+    expect(strandsOn(alone, id)).toMatchObject({ strands: [], whyEmpty: 'noStrands' });
+  });
+
+  test('also over a link, and then a copy has the same', () => {
+    const { design, newId } = row('sis');
+    const [, middle, right] = defined(design.groups[0], 'group').tiles;
+    const id = defined(middle, 'tile').id;
+    const wanted = strandsOn(design, id).strands;
+    const a = { tile: id, edge: edgeIndex(3, 4) };
+    const b = { tile: defined(right, 'tile').id, edge: edgeIndex(1, 4) };
+    const broken = mustRun(design, { kind: 'breakEdge', edge: a }, newId);
+    const linked = mustRun(broken, { kind: 'linkEdges', link: { a, b } }, newId);
+    expect(linked.groups).toHaveLength(2);
+    expect(strandsOn(linked, id).strands).toEqual(wanted);
+
+    const { group } = indexDesign(linked).tile(id);
+    const copied = mustRun(linked, { kind: 'copyGroup', group: group.id }, newId);
+    const inferred = allTiles(indexDesign(copied)).filter(({ def }) => def.motif.kind === 'infer');
+    expect(inferred).toHaveLength(2);
+    for (const tile of inferred) expect(strandsOn(copied, tile.id).strands).toEqual(wanted);
+    expectSameAfterSaving(copied);
+  });
+
+  test('so tiles with the same surroundings share their strands', () => {
+    const { design: plain } = openCorpus('gallery/strata');
+    const [def] = plain.palette;
+    const motifs = [{ def: defined(def, 'definition').id, motif: { kind: 'infer' } as const }];
+    const design = mustRun(plain, { kind: 'setMotifs', motifs }, idSource('new'));
+    const strands = strandsIn(indexDesign(design));
+    const inferred = allTiles(indexDesign(design)).filter((tile) => !isDrawn(tile.def));
+    const kinds = new Set(inferred.map(({ id }) => strands.of(id)));
+    expect(kinds.size).toBeLessThan(inferred.length / 3);
+    for (const shared of kinds) expect(strands.all).toContain(shared);
+    expect(new Set(strands.all.map(({ id }) => id)).size).toBe(strands.all.length);
+  });
 });
 
-describe('strands from an earlier time', () => {
-  const newId = idSource('new');
-  const along = (start: number, end: number): StrandSpec => ({
-    start: { edge: edgeIndex(start, 4), proportion: 0.5 },
-    end: { edge: edgeIndex(end, 4), proportion: 0.5 },
-    path: { kind: 'absolute', points: [] },
+describe('an inferred tile is complete or empty', () => {
+  const ends = (...all: readonly (readonly [proportion: number, angle: number])[]) =>
+    all.map(([proportion, angle]) => ({ proportion, angle: (angle * Math.PI) / 180 }));
+  const box = (width: number, height: number): TileShape => ({
+    kind: 'measured',
+    vertices: [
+      { x: -width / 2, y: -height / 2 },
+      { x: width / 2, y: -height / 2 },
+      { x: width / 2, y: height / 2 },
+      { x: -width / 2, y: height / 2 },
+    ],
+  });
+  // Edge 0 is at the top, and edge 2 at the bottom.
+  const between = (top: ReturnType<typeof ends>, bottom: ReturnType<typeof ends>) => [top, [], bottom, []];
+
+  test('empty if a strand would leave it', () => {
+    // Both lean to the right and meet 50 px from the middle.
+    const across = between(ends([0.5, 45]), ends([0.5, 135]));
+    expect(fillTile(box(110, 100), across)).toMatchObject({ whyEmpty: null });
+    expect(fillTile(box(90, 100), across)).toEqual({ strands: [], whyEmpty: 'leavesTile' });
   });
 
-  /** left, middle and right are squares in a row. The last two are inferred, and all have strands already. */
-  function row(rightFirst: boolean): {
-    readonly design: Design;
-    readonly middle: number;
-    readonly right: number;
-  } {
-    let design = EMPTY_DESIGN;
-    for (const motif of [{ kind: 'none' }, { kind: 'infer' }] as const) {
-      const def = regularTileDef(4, newId);
-      if (!def.ok) throw new Error('Refused');
-      design = mustRun(design, { kind: 'addTileDef', def: { ...def.value, motif } }, newId);
-    }
-    const [plain, inferred] = design.palette.map((def) => def.id);
-    const add = (at: EdgeAt, def: TileDefId, edge: number) => {
-      const moving = { def, edge: edgeIndex(edge, 4) };
-      const fixed = edgeAt(design, at);
-      design = mustRun(design, { kind: 'joinEdges', fixed, moving }, newId);
-    };
-    const infer = defined(inferred, 'definition');
-    // Edge 3 is on the right and edge 1 on the left.
-    const first = { kind: 'placeTile', def: rightFirst ? infer : defined(plain, 'definition') } as const;
-    design = mustRun(design, { ...first, at: identity() }, newId);
-    if (rightFirst) {
-      add([0, 0, 1], infer, 3);
-      add([0, 1, 1], defined(plain, 'definition'), 3);
-    } else {
-      add([0, 0, 3], infer, 1);
-      add([0, 1, 3], infer, 1);
-    }
-    const [left, right] = rightFirst ? [2, 0] : [0, 2];
-    const own = new Map([
-      [left, along(3, 0)],
-      [1, along(1, 3)],
-      [right, along(1, 0)],
-    ]);
-    const group = defined(design.groups[0], 'group');
-    if (group.kind !== 'exact') throw new Error('Expected an exact group');
-    const tiles = group.tiles.map((tile, t) => ({ ...tile, ownStrands: [defined(own.get(t), 'strand')] }));
-    return { design: { ...design, groups: [{ ...group, tiles }] }, middle: 1, right };
-  }
-  const strandCounts = (design: Design, tiles: readonly number[]) =>
-    tiles.map((t) => tileAt(design, 0, t).tile.ownStrands?.length ?? 0);
+  test('empty if two strands would run in the same place', () => {
+    const [one, twice] = [1, 2].map((count) =>
+      between(
+        Array.from({ length: count }, () => ends([0.5, 45])).flat(),
+        Array.from({ length: count }, () => ends([0.5, 135])).flat(),
+      ),
+    );
+    expect(fillTile(box(110, 100), defined(one, 'strand')).strands).toHaveLength(1);
+    expect(fillTile(box(110, 100), defined(twice, 'strands'))).toEqual({
+      strands: [],
+      whyEmpty: 'onEachOther',
+    });
+  });
 
-  test('are seen by inferred tiles that come before', () => {
-    // The middle tile sees the old strand on the right and gets a new one. The right tile sees one strand end,
-    // which it can't pair, so it is left empty.
-    const { design, middle, right } = row(false);
-    const inferred = mustRun(design, { kind: 'inferMotifs' }, newId);
-    expect(strandCounts(inferred, [middle, right])).toEqual([1, 0]);
+  test('so that strips can still be woven, whichever tile of a design is inferred', () => {
+    const reasons = new Map<WhyEmpty | null, number>();
+    // Kaleidoscope and Undergrowth had 305 places where strips couldn't take turns, before tiles were either one or the other.
+    for (const name of [
+      'gallery/kaleidoscope',
+      'gallery/undergrowth',
+      'gallery/royalty',
+      'gallery/rampart',
+    ]) {
+      const { design } = openCorpus(name);
+      const plain = uncropped({ ...design, colors: [] });
+      const before = conflictCount(plain);
+      for (const { id: def } of plain.palette) {
+        const motifs = [{ def, motif: { kind: 'infer' } as const }];
+        const inferred = mustRun(plain, { kind: 'setMotifs', motifs }, idSource('new'));
+        expect(conflictCount(inferred), name).toBeLessThanOrEqual(before);
+        for (const { id } of allTiles(indexDesign(inferred)).filter((tile) => tile.def.id === def)) {
+          const { strands, whyEmpty } = strandsOn(inferred, id);
+          reasons.set(whyEmpty, (reasons.get(whyEmpty) ?? 0) + 1);
+          expect(strands.length > 0).toBe(whyEmpty === null);
+        }
+      }
+    }
+    for (const why of [null, 'noPairs', 'leavesTile', 'onEachOther'] as const) {
+      expect(reasons.get(why), `${why}`).toBeGreaterThan(0);
+    }
   });
-  test('are not seen by inferred tiles that come after, which see the new ones', () => {
-    // The right tile comes first and can't pair the one strand end it sees. That leaves the middle tile with
-    // one end too.
-    const { design, middle, right } = row(true);
-    const inferred = mustRun(design, { kind: 'inferMotifs' }, newId);
-    expect(strandCounts(inferred, [middle, right])).toEqual([0, 0]);
-  });
-  test('stay after a motif changes, except on the tiles next to it', () => {
-    const { design, middle, right } = row(false);
-    const plain = defined(design.palette[0], 'definition').id;
-    const motif = { kind: 'star', angle: degrees(60), depth: 1 } as const;
-    const edited = mustRun(design, { kind: 'setMotifs', motifs: [{ def: plain, motif }] }, newId);
-    const strands = (of: Design, t: number) => tileAt(of, 0, t).tile.ownStrands;
-    // Two strands arrive from the star now, and the old one from the right. They can't be paired.
-    expect(strands(edited, middle)).toEqual([]);
-    // This tile is only joined to another inferred one. What it would get is out of date, but nobody asked.
-    expect(strands(edited, right)).toEqual(strands(design, right));
-    expect(strandCounts(edited, [right])).toEqual([1]);
-  });
-  test('are copied with a group', () => {
-    const { design } = row(false);
-    const copied = mustRun(design, { kind: 'copyGroup', group: groupAt(design, 0) }, newId);
-    const strands = (g: number) => defined(copied.groups[g], 'group').tiles.map((tile) => tile.ownStrands);
-    expect(strands(1)).toEqual(strands(0));
+});
+
+test('paint in an old file stays on the strands of inferred tiles, whichever way they ran', () => {
+  const file = JSON.parse(corpusText('old/5star_infer_v02'));
+  // Tile 1 is the first inferred one.
+  const at = [0, 1];
+  const { patterns } = file.polylist[0].tiles[1];
+  expect(patterns).toHaveLength(6);
+  patterns.forEach((_: unknown, strand: number) => {
+    const strips = [{ patternList: [[...at, strand]] }];
+    const text = JSON.stringify({ ...file, colorMap: [{ color: { hex: '#ff0000' }, strips }] });
+    for (const { design } of [openText(text), { design: openExactText(text) }]) {
+      const [painted] = design.colors[0]?.strips[0] ?? [];
+      const { tile, strand: number } = defined(painted, 'painted strand');
+      const { start, end } = defined(strandsOn(design, tile).strands[number], 'strand');
+      const stored = patterns[strand];
+      expect([start.edge, end.edge].toSorted()).toEqual([stored.start.edge, stored.end.edge].toSorted());
+    }
   });
 });

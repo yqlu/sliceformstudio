@@ -8,24 +8,29 @@ import {
   strandIndex,
   type TileDefId,
   type TileId,
+  tileDefId,
   tileId,
 } from '../../src/core/brand.ts';
 import { signedArea } from '../../src/core/geometry/polygon.ts';
 import type { Affine, Space } from '../../src/core/geometry/space.ts';
 import { mergeSameColors } from '../../src/core/model/colors.ts';
 import type { ColorGroup, Design, Join, MeasuredGroup, StrandRef } from '../../src/core/model/design.ts';
-import { indexDesign } from '../../src/core/model/designIndex.ts';
+import { allTiles, indexDesign } from '../../src/core/model/designIndex.ts';
+import { changeTiles } from '../../src/core/model/group.ts';
 import { shapeEdges } from '../../src/core/model/shape.ts';
-import type { StrandSpec } from '../../src/core/model/tile.ts';
-import { generateStrands } from '../../src/core/pattern/generate.ts';
+import { isDrawn, type StrandSpec, type TileDef } from '../../src/core/model/tile.ts';
+import type { Strand } from '../../src/core/pattern/strand.ts';
+import type { StrandTable } from '../../src/core/pattern/strandsIn.ts';
 import type { MeasuredImport } from '../../src/core/slfm/importSlfm.ts';
 import { findPaintedPieces } from '../../src/core/slfm/paintedPieces.ts';
+import { importStrands } from '../../src/core/slfm/strands.ts';
 import type { CutLine, Strip, StripOutline, TracedGroup } from '../../src/core/trace/strip.ts';
 import { tilesOn } from '../../src/core/trace/surfaceTiles.ts';
-import { type StrandTable, traceGroup } from '../../src/core/trace/traceGroup.ts';
+import { traceGroup } from '../../src/core/trace/traceGroup.ts';
 import { surfacesInOrder } from './commands.ts';
 import { expectLengths, expectPoint, expectSame, LENGTH_TOLERANCE, openText } from './compare.ts';
 import { cropped, type SpotRef } from './crops.ts';
+import { generateStrands } from './drawn.ts';
 import type {
   RecordedAffine,
   RecordedCrop,
@@ -41,13 +46,29 @@ interface SavedColors {
   readonly strips: readonly { readonly patternList: readonly (readonly (number | null)[] | null)[] }[];
 }
 
+interface SavedFile {
+  readonly colorMap?: readonly SavedColors[];
+  readonly polylist: readonly {
+    readonly tiles: readonly { readonly patterns?: Parameters<typeof importStrands>[0] }[];
+  }[];
+}
+
 /**
  * Opens a file with the strands and colors exactly as it stored them. The importer renumbers the strands in
  * saved colors for generated strands, so this reads the colors itself.
  */
 export function openStored(text: string): MeasuredImport {
-  const { colorMap, ...file } = JSON.parse(text) as { colorMap?: readonly SavedColors[] };
-  const opened = openText(JSON.stringify(file));
+  const { colorMap, ...file } = JSON.parse(text) as SavedFile;
+  const read = openText(JSON.stringify(file));
+  const placed = new Map(
+    allTiles(indexDesign(read.design)).map(({ id }, i) => [
+      id,
+      file.polylist.flatMap(({ tiles }) => tiles)[i]?.patterns ?? [],
+    ]),
+  );
+  const opened = withPlacedStrands(read, (tile, { shape }) =>
+    importStrands(defined(placed.get(tile), 'tile in the file'), shape),
+  );
   const { groups } = opened.design;
   const strandRef = (ref: readonly (number | null)[] | null): readonly StrandRef[] => {
     const [group, tile, strand] = ref ?? [];
@@ -67,13 +88,49 @@ export function openStored(text: string): MeasuredImport {
   return { ...opened, design: { ...opened.design, colors: painted } };
 }
 
+/**
+ * As the legacy app shows a design: each inferred tile has the strands that somebody clicked on Infer for, and is a definition
+ * of its own.
+ */
+export function withPlacedStrands(
+  { design, storedStrands }: MeasuredImport,
+  strandsFor: (tile: TileId, def: TileDef) => readonly Strand[],
+): MeasuredImport {
+  const table = new Map(storedStrands);
+  const own = new Map<TileId, TileDef>();
+  for (const { id, def } of allTiles(indexDesign(design))) {
+    if (isDrawn(def)) continue;
+    const placed: TileDef = { ...def, id: tileDefId(`inferred ${id}`), motif: { kind: 'none' } };
+    table.set(placed.id, strandsFor(id, def));
+    own.set(id, placed);
+  }
+  return {
+    storedStrands: table,
+    design: {
+      ...design,
+      palette: [...design.palette, ...own.values()],
+      groups: design.groups.map((group) =>
+        changeTiles(group, (tiles) =>
+          tiles.map((tile) => ({ ...tile, def: own.get(tile.id)?.id ?? tile.def })),
+        ),
+      ),
+    },
+  };
+}
+
+/**
+ * Files of version 0.3 that have inferred tiles, but not what somebody got for them. The legacy app opens them empty. Now they
+ * are filled, so there are other strips.
+ */
+export const NOW_FILLED: readonly string[] = ['old/bourgoin31_infer'];
+
 /** In the order in which the legacy app has them. */
 export const traceAll = (design: Design, strands: StrandTable): readonly TracedGroup[] =>
   surfacesInOrder(design).map(({ groups: [first] }) => traceGroup(design, first, strands));
 
 /** What the app traces with, while recordings are compared through the strands in the file. */
 export const generatedStrands = (design: Design): StrandTable =>
-  new Map(design.palette.map((def) => [def.id, generateStrands(def)]));
+  new Map(design.palette.filter(isDrawn).map((def) => [def.id, generateStrands(def)]));
 
 /**
  * What the legacy app calls the direction of a strip: whether it goes over at the first point of its first

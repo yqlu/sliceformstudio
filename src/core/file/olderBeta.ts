@@ -1,22 +1,28 @@
 import { z } from 'zod';
-import { assertNever, err, ok, type Result } from '../brand.ts';
+import { assertNever, err, ok, type Result, radians, type TileId, tileId } from '../brand.ts';
 import { exactIfPossible } from '../commands/exactGroups.ts';
 import { cropGroups } from '../crop/cropGroups.ts';
 import { apply, type Point } from '../geometry/space.ts';
 import { distance, midpoint } from '../geometry/vector.ts';
 import { readAs } from '../json.ts';
-import type { Design, Group, Join } from '../model/design.ts';
+import { changeStrips } from '../model/colors.ts';
+import type { Design, Group, Join, PaintedStrand } from '../model/design.ts';
 import { type DesignIndex, edgeInGroup, indexDesign } from '../model/designIndex.ts';
 import { flatPieces } from '../model/flatPieces.ts';
 import { shapeEdges, shapeVertices } from '../model/shape.ts';
 import type { TileShape } from '../model/tile.ts';
+import { placeStrands } from '../pattern/place.ts';
+import { withStoredStrands } from '../pattern/storedStrands.ts';
+import { matchStrands, type Strand } from '../pattern/strand.ts';
+import { strandsIn } from '../pattern/strandsIn.ts';
 import { MEANT_TO_TOUCH } from '../tolerances.ts';
 import { checkedDesign, type Flaw } from './checkedDesign.ts';
-import { edge, join, tile } from './schema.ts';
+import { BY_PLACE } from './ids.ts';
+import { edge, join, number, point, symmetry, tile } from './schema.ts';
 
-// Reads files of the beta that have one crop for the whole canvas and links in the groups. Their version is the same as today,
-// so only the fields tell. Everything that is written down like today goes through the schema of today, and this module looks at
-// the rest.
+// Reads files of the beta that have one crop for the whole canvas, links in the groups, and strands for single tiles. Their
+// version is the same as today, so only the fields tell. Everything that is written down like today goes through the schema of
+// today, and this module looks at the rest.
 
 const cropPoint = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('vertex'), tile, vertex: z.int().min(0) }),
@@ -25,9 +31,21 @@ const cropPoint = z.discriminatedUnion('kind', [
 ]);
 type CropPoint = z.output<typeof cropPoint>;
 
+const strandEnd = z.object({ edge, proportion: number, angle: number.transform(radians).exactOptional() });
+const strand = z.object({
+  start: strandEnd,
+  end: strandEnd,
+  path: z.discriminatedUnion('kind', [
+    z.object({ kind: z.literal('edgeRelative'), points: z.array(point), symmetry }),
+    z.object({ kind: z.literal('absolute'), points: z.array(point) }),
+  ]),
+  template: z.int().exactOptional(),
+});
+
 const olderFile = z.looseObject({
   groups: z.array(
     z.looseObject({
+      tiles: z.array(z.looseObject({ ownStrands: z.array(strand).optional() })),
       /** Only measured groups have them. */
       planarJoins: z.unknown().optional(),
       nonPlanarJoins: z.array(join),
@@ -46,8 +64,9 @@ export function readOlderBeta(json: unknown): Result<Design, Flaw> {
   const { crop, groups, ...others } = older.value;
   const read = checkedDesign({
     ...others,
-    groups: groups.map(({ planarJoins, nonPlanarJoins: _, ...group }) => ({
+    groups: groups.map(({ planarJoins, nonPlanarJoins: _, tiles, ...group }) => ({
       ...group,
+      tiles: tiles.map(({ ownStrands: _, ...placed }) => placed),
       joins: planarJoins,
       crop: null,
     })),
@@ -64,7 +83,39 @@ export function readOlderBeta(json: unknown): Result<Design, Flaw> {
     corners.filter((corner) => corner !== null),
     crop.enabled,
   );
-  return ok(inFlatPieces({ ...read.value, groups: cropped }));
+  const placed = groups.flatMap(({ tiles }, g) =>
+    tiles.flatMap(({ ownStrands = [] }, t) =>
+      ownStrands.length > 0 ? [[tileId(BY_PLACE.tile(g, t)), ownStrands] as const] : [],
+    ),
+  );
+  const hasEdges = ([id, strands]: (typeof placed)[number]) => {
+    const { length } = shapeEdges(index.tile(id).def.shape);
+    return strands.every(({ start, end }) => start.edge < length && end.edge < length);
+  };
+  if (!placed.every(hasEdges)) {
+    return err({ kind: 'inconsistent', problems: ['A strand of a tile refers to a missing edge'] });
+  }
+  const own = new Map(
+    placed.map(([id, strands]) => [id, placeStrands(index.tile(id).def.shape, strands)] as const),
+  );
+  return ok(withoutOwnStrands(inFlatPieces({ ...read.value, groups: cropped }), own));
+}
+
+/** Paint names strands by their place in the list that the tile had. */
+function withoutOwnStrands(design: Design, own: ReadonlyMap<TileId, readonly Strand[]>): Design {
+  let made = 0;
+  const { design: whole } = withStoredStrands(design, own, () => `own ${made++}`);
+  const now = strandsIn(indexDesign(whole));
+  const numbers = new Map(
+    [...own].map(([id, strands]) => [id, matchStrands(strands, now.of(id).strands)] as const),
+  );
+  const renumbered = (painted: PaintedStrand): readonly PaintedStrand[] => {
+    const known = numbers.get(painted.tile);
+    if (!known) return [painted];
+    const strand = known[painted.strand] ?? null;
+    return strand === null ? [] : [{ ...painted, strand }];
+  };
+  return { ...whole, colors: changeStrips(whole.colors, (strip) => strip.flatMap(renumbered)) };
 }
 
 /** null if there is no such tile, or if it has no such corner or edge. */

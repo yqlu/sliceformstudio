@@ -439,29 +439,13 @@ describe('colors', () => {
   });
 });
 
-test('a new motif replaces strands that only one copy had', () => {
-  const { design } = openCorpus('old/decagons_infer_v02');
-  const own = design.groups.flatMap((group) => group.tiles.filter((tile) => tile.ownStrands));
-  expect(own.length).toBeGreaterThan(0);
-  const def = defined(own[0], 'tile').def;
-  const changed = mustRun(design, { kind: 'setMotifs', motifs: [{ def, motif: star }] }, newId);
-  for (const group of changed.groups) {
-    for (const tile of group.tiles) {
-      if (tile.def === def) expect(tile).not.toHaveProperty('ownStrands');
-    }
-  }
-});
-
-test('a new motif leaves the list of tiles alone if their strands come from the definition', () => {
+test('a new motif leaves all groups as they are', () => {
   // The canvas goes by that, and only draws the strands again.
   const { design } = openCorpus('gallery/girih_ii');
   const def = defined(design.palette[0], 'tile definition').id;
   const changed = mustRun(design, { kind: 'setMotifs', motifs: [{ def, motif: star }] }, newId);
   expect(changed.palette).not.toBe(design.palette);
-  expect(changed.groups.map(({ tiles }) => tiles)).toEqual(design.groups.map(({ tiles }) => tiles));
-  changed.groups.forEach(({ tiles }, i) => {
-    expect(tiles).toBe(design.groups[i]?.tiles);
-  });
+  expect(changed.groups).toBe(design.groups);
 });
 
 test('clearing the canvas keeps the palette and the settings', () => {

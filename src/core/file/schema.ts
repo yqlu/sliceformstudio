@@ -28,14 +28,14 @@ const impossible = (input: unknown, message: string, path: PropertyKey[] = []) =
  * Damage can make a number so large that adding a pixel to it changes nothing. Looking for a free place on the canvas
  * would never end then.
  */
-const number = z.number().min(Number.MIN_SAFE_INTEGER).max(Number.MAX_SAFE_INTEGER);
+export const number = z.number().min(Number.MIN_SAFE_INTEGER).max(Number.MAX_SAFE_INTEGER);
 const place = z.int().min(0);
 /** edgeIndex wraps around. With one side more than the number says, it never does, so a wrong number stays wrong. */
 export const edge = place.transform((index) => edgeIndex(index, index + 1));
 export const tile = z.string().transform(tileId);
 const definition = z.string().transform(tileDefId);
 
-const point = z.object({ x: number, y: number });
+export const point = z.object({ x: number, y: number });
 const affine = z
   .object({ a: number, b: number, c: number, d: number, e: number, f: number })
   .refine(isInvertible, 'Flattens everything');
@@ -54,7 +54,7 @@ const shape = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('measured'), vertices: z.array(point).min(3) }),
 ]);
 
-const symmetry = z.enum(['mirrorExtend', 'mirrorTruncate', 'none']);
+export const symmetry = z.enum(['mirrorExtend', 'mirrorTruncate', 'none']);
 const template = z.object({
   edges: z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('every'), interval: number, start: number, span: number }),
@@ -84,18 +84,7 @@ const tileDef = z.object({
   turn: number.transform(radians).exactOptional(),
 });
 
-const strandEnd = z.object({ edge, proportion: number, angle: number.transform(radians).exactOptional() });
-const strand = z.object({
-  start: strandEnd,
-  end: strandEnd,
-  path: z.discriminatedUnion('kind', [
-    z.object({ kind: z.literal('edgeRelative'), points: z.array(point), symmetry }),
-    z.object({ kind: z.literal('absolute'), points: z.array(point) }),
-  ]),
-  template: z.int().exactOptional(),
-});
 const placedTile = z.object({ def: definition });
-const ownStrands = z.array(strand).exactOptional();
 
 const edgeRef = z.object({ tile, edge });
 export const join = z.object({ a: edgeRef, b: edgeRef });
@@ -106,7 +95,7 @@ const measuredGroup = z.object({
   kind: z.literal('measured'),
   toCanvas: affine,
   crop,
-  tiles: z.array(placedTile.extend({ toGroup: affine, ownStrands })),
+  tiles: z.array(placedTile.extend({ toGroup: affine })),
   joins: z.array(join),
 });
 
@@ -116,7 +105,7 @@ const exactGroup = z
     toCanvas: affine,
     crop,
     ring: z.object({ order: z.int(), denominator: z.int() }),
-    tiles: z.array(placedTile.extend({ rotation: z.int(), vertex0: z.array(z.int()), ownStrands })),
+    tiles: z.array(placedTile.extend({ rotation: z.int(), vertex0: z.array(z.int()) })),
   })
   .transform(({ ring, tiles, ...group }, { issues }) => {
     const size = ringSize(ring.order, ring.denominator);
@@ -124,10 +113,10 @@ const exactGroup = z
       issues.push(impossible(ring, 'No such ring', ['ring']));
       return z.NEVER;
     }
-    const placed = tiles.flatMap(({ def, rotation, vertex0, ...own }, i) => {
+    const placed = tiles.flatMap(({ def, rotation, vertex0 }, i) => {
       const turn = rotationStep(rotation, size.order);
       if (turn !== rotation) issues.push(impossible(rotation, 'No such rotation', ['tiles', i, 'rotation']));
-      if (ringOf(size.order).isVector(vertex0)) return [{ def, rotation: turn, vertex0, ...own }];
+      if (ringOf(size.order).isVector(vertex0)) return [{ def, rotation: turn, vertex0 }];
       issues.push(impossible(vertex0, 'Not a place in the ring', ['tiles', i, 'vertex0']));
       return [];
     });

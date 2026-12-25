@@ -1,4 +1,5 @@
 import { assertNever } from '../../core/brand.ts';
+import type { WhyEmpty } from '../../core/pattern/fill.ts';
 import type { TypedPairsError } from '../../core/pattern/typedEdges.ts';
 import type { InferredCopies } from './inferred.ts';
 import type { MotifProblem } from './problem.ts';
@@ -65,22 +66,27 @@ const EMPTY_REASONS = {
   hankin: 'At this angle some strands never meet another one, so the tile stays empty.',
 } as const;
 
-/** What inferring does to the copies of a tile, and why some of them stay empty. */
-export function inferredMessages({ all, unpaired, alone }: InferredCopies): readonly string[] {
-  if (all === 0) {
-    return ['There is no copy of this tile on the canvas yet. Join one to other tiles first, then infer.'];
-  }
-  const empty = (count: number, why: (it: string) => string) => {
-    if (count === 0) return [];
+/** Which copies of an inferred tile stay empty, and why. */
+export function inferredMessages({ all, empty }: InferredCopies): readonly string[] {
+  if (all === 0) return ['There is no copy of this tile on the canvas yet. Join one to other tiles first.'];
+  return [...empty].map(([why, count]) => {
     const one = count === 1;
     const which = all === 1 ? 'The copy on the canvas' : `${count} of ${all} copies`;
-    return [`${which} ${one ? 'stays' : 'stay'} empty, because ${why(one ? 'it' : 'them')}.`];
-  };
-  return [
-    ...empty(
-      unpaired,
-      (it) => `the strands around ${it} can’t be paired up. Change the motifs next to ${it}`,
-    ),
-    ...empty(alone, (it) => `no strands lead to ${it}. Join ${it} to tiles that have some`),
-  ];
+    return `${which} ${one ? 'stays' : 'stay'} empty, because ${emptyReason(why, one ? 'it' : 'them')}.`;
+  });
+}
+
+function emptyReason(why: WhyEmpty, it: 'it' | 'them'): string {
+  switch (why) {
+    case 'noPairs':
+      return `the strands around ${it} can’t be paired up. Change the motifs next to ${it}`;
+    case 'leavesTile':
+      return `strands that continue those around ${it} would leave the tile. Change the motifs next to ${it}`;
+    case 'onEachOther':
+      return `two strands would run in the same place. Change the motifs next to ${it}`;
+    case 'noStrands':
+      return `no strands lead to ${it}. Join ${it} to tiles that have some`;
+    default:
+      return assertNever(why);
+  }
 }

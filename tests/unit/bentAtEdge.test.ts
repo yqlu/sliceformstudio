@@ -3,10 +3,8 @@
 // through the same strands either way.
 import { describe, expect, test } from 'vitest';
 import { defined, degrees, edgeIndex, tileDefId } from '../../src/core/brand.ts';
-import { inferMotifs } from '../../src/core/commands/infer.ts';
 import { exactLength, UNIT } from '../../src/core/exact/length.ts';
 import { piFraction } from '../../src/core/exact/ring.ts';
-import { openDesign } from '../../src/core/file/openDesign.ts';
 
 import { toRadians } from '../../src/core/geometry/numeric.ts';
 import { distanceToSegment } from '../../src/core/geometry/segment.ts';
@@ -16,18 +14,15 @@ import type { Design } from '../../src/core/model/design.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
 import { centered, shapeVertices, walkPolygon } from '../../src/core/model/shape.ts';
 import type { Motif, TileDef, TileShape } from '../../src/core/model/tile.ts';
-import { generateStrands } from '../../src/core/pattern/generate.ts';
 import { mergeNearParallel } from '../../src/core/pattern/merge.ts';
-import { placeStrands } from '../../src/core/pattern/place.ts';
 import { type Strand, type StrandEnd, segmentsOf } from '../../src/core/pattern/strand.ts';
 import { recognizeDesign } from '../../src/core/recognize/design.ts';
 import { outlineStrips } from '../../src/core/trace/outline.ts';
 import { pathOf } from '../../src/core/trace/path.ts';
 import { extendSections, sectionsOfPath } from '../../src/core/trace/sections.ts';
 import type { Strip, StripLengths } from '../../src/core/trace/strip.ts';
-import { idSource } from '../support/compare.ts';
+import { generateStrands, strandsOn } from '../support/drawn.ts';
 import { type TracedWith, writtenLike } from '../support/sameStrips.ts';
-import { savedText } from '../support/savedFile.ts';
 import {
   around,
   goldenTriangles,
@@ -284,7 +279,7 @@ test.each([
     // With the strands that all of its neighbours go on in, it gets those that it had.
     const { shape } = index.def(def);
     const inferred: TileDef = { id: tileDefId('inferred'), shape, motif: { kind: 'infer' } };
-    const before: Design = {
+    const after: Design = {
       ...design,
       palette: [...design.palette, inferred],
       groups: [
@@ -294,22 +289,13 @@ test.each([
         },
       ],
     };
-    const after = inferMotifs(before);
-    if (!after.ok) throw new Error('Nothing to infer');
-    const { ownStrands = [] } = indexDesign(after.value).tile(id).tile;
-    const found = placeStrands(shape, ownStrands);
+    const found = strandsOn(after, id).strands;
     expect(endsIn(found).some(isBent)).toBe(true);
     const described = (strands: readonly Strand[]) =>
       endsIn(strands)
         .map(({ edge, angle, bend }) => [edge, angle.toFixed(3), bend?.pieceAngle.toFixed(3)].join())
         .sort();
     expect(described(found)).toEqual(described(generateStrands(index.def(def))));
-    // They are in the file as well, because the angle doesn't follow from anything else there.
-    const opened = openDesign(savedText(after.value), idSource('opened'));
-    if (!opened.ok) throw new Error(opened.error.kind);
-    expect(
-      opened.value.groups.flatMap(({ tiles }) => tiles.flatMap((tile) => tile.ownStrands ?? [])),
-    ).toEqual(ownStrands);
   }
 });
 

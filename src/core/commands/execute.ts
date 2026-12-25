@@ -5,7 +5,6 @@ import { settleColors, withHiddenApart } from '../trace/settleColors.ts';
 import { breakEdge } from './breakEdge.ts';
 import type { Command, Outcome } from './command.ts';
 import { bringToFront, clearCanvas, copyGroup, deleteGroup, placeTile, transformGroup } from './groups.ts';
-import { inferMotifs } from './infer.ts';
 import { joinEdges } from './joinEdges.ts';
 import { joinTouching } from './joinTouching.ts';
 import { linkEdges } from './linkEdges.ts';
@@ -25,15 +24,15 @@ export function executeAll(design: Design, commands: readonly Command[], newId: 
   /** The design with the strands that the colors name. */
   let named = before;
   for (const command of commands) {
-    const isWaiting = GIVES_STRANDS.has(command.kind);
-    if (!isWaiting) now = moveColors(named, now);
+    const namesStrands = NAMES_STRANDS.has(command.kind);
+    if (namesStrands) now = moveColors(named, now);
     const result = change(now, command, newId);
     if (!result.ok) return result;
     now = result.value;
     lostCrop ||= result.lostCrop === true;
     // This one puts other colors in the place of those that were apart.
     if (command.kind === 'setColors') ({ design: now, hidden } = withHiddenApart(now));
-    if (!isWaiting) named = now;
+    if (namesStrands) named = now;
   }
   const after = moveColors(named, now);
   const { colors } = hasSameStrips(before, after) ? design : settleColors(after, hidden);
@@ -42,10 +41,10 @@ export function executeAll(design: Design, commands: readonly Command[], newId: 
 }
 
 /**
- * After these, colors wait for the next command. A motif that is inferred takes two of them, and after the first its tiles
- * have no strands that could be painted.
+ * These have colors for the strands that are there when it is their turn. Any other command can change strands, and colors
+ * then move at the end, because what an inferred tile has in between doesn't matter.
  */
-const GIVES_STRANDS: ReadonlySet<Command['kind']> = new Set(['setMotifs', 'inferMotifs']);
+const NAMES_STRANDS: ReadonlySet<Command['kind']> = new Set(['setColors', 'copyGroup']);
 
 const isSame = (a: Design, b: Design): boolean =>
   a.palette === b.palette &&
@@ -80,8 +79,6 @@ function change(design: Design, command: Command, newId: () => string): Outcome 
       return deleteTileDef(design, command.def);
     case 'setMotifs':
       return setMotifs(design, command.motifs);
-    case 'inferMotifs':
-      return inferMotifs(design);
     case 'placeTile':
       return placeTile(design, command.def, command.at, newId);
     case 'transformGroup':

@@ -37,15 +37,6 @@ test.each<[string, (design: Broken) => void, readonly string[]]>([
     ['Tile 2.0 uses missing definition 3'],
   ],
   [
-    'strands of a tile that end on missing edges',
-    ({ groups }) =>
-      Object.assign(groups[1].tiles[1].ownStrands[0], { start: { edge: 4 }, end: { edge: -1 } }),
-    [
-      'A strand of tile 1.1 refers to missing edge 4 of tile 1.1',
-      'A strand of tile 1.1 refers to missing edge -1 of tile 1.1',
-    ],
-  ],
-  [
     'joins and links of missing tiles and edges',
     ({ groups, links }) => {
       groups[1].joins[0].a.tile = 'gone';

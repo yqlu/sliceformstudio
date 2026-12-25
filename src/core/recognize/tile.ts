@@ -6,8 +6,9 @@ import { type Affine, identity } from '../geometry/space.ts';
 import type { Successor } from '../model/colors.ts';
 import { isKnown, type KnownShape } from '../model/exactShape.ts';
 import { shapeVertices } from '../model/shape.ts';
-import type { MeasuredShape, TileDef } from '../model/tile.ts';
+import { isDrawn, type MeasuredShape, type TileDef } from '../model/tile.ts';
 import { generateStrands } from '../pattern/generate.ts';
+import type { Strand } from '../pattern/strand.ts';
 import { type Reading, recognizeShape, type ShapeProblem, type ShapeReadings } from './shape.ts';
 import { findSuccessors } from './strands.ts';
 
@@ -79,11 +80,14 @@ function withMotif(
   const [first, ...others] = read.value.readings.flatMap((reading): readonly TileReading[] => {
     const { shape, toMeasured } = reading;
     const exact: TileDef = { ...def, shape, ...turned(def, toMeasured) };
-    const successors = findSuccessors(generateStrands(def), generateStrands(exact), toMeasured);
+    const successors = findSuccessors(ownStrands(def), ownStrands(exact), toMeasured);
     return successors ? [{ ...reading, def: exact, successors }] : [];
   });
   return first ? ok([first, ...others]) : err('motif');
 }
+
+/** What an inferred tile has, only its neighbors tell. */
+const ownStrands = (def: TileDef): readonly Strand[] => (isDrawn(def) ? generateStrands(def) : []);
 
 /** Radians. Less than this comes from fitting a corrected shape onto the measured one. */
 const SMALL_TURN = 0.002;

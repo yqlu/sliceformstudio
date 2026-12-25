@@ -46,7 +46,7 @@ test('strands are on their tiles, which are turned in many ways', async ({ edito
   await expectStrandsInPlace(editor);
 });
 
-test('strands that belong to single tiles are there too', async ({ editor }) => {
+test('strands of inferred tiles are there too', async ({ editor }) => {
   await editor.openText(corpusText('old/5star_infer_v02'));
   await expectStrandsInPlace(editor);
 });
@@ -150,17 +150,23 @@ test.describe('a tile in the palette that is turned', () => {
   });
 });
 
-test('tiles with strands of their own show those, and all others share the ones of their definition', async ({
+test('tiles share the paths of their strands: of a definition, or of the surroundings of an inferred tile', async ({
   editor,
 }) => {
   await editor.openText(corpusText('old/5star_infer_v02'));
   const strands = editor.canvas.locator('[data-group] > g:last-child');
-  const lengths = await strands
-    .locator('path')
-    .evaluateAll((paths) => paths.map((path) => path.getAttribute('d')?.length ?? 0));
-  expect(lengths).toHaveLength(5);
-  expect(Math.min(...lengths)).toBeGreaterThan(20);
-  await expect(strands.locator('use')).toHaveCount(11);
+  await expect(strands.locator('use')).toHaveCount(16);
+  await expect(strands.locator('path')).toHaveCount(0);
+  const [paths, used] = await Promise.all([
+    editor.canvas
+      .locator('defs path')
+      .evaluateAll((all) => all.map((path) => [`#${path.id}`, path.getAttribute('d')?.length ?? 0] as const)),
+    strands.locator('use').evaluateAll((all) => all.map((use) => use.getAttribute('href') ?? '')),
+  ]);
+  expect(new Set(used)).toEqual(new Set(paths.map(([id]) => id)));
+  // Each of the five inferred tiles has other neighbors.
+  expect(paths).toHaveLength(6);
+  expect(Math.min(...paths.map(([, length]) => length))).toBeGreaterThan(20);
 });
 
 test('moving a group doesn’t draw it again', async ({ editor }) => {

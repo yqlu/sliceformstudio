@@ -12,7 +12,6 @@ export const measuredGroup = (index: DesignIndex, id: GroupId): MeasuredGroup =>
   tiles: index.tiles(id).map(({ tile, toGroup }) => ({
     id: tile.id,
     def: tile.def,
-    ...(tile.ownStrands ? { ownStrands: tile.ownStrands } : {}),
     toGroup,
   })),
   joins: index.joins(id),

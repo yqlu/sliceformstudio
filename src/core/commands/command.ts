@@ -38,7 +38,7 @@ export type Command =
   | { readonly kind: 'breakEdge'; readonly edge: EdgeRef }
   /** Joins the edges of each group that lie on each other. Tiles with rounded sizes can have missed some. */
   | { readonly kind: 'joinTouching' }
-  | { readonly kind: 'inferMotifs' | 'clearCanvas' }
+  | { readonly kind: 'clearCanvas' }
   | { readonly kind: 'setCrop'; readonly group: GroupId; readonly crop: Crop | null }
   | { readonly kind: 'setColors'; readonly colors: readonly ColorGroup[] }
   | { readonly kind: 'setSettings'; readonly settings: Partial<StripSettings> };
@@ -54,8 +54,6 @@ export type CommandError = {
     | 'alreadyConnected'
     /** The edge to break has no partner. */
     | 'notJoined'
-    /** No tile on the canvas has an inferred motif. */
-    | 'nothingToInfer'
     /** Fewer than three corners for a crop, or all on one line. */
     | 'noCropArea'
     /** A group would have a crop that is on, and links. A crop is an outline on the flat drawing, and linked edges have none. */

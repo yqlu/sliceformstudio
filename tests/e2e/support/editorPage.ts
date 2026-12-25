@@ -114,6 +114,17 @@ export class EditorPage {
     );
   }
 
+  /** The path of the strands of each tile, as it is written down, in the order of all tiles in `groups`. */
+  async strandPaths(): Promise<readonly { readonly sides: number; readonly path: string }[]> {
+    const paths = await this.canvas
+      .locator('[data-group] > .stroke-strand > use')
+      .evaluateAll((uses) =>
+        uses.map((use) => document.querySelector(use.getAttribute('href') ?? '')?.getAttribute('d') ?? ''),
+      );
+    const tiles = (await this.groups()).flat();
+    return tiles.map(({ vertices }, i) => ({ sides: vertices.length, path: paths[i] ?? '' }));
+  }
+
   async tile(group: number, tile = 0): Promise<TileOnScreen> {
     const found = (await this.groups())[group]?.[tile];
     if (!found) throw new Error(`There is no tile ${tile} in group ${group}`);

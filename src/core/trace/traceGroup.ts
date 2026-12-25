@@ -1,20 +1,20 @@
 import type { GroupId } from '../brand.ts';
 import type { Design } from '../model/design.ts';
 import { indexDesign } from '../model/designIndex.ts';
+import { DesignStrands, type StrandTable, strandsIn } from '../pattern/strandsIn.ts';
 import type { TracedGroup } from './strip.ts';
 import { partnersOn } from './surfaceTiles.ts';
-import { type StrandTable, strandsToTrace } from './tileStrands.ts';
+import { strandsToTrace } from './tileStrands.ts';
 import { traceStrips } from './traceStrips.ts';
 
-export type { StrandTable } from './tileStrands.ts';
-
 /**
- * Traces the surface that a group is on. Merges nearly parallel segments and crops before. Tiles with strands of their own use those instead of
- * the ones in the table.
+ * Traces the surface that a group is on. Merges nearly parallel segments and crops before. `stored` has strands of definitions
+ * in place of those that their motifs make.
  */
-export function traceGroup(design: Design, group: GroupId, strands: StrandTable): TracedGroup {
+export function traceGroup(design: Design, group: GroupId, stored?: StrandTable): TracedGroup {
   const index = indexDesign(design);
   const surface = index.surface(group);
+  const strands = stored ? new DesignStrands(index, stored) : strandsIn(index);
   const tiles = strandsToTrace(index, surface, strands);
   return {
     group: surface.groups[0],

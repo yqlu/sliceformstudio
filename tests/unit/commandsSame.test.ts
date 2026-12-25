@@ -127,7 +127,7 @@ function visible({ palette, groups, ...rest }: Design) {
     palette: palette.map(({ shape: _, ...def }) => def),
     groups: groups.map(({ id, tiles }) => ({
       id,
-      tiles: tiles.map(({ id: tile, def, ownStrands }) => ({ tile, def, ownStrands })),
+      tiles: tiles.map(({ id: tile, def }) => ({ tile, def })),
     })),
   };
 }

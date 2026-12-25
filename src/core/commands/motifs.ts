@@ -5,11 +5,13 @@ import { sameData } from '../model/sameData.ts';
 import type { Motif } from '../model/tile.ts';
 import type { CommandError } from './command.ts';
 import { allTiles } from './groups.ts';
+import { inferAgain } from './infer.ts';
 import { replaceStrands } from './replaceStrands.ts';
 
 /**
- * Every copy gets the strands of the new motif, also those that had strands of their own. A definition that has
- * the motif already isn't touched, and neither are its copies.
+ * Every copy gets the strands of the new motif, also those that had strands of their own. Inferred tiles next
+ * to a copy are inferred again. A definition that has the motif already isn't touched, and neither are its
+ * copies.
  */
 export function setMotifs(
   design: Design,
@@ -28,5 +30,6 @@ export function setMotifs(
     return motif ? { ...def, motif } : def;
   });
   const copies = allTiles(index).filter(({ def }) => changed.has(def.id));
-  return ok(replaceStrands(design, new Map(copies.map(({ id }) => [id, null])), palette));
+  const edited = replaceStrands(design, new Map(copies.map(({ id }) => [id, null])), palette);
+  return ok(inferAgain(edited, new Set(copies.map(({ id }) => id))));
 }

@@ -1,6 +1,6 @@
 import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
-import { defined, degrees, edgeIndex, type TileDefId } from '../../src/core/brand.ts';
+import { colorGroupId, defined, degrees, edgeIndex, hexColor, type TileDefId } from '../../src/core/brand.ts';
 import { unpairedTiles } from '../../src/core/commands/infer.ts';
 import { regularTileDef } from '../../src/core/commands/newTileDef.ts';
 import { apply, identity, type Point } from '../../src/core/geometry/space.ts';
@@ -13,6 +13,7 @@ import { generateStrands } from '../../src/core/pattern/generate.ts';
 import { cornersInside } from '../../src/core/pattern/inside.ts';
 import { placeStrands } from '../../src/core/pattern/place.ts';
 import { type Strand, type StrandSpec, strandLengths } from '../../src/core/pattern/strand.ts';
+import { recolorStrips, strandsOf } from '../../src/core/trace/recolor.ts';
 import type { Strip } from '../../src/core/trace/strip.ts';
 import { traceGroup } from '../../src/core/trace/traceGroup.ts';
 import { type EdgeAt, edgeAt, groupAt, mustRun, tileAt } from '../support/commands.ts';
@@ -167,8 +168,54 @@ describe('squares between octagons, as in Fig. 6 of the journal paper', () => {
     canvas.play({ actions: [], traced: save.reload.traced });
     canvas.play(save.thenInfer);
   });
-  test('changing the neighbours leaves inferred strands as they were', () => {
-    new Canvas(input).play(defined(changeNeighbours.steps[0], 'step'));
+  test('changing the neighbours infers the squares again', () => {
+    const { actions, placed: stale } = defined(changeNeighbours.steps[0], 'step');
+    const canvas = new Canvas(input).play({ actions });
+    // The legacy app left the old strands there. Now they are the same as in the recording where the motifs were
+    // changed first and Infer was pressed after that.
+    expect(stale).not.toEqual(flatterStars.placed);
+    canvas.play({ ...flatterStars, actions: [] });
+
+    // Also squares that were empty in between, because their strands didn't meet.
+    expect(canvas.unpaired().length).toBeGreaterThan(0);
+    const { palette } = openText(input).design;
+    const motifs = palette
+      .filter(({ motif }) => motif.kind === 'star')
+      .map(({ id, motif }) => ({ def: id, motif }));
+    const octagons = motifs.filter(({ def }) => indexDesign(canvas.design).def(def).motif.kind === 'star');
+    canvas.design = mustRun(canvas.design, { kind: 'setMotifs', motifs: octagons }, idSource('new'));
+    canvas.expectPlaced(defined(defined(steps[1], 'step').placed, 'inferred strands'));
+  });
+
+  test('squares that were not inferred yet stay empty when the neighbours change', () => {
+    const [setInfer, , ...changes] = defined(changeNeighbours.steps[0], 'step').actions;
+    const canvas = new Canvas(input).play({ actions: [defined(setInfer, 'action'), ...changes] });
+    canvas.expectPlaced(defined(defined(steps[0], 'step').placed, 'empty squares'));
+    expect(canvas.unpaired()).toEqual([]);
+  });
+
+  test('strips keep their colors through squares that are inferred again', () => {
+    const canvas = new Canvas(input);
+    for (const step of steps) canvas.play(step);
+    const trace = (design: Design) =>
+      design.groups.map((group) => traceGroup(design, group.id, generatedStrands(design)));
+    const before = trace(canvas.design);
+    const color = defined(hexColor('#F00'), 'color');
+    const strips = before.flatMap((group) => group.strips.map((strip) => strandsOf(strip, group)));
+    const newId = idSource('new');
+    const colors = [{ id: colorGroupId('red'), color, name: 'Red', strips }];
+    const painted = mustRun(canvas.design, { kind: 'setColors', colors }, newId);
+    const motifs = painted.palette.flatMap(({ id, motif }) =>
+      motif.kind === 'star' ? [{ def: id, motif: { ...motif, angle: degrees(motif.angle - 2) } }] : [],
+    );
+    const edited = mustRun(painted, { kind: 'setMotifs', motifs }, newId);
+    expect(edited.groups).not.toEqual(painted.groups);
+    // Every strand still connects the same edges, and has its color.
+    const named = (design: Design) =>
+      new Set(design.colors[0]?.strips.flat().map(({ tile, strand }) => `${tile}/${strand}`));
+    expect(named(edited).size).toBe(named(painted).size);
+    const [found] = recolorStrips(edited.colors, trace(edited));
+    expect(found?.strips).toHaveLength(strips.length);
   });
   test('squares whose strands do not meet stay empty, and are listed', () => {
     const canvas = new Canvas(input).play(flatterStars);

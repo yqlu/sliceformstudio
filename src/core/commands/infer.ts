@@ -18,6 +18,21 @@ export function inferMotifs(design: Design): Result<Design, CommandError> {
   return tiles.length === 0 ? err({ kind: 'nothingToInfer' }) : ok(inferTiles(design, tiles));
 }
 
+/** Does the tiles again that were inferred before and are joined to one of the `changed` ones. */
+export function inferAgain(design: Design, changed: ReadonlySet<TileId>): Design {
+  const index = indexDesign(design);
+  const affected = allTiles(index).filter(
+    ({ id, tile, def }) =>
+      def.motif.kind === 'infer' &&
+      tile.ownStrands !== undefined &&
+      shapeEdges(def.shape).some((_, i, { length }) => {
+        const partner = index.partner({ tile: id, edge: edgeIndex(i, length) })?.edge;
+        return partner !== undefined && changed.has(partner.tile);
+      }),
+  );
+  return affected.length === 0 ? design : inferTiles(design, affected);
+}
+
 /**
  * Tiles are done in order, and each one sees what the ones before it got. One whose strands can't be paired up
  * stays empty.

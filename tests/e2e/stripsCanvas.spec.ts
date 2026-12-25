@@ -411,7 +411,10 @@ test.describe('strips that can’t be put together', () => {
     for (let i = 0; i < 8; i++) {
       const [right, down] = [Math.cos((i * Math.PI) / 4), Math.sin((i * Math.PI) / 4)];
       expect(await colorAt(editor, { x: x + 9 * right, y: y + 9 * down })).toBe('rgb(217, 45, 32)');
-      expect(await colorAt(editor, { x: x + 11.5 * right, y: y + 11.5 * down })).toBe('rgb(255, 255, 255)');
+      const outside = await colorAt(editor, { x: x + 11.5 * right, y: y + 11.5 * down });
+      // Nearly, because the edges of a line are blurred.
+      const [red = 0, green = 0, blue = 0] = (outside.match(/\d+/g) ?? []).map(Number);
+      expect(Math.min(red, green, blue), outside).toBeGreaterThan(240);
     }
     for (let i = 0; i < 4; i++) await editor.button('Zoom out').click();
     await expect.poll(size).toBeCloseTo(before, 0);

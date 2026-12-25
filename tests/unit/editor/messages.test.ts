@@ -1,0 +1,93 @@
+import { describe, expect, test } from 'vitest';
+import type { CommandError } from '../../../src/core/commands/command.ts';
+import { regularTileDef, typedTileDef } from '../../../src/core/commands/newTileDef.ts';
+import { openDesign } from '../../../src/core/file/openDesign.ts';
+import {
+  commandMessage,
+  openMessage,
+  regularTileMessage,
+  typedTileMessage,
+} from '../../../src/editor/text/messages.ts';
+import { idSource } from '../../support/compare.ts';
+import { corpusText } from '../../support/recordings.ts';
+
+/** Whole sentences, without words that only a programmer knows. */
+function expectPlain(message: string): void {
+  expect(message).toMatch(/^[“\p{Lu}].*\.$/u);
+  expect(message).not.toMatch(/undefined|null|NaN|\[object|json|valid|polygon|pattern/i);
+}
+
+test.each<[CommandError['kind'], RegExp]>([
+  ['notFound', /gone/],
+  ['tileDefInUse', /on the canvas/],
+  ['edgeLengthMismatch', /different lengths/],
+  ['edgeAlreadyJoined', /already joined/],
+  ['alreadyConnected', /same group/],
+  ['notJoined', /nothing to break/],
+  ['nothingToInfer', /inferred motif/],
+])('a command refused with %s is explained', (kind, words) => {
+  expectPlain(commandMessage({ kind }));
+  expect(commandMessage({ kind })).toMatch(words);
+});
+
+describe('a file that can’t be opened', () => {
+  const messageFor = (text: string) => {
+    const opened = openDesign(text, idSource());
+    if (opened.ok) throw new Error('This file opens');
+    return openMessage(opened.error, 'star');
+  };
+  test.each([
+    ['<!doctype html>', /isn’t a Sliceform Studio design/],
+    ['{"some": "file"}', /isn’t a Sliceform Studio design/],
+    ['{"version": "0.3"}', /isn’t a Sliceform Studio design/],
+    ['{"version": 0.1}', /version 0\.1 .* too old/],
+    ['{"version": 7}', /newer version/],
+    ['{"version": 1}', /damaged/],
+    ['{"version": 0.3}', /damaged/],
+  ])('%s', (text, words) => {
+    expectPlain(messageFor(text));
+    expect(messageFor(text)).toMatch(words);
+    expect(messageFor(text)).toContain('“star”');
+  });
+  test('one that lost the shapes of its tiles', () => {
+    expect(messageFor(corpusText('broken/missing_tile_definitions'))).toMatch(
+      /shape of one of its tiles is missing/,
+    );
+  });
+});
+
+describe('a tile that can’t be made', () => {
+  const messageFor = (lengths: string, angles: string) => {
+    const typed = { lengths, angles };
+    const made = typedTileDef(typed, idSource());
+    if (made.ok) throw new Error('This tile can be made');
+    return typedTileMessage(made.error, typed);
+  };
+  test.each([
+    ['', '', /Enter side lengths, angles or both/],
+    ['1, 1, 1; 1', '', /“;” can’t be here/],
+    ['1, 1, 1 +', '', /side lengths stop too early/],
+    ['1, 1, pi', '', /“pi” has no meaning here/],
+    ['1, 1, 1/0', '', /divides by zero/],
+    ['1, 1, sqrt(-2)', '', /no square root/],
+    ['1, 1, 9e999', '', /too large/],
+    ['1, 1', '', /at least 3 sides/],
+    ['1, 0, 1', '', /Side 2 has no length/],
+    ['1, 1, 9999999', '', /Side 3 is too long/],
+    ['', '90, 90, 400', /Angle 3 is impossible/],
+    ['1, 1, 1', '90, 90, 90, 90', /3 side lengths and 4 angles/],
+    ['', '90, 90, 90', /add up to 270°.* have to add up to 180°/],
+    ['1, 2, 1, 1', '90, 90, 90, 90', /misses the start of the first one by 1\./],
+  ])('%s and %s', (lengths, angles, words) => {
+    expectPlain(messageFor(lengths, angles));
+    expect(messageFor(lengths, angles)).toMatch(words);
+  });
+  test('too many brackets', () => {
+    expect(messageFor('('.repeat(200), '')).toMatch(/too many brackets/);
+  });
+  test('a regular one with too many sides', () => {
+    const made = regularTileDef(40, idSource());
+    if (made.ok) throw new Error('This tile can be made');
+    expect(regularTileMessage(made.error)).toBe('Enter a whole number from 3 to 18.');
+  });
+});

@@ -1,0 +1,101 @@
+import { useEffect, useLayoutEffect, useRef } from 'react';
+import { shownDesign } from '../store/editorState.ts';
+import { editorStore, useEditor } from '../store/editorStore.ts';
+import { GroupDrawing, StrandDefinitions } from './GroupDrawing.tsx';
+import { Highlights } from './Highlights.tsx';
+import { PointerInput } from './PointerInput.ts';
+import { boundsOf, sceneOf } from './scene.ts';
+import { canvasTools } from './tools/canvasTools.ts';
+import { currentViewport, setCurrentViewport, Viewport } from './Viewport.ts';
+
+/** With more tiles than this, painting all of them can take longer than a frame has. */
+const MANY_TILES = 300;
+
+const sceneNow = () => sceneOf(shownDesign(editorStore.getState()));
+
+/** Shows the design and hands the pointer to the tool of the current mode. */
+export function Canvas() {
+  const container = useRef<HTMLElement>(null);
+  const layer = useRef<HTMLDivElement>(null);
+  const world = useRef<SVGGElement>(null);
+  const opened = useEditor((state) => state.opened);
+
+  // Before the first paint, so that a design is never seen at the wrong place.
+  useLayoutEffect(() => {
+    if (!container.current || !layer.current || !world.current) return;
+    const viewport: Viewport = new Viewport(
+      { container: container.current, layer: layer.current, world: world.current },
+      {
+        mayMove: (event) => input.mayPan(event),
+        onView: (view) => editorStore.getState().setView(view),
+        bounds: () => boundsOf(sceneNow()),
+        isLarge: () => sceneNow().tiles.length > MANY_TILES,
+      },
+    );
+    const tools = canvasTools(editorStore);
+    const input: PointerInput = new PointerInput(container.current, {
+      viewport: () => viewport,
+      scene: sceneNow,
+      tool: () => tools[editorStore.getState().mode.kind],
+    });
+    setCurrentViewport(viewport);
+    return () => {
+      setCurrentViewport(null);
+      input.destroy();
+      viewport.destroy();
+    };
+  }, []);
+
+  // The view in a file was made for a window of another size, so a design opens with all of it in view.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: whenever another design was opened
+  useLayoutEffect(() => currentViewport()?.fit(), [opened]);
+
+  useEffect(
+    () =>
+      editorStore.subscribe(({ design: { view } }, before) => {
+        if (view !== before.design.view) currentViewport()?.show(view);
+      }),
+    [],
+  );
+
+  return (
+    <section
+      ref={container}
+      data-canvas
+      aria-label="Canvas"
+      aria-describedby="canvas-summary"
+      // biome-ignore lint/a11y/noNoninteractiveTabindex: shortcuts work on the selection here
+      tabIndex={0}
+      className="absolute inset-0 touch-none overflow-hidden bg-canvas -outline-offset-2 data-[cursor=move]:cursor-move data-[cursor=pan]:cursor-grab data-[cursor=pointer]:cursor-pointer data-[cursor=rotate]:cursor-crosshair data-[cursor=pan]:active:cursor-grabbing"
+    >
+      <div ref={layer} className="absolute inset-0 origin-top-left">
+        <svg aria-hidden className="absolute size-full overflow-visible fill-none [stroke-linejoin:round]">
+          <Definitions />
+          <g ref={world}>
+            <Groups />
+            <Highlights />
+          </g>
+        </svg>
+      </div>
+      <Summary />
+    </section>
+  );
+}
+
+const Definitions = () => <StrandDefinitions palette={useEditor((state) => shownDesign(state).palette)} />;
+
+function Groups() {
+  const { index } = useEditor((state) => sceneOf(shownDesign(state)));
+  return index.design.groups.map((group) => <GroupDrawing key={group.id} group={group} index={index} />);
+}
+
+/** What screen readers say about the drawing. */
+function Summary() {
+  const { index, tiles } = useEditor((state) => sceneOf(shownDesign(state)));
+  const count = (number: number, thing: string) => `${number} ${thing}${number === 1 ? '' : 's'}`;
+  return (
+    <p id="canvas-summary" className="sr-only">
+      {`${count(tiles.length, 'tile')} in ${count(index.design.groups.length, 'group')}`}
+    </p>
+  );
+}

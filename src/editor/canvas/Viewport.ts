@@ -1,0 +1,195 @@
+import { type Selection, select } from 'd3-selection';
+import { type ZoomBehavior, type ZoomTransform, zoom, zoomIdentity, zoomTransform } from 'd3-zoom';
+import { apply, invert, type Point } from '../../core/geometry/space.ts';
+import type { Design } from '../../core/model/design.ts';
+import type { Box } from '../drawing/box.ts';
+
+type View = Design['view'];
+
+const MIN_ZOOM = 0.02;
+const MAX_ZOOM = 20;
+/** What zoom to fit leaves free on each side, as a part of the width or height. */
+const FIT_MARGIN = 0.05;
+/** Zoom to fit doesn't blow up a design of a few tiles more than this. */
+const MAX_FIT_ZOOM = 1.5;
+/** While zooming a layer further than this, it is drawn again, so that it never gets too coarse. */
+const MAX_STRETCH = 2;
+
+interface ViewportParts {
+  /** The part of the page that shows the canvas. It listens to the wheel, the mouse and touches. */
+  readonly container: HTMLElement;
+  /** Fills the container and holds the drawing. */
+  readonly layer: HTMLElement;
+  /** What is drawn in canvas coordinates. */
+  readonly world: SVGGElement;
+}
+interface ViewportOptions {
+  /** Whether a press on the canvas or a turn of the wheel is for the viewport. */
+  readonly mayMove: (event: Event) => boolean;
+  /** The view after a gesture. */
+  readonly onView: (view: View) => void;
+  /** What zoom to fit shows. */
+  readonly bounds: () => Box | null;
+  /** Too large to draw again for each frame. */
+  readonly isLarge: () => boolean;
+}
+
+/**
+ * Pans and zooms. During a gesture, the layer with the finished drawing is moved, which React knows nothing about. The
+ * drawing itself only changes at the end. A small drawing is still painted for each frame, which keeps its lines sharp. A
+ * large one becomes a layer of the graphics card, and gets sharp again at the end.
+ */
+export class Viewport {
+  readonly #parts: ViewportParts;
+  readonly #options: ViewportOptions;
+  readonly #selection: Selection<HTMLElement, unknown, null, undefined>;
+  readonly #zoom: ZoomBehavior<HTMLElement, unknown>;
+  readonly #resizing: ResizeObserver;
+  #size: { readonly width: number; readonly height: number };
+  /** The view for which the drawing was made. */
+  #drawn: ZoomTransform = zoomIdentity;
+  #isFitted = false;
+
+  constructor(parts: ViewportParts, options: ViewportOptions) {
+    this.#parts = parts;
+    this.#options = options;
+    this.#size = this.#measure();
+    this.#zoom = zoom<HTMLElement, unknown>()
+      .scaleExtent([MIN_ZOOM, MAX_ZOOM])
+      .filter(options.mayMove)
+      .on('start', () => {
+        if (options.isLarge()) parts.layer.style.willChange = 'transform';
+      })
+      .on('zoom', ({ transform }: { readonly transform: ZoomTransform }) => this.#follow(transform))
+      .on('end', () => this.#settle());
+    this.#selection = select(parts.container);
+    // A double click is two clicks on tiles, and nothing else.
+    this.#selection.call(this.#zoom).on('dblclick.zoom', null);
+    this.#resizing = new ResizeObserver(() => this.#resized());
+    this.#resizing.observe(parts.container);
+    this.#draw(this.#transform);
+  }
+
+  destroy(): void {
+    this.#resizing.disconnect();
+    this.#selection.on('.zoom', null);
+  }
+
+  /** Right now, also in the middle of a gesture. */
+  get view(): View {
+    const { k, x, y } = this.#transform;
+    return { a: k, b: 0, c: 0, d: k, e: x, f: y };
+  }
+  get zoom(): number {
+    return this.#transform.k;
+  }
+
+  /** From a place in the window, as pointer events give it. */
+  toCanvas({ clientX, clientY }: { readonly clientX: number; readonly clientY: number }): Point<'canvas'> {
+    const { left, top } = this.#parts.container.getBoundingClientRect();
+    return apply(invert(this.view), { x: clientX - left, y: clientY - top });
+  }
+
+  /** Whether a place in the window is on the canvas and not on something in front of it. */
+  isOver({ clientX, clientY }: { readonly clientX: number; readonly clientY: number }): boolean {
+    return this.#parts.container.contains(document.elementFromPoint(clientX, clientY));
+  }
+
+  /** Shows a view that came from somewhere else. */
+  show(view: View): void {
+    const { a, e, f } = view;
+    const { k, x, y } = this.#transform;
+    if (a !== k || e !== x || f !== y) this.#goTo(zoomIdentity.translate(e, f).scale(a));
+  }
+
+  /** All of the design, in the middle. An empty canvas has its origin there, at 1:1. */
+  fit(): void {
+    const box = this.#options.bounds() ?? { left: 0, top: 0, right: 0, bottom: 0 };
+    const { width, height } = this.#size;
+    const room = (size: number) => size * (1 - 2 * FIT_MARGIN);
+    const scale = Math.min(room(width) / (box.right - box.left), room(height) / (box.bottom - box.top));
+    const k = Number.isFinite(scale) ? Math.min(MAX_FIT_ZOOM, scale) : 1;
+    const [x, y] = [(box.left + box.right) / 2, (box.top + box.bottom) / 2];
+    this.#goTo(zoomIdentity.translate(width / 2 - k * x, height / 2 - k * y).scale(k));
+    this.#isFitted = true;
+  }
+
+  /** The middle of the canvas stays where it is. */
+  zoomTo(zoom: number): void {
+    this.#zoom.scaleTo(this.#selection, zoom);
+  }
+  zoomBy(factor: number): void {
+    this.#zoom.scaleBy(this.#selection, factor);
+  }
+  /** px on the screen. */
+  panBy(x: number, y: number): void {
+    const { k } = this.#transform;
+    this.#zoom.translateBy(this.#selection, x / k, y / k);
+  }
+
+  get #transform(): ZoomTransform {
+    return zoomTransform(this.#parts.container);
+  }
+  #goTo(transform: ZoomTransform): void {
+    this.#zoom.transform(this.#selection, transform);
+  }
+
+  #follow(to: ZoomTransform): void {
+    this.#isFitted = false;
+    const from = this.#drawn;
+    const stretch = to.k / from.k;
+    if (stretch > MAX_STRETCH || stretch < 1 / MAX_STRETCH) {
+      this.#draw(to);
+      return;
+    }
+    const [x, y] = [to.x - from.x * stretch, to.y - from.y * stretch];
+    this.#parts.layer.style.transform = `translate(${x}px,${y}px) scale(${stretch})`;
+  }
+
+  #settle(): void {
+    this.#parts.layer.style.willChange = '';
+    this.#draw(this.#transform);
+    this.#options.onView(this.view);
+  }
+
+  #draw(transform: ZoomTransform): void {
+    const { layer, world } = this.#parts;
+    layer.style.transform = '';
+    world.setAttribute('transform', transform.toString());
+    if (transform.k !== this.#drawn.k || !world.style.length) setLineWidths(world, transform.k);
+    this.#drawn = transform;
+  }
+
+  #measure() {
+    const { clientWidth: width, clientHeight: height } = this.#parts.container;
+    return { width, height };
+  }
+  /** What was in the middle stays there. If all of the design was in view, it still is. */
+  #resized(): void {
+    const before = this.#size;
+    this.#size = this.#measure();
+    const { width, height } = this.#size;
+    if (width === before.width && height === before.height) return;
+    if (this.#isFitted) this.fit();
+    else this.panBy((width - before.width) / 2, (height - before.height) / 2);
+  }
+}
+
+/**
+ * Lines get thinner when zooming out, but less than the drawing does, so that strands can still be told apart. The widths
+ * are in px on the canvas.
+ */
+function setLineWidths(world: SVGGElement, zoom: number): void {
+  const onScreen = Math.max(0.7, 1.75 * zoom ** 0.6);
+  world.style.setProperty('--strand-width', String(onScreen / zoom));
+  world.style.setProperty('--edge-width', String((onScreen * 0.75) / zoom));
+  world.style.setProperty('--screen-px', String(1 / zoom));
+}
+
+let current: Viewport | null = null;
+
+/** The one on the page, for buttons, shortcuts and tiles that come from the palette. */
+export const currentViewport = (): Viewport | null => current;
+export const setCurrentViewport = (viewport: Viewport | null): void => {
+  current = viewport;
+};

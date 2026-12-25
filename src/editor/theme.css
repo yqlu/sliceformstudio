@@ -1,0 +1,114 @@
+/* Everything that decides how the editor looks. Components only use what is named here. */
+@import "tailwindcss" source("..");
+
+@theme {
+  /* None of Tailwind's own colors, sizes and shadows, so that nothing else can slip in. */
+  --color-*: initial;
+  --font-*: initial;
+  --text-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --breakpoint-*: initial;
+
+  /* The table around the drawing */
+  --color-canvas: #ffffff;
+  --color-table: #f3f5f8;
+  --color-popup: #ffffff;
+  --color-hover: #e5eaf1;
+  --color-pressed: #d6dde7;
+  --color-line: #d3dae3;
+  --color-field-line: #7d899b;
+  --color-backdrop: rgb(24 33 47 / 0.32);
+
+  --color-ink: #18212f;
+  --color-ink-muted: #526074;
+  --color-ink-disabled: #97a1b0;
+
+  /* Selection and main actions */
+  --color-accent: #1d5fd1;
+  --color-accent-hover: #174ca8;
+  --color-accent-soft: #e2ebfb;
+  --color-on-accent: #ffffff;
+  --color-danger: #b3261e;
+
+  /* The drawing. Strands stand out, and everything else stays behind them. */
+  --color-strand: #14233b;
+  --color-tile: #f8fafc;
+  --color-edge-free: #98a4b3;
+  --color-edge-joined: #3c9a62;
+  --color-edge-break: #d92d20;
+
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --text-small: 0.75rem;
+  --text-small--line-height: 1rem;
+  --text-body: 0.8125rem;
+  --text-body--line-height: 1.125rem;
+  --text-field: 0.8125rem;
+  --text-title: 0.9375rem;
+  --text-title--line-height: 1.25rem;
+
+  --spacing: 0.25rem;
+  --spacing-control: 2rem;
+  --spacing-bar: 3rem;
+  /* As a column, and as a strip at the bottom. */
+  --spacing-palette: 12.5rem;
+  --spacing-palette-strip: 9.5rem;
+  --spacing-panel: 20rem;
+  --spacing-dialog: 27rem;
+  --spacing-icon: 1rem;
+  --spacing-tile-drawing: 4.5rem;
+
+  --radius-control: 0.3125rem;
+  --radius-popup: 0.5rem;
+  /* Only for what floats above everything else. */
+  --shadow-popup: 0 0 0 1px rgb(24 33 47 / 0.1), 0 6px 20px rgb(24 33 47 / 0.14);
+
+  /* From here on the palette is a column, and from the next on the panel has its own place beside the canvas. */
+  --breakpoint-column: 48rem;
+  --breakpoint-wide: 64rem;
+
+  --default-transition-duration: 120ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --default-transition-duration: 0s;
+  }
+}
+
+/* Where the palette is a column. */
+@media (width >= 48rem) {
+  :root {
+    --spacing-tile-drawing: 6.5rem;
+  }
+}
+
+/* Fingers need more room, and phones zoom in on fields with small text. */
+@media (pointer: coarse) {
+  :root {
+    --spacing-bar: 3.5rem;
+    --spacing-control: 2.75rem;
+    --text-field: 1rem;
+  }
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    font-size: 100%;
+  }
+  body {
+    background: var(--color-table);
+    color: var(--color-ink);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    overflow: hidden;
+    overscroll-behavior: none;
+    user-select: none;
+    -webkit-text-size-adjust: 100%;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 1px;
+  }
+}

@@ -125,6 +125,12 @@ describe('where the legacy search never returns', () => {
     expectVector(visited.slice(0, 60), levelsOff?.visited ?? [], 'visited');
   });
 
+  test('bracket gives up on a minimum that is farther away than any drawing is large', () => {
+    // Neighbouring numbers are further apart there than the precision, so the golden section would never end.
+    expect(run(bracket(0, 0.001), (x) => Math.abs(x - 1e13)).found).toBeNull();
+    expect(run(bracket(0, 0.001), (x) => Math.abs(x + 1e5)).found).not.toBeNull();
+  });
+
   test('powell then stays where it is along that direction', () => {
     const { found } = run(powell([0, 5], 0.001), ([x = 0, y = 0]) => f(x) + (y - 3) ** 2);
     expect(found[0]).toBe(0);

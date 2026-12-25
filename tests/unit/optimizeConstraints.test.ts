@@ -177,6 +177,24 @@ describe('totals around the start', () => {
   });
 });
 
+test('a result has only the motifs that are not as they were', () => {
+  const set = defined(
+    probes.totals.find(({ name }) => name.startsWith('two Hankin angles')),
+    'two angles',
+  );
+  const legacy = new LegacyDesign(corpusText(set.design));
+  const constraints = set.constraints.map((constraint) => legacy.constraint(constraint, 'picked'));
+  const { variables, start, resultAt } = unwrap(createObjective(legacy.design, constraints));
+  const [first, second] = variables.map(({ def }) => def);
+  expect(first).not.toBe(second);
+  const changedAt = (...offset: Vector) =>
+    resultAt(start.map((x, i) => x + (offset[i] ?? 0)))?.motifs.map(({ def }) => def);
+  expect(changedAt(0, 0)).toEqual([]);
+  expect(changedAt(-1, 0)).toEqual([first]);
+  expect(changedAt(0, -1)).toEqual([second]);
+  expect(changedAt(-1, -1)).toEqual([first, second]);
+});
+
 /**
  * Control points are rounded to 6 decimals of an edge before they are drawn. In Dendrite some lie exactly
  * between two such numbers, so noise in the 16th digit decides. There the recording has to match one of the

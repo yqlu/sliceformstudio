@@ -3,7 +3,14 @@ import { describe, expect, test } from 'vitest';
 import { defined } from '../../src/core/brand.ts';
 import { compose, type Point, translation } from '../../src/core/geometry/space.ts';
 import { samePlace } from '../../src/core/geometry/vector.ts';
-import type { Design, MeasuredGroup } from '../../src/core/model/design.ts';
+import type { CropPoint, Design, MeasuredGroup } from '../../src/core/model/design.ts';
+import { indexDesign } from '../../src/core/model/designIndex.ts';
+import { shapeEdges } from '../../src/core/model/shape.ts';
+import { edgeEnds } from '../../src/core/pattern/strand.ts';
+import { Crossings } from '../../src/core/trace/crossings.ts';
+import { pathOf } from '../../src/core/trace/path.ts';
+import { sectionsOfPath } from '../../src/core/trace/sections.ts';
+import type { TracedGroup } from '../../src/core/trace/strip.ts';
 import type { StrandTable } from '../../src/core/trace/traceGroup.ts';
 import { passagesOf } from '../support/passages.ts';
 import { randomDesign } from '../support/randomDesign.ts';
@@ -21,6 +28,27 @@ const conflictsOf = (design: Design, strands: StrandTable): readonly XY[] =>
 test.each(DESIGNS)('%s has none', (name) => {
   const { design, storedStrands } = openStored(corpusText(name));
   expect(conflictsOf(design, storedStrands)).toEqual([]);
+});
+
+test.each(DESIGNS)('%s has none, however it is cropped', (name) => {
+  // All strips end at the outside, and that always works. Crop lines often pass within a pixel of a crossing, and
+  // there the legacy app takes the plain ends of the strips for more crossings.
+  const { design, storedStrands } = openStored(corpusText(name));
+  const tiles = design.groups.flatMap((group) => group.tiles.map((tile) => tile.id));
+  let number = name.length;
+  const random = (below: number) => {
+    number = (number * 7919 + 104729) % 1299709;
+    return number % below;
+  };
+  const points = (kind: 'center' | 'vertex'): readonly CropPoint[] =>
+    Array.from({ length: tiles.length === 0 ? 0 : 4 }, () => {
+      const tile = defined(tiles[random(tiles.length)], 'tile');
+      return kind === 'center' ? { kind, tile } : { kind, tile, vertex: random(3) };
+    });
+  for (const kind of ['center', 'center', 'vertex', 'vertex'] as const) {
+    const crop = { enabled: true, points: points(kind) };
+    expect(conflictsOf({ ...design, crop }, storedStrands)).toEqual([]);
+  }
 });
 
 test('in random designs, all places where two strips cross on the same level', async () => {
@@ -49,6 +77,52 @@ test('in random designs, all places where two strips cross on the same level', a
   expect(found).toBeGreaterThan(50);
 });
 
+/** Whether some choice of the strips that start over leaves no two that cross on the same level. */
+function canTakeTurns(design: Design, { group, strips, strands }: TracedGroup): boolean {
+  const index = indexDesign(design);
+  const tiles = new Map(
+    index.tiles(group).map((placed) => {
+      const own = defined(strands.get(placed.id), 'strands');
+      const ends = edgeEnds(own, shapeEdges(placed.def.shape).length);
+      return [placed.id, { placed, strands: own, ends, endsBeforeCropping: ends }];
+    }),
+  );
+  const inSections = strips.map((strip) => {
+    const path = pathOf(strip, tiles);
+    return { path, sections: sectionsOfPath(path) };
+  });
+  const crossings = new Crossings(index, tiles, inSections);
+  /** Whether the first strip starts over, for each of the others that are linked to it. */
+  const starts: (boolean | undefined)[] = strips.map(() => undefined);
+  const follow = (strip: number, over: boolean): boolean => {
+    const known = starts[strip];
+    if (known !== undefined) return known === over;
+    starts[strip] = over;
+    return defined(crossings.stops[strip], 'stops').every(
+      (stop) =>
+        !stop.onBothLevels &&
+        crossings
+          .across(stop)
+          .every((other) => follow(other.strip, over === ((stop.position + other.position) % 2 === 1))),
+    );
+  };
+  return strips.every((_, strip) => starts[strip] !== undefined || follow(strip, true));
+}
+
+test('in random designs, only if there is no way for the strips to take turns', async () => {
+  const counts = { with: 0, without: 0 };
+  await fc.assert(
+    fc.property(randomDesign, ({ design, strands }) => {
+      for (const traced of traceAll(design, strands)) {
+        expect(traced.conflicts.length === 0).toBe(canTakeTurns(design, traced));
+        counts[traced.conflicts.length > 0 ? 'with' : 'without']++;
+      }
+    }),
+    { numRuns: 400, seed: 2 },
+  );
+  expect(Math.min(counts.with, counts.without)).toBeGreaterThan(30);
+});
+
 describe('in one tile', () => {
   // A level strip and an arch cross at x = -110 and x = -40. Other strips end between the two and cross only one of
   // them. If one level fits at the first crossing, it doesn't at the second, and the legacy app doesn't say so.
@@ -72,8 +146,8 @@ describe('in one tile', () => {
     expect(open(name)).toEqual([[-110, 110]]);
   });
 
-  test('three strands through one point, which is listed once', () => {
-    expect(open('threeThroughOnePoint')).toEqual([[75, 43.3]]);
+  test('none for three strands through one point, where each goes over one and under another', () => {
+    expect(open('threeThroughOnePoint')).toEqual([]);
   });
 });
 

@@ -142,10 +142,10 @@ describe('what covers the end of a strip', () => {
       expect(strips.every(({ extended }) => extended.end)).toBe(true);
       return outlines;
     };
-    const [under = [], over = []] = outlinesOf(...pair);
-    expect(under).toHaveLength(2);
-    expect(over).toHaveLength(1);
-    expect(outlinesOf(beside, ...pair).slice(1)).toEqual([under, over]);
+    // Without the third strand, the first one of the two goes under, and is cut in two.
+    expect(outlinesOf(...pair).map((outline) => outline.length)).toEqual([2, 1]);
+    const [under, over] = outlinesOf(...pair.toReversed());
+    expect(outlinesOf(beside, ...pair).slice(1)).toEqual([over, under]);
   });
 
   test('nothing, if every strand that it crossed at an edge was cropped away', () => {

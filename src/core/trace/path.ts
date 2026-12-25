@@ -42,3 +42,12 @@ export function crossesBetween(from: Step, to: Step): boolean {
   // Only one of the tiles knows about it if the other strip ends at the edge.
   return !bounces && (exit.crosses || entry.crosses);
 }
+
+/**
+ * Which ends of a strip are extended: those of an open one that are at a crossing. So there is a slit between an
+ * extension and the rest of the strip.
+ */
+export function extendedEnds({ steps, closed }: Path): Strip['extended'] {
+  const [first, last] = [defined(steps[0], 'first strand'), defined(steps.at(-1), 'last strand')];
+  return { start: !closed && entryOf(first).crosses, end: !closed && exitOf(last).crosses };
+}

@@ -10,7 +10,6 @@ import { generateStrands } from '../../src/core/pattern/generate.ts';
 import { MOTIF_PARAMETERS } from '../../src/core/pattern/parameters.ts';
 import { cutTemplate } from '../../src/core/trace/cutTemplate.ts';
 import { outlineStrips } from '../../src/core/trace/outline.ts';
-import { PointSet } from '../../src/core/trace/overUnder.ts';
 import type { TracedGroup } from '../../src/core/trace/strip.ts';
 import type { StrandTable } from '../../src/core/trace/traceGroup.ts';
 import { mustRun } from '../support/commands.ts';
@@ -135,13 +134,5 @@ describe('mirrored rays that are parallel, so that they meet absurdly far away',
     expect(Math.max(...vertices.map(({ x, y }) => Math.hypot(x, y)))).toBeGreaterThan(1e12);
     // Clipper opens a browser dialog for coordinates that are too large for it.
     expect(outlineStrips(drawn, defined(group, 'group')).flat(2).every(isFinitePoint)).toBe(true);
-  });
-
-  test('can be crossings that are looked up by their place', () => {
-    // So far out, x + 1 is the same number as x.
-    const points = new PointSet();
-    points.add([{ x: 1e17, y: -1e17 }]);
-    expect(points.has({ x: 1e17, y: -1e17 })).toBe(true);
-    expect(points.has({ x: 1e300, y: 0 })).toBe(false);
   });
 });

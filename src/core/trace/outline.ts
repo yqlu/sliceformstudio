@@ -9,9 +9,10 @@ import { edgeEnds } from '../pattern/strand.ts';
 import type { Polyline } from './clipper.ts';
 import { Crossings } from './crossings.ts';
 import { nonPlanarTest } from './nonPlanar.ts';
+import { pathOf } from './path.ts';
 import { halfWidthFor, type PieceShape, pieceOutliner } from './pieceOutline.ts';
 import { type Piece, passesOver, visiblePieces } from './pieces.ts';
-import { extendSections, type StripPoint, sectionsOfStrips } from './sections.ts';
+import { extendSections, type StripPoint, sectionsOfPath } from './sections.ts';
 import type { StripOutline, TracedGroup } from './strip.ts';
 import type { TileStrands } from './tileStrands.ts';
 
@@ -29,7 +30,10 @@ function pieceShapes(
   extension: number,
 ): readonly (readonly PieceShape[])[] {
   const tiles = tracedTiles(index, traced);
-  const strips = sectionsOfStrips(traced.strips, tiles);
+  const strips = traced.strips.map((strip) => {
+    const path = pathOf(strip, tiles);
+    return { strip, path, sections: sectionsOfPath(path) };
+  });
   const crossings = new Crossings(index, tiles, strips);
   const isNonPlanar = nonPlanarTest(index);
   const pieces = strips.map(({ strip, sections }) =>

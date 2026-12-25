@@ -1,12 +1,10 @@
 import type { TileId } from '../brand.ts';
 import { defined } from '../brand.ts';
 import { near, round6, sortedBy, TOLERANCE } from '../geometry/numeric.ts';
-import type { Point } from '../geometry/space.ts';
 import { distance, samePlace } from '../geometry/vector.ts';
 import type { DesignIndex } from '../model/designIndex.ts';
 import type { EdgeEnd } from '../pattern/strand.ts';
-import { PointSet } from './overUnder.ts';
-import { crossesBetween, strandOf } from './path.ts';
+import { crossesBetween, extendedEnds, strandOf } from './path.ts';
 import type { StripPoint, StripSections } from './sections.ts';
 import type { TileStrands } from './tileStrands.ts';
 
@@ -16,11 +14,15 @@ type CrossingPoint = Extract<StripPoint, { readonly kind: 'end' | 'crossing' }>;
 export interface Stop {
   /** Position of the strip in the list. */
   readonly strip: number;
+  /** Counted from the strip's first crossing. It takes turns between over and under along them. */
+  readonly position: number;
+  /**
+   * This is the first crossing of a loop that has an odd number of them. So it comes back here on the other level,
+   * and is on both.
+   */
+  readonly onBothLevels: boolean;
   /** One, or two at an edge between tiles: where the strip leaves one tile and where it enters the other. */
   readonly points: readonly CrossingPoint[];
-  /** A loop with an odd number of crossings comes back to the first one on the other level, so it is on both. */
-  readonly over: boolean;
-  readonly under: boolean;
 }
 
 /**
@@ -33,16 +35,16 @@ const CROP_LINE_REACH = 10;
 export class Crossings {
   readonly #index: DesignIndex;
   readonly #tiles: ReadonlyMap<TileId, TileStrands>;
-  /** Strip by strip, in order. */
-  readonly stops: readonly Stop[];
+  /** Strip by strip, in order along each. */
+  readonly stops: readonly (readonly Stop[])[];
   readonly #byPoint: ReadonlyMap<string, Stop>;
 
   constructor(index: DesignIndex, tiles: ReadonlyMap<TileId, TileStrands>, strips: readonly StripSections[]) {
     this.#index = index;
     this.#tiles = tiles;
-    this.stops = strips.flatMap(stopsAlong);
+    this.stops = strips.map(stopsAlong);
     this.#byPoint = new Map(
-      this.stops.flatMap((stop) => stop.points.map((point) => [keyOf(point), stop] as const)),
+      this.stops.flat().flatMap((stop) => stop.points.map((point) => [keyOf(point), stop] as const)),
     );
   }
 
@@ -76,8 +78,8 @@ const isCrossingPoint = (point: StripPoint | undefined): point is CrossingPoint 
   point?.kind === 'end' || point?.kind === 'crossing';
 
 /** In order along the strip. A closed one starts with its first crossing and comes back to it at the end. */
-function stopsAlong({ strip, path: { steps }, sections }: StripSections, position: number): readonly Stop[] {
-  const { closed, extended, startsOver } = strip;
+function stopsAlong({ path, sections }: StripSections, strip: number): readonly Stop[] {
+  const { steps, closed } = path;
   const crossesInside = steps.some((step) => strandOf(step).crossings.length > 0);
   const crossesAtEdge = steps.some((step, i) =>
     crossesBetween(defined(steps.at(i - 1), 'step before'), step),
@@ -86,37 +88,16 @@ function stopsAlong({ strip, path: { steps }, sections }: StripSections, positio
 
   const [start, end] = [sections[0]?.[0], sections.at(-1)?.at(-1)];
   const between = sections.slice(1).map((section, i) => [sections[i]?.at(-1), section[0]]);
+  const { start: crossesAtStart, end: crossesAtEnd } = extendedEnds(path);
   const places = closed
     ? [[end, start], ...between]
-    : [...(extended.start ? [[start]] : []), ...between, ...(extended.end ? [[end]] : [])];
-  const comesBackTurned = closed && places.length % 2 === 1;
-  return places.map((points, i) => {
-    const over = startsOver === (i % 2 === 0);
-    const isBoth = comesBackTurned && i === 0;
-    return {
-      strip: position,
-      points: [...new Set(points.filter(isCrossingPoint))],
-      over: over || isBoth,
-      under: !over || isBoth,
-    };
-  });
-}
-
-/**
- * The places where strips cross that are on the same level there, so that the paper can't be put together. Each
- * place once, as a point of the group.
- */
-export function findConflicts(crossings: Crossings): readonly Point<'group'>[] {
-  const conflicts = new PointSet();
-  const done = new Set<Stop>();
-  for (const stop of crossings.stops) {
-    done.add(stop);
-    const others = crossings.across(stop).filter((other) => !done.has(other));
-    const [place] = stop.points;
-    if (!place || !others.some((other) => (stop.over && other.over) || (stop.under && other.under))) continue;
-    if (!conflicts.has(place.at)) conflicts.add([place.at]);
-  }
-  return conflicts.points;
+    : [...(crossesAtStart ? [[start]] : []), ...between, ...(crossesAtEnd ? [[end]] : [])];
+  return places.map((points, position) => ({
+    strip,
+    position,
+    onBothLevels: closed && position === 0 && places.length % 2 === 1,
+    points: [...new Set(points.filter(isCrossingPoint))],
+  }));
 }
 
 const endKey = (tile: TileStrands, strand: number, atStart: boolean) =>

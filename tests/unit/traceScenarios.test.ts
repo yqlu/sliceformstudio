@@ -139,23 +139,32 @@ describe('small designs that show one thing each', () => {
     expectCutTemplate(cutTemplate(lengths, openStored(input).design.settings), recorded);
   });
 
-  test('three strands through one point are only drawn differently where they meet', () => {
-    // All of them have a section of length 0 there. The legacy app draws it as a square that is as large as a strip
-    // is wide, whichever way the strands run.
-    const { input, outlines } = defined(
+  test('three strands through one point take turns, and are only drawn differently there', () => {
+    // The legacy app goes by the place, where there is something over and something under. So it finds a contradiction
+    // in strips 1 and 2, which it draws as if they went under first. Now every strip goes over one and under another.
+    const { input, traced, outlines } = defined(
       designs.find(({ name }) => name === THREE),
       THREE,
     );
     const { design, storedStrands } = openStored(input);
-    const recorded = defined(outlines, 'outlines');
+    const recorded = defined(traced, 'trace').groups;
+    expect(recorded.map((strips) => strips.map(({ direction }) => direction))).toEqual([[true, null, null]]);
+    const taking = [true, false, true];
+    expectRecordedStrips(
+      design,
+      storedStrands,
+      recorded.map((strips) => strips.map((strip, s) => ({ ...strip, direction: taking[s] ?? null }))),
+    );
+
+    // It also draws the section between the two crossings, which has no length, as a square.
     const drawn = outlinesOf(design, storedStrands);
     const all: readonly XY[] = [
       [0, 0],
       [0, 1],
       [0, 2],
     ];
-    expectOutlines(drawn, recorded, 0.1, all);
-    expectOutlines(drawn, recorded, 2.61);
+    expectOutlines(drawn, defined(outlines, 'outlines'), 0.1, all);
+    expectOutlines(drawn, defined(outlines, 'outlines'), 3.3);
   });
 
   const asRecorded = traceable.filter(({ name }) => !(name in TURNED) && name !== THREE);

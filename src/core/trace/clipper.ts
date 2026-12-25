@@ -52,14 +52,22 @@ export const subtract = (from: Region, cut: Region): Region =>
   combine(from, cut, ClipperLib.ClipType.ctDifference);
 export const intersect = (a: Region, b: Region): Region => combine(a, b, ClipperLib.ClipType.ctIntersection);
 export const union = (a: Region, b: Region): Region => combine(a, b, ClipperLib.ClipType.ctUnion);
+/** What outlines go round in the positive direction, without what they go round the other way. */
+export const goneRound = (region: Region): Region =>
+  combine(region, [], ClipperLib.ClipType.ctUnion, ClipperLib.PolyFillType.pftPositive);
 
-function combine(subject: Region, clip: Region, operation: number): Region {
-  const { Clipper, PolyType, PolyFillType } = ClipperLib;
+function combine(
+  subject: Region,
+  clip: Region,
+  operation: number,
+  fill = ClipperLib.PolyFillType.pftNonZero,
+): Region {
+  const { Clipper, PolyType } = ClipperLib;
   const scale = scaleFor(subject, clip);
   const clipper = new Clipper();
   clipper.AddPaths(toUnits(subject, scale), PolyType.ptSubject, true);
   clipper.AddPaths(toUnits(clip, scale), PolyType.ptClip, true);
   const solution: Paths = [];
-  clipper.Execute(operation, solution, PolyFillType.pftNonZero, PolyFillType.pftNonZero);
+  clipper.Execute(operation, solution, fill, fill);
   return fromUnits(solution, scale);
 }

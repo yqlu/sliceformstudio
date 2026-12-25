@@ -3,6 +3,7 @@ import { contains, signedArea } from '../geometry/polygon.ts';
 import { intersect } from '../geometry/segment.ts';
 import type { Point } from '../geometry/space.ts';
 import { add, cross, distance, dot, norm, scale, subtract } from '../geometry/vector.ts';
+import { MITER_LIMIT } from './clipper.ts';
 import type { Crossings, Stop } from './crossings.ts';
 import type { Section, StripPoint } from './sections.ts';
 import type { Strip } from './strip.ts';
@@ -304,8 +305,20 @@ function sideAlong(line: readonly At[], from: Place, to: Place, isOver: boolean)
       moves: true,
     };
   });
-  return { from, to, end: null, isOver, edges } as unknown as Writable<Side>;
+  const blunt = edges.flatMap((edge, i) => {
+    const next = edges[i + 1];
+    if (!next || !isTooSharp(edge, next)) return [edge];
+    const [across, along] = [add(edge.along, next.along), { x: edge.along.y, y: -edge.along.x }];
+    const length = norm(across);
+    const cut = length > 1e-6 ? scale(across, 1 / length) : along;
+    return [edge, { from: edge.to, to: next.from, along: cut, moves: true }];
+  });
+  return { from, to, end: null, isOver, edges: blunt } as unknown as Writable<Side>;
 }
+
+/** On the outer side of such a bend, the outline is cut off at half the width of the strip. */
+const isTooSharp = (a: Edge, b: Edge): boolean =>
+  cross(a.along, b.along) <= 0 && 1 + dot(a.along, b.along) < 2 / MITER_LIMIT ** 2;
 
 /** Without points where it goes straight on. */
 const straightened = (line: readonly At[]): readonly At[] =>

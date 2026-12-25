@@ -1,7 +1,9 @@
 import { defined } from '../brand.ts';
 import { signedArea } from '../geometry/polygon.ts';
+import { intersect } from '../geometry/segment.ts';
 import type { Point } from '../geometry/space.ts';
 import { cross, distance, dot, subtract } from '../geometry/vector.ts';
+import { goneRound } from './clipper.ts';
 import type { Face, Faces, Place, Side } from './faces.ts';
 import type { StripOutline } from './strip.ts';
 import type { Edge, Mark } from './wavefront.ts';
@@ -69,7 +71,9 @@ export class FaceOutliner {
     const first = defined(sides[0], 'side');
     if (first.after === first && first.end === null && !isAcross(first.to)) {
       // A loop that crosses nothing has an outline on each side.
-      return [this.#seenOf(first), this.#seenOf(first.twin)].flatMap(cleaned);
+      return [first, first.twin]
+        .map((side) => cleaned(this.#seenOf(side)))
+        .filter(({ length }) => length > 0);
     }
     // A side that goes round an end is its own twin, and there only once.
     const around = [...new Set([...sides, ...sides.map(({ twin }) => twin).reverse()])];
@@ -80,7 +84,10 @@ export class FaceOutliner {
       if (after === side.twin) return [...this.#seenOf(side), ...this.#under(side)];
       return [...this.#seenOf(side), ...(this.#buriedAt(after) ? [] : this.#over(side))];
     });
-    return cleaned(points);
+    const outline = cleaned(points);
+    if (outline.length === 0) return [];
+    // Where the strips over both of its ends take the same place, an outline goes round it the wrong way.
+    return crossesItself(outline) ? goneRound([outline]) : [outline];
   }
 
   #isClear({ face, from, to, end }: Side): boolean {
@@ -103,8 +110,9 @@ export class FaceOutliner {
     const next = this.#acrossFrom(side);
     const from = defined(this.#stepsOf(side)[this.#cornerAfter(side).before], 'corner');
     const to = defined(this.#stepsOf(next)[this.#cornerAfter(next.before).after], 'corner');
-    const edges = [...side.edges.slice(from.last), ...next.edges.slice(0, to.first + 1)];
-    const border = [from.mark, ...bendsBetween(edges, from.mark, to.mark), to.mark];
+    const before = { mark: from.mark, edges: side.edges.slice(from.last) };
+    const after = { mark: to.mark, edges: next.edges.slice(0, to.first + 1) };
+    const border = [from.mark, ...bendsBetween(before, [], after), to.mark];
     // Neither of the two strips goes past where another one has stopped it.
     const kept = [side, next.before].reduce<readonly At[]>((left, one) => {
       const { marks, corner } = this.#beyond(one);
@@ -116,11 +124,19 @@ export class FaceOutliner {
   /** Where a side and the one after it have ended, without the way from their crossing to their corner. */
   #beyond(side: Side): { readonly marks: readonly Mark[]; readonly corner: number } {
     const { before, after } = this.#cornerAfter(side);
-    const marks = [
-      ...this.#stepsOf(side).slice(0, before + 1),
-      ...this.#stepsOf(side.after).slice(after + 1),
-    ];
-    return { marks: marks.map(({ mark }) => mark), corner: before };
+    const corner = defined(this.#stepsOf(side)[before], 'corner').mark;
+    // From the corner outwards, so that the corner itself is what is left where several marks are in one place.
+    const apartFrom = (steps: readonly Step[]): readonly Mark[] => {
+      let last = corner;
+      return steps.flatMap(({ mark }) => {
+        if (distance(last, mark) < SAME) return [];
+        last = mark;
+        return [mark];
+      });
+    };
+    const arriving = apartFrom(this.#stepsOf(side).slice(0, before).toReversed()).toReversed();
+    const leaving = apartFrom(this.#stepsOf(side.after).slice(after + 1));
+    return { marks: [...arriving, corner, ...leaving], corner: arriving.length };
   }
 
   /** The same side of the strip behind the next crossing. */
@@ -146,11 +162,10 @@ export class FaceOutliner {
     const [before, after] = [below.twin.before, this.#acrossFrom(side)];
     const start = defined(this.#stepsOf(before)[this.#cornerAfter(before).before], 'corner');
     const end = defined(this.#stepsOf(after)[this.#cornerAfter(after.before).after], 'corner');
-    const points = bendsBetween(
-      [...before.edges.slice(start.last), ...side.edges, ...after.edges.slice(0, end.first + 1)],
-      start.mark,
-      end.mark,
-    );
+    const points = bendsBetween({ mark: start.mark, edges: before.edges.slice(start.last) }, side.edges, {
+      mark: end.mark,
+      edges: after.edges.slice(0, end.first + 1),
+    });
     // The end is as wide on both sides of its tip.
     const nearest = points.map((point, i) => ({ i, away: distance(point, tip) }));
     const two = nearest.sort((a, b) => a.away - b.away).slice(0, 2);
@@ -236,7 +251,8 @@ export class FaceOutliner {
         back += 1;
       while (isShared(on + 1) && above.at + on + 1 <= own.end && below.at - on - 1 >= its.start) on += 1;
       const [from, to] = [defined(mine[above.at - back], 'corner'), defined(mine[above.at + on], 'corner')];
-      const points = bendsBetween(above.side.edges.slice(from.last, to.first + 1), from.mark, to.mark);
+      const edges = above.side.edges.slice(from.last, to.first + 1);
+      const points = bendsBetween({ mark: from.mark, edges: [] }, edges, { mark: to.mark, edges: [] });
       for (const [{ side, at }, before, after, own] of [
         [above, back, on, points],
         [below, on, back, points.toReversed()],
@@ -272,8 +288,8 @@ function sharedBy(one: readonly Step[], other: readonly Step[], isCorner: boolea
     before -= 1;
     after += 1;
     const width = one[before]?.mark.width ?? 0;
-    if (width > widest.width) widest = { before, after, width };
-    else if (isCorner && width < widest.width) break;
+    if (width > widest.width + 1e-6) widest = { before, after, width };
+    else if (isCorner && width < widest.width - 1e-6) break;
   }
   return isCorner ? widest : { before, after };
 }
@@ -286,16 +302,29 @@ interface Bend {
   readonly at: At;
 }
 
+/** A corner of a face, and the edges of one strip that lead from there to a crossing or from the crossing to there. */
+interface CornerSide {
+  readonly mark: Mark;
+  readonly edges: readonly Edge[];
+}
+
 /**
- * The corners of a strip on its way over another one, between the corners of two faces. Both of these can have stopped at
- * another width. Then the corners in between are where they are at a width in between.
+ * The corners of a strip on its way over another one, between the corners of two faces. A bend beside one of these faces is as
+ * wide as its corner. One in the middle is in between.
  */
-function bendsBetween(edges: readonly Edge[], from: Mark, to: Mark): readonly At[] {
+function bendsBetween(start: CornerSide, middle: readonly Edge[], end: CornerSide): readonly At[] {
+  const [from, to] = [start.mark, end.mark];
+  const edges = [...start.edges, ...middle, ...end.edges];
+  const widthAt = (bend: number, { to: at }: Edge): number => {
+    if (bend < start.edges.length) return from.width;
+    if (bend > start.edges.length + middle.length) return to.width;
+    const [near, far] = [distance(at, from), distance(at, to)];
+    return from.width + (to.width - from.width) * (near + far > 0 ? near / (near + far) : 0.5);
+  };
   let bends = edges.slice(1).flatMap((after, i): readonly Bend[] => {
     const before = defined(edges[i], 'edge');
     if (isStraight(before, after)) return [];
-    const [near, far] = [distance(before.to, from), distance(before.to, to)];
-    const width = from.width + (to.width - from.width) * (near + far > 0 ? near / (near + far) : 0.5);
+    const width = widthAt(i + 1, before);
     return [{ before, after, width, at: meetingOf(before, after, width) }];
   });
   for (;;) {
@@ -416,9 +445,12 @@ const SMALLEST = 0.01;
 /** px */
 const SAME = 1e-3;
 
-/** Without points that add nothing. An empty list if nothing is left. */
-function cleaned(points: readonly At[]): StripOutline {
-  let left: readonly At[] = points.map(({ x, y }) => ({ x, y }));
+/**
+ * The other way round, so that an outline is positive and a hole in it negative, and without points that add nothing. No points
+ * if nothing is left.
+ */
+function cleaned(points: readonly At[]): readonly At[] {
+  let left: readonly At[] = points.map(({ x, y }) => ({ x, y })).reverse();
   for (;;) {
     const apart = left.filter((at, i) => distance(defined(left.at(i - 1), 'point'), at) >= SAME);
     const kept = apart.filter((at, i) => !isOnTheWay(at, apart.at(i - 1), apart[(i + 1) % apart.length]));
@@ -426,9 +458,16 @@ function cleaned(points: readonly At[]): StripOutline {
     if (kept.length === left.length) break;
     left = kept;
   }
-  const area = signedArea(left);
-  if (Math.abs(area) <= SMALLEST) return [];
-  return [area > 0 ? left : left.toReversed()];
+  return Math.abs(signedArea(left)) > SMALLEST ? left : [];
+}
+
+function crossesItself(outline: readonly At[]): boolean {
+  const lines = outline.map(
+    (from, i) => [from, defined(outline[(i + 1) % outline.length], 'point')] as const,
+  );
+  return lines.some((line, i) =>
+    lines.slice(i + 2, i === 0 ? -1 : undefined).some((other) => intersect(line, other)?.kind === 'crossing'),
+  );
 }
 
 /** On a straight line between two points, or at the far end of a way there and back. */

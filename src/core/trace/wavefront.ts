@@ -214,6 +214,7 @@ export class Wavefront {
   #look(corner: Corner): void {
     if (!corner.isTip) return;
     const { from, speed } = corner;
+    const cap = from.width > 0 ? null : [corner.before, corner.after].find(({ moves }) => !moves);
     const hits: Hit[] = [];
     for (const edge of this.#edges) {
       if (edge === corner.before || edge === corner.after) continue;
@@ -222,8 +223,8 @@ export class Wavefront {
       if (closing < 1e-9) continue;
       const away = dot(n, from) - dot(n, edge.from) - paceOf(edge) * from.width;
       if (away < -NEAR) continue;
-      // The end of a strip begins as a point, where the other side of the strip is as well.
-      if (away < NEAR && from.width === 0 && !(corner.before.moves && corner.after.moves)) continue;
+      // The end of a strip begins as a point, where the other side of the same strip is as well.
+      if (edge.from === cap?.to || edge.to === cap?.from) continue;
       const width = from.width + Math.max(0, away) / closing;
       if (width <= this.#horizon) hits.push({ width, edge });
     }
@@ -262,7 +263,7 @@ export class Wavefront {
       if (isAtOnce && (start.from === corner.from || end.from === corner.from)) continue;
       if (at < dot(edge.along, start.place(when)) - room || at > dot(edge.along, end.place(when)) + room)
         continue;
-      if (!this.#hasOneRing || areInOneRing(tip, border)) return border;
+      if (!this.#hasOneRing || ringOf(tip).includes(border)) return border;
     }
     return undefined;
   }
@@ -279,11 +280,21 @@ export class Wavefront {
     this.#tidy(this.#connect(before, after, [mark], [mark]));
   }
 
-  /** Nothing is left inside of a ring of one or two borders. */
+  /** Nothing is left inside of a ring. */
   #finish(border: Border): void {
-    for (const one of new Set([border, border.after])) {
+    for (const one of ringOf(border)) {
       this.#stop(one, [one.start.at(this.#now), one.end.at(this.#now)]);
     }
+  }
+
+  /** Whether all corners of a ring are in one place. Because of rounding, it can have passed that already, and would grow again. */
+  #isClosed(border: Border): boolean {
+    const at = border.start.at(this.#now);
+    for (let next = border.after; next !== border; next = next.after) {
+      const other = next.start.at(this.#now);
+      if (Math.hypot(at.x - other.x, at.y - other.y) > 2 * NEAR) return false;
+    }
+    return true;
   }
 
   /** A tip runs into a border. That divides what is left of the face, or makes one ring of two. */
@@ -295,10 +306,13 @@ export class Wavefront {
       return Math.hypot(at.x - mark.x, at.y - mark.y) < 2 * NEAR;
     };
     let [one, other] = [border, border];
-    if (isNear(border.end) && border.after !== before) {
-      other = border.after;
-    } else if (isNear(border.start) && border.before !== tip) {
+    const canStart = isNear(border.start) && border.before !== tip;
+    const canEnd = isNear(border.end) && border.after !== before;
+    // Where the border is only a point yet, both are possible.
+    if (canStart && (!canEnd || (this.#fits(before, border, mark) && this.#fits(border.before, tip, mark)))) {
       one = border.before;
+    } else if (canEnd) {
+      other = border.after;
     } else {
       const middle = new Corner(mark, border.edge, border.edge);
       one = this.#start(border.edge, border.start, middle);
@@ -316,6 +330,17 @@ export class Wavefront {
     const second = this.#connect(one, tip, [mark], [mark]);
     this.#tidy(first);
     if (!second.became) this.#tidy(second);
+  }
+
+  /** Whether two borders still reach a common corner a moment later. */
+  #fits(before: Border, after: Border, mark: Mark): boolean {
+    const later = this.#now + NEAR;
+    const at = new Corner(mark, before.edge, after.edge).place(later);
+    const [a, b] = [before.edge.along, after.edge.along];
+    return (
+      dot(a, at) <= dot(a, before.end.place(later)) + 1e-7 &&
+      dot(b, at) >= dot(b, after.start.place(later)) - 1e-7
+    );
   }
 
   /**
@@ -341,7 +366,7 @@ export class Wavefront {
   /** Looks after what has just been connected at the end of a border. */
   #tidy(one: Border): void {
     const other = one.after;
-    if (other === one || other.after === one) this.#finish(one);
+    if (other === one || other.after === one || this.#isClosed(one)) this.#finish(one);
     else if (passes(one.edge, other.edge)) this.#pass(other, one);
     else if (passes(other.edge, one.edge)) this.#pass(one, other);
     else this.#look(one.end);
@@ -368,11 +393,10 @@ export class Wavefront {
 const passes = (a: Edge, b: Edge): boolean =>
   a.moves && !b.moves && Math.abs(cross(a.along, b.along)) < PARALLEL && dot(a.along, b.along) > 0;
 
-function areInOneRing(one: Border, other: Border): boolean {
-  for (let border = one.after; border !== one; border = border.after) {
-    if (border === other) return true;
-  }
-  return false;
+function ringOf(border: Border): readonly Border[] {
+  const ring = [border];
+  for (let next = border.after; next !== border; next = next.after) ring.push(next);
+  return ring;
 }
 
 function link(before: Border, after: Border): void {

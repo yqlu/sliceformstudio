@@ -6,7 +6,7 @@ import type { Design, StripSettings } from '../model/design.ts';
 import { type DesignIndex, indexDesign } from '../model/designIndex.ts';
 import { shapeEdges } from '../model/shape.ts';
 import { edgeEnds } from '../pattern/strand.ts';
-import type { Polyline } from './clipper.ts';
+import { type Polyline, subtract } from './clipper.ts';
 import { Crossings } from './crossings.ts';
 import { FaceOutliner } from './faceOutline.ts';
 import { type Faces, facesOf } from './faces.ts';
@@ -42,8 +42,19 @@ export function outlinePieces(
   const halfWidth = halfWidthFor(thickness);
   const byFaces = new FaceOutliner(faces, halfWidth);
   const alone = pieceOutliner(halfWidth);
-  return strips.map((pieces, strip) =>
-    pieces.flatMap((piece) => (piece.sections && byFaces.outline(strip, piece.sections)) ?? alone(piece)),
+  const drawn = strips.map((pieces, strip) =>
+    pieces.map((piece) => ({ piece, outline: piece.sections && byFaces.outline(strip, piece.sections) })),
+  );
+  // Without faces, a piece is drawn in its full width. Those that pass under it have to end there.
+  const full = new Map(
+    drawn.flat().flatMap(({ piece, outline }) => (outline ? [] : [[piece.line, alone(piece)] as const])),
+  );
+  return drawn.map((pieces) =>
+    pieces.flatMap(({ piece, outline }) => {
+      if (!outline) return full.get(piece.line) ?? [];
+      const covers = [...piece.startCovers, ...piece.endCovers].flatMap((line) => full.get(line) ?? []);
+      return covers.length > 0 ? subtract(outline, covers) : outline;
+    }),
   );
 }
 

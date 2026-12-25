@@ -31,7 +31,7 @@ declare module 'clipper-lib' {
     readonly ClipperOffset: typeof ClipperOffset;
     readonly ClipType: Readonly<Record<'ctUnion' | 'ctDifference' | 'ctIntersection', EnumValue<'ClipType'>>>;
     readonly PolyType: Readonly<Record<'ptSubject' | 'ptClip', EnumValue<'PolyType'>>>;
-    readonly PolyFillType: Readonly<Record<'pftNonZero', EnumValue<'PolyFillType'>>>;
+    readonly PolyFillType: Readonly<Record<'pftNonZero' | 'pftPositive', EnumValue<'PolyFillType'>>>;
     readonly JoinType: Readonly<Record<'jtMiter', EnumValue<'JoinType'>>>;
     readonly EndType: Readonly<Record<'etOpenButt', EnumValue<'EndType'>>>;
   };

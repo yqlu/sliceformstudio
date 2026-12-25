@@ -16,7 +16,6 @@ import {
   type PlacedEdge,
   placeLine,
   sameEdge,
-  withoutJoinsOf,
 } from './edges.ts';
 import { measuredGroup, replaceGroup, singleTile } from './groups.ts';
 
@@ -47,6 +46,8 @@ export function joinEdges(
 
   if (!hasEdge(index, moving)) return err({ kind: 'notFound' });
   const movingGroup = index.tile(moving.tile).group;
+  if (sameEdge(fixed, moving)) return err({ kind: 'alreadyConnected' });
+  if (index.partner(fixed) || index.partner(moving)) return err({ kind: 'edgeAlreadyJoined' });
   if (movingGroup.id === fixedGroup.id) {
     const joined = joinWithinGroup(index, fixedGroup.id, fixed, moving, planar);
     return joined.ok ? ok(replaceGroup(design, fixedGroup.id, [joined.value])) : joined;
@@ -66,17 +67,11 @@ function joinWithinGroup(
   planar: boolean,
 ): Result<MeasuredGroup, CommandError> {
   const group = measuredGroup(index, id);
-  const partner = index.partner(fixed)?.edge;
-  if (sameEdge(fixed, moving) || (partner && sameEdge(partner, moving))) {
-    return err({ kind: 'alreadyConnected' });
-  }
   if (!planar) return ok(joinInPlace(group, fixed, moving));
   // The legacy app always refuses this, so there a join that was missed can never be made.
-  const canJoin =
-    !partner &&
-    !index.partner(moving) &&
-    lieOnEachOther(edgeInGroup(index, fixed), edgeInGroup(index, moving));
-  if (!canJoin) return err({ kind: 'alreadyConnected' });
+  if (!lieOnEachOther(edgeInGroup(index, fixed), edgeInGroup(index, moving))) {
+    return err({ kind: 'alreadyConnected' });
+  }
   return ok({ ...group, planarJoins: [...group.planarJoins, { a: fixed, b: moving }] });
 }
 
@@ -104,14 +99,10 @@ function mergeGroups(index: DesignIndex, fixed: EdgeRef, moving: EdgeRef, planar
   return { ...merged, planarJoins: [...merged.planarJoins, ...found] };
 }
 
-/**
- * An edge that already has a partner loses it. The legacy app leaves the old partner pointing at this edge,
- * and strip view then fails to open.
- */
-function joinInPlace(group: MeasuredGroup, a: EdgeRef, b: EdgeRef): MeasuredGroup {
-  const freed = withoutJoinsOf(group, [a, b]);
-  return { ...freed, nonPlanarJoins: [...freed.nonPlanarJoins, { a, b }] };
-}
+const joinInPlace = (group: MeasuredGroup, a: EdgeRef, b: EdgeRef): MeasuredGroup => ({
+  ...group,
+  nonPlanarJoins: [...group.nonPlanarJoins, { a, b }],
+});
 
 /** Each edge gets the first one that lies on it and is still free. */
 function touchingPairs(fixed: readonly PlacedEdge[], moving: readonly PlacedEdge[]): readonly Join[] {

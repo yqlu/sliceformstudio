@@ -139,7 +139,31 @@ test('two edges of one group that already lie on each other can be joined, unlik
     const command = { kind: 'joinEdges', fixed: missed.a, moving: missed.b, planar: true } as const;
     const joined = mustRun(incomplete, command, newId);
     expect(joinList(joined, group.id)).toEqual(joinList(design, group.id));
-    expect(refused(joined, command)).toBe('alreadyConnected');
+    expect(refused(joined, command)).toBe('edgeAlreadyJoined');
+  }
+});
+
+test('an edge that has a partner is not joined to another one', () => {
+  let design = twoTiles();
+  const square = defAt(design, 0);
+  const at = translation<'group', 'canvas'>(-300, 50);
+  design = mustRun(design, { kind: 'placeTile', def: square, at }, newId);
+  const pair = { fixed: edgeAt(design, [1, 0, 0]), moving: edgeAt(design, [0, 0, 1]) };
+  design = mustRun(design, { kind: 'joinEdges', ...pair, planar: true }, newId);
+  const free = edgeAt(design, [1, 0, 2]);
+  const inSameGroup = { ...pair.fixed, edge: edgeIndex(3, 6) };
+  for (const planar of [true, false]) {
+    for (const joined of [pair.fixed, pair.moving]) {
+      for (const other of [free, inSameGroup, { def: square, edge: edgeIndex(0, 4) }]) {
+        expect(refused(design, { kind: 'joinEdges', fixed: joined, moving: other, planar })).toBe(
+          'edgeAlreadyJoined',
+        );
+      }
+      expect(refused(design, { kind: 'joinEdges', fixed: free, moving: joined, planar })).toBe(
+        'edgeAlreadyJoined',
+      );
+    }
+    expect(refused(design, { kind: 'joinEdges', ...pair, planar })).toBe('edgeAlreadyJoined');
   }
 });
 

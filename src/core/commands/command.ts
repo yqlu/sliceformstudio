@@ -29,5 +29,12 @@ export type Command =
   | { readonly kind: 'setView'; readonly view: Design['view'] };
 
 export type CommandError = {
-  readonly kind: 'edgeLengthMismatch' | 'alreadyConnected' | 'tileDefInUse' | 'notFound';
+  readonly kind:
+    | 'notFound'
+    | 'tileDefInUse'
+    | 'edgeLengthMismatch'
+    /** One of the two edges has a partner. An edge has at most one. */
+    | 'edgeAlreadyJoined'
+    /** Both edges are in one group, so none of them can move to the other. Planar mode has to be off for that. */
+    | 'alreadyConnected';
 };

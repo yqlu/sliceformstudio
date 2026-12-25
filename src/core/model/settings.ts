@@ -3,9 +3,14 @@ import { type ParameterRange, snapToRange } from './parameterRange.ts';
 
 type NumericSetting = Exclude<keyof StripSettings, 'outline'>;
 
+/** px. The end of the slider for the strip width in the legacy app. */
+export const LEGACY_WIDEST = 15;
+/** Twice as much for now, to try out what very wide strips do. */
+const WIDEST = 30;
+
 /** The sliders for strips and cutting templates, in the units of StripSettings. */
 export const SETTING_RANGES: Readonly<Record<NumericSetting, ParameterRange>> = {
-  thickness: { initial: DEFAULT_SETTINGS.thickness, min: 0, max: 15, step: 0.1 },
+  thickness: { initial: DEFAULT_SETTINGS.thickness, min: 0, max: WIDEST, step: 0.1 },
   extension: { initial: DEFAULT_SETTINGS.extension, min: 0, max: 0.8, step: 0.01 },
   stripHeight: { initial: DEFAULT_SETTINGS.stripHeight, min: 10, max: 50, step: 1 },
   widthFactor: { initial: DEFAULT_SETTINGS.widthFactor, min: 0.1, max: 5, step: 0.1 },
@@ -25,7 +30,10 @@ export const snapSettings = (settings: StripSettings): StripSettings =>
   changeNumbers(settings, (range, value) => snapToRange({ ...range, step: STORED_STEP }, value));
 
 /** What the sliders of the legacy app make of the values in its files. */
-export const snapToSliders = (settings: StripSettings): StripSettings => changeNumbers(settings, snapToRange);
+export const snapToSliders = (settings: StripSettings): StripSettings => {
+  const snapped = changeNumbers(settings, snapToRange);
+  return { ...snapped, thickness: Math.min(snapped.thickness, LEGACY_WIDEST) };
+};
 
 function changeNumbers(
   settings: StripSettings,

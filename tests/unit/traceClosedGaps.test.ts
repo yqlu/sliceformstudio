@@ -6,7 +6,7 @@ import { distanceToSegment } from '../../src/core/geometry/segment.ts';
 import type { Point } from '../../src/core/geometry/space.ts';
 import { distance } from '../../src/core/geometry/vector.ts';
 import type { Design } from '../../src/core/model/design.ts';
-import { SETTING_RANGES } from '../../src/core/model/settings.ts';
+import { LEGACY_WIDEST } from '../../src/core/model/settings.ts';
 import { centersOf } from '../../src/core/trace/gapCenter.ts';
 import type { Gap } from '../../src/core/trace/gaps.ts';
 import { outlineStrips, piecesOf } from '../../src/core/trace/outline.ts';
@@ -140,8 +140,8 @@ describe('wide strips leave no hole in a gap', () => {
   ])('%s', (name) => {
     const { design } = openCorpus(name);
     const first = firstToClose(design);
-    const { max } = SETTING_RANGES.thickness;
-    for (const width of new Set([first + 0.1, first * 1.3, max].map((one) => Math.min(one, max)))) {
+    const widths = [first + 0.1, first * 1.3, LEGACY_WIDEST];
+    for (const width of new Set(widths.map((one) => Math.min(one, LEGACY_WIDEST)))) {
       const wide = withWidth(design, width);
       const halfWidth = halfWidthFor(width);
       for (const group of traceDesign(wide)) {

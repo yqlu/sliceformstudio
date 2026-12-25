@@ -72,7 +72,7 @@ test.describe('settings of strips', () => {
     await openStrips(editor, 'festival');
     await field(editor, 'Strip width').fill('99');
     await field(editor, 'Strip width').press('Enter');
-    await expect(field(editor, 'Strip width')).toHaveValue('15');
+    await expect(field(editor, 'Strip width')).toHaveValue('30');
     const extension = field(editor, 'Extension');
     // 0.29 * 100 isn't 29 for a computer.
     for (const typed of ['7', '29', '57', '58']) {

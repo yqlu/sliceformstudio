@@ -1,8 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { defined } from '../../src/core/brand.ts';
 import { DEFAULT_SETTINGS, EMPTY_DESIGN, type StripSettings } from '../../src/core/model/design.ts';
-import { snapToRange } from '../../src/core/model/parameterRange.ts';
-import { SETTING_RANGES, snapSettings, snapToSliders } from '../../src/core/model/settings.ts';
+import { type SETTING_RANGES, snapSettings, snapToSliders } from '../../src/core/model/settings.ts';
 import { fromMm, toMm } from '../../src/core/trace/paper.ts';
 import { mustRun } from '../support/commands.ts';
 import { idSource, openText } from '../support/compare.ts';
@@ -44,7 +43,7 @@ test.each(['roundTrip', 'savedZeros', 'typedValues'] as const)('typed values: %s
       const number = Number.parseFloat(defined(text, 'typed text'));
       const name = defined(setting, 'setting');
       const value = name === 'extension' ? typedExtension(number, design.settings) : number;
-      const settings = { [name]: snapToRange(SETTING_RANGES[name], value) };
+      const settings = { [name]: snapToSliders({ ...design.settings, [name]: value })[name] };
       design = mustRun(design, { kind: 'setSettings', settings }, newId);
       typed++;
     }

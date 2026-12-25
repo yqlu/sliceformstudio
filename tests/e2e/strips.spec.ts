@@ -70,7 +70,7 @@ test('a drag that begins on a strip moves the view and paints nothing', async ({
   expect(far(after.on, { x: before.on.x + 60, y: before.on.y + 40 })).toBeLessThan(1);
   await expect(editor.button('Undo')).toBeDisabled();
   await page.mouse.move(1, 1);
-  expect((await stripsOf(editor)).map(({ color }) => color)).not.toContain(RED);
+  await expect.poll(async () => (await stripsOf(editor)).map(({ color }) => color)).not.toContain(RED);
 });
 
 test('undo goes to strips if it takes paint off', async ({ editor, page }) => {

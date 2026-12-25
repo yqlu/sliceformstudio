@@ -49,6 +49,13 @@ const linesOf = ({ groups }: ReadTemplate, id: string) =>
     id,
   ).paths;
 
+test('a design with edges that are only linked has the size of its flat drawing', async ({ editor }) => {
+  await openStrips(editor, 'rampart_colored');
+  const dialog = await openTemplate(editor, 'Red');
+  await expect(numberFor(dialog, 'Laid flat')).toContainText(' mm high');
+  await expect(numberFor(dialog, 'Finished piece')).toHaveCount(0);
+});
+
 test('the template of a color has its strips, says what they need, and becomes a file', async ({
   editor,
 }) => {

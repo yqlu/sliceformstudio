@@ -33,7 +33,9 @@ export function lengthText({ integer, cosines, denominator }: ExactLength): stri
   }, '');
   const parts = denominator / divisor;
   if (parts === 1) return sum || '0';
-  return terms.length > 1 ? `(${sum})/${parts}` : `${sum || '0'}/${parts}`;
+  const [first, ...others] = inOrder;
+  if (others.length > 0) return `(${sum})/${parts}`;
+  return first?.inverse ? `${first.factor}/(${parts}*${first.name})` : `${sum}/${parts}`;
 }
 
 function cosineTerm({ coeff, angle }: ExactLength['cosines'][number]): Term {

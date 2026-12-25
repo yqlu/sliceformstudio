@@ -25,7 +25,9 @@ export function withEveryCrossing(strands: readonly Strand[]): readonly Strand[]
       const [here, there] = [spotOn(strands, own, t, point), spotOn(strands, other, u, point)];
       if (!isOn(point, here.segments[0]) || !isOn(point, there.segments[0])) return false;
       if (here.ends.some((one) => there.ends.some((end) => meetAtEnds(point, one, end)))) return false;
-      if (!passThrough(here, there)) return isWorthCrossing(here, there);
+      const [from, to] = sidesOf(here, there);
+      if (from === null || to === null) return false;
+      if (from === to) return isWorthCrossing(here, there);
       // Rounding can put a crossing in a corner on both sides of it.
       const place = `${own.strand}/${here.name} ${other.strand}/${there.name}`;
       return atCorners.size < atCorners.add(place).size;
@@ -83,16 +85,21 @@ const ON_LINE = 0.02;
 /** Segments that are parallel but for rounding meet anywhere, so look at both when they are said to meet. */
 const isOn = (point: Point<'tile'>, line: Line<'tile'>): boolean => distanceToSegment(point, line) < ON_LINE;
 
-/** Whether a strand comes from one side of the other and leaves on its other side, seen from a little way off. */
-function passThrough(here: Spot, there: Spot): boolean {
+type Side = 'left' | 'right' | null;
+
+/**
+ * On which side of the first strand the other one comes and goes, seen from a little way off. null where it runs
+ * along the first one. Two strands on top of each other cross nowhere in particular.
+ */
+function sidesOf(here: Spot, there: Spot): readonly [Side, Side] {
   const [back, ahead] = here.ways;
   const turn = angleFrom(back, ahead);
-  const sides = there.ways.map((way) => {
+  const sideOf = (way: Point<'tile'>): Side => {
     const angle = angleFrom(back, way);
-    if (Math.min(angle, Math.abs(angle - turn), 2 * Math.PI - angle) < 1e-3) return 'along';
+    if (Math.min(angle, Math.abs(angle - turn), 2 * Math.PI - angle) < 1e-3) return null;
     return angle < turn ? 'left' : 'right';
-  });
-  return sides.includes('left') && sides.includes('right');
+  };
+  return [sideOf(there.ways[0]), sideOf(there.ways[1])];
 }
 
 /** Radians, from 0 to 2π. */

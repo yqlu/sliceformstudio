@@ -137,6 +137,18 @@ test('strands that start at one place of an edge cross only there, also if they 
   expect(slitCounts(line, mirrored(line))).toEqual([1, 1]);
 });
 
+test('strands that lie on top of each other for a stretch get no slits at either end of it', () => {
+  for (const right of [20, 80]) {
+    const other: Polyline = [
+      [0, 20],
+      [30, 50],
+      [60, 50],
+      [100, right],
+    ];
+    expect(slitCounts(LEVEL, other)).toEqual([0, 0]);
+  }
+});
+
 /** Whether two strands lie on top of each other for a stretch. Where they cross is anyone's guess then. */
 const runTogether = (one: Strand, other: Strand): boolean =>
   segmentsOf(one.vertices).some((a) =>

@@ -116,11 +116,6 @@ describe('a draft', () => {
     now().run(place(DECAGON));
     expect(shown()).toEqual(star(60));
     expect(shownDesign(now()).groups).toHaveLength(1);
-    now().tryOut(place(SQUARE));
-    expect(shown()).toEqual(star(60));
-    expect(shownDesign(now()).groups).toHaveLength(2);
-    now().tryOut(null);
-    expect(shown()).toEqual(star(60));
     now().run({ kind: 'deleteTileDef', def: DECAGON.id });
     expect(now().notice?.tone).toBe('error');
     expect(shown()).toEqual(star(60));

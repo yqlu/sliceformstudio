@@ -17,6 +17,8 @@ import { NOTHING, type Selection, withSelection } from './mode.ts';
 
 /** Steps share what didn't change, but each join in a large design makes new lists of all its tiles. */
 const MAX_UNDO_STEPS = 200;
+/** ms between two changes with the same name that still count as one step. */
+const SAME_STEP = 1000;
 
 export const UNTITLED = 'untitled';
 
@@ -73,7 +75,6 @@ export function createEditorStore(newId: () => string): EditorStore {
         const { design, past, lastStep } = get();
         const result = change(design, commands);
         if (!result.ok) {
-          set({ preview: withDraft(design) });
           refuse(commandMessage(result.error));
           return result;
         }
@@ -83,20 +84,14 @@ export function createEditorStore(newId: () => string): EditorStore {
           set({ ...next, lastStep });
           return result;
         }
+        const at = Date.now();
+        const isSameStep = lastStep !== null && lastStep.name === name && at - lastStep.at < SAME_STEP;
         set({
           ...next,
-          past: name === lastStep ? past : [...past, design].slice(-MAX_UNDO_STEPS),
+          past: isSameStep ? past : [...past, design].slice(-MAX_UNDO_STEPS),
           future: [],
-          lastStep: name ?? null,
+          lastStep: name === undefined ? null : { name, at },
         });
-        return result;
-      },
-
-      tryOut: (commands) => {
-        const { design } = get();
-        const drafted = withDraft(design);
-        const result = change(drafted ?? design, commands ?? []);
-        set({ preview: commands && result.ok ? result.value : drafted });
         return result;
       },
 
@@ -144,7 +139,7 @@ export function createEditorStore(newId: () => string): EditorStore {
           switches: withNeeded(DEFAULT_SWITCHES, design),
         })),
       rename: (fileName) => set({ fileName }),
-      markSaved: (saved) => set(({ design }) => ({ saved: saved ?? design })),
+      markSaved: (saved) => set(({ design }) => ({ saved: saved ?? design, lastStep: null })),
       setKeptAs: (keptAs) => set({ keptAs }),
 
       select: (selection) =>

@@ -11,8 +11,8 @@ export interface DocumentState {
   readonly past: readonly Design[];
   /** Designs that were undone. Redo goes on to the first one. */
   readonly future: readonly Design[];
-  /** The name that `run` got for the last step. null if it had none, or if something else happened since. */
-  readonly lastStep: string | null;
+  /** If `run` got a name for the last step and nothing else happened since: that, and when it was, in ms. */
+  readonly lastStep: { readonly name: string; readonly at: number } | null;
   /** The design as it was opened or saved last. See hasUnsavedChanges. */
   readonly saved: Design;
   /** Without the ending. */
@@ -80,7 +80,7 @@ export interface SessionState {
   readonly view: Affine<'canvas', 'screen'>;
   readonly mode: EditorMode;
   readonly draft: Draft | null;
-  /** Shown instead of the design while there is a draft, or while a dialog or a drag tries something. */
+  /** Shown instead of the design while there is a draft. null if that changes nothing. */
   readonly preview: Design | null;
   readonly dialog: Dialog | null;
   readonly panel: Panel | null;
@@ -100,17 +100,15 @@ export interface OpenedCopy {
 
 export interface EditorActions {
   /**
-   * Changes the design, and ends what is tried out. Several commands at once are one undo step. If one of them is refused,
-   * none counts and the user is told why. What is selected stays selected if it is still there, unless `select`
-   * says otherwise. Changes with the same `step` right after each other are one undo step, for keys that repeat.
+   * Changes the design. Several commands at once are one undo step. If one of them is refused, none counts and the user
+   * is told why. What is selected stays selected if it is still there, unless `select` says otherwise. Changes with the
+   * same `step` that follow each other quickly are one undo step, for keys that repeat.
    */
   readonly run: (
     command: Command | readonly Command[],
     select?: (changed: Design) => Selection,
     step?: string,
   ) => Result<Design, CommandError>;
-  /** Shows what commands would do to the design with its draft. Shows only those if they are refused or null. */
-  readonly tryOut: (command: Command | readonly Command[] | null) => Result<Design, CommandError>;
   readonly setDraft: (draft: Draft | null) => void;
   readonly setView: (view: EditorState['view']) => void;
   readonly undo: () => void;
@@ -119,7 +117,7 @@ export interface EditorActions {
   readonly open: (design: Design, fileName: string, copy?: OpenedCopy) => void;
   /** Not an undo step, and no reason to save. */
   readonly rename: (fileName: string) => void;
-  /** `saved` is what the file has, if that isn't the design as it is now. */
+  /** Undo can go back to here. `saved` is what the file has, if that isn't the design as it is now. */
   readonly markSaved: (saved?: Design) => void;
   readonly setKeptAs: (keptAs: string | null) => void;
 

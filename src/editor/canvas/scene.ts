@@ -21,7 +21,7 @@ export interface Scene {
   readonly tiles: readonly SceneTile[];
 }
 
-/** The last two that were asked for: while something is tried out, that is shown beside the design as it is. */
+/** The last two that were asked for: while there is a draft, some look at that and others at the design as it is. */
 let recent: readonly Scene[] = [];
 
 /**

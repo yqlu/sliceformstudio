@@ -1,5 +1,5 @@
 import * as fc from 'fast-check';
-import { describe, expect, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { defined, degrees, edgeIndex, groupId, tileDefId, tileId } from '../../../src/core/brand.ts';
 import type { Command } from '../../../src/core/commands/command.ts';
 import { openDesign } from '../../../src/core/file/openDesign.ts';
@@ -189,21 +189,12 @@ describe('a draft', () => {
     expect(now().preview).toBeNull();
   });
 
-  test('is below what someone tries out, and stays when that ends', () => {
-    const { now } = editor();
-    now().setDraft(draftOf(star));
-    now().tryOut(place(SQUARE));
-    expect(shownDesign(now()).groups).toHaveLength(1);
-    expect(shown(now())).toEqual(star);
-    now().tryOut(null);
-    expect(shownDesign(now()).groups).toHaveLength(0);
-    expect(shown(now())).toEqual(star);
-  });
-
-  test('that does nothing isn’t shown', () => {
+  test('that does nothing or can’t be done isn’t shown', () => {
     const { now } = editor();
     now().setDraft(draftOf(SQUARE.motif));
     expect(now().preview).toBeNull();
+    now().setDraft({ ...draftOf(star), commands: [{ kind: 'deleteGroup', group: groupId('gone') }] });
+    expect(now()).toMatchObject({ preview: null, notice: null });
   });
 
   test('has undo and redo for itself if it wants them', () => {
@@ -349,50 +340,6 @@ describe('the selection', () => {
   });
 });
 
-describe('a preview', () => {
-  test('is shown instead of the design and changes nothing', () => {
-    const { now } = editor();
-    now().tryOut(place(SQUARE));
-    expect(shownDesign(now()).groups).toHaveLength(1);
-    expect(now().design).toBe(WITH_TILES);
-    expect(now().past).toEqual([]);
-    now().tryOut(null);
-    expect(shownDesign(now())).toBe(WITH_TILES);
-  });
-
-  test('starts from the design each time, not from the last preview', () => {
-    const { now } = editor();
-    now().tryOut(place(SQUARE));
-    now().tryOut(place(TRIANGLE));
-    expect(shownDesign(now()).groups).toHaveLength(1);
-  });
-
-  test('a refused one shows the design, without a message', () => {
-    const { now } = editor();
-    now().tryOut(place(SQUARE));
-    expect(now().tryOut({ kind: 'deleteGroup', group: groupId('gone') }).ok).toBe(false);
-    expect(now().preview).toBeNull();
-    expect(now().notice).toBeNull();
-  });
-
-  test('ends with every change', () => {
-    const { now } = editor();
-    const changes = [
-      () => now().run(place(SQUARE)),
-      () => now().undo(),
-      () => now().redo(),
-      () => now().run({ kind: 'deleteGroup', group: groupId('gone') }),
-      () => now().open(EMPTY_DESIGN, 'empty'),
-    ];
-    for (const change of changes) {
-      now().tryOut({ kind: 'clearCanvas' });
-      expect(now().preview).not.toBeNull();
-      change();
-      expect(now().preview).toBeNull();
-    }
-  });
-});
-
 describe('opening and saving', () => {
   test('another design starts without history, selection, dialog or panel', () => {
     const { now } = editor();
@@ -473,6 +420,8 @@ describe('opening and saving', () => {
 
 describe('a step with a name', () => {
   const { now } = editor();
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
   const move = (x: number, step?: string) =>
     now().run(
       { kind: 'transformGroup', group: group(now().design, 0).id, toCanvas: translation(x, 0) },
@@ -480,7 +429,7 @@ describe('a step with a name', () => {
       step,
     );
 
-  test('goes on for as long as nothing else happens', () => {
+  test('goes on while nothing else happens', () => {
     now().run(place(SQUARE));
     const { design } = now();
     for (const x of [1, 2, 3]) move(x, 'move');
@@ -520,6 +469,29 @@ describe('a step with a name', () => {
     move(14, 'move');
     expect(now().past).toHaveLength(steps + 1);
     now().setDraft(null);
+  });
+
+  test('begins again after a pause, but not while a key repeats', () => {
+    vi.advanceTimersByTime(1000);
+    const steps = now().past.length;
+    move(20, 'move');
+    for (let x = 21; x < 60; x++) {
+      vi.advanceTimersByTime(500);
+      move(x, 'move');
+    }
+    expect(now().past).toHaveLength(steps + 1);
+    vi.advanceTimersByTime(1000);
+    move(60, 'move');
+    expect(now().past).toHaveLength(steps + 2);
+  });
+
+  test('ends when the design is saved, so that undo leads back to what the file has', () => {
+    move(61, 'move');
+    now().markSaved();
+    move(62, 'move');
+    expect(hasUnsavedChanges(now())).toBe(true);
+    now().undo();
+    expect(hasUnsavedChanges(now())).toBe(false);
   });
 });
 

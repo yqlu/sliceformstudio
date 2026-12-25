@@ -33,6 +33,8 @@ export async function chooseBrush(editor: EditorPage, color: string): Promise<vo
 export async function openStrips(editor: EditorPage, name: string): Promise<void> {
   await editor.page.goto(`app.html?template=${encodeURIComponent(name)}&strips=true`);
   await editor.canvas.locator('path[data-strip]').first().waitFor({ state: 'attached' });
+  // Once that is there, the canvas is smaller and everything moves.
+  await colorsOf(editor).waitFor();
   await editor.page.getByRole('status').waitFor({ state: 'detached' });
 }
 

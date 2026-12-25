@@ -52,17 +52,27 @@ export class FaceOutliner {
 
   /** null if the faces beside it say nothing about it. `sections` are those of the piece, in order. */
   outline(strip: number, sections: readonly number[]): StripOutline | null {
-    const sides = sections.flatMap((section) => this.#faces.sides[strip]?.[section] ?? []);
-    const back = sides.map(({ twin }) => twin).reverse();
-    if (sides.length < sections.length || ![...sides, ...back].every((side) => this.#isClear(side)))
-      return null;
-    const [first] = sides;
-    if (first?.after === first && first?.end === null) {
+    const parts = sections.map((section) => this.#faces.sides[strip]?.[section] ?? []);
+    const sides = parts.flat();
+    if (parts.some(({ length }) => length === 0)) return null;
+    if (!sides.every((side) => this.#isClear(side) && this.#isClear(side.twin))) return null;
+    // Other strips can lie on top of a piece where it crosses nothing.
+    const runs: Side[][] = [[]];
+    for (const side of sides) {
+      runs.at(-1)?.push(side);
+      if (side !== sides.at(-1) && side.to.kind === 'crossing' && !side.isOver) runs.push([]);
+    }
+    return runs.flatMap((run) => this.#around(run));
+  }
+
+  #around(sides: readonly Side[]): StripOutline {
+    const first = defined(sides[0], 'side');
+    if (first.after === first && first.end === null) {
       // A loop that crosses nothing has an outline on each side.
       return [this.#seenOf(first), this.#seenOf(first.twin)].flatMap(cleaned);
     }
-    // All around the piece. A side that goes round an end is its own twin, and there only once.
-    const around = [...new Set([...sides, ...back])];
+    // A side that goes round an end is its own twin, and there only once.
+    const around = [...new Set([...sides, ...sides.map(({ twin }) => twin).reverse()])];
     const points = around.flatMap((side, i) => {
       const buried = this.#buriedAt(side);
       if (buried) return buried.points;
@@ -75,9 +85,7 @@ export class FaceOutliner {
 
   #isClear({ face, from, to, end }: Side): boolean {
     const isKnown = (place: Place | null) => place?.kind !== 'unclear';
-    return (
-      isKnown(from) && isKnown(to) && isKnown(end) && !face.isTangled && face.wavefront.reaches(this.#width)
-    );
+    return isKnown(from) && isKnown(to) && isKnown(end) && face.wavefront.reaches(this.#width);
   }
 
   /** The end of a strip that arrives at a crossing under another one: the border of that one, from right to left. */
@@ -93,7 +101,6 @@ export class FaceOutliner {
   /** What is between the corners before and after a crossing on the border of the strip on top. */
   #over(side: Side): readonly At[] {
     const next = this.#acrossFrom(side);
-    if (!next) return [];
     const from = defined(this.#stepsOf(side)[this.#cornerAfter(side).before], 'corner');
     const to = defined(this.#stepsOf(next)[this.#cornerAfter(next.before).after], 'corner');
     return bendsBetween(
@@ -104,9 +111,8 @@ export class FaceOutliner {
   }
 
   /** The same side of the strip behind the next crossing. */
-  #acrossFrom({ strip, after }: Side): Side | null {
-    const next = after.strip === strip ? after : after.twin.after;
-    return next.strip === strip ? next : null;
+  #acrossFrom({ to, after }: Side): Side {
+    return to.kind === 'crossing' ? after.twin.after : after;
   }
 
   /** For the end of a strip on top of another one. null while any of it can be seen beside that. */
@@ -120,12 +126,11 @@ export class FaceOutliner {
   }
 
   #findBuried(side: Side, { at: tip }: Place): Buried | null {
-    if (side.after === side || side.from.kind !== 'crossing' || side.from.over !== side.strip) return null;
+    if (side.from.kind !== 'crossing' || !side.isOver) return null;
     const { before: below, after: beyond } = side;
     const passed = this.#stepsOf(below)[this.#cornerAfter(below).before - 1]?.mark;
     if (!passed || passed !== this.#stepsOf(beyond)[this.#cornerAfter(side).after + 1]?.mark) return null;
     const [before, after] = [below.twin.before, this.#acrossFrom(side)];
-    if (!after || before.strip !== side.strip) return null;
     const start = defined(this.#stepsOf(before)[this.#cornerAfter(before).before], 'corner');
     const end = defined(this.#stepsOf(after)[this.#cornerAfter(after.before).after], 'corner');
     const points = bendsBetween(
@@ -169,7 +174,7 @@ export class FaceOutliner {
         steps = own;
         return;
       }
-      const { before, after } = sharedBy(steps, own);
+      const { before, after } = sharedBy(steps, own, false);
       const [a, b] = [defined(steps[before], 'step'), defined(own[after], 'step')];
       steps = [...steps.slice(0, before), { ...a, last: b.last }, ...own.slice(after + 1)];
     });
@@ -184,7 +189,7 @@ export class FaceOutliner {
     const shared =
       side.after === side
         ? { before: 0, after: 0 }
-        : sharedBy(this.#stepsOf(side), this.#stepsOf(side.after));
+        : sharedBy(this.#stepsOf(side), this.#stepsOf(side.after), true);
     this.#corners.set(side, shared);
     return shared;
   }
@@ -242,13 +247,29 @@ export class FaceOutliner {
   }
 }
 
-function sharedBy(one: readonly Step[], other: readonly Step[]): Shared {
+/**
+ * `isCorner` stops where the way is the widest: two strips that cross twice in a row share all of the way from one crossing to
+ * the other one.
+ */
+function sharedBy(one: readonly Step[], other: readonly Step[], isCorner: boolean): Shared {
   let [before, after] = [one.length - 1, 0];
+  let widest = { before, after, width: one[before]?.mark.width ?? 0 };
   while (before > 0 && after < other.length - 1 && one[before - 1]?.mark === other[after + 1]?.mark) {
     before -= 1;
     after += 1;
+    const width = one[before]?.mark.width ?? 0;
+    if (width > widest.width) widest = { before, after, width };
+    else if (isCorner && width < widest.width) break;
   }
-  return { before, after };
+  return isCorner ? widest : { before, after };
+}
+
+/** A corner on the border of a strip, between two of its edges. */
+interface Bend {
+  readonly before: Edge;
+  readonly after: Edge;
+  readonly width: number;
+  readonly at: At;
 }
 
 /**
@@ -256,26 +277,36 @@ function sharedBy(one: readonly Step[], other: readonly Step[]): Shared {
  * another width. Then the corners in between are where they are at a width in between.
  */
 function bendsBetween(edges: readonly Edge[], from: Mark, to: Mark): readonly At[] {
-  let left = edges;
+  let bends = edges.slice(1).flatMap((after, i): readonly Bend[] => {
+    const before = defined(edges[i], 'edge');
+    if (isStraight(before, after)) return [];
+    const [near, far] = [distance(before.to, from), distance(before.to, to)];
+    const width = from.width + (to.width - from.width) * (near + far > 0 ? near / (near + far) : 0.5);
+    return [{ before, after, width, at: meetingOf(before, after, width) }];
+  });
   for (;;) {
-    const bends = left.slice(1).map((after, i) => {
-      const before = defined(left[i], 'edge');
-      const [near, far] = [distance(before.to, from), distance(before.to, to)];
-      const share = near + far > 0 ? near / (near + far) : 0.5;
-      return meetingOf(before, after, from.width + (to.width - from.width) * share);
+    // On the inner side of its bends, a short edge gets shorter until nothing of it is left.
+    const points = [from, ...bends.map(({ at }) => at), to];
+    const gone = points.slice(1).findIndex((point, i) => {
+      const [last, next] = [bends[i - 1], bends[i]];
+      const edge = last?.after ?? next?.before;
+      if (!edge || (last && next && last.after !== next.before)) return false;
+      return dot(subtract(point, defined(points[i], 'point')), edge.along) < -1e-6;
     });
-    const points = [from, ...bends, to];
-    // Behind a short edge on the inner side of a bend, the outline goes on without it.
-    const turned = left.findIndex((edge, i) => {
-      const [a, b] = [points[i], points[i + 1]];
-      return left.length > 1 && a && b && dot(subtract(b, a), edge.along) < -1e-6;
-    });
-    if (turned < 0) return bends.filter((_, i) => !isStraight(left[i], left[i + 1]));
-    // The first and the last one lead to the corners, so rather their neighbor goes.
-    const goes = turned === 0 ? 1 : turned === left.length - 1 ? left.length - 2 : turned;
-    if (left.length <= 2) return [];
-    left = left.toSpliced(goes, 1);
+    if (gone < 0) return bends.map(({ at }) => at);
+    const [last, next] = [bends[gone - 1], bends[gone]];
+    const joined = last && next ? joinedBend(last, next) : null;
+    bends = bends.toSpliced(Math.max(0, gone - 1), last && next ? 2 : 1, ...(joined ? [joined] : []));
   }
+}
+
+/** One bend in place of two, if the edges around them meet there. */
+function joinedBend({ before, width: one }: Bend, { after, width: other }: Bend): Bend | null {
+  const width = (one + other) / 2;
+  const at = meetingOf(before, after, width);
+  const isBeside = ({ from, to, along }: Edge) =>
+    dot(along, subtract(at, from)) >= 0 && dot(along, subtract(to, at)) >= 0;
+  return isBeside(before) && isBeside(after) ? { before, after, width, at } : null;
 }
 
 const isStraight = (a: Edge | undefined, b: Edge | undefined): boolean =>

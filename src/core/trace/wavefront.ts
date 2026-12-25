@@ -115,12 +115,15 @@ export class Wavefront {
   #now = 0;
   /** Corners know what they run into up to here. */
   #horizon = 8;
+  /** What it has fallen into stays apart. Several rings can still become one. */
+  readonly #hasOneRing: boolean;
   /** Something didn't work out from here on. */
   #fails = Number.POSITIVE_INFINITY;
 
   /** Each ring is a closed border of the face, in order. */
   constructor(rings: readonly (readonly Edge[])[]) {
     this.#edges = rings.flat();
+    this.#hasOneRing = rings.length === 1;
     for (const ring of rings) {
       const corners = ring.map((edge, i) => new Corner(edge.from, ring.at(i - 1) ?? edge, edge));
       const borders = ring.map((edge, i) =>
@@ -225,7 +228,7 @@ export class Wavefront {
         // One that closes at the same time comes first.
         if (first && width > first.width - 1e-9) break;
         if (width < this.#now - 1e-6) continue;
-        const border = this.#borderAt(tip.start, edge, width);
+        const border = this.#borderAt(tip, edge, width);
         if (!border) continue;
         first = { width, border, tip };
         break;
@@ -234,14 +237,21 @@ export class Wavefront {
     return first && Number.isFinite(first.width) ? first : null;
   }
 
-  /** The part of an edge that a tip runs into. A moment later, it would be behind that. */
-  #borderAt(tip: Corner, edge: Edge, width: number): Border | undefined {
-    const later = width + NEAR;
-    const at = dot(edge.along, tip.place(later));
-    return [...(this.#byEdge.get(edge) ?? [])].find(
-      ({ start, end }) =>
-        at >= dot(edge.along, start.place(later)) - 1e-7 && at <= dot(edge.along, end.place(later)) + 1e-7,
-    );
+  /** The part of an edge that a tip runs into. */
+  #borderAt(tip: Border, edge: Edge, width: number): Border | undefined {
+    const { start: corner } = tip;
+    // Where it begins, it runs into those that it would be behind a moment later. That can't be what it has just parted from.
+    const isAtOnce = width - corner.from.width < 1e-6;
+    const [when, room] = isAtOnce ? [width + NEAR, 1e-7] : [width, NEAR];
+    const at = dot(edge.along, corner.place(when));
+    for (const border of this.#byEdge.get(edge) ?? []) {
+      const { start, end } = border;
+      if (isAtOnce && (start.from === corner.from || end.from === corner.from)) continue;
+      if (at < dot(edge.along, start.place(when)) - room || at > dot(edge.along, end.place(when)) + room)
+        continue;
+      if (!this.#hasOneRing || areInOneRing(tip, border)) return border;
+    }
+    return undefined;
   }
 
   /** Both ends of a border meet. */
@@ -344,6 +354,13 @@ export class Wavefront {
 
 const passes = (a: Edge, b: Edge): boolean =>
   a.moves && !b.moves && Math.abs(cross(a.along, b.along)) < PARALLEL && dot(a.along, b.along) > 0;
+
+function areInOneRing(one: Border, other: Border): boolean {
+  for (let border = one.after; border !== one; border = border.after) {
+    if (border === other) return true;
+  }
+  return false;
+}
 
 function link(before: Border, after: Border): void {
   before.after = after;

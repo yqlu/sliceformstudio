@@ -1,8 +1,8 @@
 import { defined } from '../brand.ts';
 import { contains, signedArea } from '../geometry/polygon.ts';
-import { distanceToSegment, intersect } from '../geometry/segment.ts';
+import { intersect } from '../geometry/segment.ts';
 import type { Point } from '../geometry/space.ts';
-import { add, cross, distance, dot, norm, samePlace, scale, subtract } from '../geometry/vector.ts';
+import { add, cross, distance, dot, norm, scale, subtract } from '../geometry/vector.ts';
 import type { Crossings, Stop } from './crossings.ts';
 import type { Section, StripPoint } from './sections.ts';
 import type { Strip } from './strip.ts';
@@ -12,10 +12,9 @@ type At = Point<'group'>;
 
 /** A place where strips cross, or where one ends. */
 export interface Place {
-  readonly kind: 'crossing' | 'end' | 'unclear';
+  /** A strip passes alone where the one that it would cross is missing. */
+  readonly kind: 'crossing' | 'passage' | 'end' | 'unclear';
   readonly at: At;
-  /** At a crossing, the strip on top. */
-  readonly over: number | null;
 }
 
 /**
@@ -29,6 +28,8 @@ export interface Side {
   readonly to: Place;
   /** The loose end that it goes round. null if it leads from one crossing to another. */
   readonly end: Place | null;
+  /** Whether the strip passes over another one at the end of this side. */
+  readonly isOver: boolean;
   /** Along the middle line of the strip. */
   readonly edges: readonly Edge[];
   /** The other side of the same section, the other way round. The same one if it goes round an end. */
@@ -43,15 +44,16 @@ export interface Side {
 export interface Face {
   readonly rings: readonly (readonly Side[])[];
   readonly wavefront: Wavefront;
-  /** Whether its borders cross each other, as they do where tiles overlap. Then nothing can be said about it. */
-  readonly isTangled: boolean;
   /** Strips are all around it, and no loose end is in it. */
   readonly isClosed: boolean;
 }
 
 export interface Faces {
-  /** For each section of each strip, its side in the direction of the strip, or the one round its end. null without a length. */
-  readonly sides: readonly (readonly (Side | null)[])[];
+  /**
+   * For each section of each strip, its sides in the direction of the strip, or the one round its end. Several if other strips
+   * lie across it, and none if it has no length.
+   */
+  readonly sides: readonly (readonly (readonly Side[])[])[];
   readonly all: readonly Face[];
 }
 
@@ -70,21 +72,26 @@ export function facesOf(
   isNonPlanar: (point: StripPoint) => boolean,
 ): Faces {
   const places = new Places(strips, crossings, isNonPlanar);
-  const sides: (Writable<Side> | null)[][] = strips.map(({ strip, sections }, i) =>
-    sections.map((points, section) => {
+  const parts = strips.map(({ strip, sections }, i) =>
+    sections.map((points, section): Part => {
       const line = lineOf(sections, section, strip.closed);
       const from = places.of(points[0]);
       // A loop that crosses nothing begins and ends anywhere.
-      const to = strip.closed && sections.length === 1 ? from : places.of(points.at(-1));
-      if (line.length < 2) return null;
-      const path = withEnds(line, from, to);
-      const [there, back] = [sideAlong(path, from, to), sideAlong(path.toReversed(), to, from)];
-      Object.assign(there, { strip: i, section, twin: back });
-      Object.assign(back, { strip: i, section, twin: there });
-      return there;
+      const isLoop = strip.closed && sections.length === 1;
+      const start: Place = isLoop ? { kind: 'passage', at: from.at } : from;
+      return {
+        strip: i,
+        section,
+        line: withEnds(line, start, isLoop ? start : places.of(points.at(-1))),
+        from: start,
+        to: isLoop ? start : places.of(points.at(-1)),
+        isOver: { start: places.isOverAt(points[0]), end: places.isOverAt(points.at(-1)) },
+      };
     }),
   );
-  const all = sides.flat().flatMap((side) => (side ? [side, side.twin as Writable<Side>] : []));
+  const cuts = cutsOf(parts.flat());
+  const sides = parts.map((ofStrip) => ofStrip.map((part) => sidesOf(part, cuts.get(part) ?? [])));
+  const all = sides.flat(2).flatMap((side) => [side, side.twin as Writable<Side>]);
   connect(all);
   const round = new Map<Side, Writable<Side>>();
   for (const side of all) {
@@ -97,9 +104,105 @@ export function facesOf(
     (last as Writable<Edge>).to = first.from;
   }
   return {
-    sides: sides.map((ofStrip) => ofStrip.map((side) => side && (round.get(side) ?? side))),
+    sides: sides.map((ofStrip) =>
+      ofStrip.map((ofSection) => ofSection.map((side) => round.get(side) ?? side)),
+    ),
     all: groupRings(ringsOf(left)),
   };
+}
+
+/** A section of a strip between two places. */
+interface Part {
+  readonly strip: number;
+  readonly section: number;
+  readonly line: readonly At[];
+  readonly from: Place;
+  readonly to: Place;
+  readonly isOver: { readonly start: boolean; readonly end: boolean };
+}
+
+/** Where a strip that has nothing to do with it lies across a part. */
+interface Cut {
+  readonly place: Place;
+  readonly isOver: boolean;
+  /** The position of the segment, and how far along it. */
+  readonly segment: number;
+  readonly along: number;
+}
+
+/** px. Strips that only touch can cross by a little because of rounding. */
+const TOUCH = 0.05;
+
+/**
+ * Finds where lines cross although the strips don't: paper that sticks out at the rim, or tiles that overlap. The later strip is
+ * simply on top there.
+ */
+function cutsOf(parts: readonly Part[]): ReadonlyMap<Part, readonly Cut[]> {
+  const segments = parts.flatMap((part) =>
+    part.line.slice(1).map((to, segment) => {
+      const from = defined(part.line[segment], 'point');
+      const [left, right] = from.x < to.x ? [from.x, to.x] : [to.x, from.x];
+      return {
+        part,
+        segment,
+        from,
+        to,
+        left,
+        right,
+        top: Math.min(from.y, to.y),
+        bottom: Math.max(from.y, to.y),
+      };
+    }),
+  );
+  segments.sort((a, b) => a.left - b.left);
+  const cuts = new Map<Part, Cut[]>();
+  const add = (part: Part, cut: Cut) => {
+    const others = cuts.get(part);
+    if (others) others.push(cut);
+    else cuts.set(part, [cut]);
+  };
+  segments.forEach((one, i) => {
+    for (let k = i + 1; k < segments.length; k += 1) {
+      const other = segments[k];
+      if (!other || other.left > one.right) break;
+      if (other.top > one.bottom || other.bottom < one.top) continue;
+      const meeting = intersect([one.from, one.to], [other.from, other.to]);
+      if (!meeting || meeting.t <= 0 || meeting.t >= 1 || meeting.u <= 0 || meeting.u >= 1) continue;
+      const at = meeting.point;
+      const isAtEnd = ({ from, to }: { from: At; to: At }) =>
+        distance(from, at) < TOUCH || distance(to, at) < TOUCH;
+      if (isAtEnd(one) && isAtEnd(other)) continue;
+      const place: Place = { kind: 'crossing', at };
+      const isLater =
+        one.part.strip - other.part.strip ||
+        one.part.section - other.part.section ||
+        one.segment - other.segment;
+      add(one.part, { place, isOver: isLater > 0, segment: one.segment, along: meeting.t });
+      add(other.part, { place, isOver: isLater < 0, segment: other.segment, along: meeting.u });
+    }
+  });
+  return cuts;
+}
+
+/** The sides of a part in the direction of the strip, one after the other. */
+function sidesOf(part: Part, cuts: readonly Cut[]): readonly Writable<Side>[] {
+  if (part.line.length < 2) return [];
+  const sorted = [...cuts].sort((a, b) => a.segment - b.segment || a.along - b.along);
+  const ends = [
+    { place: part.from, isOver: part.isOver.start, segment: -1 },
+    ...sorted,
+    { place: part.to, isOver: part.isOver.end, segment: part.line.length - 1 },
+  ];
+  return ends.slice(1).map((to, i) => {
+    const from = defined(ends[i], 'end');
+    const [first, last] = [i === 0 ? [] : [from.place.at], i === ends.length - 2 ? [] : [to.place.at]];
+    const line = [...first, ...part.line.slice(from.segment + 1, to.segment + 1), ...last];
+    const there = sideAlong(line, from.place, to.place, to.isOver);
+    const back = sideAlong(line.toReversed(), to.place, from.place, from.isOver);
+    Object.assign(there, { strip: part.strip, section: part.section, twin: back });
+    Object.assign(back, { strip: part.strip, section: part.section, twin: there });
+    return there;
+  });
 }
 
 /** Knows which points of strips are at one place. */
@@ -108,12 +211,12 @@ class Places {
   readonly #crossings: Crossings;
   readonly #isNonPlanar: (point: StripPoint) => boolean;
   readonly #loose = new Map<StripPoint, Place>();
+  readonly #strips: Sections;
 
   constructor(strips: Sections, crossings: Crossings, isNonPlanar: (point: StripPoint) => boolean) {
+    this.#strips = strips;
     this.#crossings = crossings;
     this.#isNonPlanar = isNonPlanar;
-    const isOver = ({ strip, position }: Stop) =>
-      defined(strips[strip], 'strip').strip.startsOver === (position % 2 === 0);
     for (const stop of crossings.stops.flat()) {
       if (this.#byStop.has(stop)) continue;
       const others = crossings.across(stop);
@@ -121,16 +224,26 @@ class Places {
       const [other] = others;
       const points = here.flatMap((one) => one.points.map(({ at }) => at));
       const at = scale(points.reduce(add), 1 / points.length);
-      const isClear =
-        here.length === 2 &&
+      const isPlain = !here.some((one) => one.onBothLevels || one.points.some(isNonPlanar));
+      const isCrossing =
         other !== undefined &&
+        here.length === 2 &&
         crossings.across(other).length === 1 &&
-        !here.some((one) => one.onBothLevels || one.points.some(isNonPlanar)) &&
-        isOver(stop) !== isOver(other);
-      const top = isClear ? (isOver(stop) ? stop : other) : null;
-      const place: Place = { kind: isClear ? 'crossing' : 'unclear', at, over: top?.strip ?? null };
+        this.#isOver(stop) !== this.#isOver(other);
+      const kind = !isPlain ? 'unclear' : !other ? 'passage' : isCrossing ? 'crossing' : 'unclear';
+      const place: Place = { kind, at };
       for (const one of here) this.#byStop.set(one, place);
     }
+  }
+
+  #isOver({ strip, position }: Stop): boolean {
+    return defined(this.#strips[strip], 'strip').strip.startsOver === (position % 2 === 0);
+  }
+
+  /** Whether a strip is on top at a point of it. */
+  isOverAt(point: StripPoint | undefined): boolean {
+    const stop = point && this.#crossings.at(point);
+    return stop !== undefined && this.#isOver(stop);
   }
 
   of(point: StripPoint | undefined): Place {
@@ -138,7 +251,10 @@ class Places {
     const known = stop && this.#byStop.get(stop);
     if (known && point && !this.#isNonPlanar(point)) return known;
     if (!point) throw new Error('Missing point of a section');
-    const place = this.#loose.get(point) ?? { kind: known ? 'unclear' : 'end', at: point.at, over: null };
+    const place = this.#loose.get(point) ?? {
+      kind: known ? ('unclear' as const) : ('end' as const),
+      at: point.at,
+    };
     this.#loose.set(point, place);
     return place;
   }
@@ -172,7 +288,7 @@ const withEnds = (line: readonly At[], from: Place, to: Place): readonly At[] =>
     i === 0 && from.kind !== 'end' ? from.at : i === line.length - 1 && to.kind !== 'end' ? to.at : at,
   );
 
-function sideAlong(line: readonly At[], from: Place, to: Place): Writable<Side> {
+function sideAlong(line: readonly At[], from: Place, to: Place, isOver: boolean): Writable<Side> {
   const marks = straightened(line).map(({ x, y }): Mark => ({ x, y, width: 0 }));
   const edges = marks.slice(1).map((end, i): Edge => {
     const start = defined(marks[i], 'corner');
@@ -183,7 +299,7 @@ function sideAlong(line: readonly At[], from: Place, to: Place): Writable<Side> 
       moves: true,
     };
   });
-  return { from, to, end: null, edges } as unknown as Writable<Side>;
+  return { from, to, end: null, isOver, edges } as unknown as Writable<Side>;
 }
 
 /** Without points where it goes straight on. */
@@ -234,6 +350,7 @@ function goRound(side: Writable<Side>, round: Map<Side, Writable<Side>>): void {
   const { after } = back;
   there.edges = [...there.edges, end, ...back.edges];
   there.to = back.to;
+  there.isOver = back.isOver;
   there.end = side.to;
   there.after = after;
   there.twin = there;
@@ -282,7 +399,6 @@ function groupRings(rings: readonly (readonly Side[])[]): readonly Face[] {
     const face: Face = {
       rings: all,
       wavefront: new Wavefront(edges),
-      isTangled: isTangled(edges),
       isClosed:
         group.length === 1 &&
         group.every(({ area, sides }) => area > 0 && sides.every(({ end }) => end === null)),
@@ -292,43 +408,4 @@ function groupRings(rings: readonly (readonly Side[])[]): readonly Face[] {
   };
   const rim = inside.get(null);
   return [...inner.map((ring) => faceOf([ring, ...(inside.get(ring) ?? [])])), ...(rim ? [faceOf(rim)] : [])];
-}
-
-/** px. Strips that only touch can cross by a little because of rounding. */
-const TOUCH = 0.02;
-
-function isTangled(rings: readonly (readonly Edge[])[]): boolean {
-  const edges = rings.flat().filter(({ moves }) => moves);
-  const boxes = edges.map(({ from, to }) => ({
-    left: Math.min(from.x, to.x),
-    right: Math.max(from.x, to.x),
-    top: Math.min(from.y, to.y),
-    bottom: Math.max(from.y, to.y),
-  }));
-  const order = edges.map((_, i) => i).sort((a, b) => (boxes[a]?.left ?? 0) - (boxes[b]?.left ?? 0));
-  return order.some((i, n) => {
-    const [own, box] = [edges[i], boxes[i]];
-    if (!own || !box) return false;
-    for (const k of order.slice(n + 1)) {
-      const [other, near] = [edges[k], boxes[k]];
-      if (!other || !near) continue;
-      if (near.left > box.right) return false;
-      if (near.top > box.bottom || near.bottom < box.top) continue;
-      if (crossEachOther(own, other)) return true;
-    }
-    return false;
-  });
-}
-
-/** Whether both go through each other, and not only touch at an end. */
-function crossEachOther(a: Edge, b: Edge): boolean {
-  if ([a.from, a.to].some((at) => samePlace(at, b.from, TOUCH) || samePlace(at, b.to, TOUCH))) return false;
-  if (!intersect([a.from, a.to], [b.from, b.to])) return false;
-  const gaps = [
-    distanceToSegment(a.from, [b.from, b.to]),
-    distanceToSegment(a.to, [b.from, b.to]),
-    distanceToSegment(b.from, [a.from, a.to]),
-    distanceToSegment(b.to, [a.from, a.to]),
-  ];
-  return Math.min(...gaps) > TOUCH;
 }

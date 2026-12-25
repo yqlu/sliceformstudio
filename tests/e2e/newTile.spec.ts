@@ -2,7 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import { openSaved } from '../support/savedFile.ts';
 import type { EditorPage } from './support/editorPage.ts';
 import { downloadBy } from './support/files.ts';
-import { expect, test } from './support/test.ts';
+import { expect, TOOL_CRASH, test } from './support/test.ts';
 
 /** The dialog for a new tile, ready for typing one. */
 async function typing(editor: EditorPage, page: Page) {
@@ -48,7 +48,12 @@ test('the note in an empty palette is in line with its heading', async ({ editor
   expect(await left(editor.palette.getByText('No tiles yet.'))).toBe(heading);
 });
 
-test('a typed tile appears number by number and is as exact as it was typed', async ({ editor, page }) => {
+test('a typed tile appears number by number and is as exact as it was typed', async ({
+  editor,
+  page,
+  browserName,
+}) => {
+  test.skip(browserName === 'firefox', TOOL_CRASH);
   await editor.open();
   const { dialog, lengths, angles, readLengths, labels } = await typing(editor, page);
   await expect(dialog.getByText('The tile appears here while you type.')).toBeVisible();

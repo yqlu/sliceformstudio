@@ -120,7 +120,8 @@ test.describe('saving', () => {
       () => page.keyboard.press('s'),
     ]) {
       const { name, text } = await downloadBy(page, save);
-      expect(name).toBe('girih_ii_colored.slfm');
+      // Firefox counts them itself.
+      expect(name).toMatch(/^girih_ii_colored(\(\d\))?\.slfm$/);
       expect(text).toContain('"version": 1');
       expect(contentOf(text)).toEqual(wanted);
       await expect(editor.notice).toContainText('Saved as “girih_ii_colored.slfm”.');

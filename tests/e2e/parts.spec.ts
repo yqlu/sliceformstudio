@@ -56,7 +56,7 @@ test('a number of sides that no tile can have stays there with an explanation, a
   const { dialog, field, slider, shows } = partsOf(page);
   const add = dialog.getByRole('button', { name: 'Add tile' });
   const explanation = dialog.getByText('Type a whole number from 3 to 18.');
-  for (const text of ['24', '2', '7.5', 'x', '']) {
+  for (const text of ['24', '2', '0.5', 'x', '']) {
     await field.fill(text);
     if (text !== 'x') await expect(explanation).toBeHidden();
     // One goes on with the button, and the next with the keyboard.

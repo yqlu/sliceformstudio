@@ -6,6 +6,7 @@ for (const [name, width, height] of [
   ['a tablet', 768, 1024],
 ] as const) {
   test.describe(`on ${name}`, () => {
+    test.skip(({ browserName }) => browserName !== 'chromium', 'Only Chromium can pretend to be a phone');
     test.use({ viewport: { width, height }, hasTouch: true, isMobile: true });
 
     test('everything fits', async ({ editor, page }) => {

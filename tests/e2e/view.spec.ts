@@ -1,6 +1,6 @@
 import type { EditorPage, Place } from './support/editorPage.ts';
 import { downloadBy } from './support/files.ts';
-import { expect, test } from './support/test.ts';
+import { expect, TOOL_CRASH, test } from './support/test.ts';
 
 /** Between the design and the corner of the canvas. */
 async function emptyPlace(editor: EditorPage): Promise<Place> {
@@ -168,7 +168,9 @@ test('when the canvas gets another size, all of the design stays in view', async
 
 test('after panning and zooming, what was in the middle stays there when a panel opens', async ({
   editor,
+  browserName,
 }) => {
+  test.skip(browserName === 'firefox', TOOL_CRASH);
   await editor.open('girih_ii');
   await editor.button('Zoom in').click();
   const before = await editor.bounds();
@@ -181,6 +183,7 @@ test('after panning and zooming, what was in the middle stays there when a panel
 });
 
 test.describe('with fingers', () => {
+  test.skip(({ browserName }) => browserName !== 'chromium', 'Only Chromium has fingers for tests');
   test.use({ hasTouch: true });
 
   test('one moves the view and two zoom it', async ({ editor }) => {

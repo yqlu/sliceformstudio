@@ -3,6 +3,7 @@ import type { EditorPage, Place } from './support/editorPage.ts';
 import { expect, test } from './support/test.ts';
 import { ACCENT, at, beyond, card, drawnOn, far, marks, moved, RED, shifted } from './support/tileParts.ts';
 
+test.skip(({ browserName }) => browserName !== 'chromium', 'Only Chromium has fingers for tests');
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
 const TWO = designText([SQUARE, DECAGON], place(SQUARE, 0, 0, 20), place(DECAGON, 200, 40, 7));

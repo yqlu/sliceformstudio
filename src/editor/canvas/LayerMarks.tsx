@@ -183,11 +183,16 @@ function OutlineMark({ group, layer }: MarkProps) {
 function GroupMark({ tile, ...place }: MarkProps & { readonly tile: TileId | undefined }) {
   const { group, layer, index } = place;
   const ids = layerPathIds(group, layer);
+  const edited = useEditor(({ panel }) => panel?.def);
+  const isAboutTile =
+    tile !== undefined &&
+    isHere(tile, place) &&
+    (edited ?? index.tile(tile).def.id) === index.tile(tile).def.id;
   return (
     <>
       <use href={`#${ids.tiles}`} className={SELECTED_AREA} />
-      {/* A second time, to show which one "Edit motif" is about. */}
-      {tile && index.tiles(group).length > 1 && isHere(tile, place) && (
+      {/* A second time, to show whose motif can be edited, or is being edited. */}
+      {isAboutTile && index.tiles(group).length > 1 && (
         <path d={outlineInGroup(index.tile(tile))} className={SELECTED_AREA} />
       )}
       <use href={`#${ids.freeEdges}`} className={line({ look: 'selected' })} />

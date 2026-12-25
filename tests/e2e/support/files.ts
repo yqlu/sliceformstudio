@@ -1,10 +1,11 @@
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { expect, type Page } from '@playwright/test';
+import { devTools } from './devTools.ts';
 
 /** Drops files from the disk on the page, with all events that a browser makes of that, once the page invites it. */
 export async function dropFiles(page: Page, files: readonly string[]): Promise<void> {
-  const client = await page.context().newCDPSession(page);
+  const client = await devTools(page);
   const drag = (type: 'dragEnter' | 'dragOver' | 'drop', x: number) =>
     client.send('Input.dispatchDragEvent', {
       type,

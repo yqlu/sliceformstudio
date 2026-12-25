@@ -45,7 +45,10 @@ export function Panel({ title, onClose, children, problem, actions }: PanelProps
         <IconButton icon={X} label="Close" onClick={onClose} />
       </header>
       {/* A container for the variant `roomy`. */}
-      <div className="@container-size min-h-0 flex-1 overflow-y-auto p-4">{children}</div>
+      {/* The keyboard goes to what is in it. Firefox would stop here first. */}
+      <div tabIndex={-1} className="@container-size min-h-0 flex-1 overflow-y-auto p-4 outline-none">
+        {children}
+      </div>
       {actions && (
         <footer className="border-line border-t px-4 py-3">
           <div aria-live="polite">{problem && <div className="pb-3">{problem}</div>}</div>

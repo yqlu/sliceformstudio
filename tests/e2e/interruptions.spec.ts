@@ -1,4 +1,5 @@
 import { designText, place, SQUARE } from './support/designs.ts';
+import { devTools } from './support/devTools.ts';
 import type { EditorPage, Place } from './support/editorPage.ts';
 import { expect, test } from './support/test.ts';
 import { at, card, drawnOn, far, shifted } from './support/tileParts.ts';
@@ -25,6 +26,7 @@ async function holdBack({ page }: EditorPage, file: string): Promise<() => void>
 }
 
 test.describe('on a screen that also takes fingers', () => {
+  test.skip(({ browserName }) => browserName !== 'chromium', 'Only Chromium has fingers for tests');
   test.use({ hasTouch: true });
 
   test('a finger that comes down while the mouse drags a group puts it back', async ({ editor, page }) => {
@@ -45,7 +47,7 @@ test.describe('on a screen that also takes fingers', () => {
 test('a drag ends when the mouse comes back without a pressed button', async ({ editor, page }) => {
   await editor.openText(ONE);
   const { middle } = await editor.tile(0);
-  const client = await page.context().newCDPSession(page);
+  const client = await devTools(page);
   await editor.drag(middle, shifted(middle, { x: 150 }), {
     meanwhile: async () => {
       const { x, y } = shifted(middle, { x: 170 });

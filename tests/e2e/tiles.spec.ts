@@ -108,11 +108,15 @@ test('a group stays marked while it is dragged, and then shows whose motif can b
   const box = await own.boundingBox();
   const held = await editor.tile(0, 50);
   expect(box && Math.abs(box.x + box.width / 2 - held.middle.x)).toBeLessThan(box?.width ?? 0);
-  const { def } = await own.evaluate((path) => ({ def: path.getAttribute('d') }));
-  expect(def).toBeTruthy();
   await page
     .getByRole('group', { name: 'Selection' })
     .getByRole('button', { name: /^Edit motif/ })
     .click();
   await expect(page.locator('aside').getByRole('region').first()).toBeVisible();
+  await expect(own).toHaveCount(1);
+  // The pencil of another tile makes this one like all others again.
+  const edited = await page.locator('aside').getByRole('heading').first().textContent();
+  const first = (await editor.pencil(0).getAttribute('aria-label')) ?? '';
+  await editor.pencil(first.endsWith((edited ?? '').toLowerCase()) ? 1 : 0).click();
+  await expect(own).toHaveCount(0);
 });

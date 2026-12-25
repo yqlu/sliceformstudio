@@ -111,6 +111,7 @@ for (const [width, height] of [
 }
 
 test.describe('with fingers', () => {
+  test.skip(({ browserName }) => browserName !== 'chromium', 'Only Chromium has fingers for tests');
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
   test('motifs are tapped, and control points and sliders are dragged', async ({ editor, page }) => {

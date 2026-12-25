@@ -3,6 +3,7 @@ import { MotifPanel } from './support/motifPanel.ts';
 import { expect, test } from './support/test.ts';
 
 // As in a high contrast mode of Windows, where backgrounds and shadows say nothing.
+test.skip(({ browserName }) => browserName !== 'chromium', 'Only Chromium can pretend to be in that mode');
 test.use({ forcedColors: 'active' });
 
 const styleOf = (part: Locator) =>

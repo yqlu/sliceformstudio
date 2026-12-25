@@ -64,7 +64,7 @@ test('once the other tab is closed, it goes on with the same one', async ({ edit
   await editor.open();
   // A busy computer can take a while to close it.
   const isFree = () => page.evaluate(async () => (await navigator.locks.query()).held?.length === 0);
-  await expect.poll(isFree).toBe(true);
+  await expect.poll(isFree, { timeout: 20_000 }).toBe(true);
   await editor.open();
   await page.getByRole('button', { name: /^Squares just now/ }).click();
   await move(editor, 40);

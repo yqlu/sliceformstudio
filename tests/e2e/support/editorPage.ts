@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
+import { devTools } from './devTools.ts';
 
 /** px in the window. */
 export interface Place {
@@ -41,10 +42,16 @@ export class EditorPage {
     this.canvas = page.getByRole('region', { name: 'Canvas' });
     this.palette = page.getByRole('region', { name: 'Tiles' });
     this.notice = page.getByRole('region', { name: 'Notifications' });
-    page.on('pageerror', (error) => this.complaints.push(String(error)));
+    const complain = (text: string) => {
+      // Chromium says the first, and Firefox the second.
+      const isMissingFile = /^(Failed to load resource|(Error: )?Loading module from .* was blocked)/.test(
+        text,
+      );
+      if (!this.mayMissFiles || !isMissingFile) this.complaints.push(text);
+    };
+    page.on('pageerror', (error) => complain(String(error)));
     page.on('console', (message) => {
-      if (this.mayMissFiles && message.text().startsWith('Failed to load resource')) return;
-      if (message.type() === 'error' || message.type() === 'warning') this.complaints.push(message.text());
+      if (message.type() === 'error' || message.type() === 'warning') complain(message.text());
     });
   }
 
@@ -147,7 +154,7 @@ export class EditorPage {
 
   /** Puts fingers down, moves each one in a straight line, and lifts them. The page needs `hasTouch`. */
   async touch(fingers: readonly { readonly from: Place; readonly to: Place }[], steps = 10): Promise<void> {
-    const client = await this.page.context().newCDPSession(this.page);
+    const client = await devTools(this.page);
     const at = (step: number) =>
       fingers.map(({ from, to }, id) => ({
         id,

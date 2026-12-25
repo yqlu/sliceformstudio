@@ -2,7 +2,7 @@ import { STARTER_CATEGORIES } from '../../src/editor/files/starters.ts';
 import { openSaved } from '../support/savedFile.ts';
 import { nameField } from './support/bar.ts';
 import { downloadBy } from './support/files.ts';
-import { expect, test } from './support/test.ts';
+import { expect, TOOL_CRASH, test } from './support/test.ts';
 
 const NAMES = STARTER_CATEGORIES.flatMap(({ starters }) => starters.map(({ name }) => name));
 
@@ -64,7 +64,9 @@ test('until the next design is there, the bar and Save are about the one on the 
 test('the pictures are drawings of the designs, and only come when someone sees them', async ({
   editor,
   page,
+  browserName,
 }) => {
+  test.skip(browserName === 'firefox', TOOL_CRASH);
   const pictures: string[] = [];
   page.on('request', (request) => {
     if (/starter\/.*\.svg$/.test(request.url())) pictures.push(request.url());

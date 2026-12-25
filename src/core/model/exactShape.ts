@@ -11,11 +11,17 @@ import {
   ringSize,
 } from '../exact/ring.ts';
 import { sameData } from './sameData.ts';
-import type { ExactShape, RegularShape, TileShape } from './tile.ts';
+import type { ExactShape, RegularShape, TileDef, TileShape } from './tile.ts';
 
 export type KnownShape = RegularShape | ExactShape;
 
 export const isKnown = (shape: TileShape): shape is KnownShape => shape.kind !== 'measured';
+
+/** For definitions of tiles in exact groups, which all have such a shape. */
+export function knownShapeOf({ id, shape }: TileDef): KnownShape {
+  if (isKnown(shape)) return shape;
+  throw new Error(`Tile definition ${id} is in an exact group but has a measured shape`);
+}
 
 /** The direction of edge 0 in the tile frame, in radians. */
 export const firstHeading = (shape: KnownShape): number => (shape.kind === 'regular' ? Math.PI : 0);

@@ -73,6 +73,9 @@ export function commonSize(sizes: readonly (RingSize | null)[]): RingSize | null
   return common;
 }
 
+export const sameSize = (a: RingSize, b: RingSize): boolean =>
+  a.order === b.order && a.denominator === b.denominator;
+
 /** Whether every place of the smaller ring is also one of the larger. */
 export const fitsInto = (small: RingSize, large: RingSize): boolean =>
   large.order % small.order === 0 && large.denominator % small.denominator === 0;

@@ -164,6 +164,32 @@ describe('tiles in an exact group', () => {
   });
 });
 
+test('edges depend on the ring and the shape as well as on the place', () => {
+  const place = first(1);
+  const lengthsIn = (shape: KnownShape, denominator: number) =>
+    exactEdges(place, shape, sizeOf(30, denominator)).map(({ from, to }) =>
+      distance(pointInGroup(from, sizeOf(30, denominator)), pointInGroup(to, sizeOf(30, denominator))),
+    );
+  const near = (...lengths: readonly number[]) => lengths.map((length) => expect.closeTo(length, 6));
+  expect(lengthsIn(SQUARE, 1)).toEqual(near(50, 50, 50, 50));
+  expect(lengthsIn(SQUARE, 2)).toEqual(near(50, 50, 50, 50));
+  expect(lengthsIn(rectangle(HALF), 2)).toEqual(near(25, 50, 25, 50));
+});
+
+test('places are not mixed up if their numbers are the same written one after another', () => {
+  const size = sizeOf(2);
+  const ring = ringOf(size.order);
+  const at = (right: number, down: number): ExactTile => ({
+    id: tileId(`tile at ${right}, ${down}`),
+    def: defOf(1),
+    rotation: rotationStep(0, size.order),
+    vertex0: ring.add(ring.times(ring.power(0), right), ring.times(ring.power(1), down)),
+  });
+  const design = designOf([at(1, 11), at(11, 1)], { ring: size });
+  expect(validateDesign(design)).toEqual([]);
+  expect(indexDesign(design).joins(groupAt(design, 0))).toEqual([]);
+});
+
 test('an outline turns by what its corners leave of 180 degrees', () => {
   expect(headingsOf([RIGHT, RIGHT, RIGHT, RIGHT], sizeOf(4))).toEqual([0, 2, 4, 6]);
   // The corner of the dart that points inwards comes first, so the others follow from left to right.

@@ -1,12 +1,13 @@
-import { defined, type EdgeIndex, edgeIndex, type TileId } from '../brand.ts';
+import { defined, type EdgeIndex, edgeIndex, type TileDefId, type TileId } from '../brand.ts';
 import { ringOf } from '../exact/cyclotomicRing.ts';
-import { type RingSize, type RingVector, rotationStep } from '../exact/ring.ts';
+import { type RingSize, type RingVector, rotationStep, sameSize } from '../exact/ring.ts';
 import { EDGE_UNIT } from '../geometry/numeric.ts';
 import { type Affine, apply, type Point, rotation } from '../geometry/space.ts';
 import { subtract } from '../geometry/vector.ts';
-import type { EdgeRef, ExactTile, Join } from './design.ts';
-import { firstHeading, type KnownShape, outlineOf } from './exactShape.ts';
+import type { EdgeRef, ExactGroup, ExactTile, Join } from './design.ts';
+import { firstHeading, type KnownShape, knownShapeOf, outlineOf } from './exactShape.ts';
 import { shapeVertices } from './shape.ts';
+import type { TileDef } from './tile.ts';
 
 /** Where a tile of an exact group is. */
 export type ExactPlace = Pick<ExactTile, 'rotation' | 'vertex0'>;
@@ -17,9 +18,27 @@ export interface ExactEdge {
   readonly to: RingVector;
   /** In steps of 180°/Q. */
   readonly heading: number;
+  /** Names `from`, so that looking up places doesn't have to compare vectors. */
+  readonly fromName: string;
 }
 
+interface PlacedEdges {
+  readonly shape: KnownShape;
+  readonly size: RingSize;
+  readonly edges: readonly ExactEdge[];
+}
+/** A design changes a few tiles at a time, and in large rings this is most of the work of finding its joins. */
+const known = new WeakMap<ExactPlace, PlacedEdges>();
+
 export function exactEdges(place: ExactPlace, shape: KnownShape, size: RingSize): readonly ExactEdge[] {
+  const before = known.get(place);
+  if (before?.shape === shape && sameSize(before.size, size)) return before.edges;
+  const edges = placeEdges(place, shape, size);
+  known.set(place, { shape, size, edges });
+  return edges;
+}
+
+function placeEdges(place: ExactPlace, shape: KnownShape, size: RingSize): readonly ExactEdge[] {
   const ring = ringOf(size.order);
   const { vertices, headings } = outlineOf(shape, size, place.rotation);
   const corners = vertices.map((vertex) => ring.add(place.vertex0, vertex));
@@ -27,6 +46,7 @@ export function exactEdges(place: ExactPlace, shape: KnownShape, size: RingSize)
     from,
     to: defined(corners[(i + 1) % corners.length], 'vertex'),
     heading: defined(headings[i], 'heading'),
+    fromName: from.join(),
   }));
 }
 
@@ -58,32 +78,50 @@ export function toGroupOf(place: ExactPlace, shape: KnownShape, size: RingSize):
 }
 
 export interface MatchedEdges {
-  /** By tile and then by edge. */
+  /** By tile and then by edge. `a` is on the tile that comes first. */
   readonly joins: readonly Join[];
   /** Edges that run from the same place to the same place as one before them. */
   readonly stacked: readonly EdgeRef[];
 }
 
+/** What is joined in an exact group. `defOf` finds the definitions of its tiles. */
+export const matchGroup = (
+  { tiles, ring }: Pick<ExactGroup, 'tiles' | 'ring'>,
+  defOf: (id: TileDefId) => TileDef,
+): MatchedEdges =>
+  matchEdges(
+    tiles.map((tile) => ({ id: tile.id, edges: exactEdges(tile, knownShapeOf(defOf(tile.def)), ring) })),
+  );
+
+/** More than any design has corners. The product of two such numbers is still a whole number in JavaScript. */
+const MAX_PLACES = 2 ** 26;
+
 /** Finds the edges that are in the same place, without comparing all pairs. */
 export function matchEdges(
   tiles: readonly { readonly id: TileId; readonly edges: readonly ExactEdge[] }[],
 ): MatchedEdges {
-  const byPlace = new Map<string, EdgeRef>();
+  // Numbers for the places are faster to look up than long names for every edge.
+  const places = new Map<string, number>();
+  const placeOf = ({ fromName }: ExactEdge): number => {
+    const place = places.get(fromName) ?? places.size;
+    places.set(fromName, place);
+    return place;
+  };
+  const byPlace = new Map<number, EdgeRef>();
   const joins: Join[] = [];
   const stacked: EdgeRef[] = [];
   for (const { id, edges } of tiles) {
-    // Every corner belongs to two edges.
-    const names = edges.map(({ from }) => from.join());
-    for (const [i, from] of names.entries()) {
-      const to = defined(names[(i + 1) % names.length], 'vertex');
+    const corners = edges.map(placeOf);
+    for (const [i, from] of corners.entries()) {
+      const to = defined(corners[(i + 1) % corners.length], 'vertex');
       const edge = { tile: id, edge: edgeIndex(i, edges.length) };
-      const key = `${from} ${to}`;
+      const key = from * MAX_PLACES + to;
       if (byPlace.has(key)) {
         stacked.push(edge);
         continue;
       }
       byPlace.set(key, edge);
-      const partner = byPlace.get(`${to} ${from}`);
+      const partner = byPlace.get(to * MAX_PLACES + from);
       if (partner) joins.push({ a: partner, b: edge });
     }
   }

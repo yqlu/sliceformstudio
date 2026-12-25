@@ -4,8 +4,8 @@ import { placeLine } from '../geometry/segment.ts';
 import { type Affine, compose } from '../geometry/space.ts';
 import type { Line } from '../geometry/vector.ts';
 import type { Design, EdgeRef, ExactTile, Group, Join, MeasuredTile } from './design.ts';
-import { exactEdges, matchEdges, toGroupOf } from './exactGroup.ts';
-import { isKnown, type KnownShape } from './exactShape.ts';
+import { matchGroup, toGroupOf } from './exactGroup.ts';
+import { knownShapeOf } from './exactShape.ts';
 import { shapeEdges } from './shape.ts';
 import type { TileDef } from './tile.ts';
 
@@ -129,7 +129,14 @@ function placeTiles(group: Group, defs: ReadonlyMap<TileDefId, TileDef>): readon
     case 'exact':
       return group.tiles.map((tile, position) => {
         const def = defOf(tile.def);
-        return { id: tile.id, tile, def, group, position, toGroup: toGroupOf(tile, known(def), group.ring) };
+        return {
+          id: tile.id,
+          tile,
+          def,
+          group,
+          position,
+          toGroup: toGroupOf(tile, knownShapeOf(def), group.ring),
+        };
       });
     default:
       return assertNever(group);
@@ -148,18 +155,8 @@ function planarJoinsOf(group: Group, defs: ReadonlyMap<TileDefId, TileDef>): rea
     case 'measured':
       return group.planarJoins;
     case 'exact':
-      return matchEdges(
-        group.tiles.map((tile) => {
-          const def = defined(defs.get(tile.def), `tile definition ${tile.def}`);
-          return { id: tile.id, edges: exactEdges(tile, known(def), group.ring) };
-        }),
-      ).joins;
+      return matchGroup(group, (id) => defined(defs.get(id), `tile definition ${id}`)).joins;
     default:
       return assertNever(group);
   }
-}
-
-function known({ id, shape }: TileDef): KnownShape {
-  if (isKnown(shape)) return shape;
-  throw new Error(`Tile definition ${id} is in an exact group but has a measured shape`);
 }

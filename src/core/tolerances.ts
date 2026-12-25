@@ -48,6 +48,12 @@ export const ROUNDING = 1e-5;
 export const APART = 1;
 
 /**
+ * mm on the sheet. With less paper than this between two slits from opposite sides, a strip falls apart. In all designs here,
+ * there are at least 2.2 mm.
+ */
+export const LEAST_PAPER = 0.5;
+
+/**
  * Fraction of a segment. Strands that meet this close to an end of one only touch there, and the paper gets no slit. The
  * search of the optimizer and motifs that are being dragged have meetings at any distance, so this is a limit and no gap.
  */

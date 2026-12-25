@@ -1,10 +1,20 @@
 import { assertNever } from '../../../core/brand.ts';
 import type { StripSettings } from '../../../core/model/design.ts';
-import { type StripOnSheet, slitsAtEnds, stripsOffSheet } from '../../../core/trace/cutTemplate.ts';
+import { SETTING_RANGES } from '../../../core/model/settings.ts';
+import { LEAST_PAPER } from '../../../core/tolerances.ts';
+import {
+  type StripOnSheet,
+  slitsAtEnds,
+  slitsThrough,
+  stripsOffSheet,
+} from '../../../core/trace/cutTemplate.ts';
+import { fromMm } from '../../../core/trace/paper.ts';
 import { shownMm } from './sizes.ts';
 
 /** Why a template is hard to use. Someone can still want it. `longest` is in px of the sheet. */
 export type TemplateProblem =
+  /** Two slits from opposite sides are at one place. `isByScale` if they are far enough apart on a larger scale. */
+  | { readonly kind: 'cutThrough'; readonly count: number; readonly isByScale: boolean }
   | { readonly kind: 'nothingFits'; readonly longest: number }
   | { readonly kind: 'tooLong'; readonly count: number; readonly longest: number }
   /** There are more strips than have room below each other. */
@@ -19,6 +29,12 @@ export function problemsOf(
   const { tooLong, tooLow } = stripsOffSheet(strips, settings);
   const longest = Math.max(...strips.map(({ left, right }) => right - left));
   const problems: TemplateProblem[] = [];
+  const cutThrough = strips.filter((strip) => slitsThrough(strip).length > 0);
+  if (cutThrough.length > 0) {
+    const leastAtFullScale = (fromMm(LEAST_PAPER) * settings.widthFactor) / SETTING_RANGES.widthFactor.max;
+    const isByScale = cutThrough.every((strip) => slitsThrough(strip, leastAtFullScale).length === 0);
+    problems.push({ kind: 'cutThrough', count: cutThrough.length, isByScale });
+  }
   if (strips.length > 0 && new Set([...tooLong, ...tooLow]).size === strips.length) {
     problems.push({ kind: 'nothingFits', longest });
   } else {
@@ -38,6 +54,13 @@ export function fittingMessage(all: number): string {
 /** What is wrong and what helps. `all` is the number of strips. */
 export function problemMessage(problem: TemplateProblem, all: number): string {
   switch (problem.kind) {
+    case 'cutThrough': {
+      const { count, isByScale } = problem;
+      const what = `${all === 1 ? 'The strip' : `${count} of ${all} strips`} would fall apart, because two of ${count === 1 ? 'its' : 'their'} slits are`;
+      return isByScale
+        ? `${what} less than ${LEAST_PAPER} mm apart. Make the scale larger, or move one of the strips that cross there a little in the motif.`
+        : `${what} at the same place. That happens where three strips cross at one point. Move one of them a little in the motif.`;
+    }
     case 'nothingFits': {
       const size = `${shownMm(problem.longest)} mm long`;
       const what =

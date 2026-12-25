@@ -1,6 +1,13 @@
 import { describe, expect, test } from 'vitest';
 import { DEFAULT_SETTINGS } from '../../src/core/model/design.ts';
-import { cutTemplate, layOutStrips, slitsAtEnds, stripsOffSheet } from '../../src/core/trace/cutTemplate.ts';
+import {
+  cutTemplate,
+  layOutStrips,
+  slitsAtEnds,
+  slitsThrough,
+  stripsOffSheet,
+} from '../../src/core/trace/cutTemplate.ts';
+import { fromMm } from '../../src/core/trace/paper.ts';
 import type { StripLengths } from '../../src/core/trace/strip.ts';
 import { parseStripInput } from '../../src/core/trace/stripInput.ts';
 import {
@@ -79,6 +86,70 @@ test('the longest strips of Strata run off the sheet', () => {
   expect(tooLong.length).toBeGreaterThan(0);
   // 5 px of margin, and then a strip each 30 px on a sheet of 1620 px.
   expect(tooLow).toEqual(strips.map((_, i) => i).slice(54));
+});
+
+describe('two slits from opposite sides at one place', () => {
+  // In mm on the sheet, with a slit after each length and a crease between segments.
+  const slitsIn = (...strip: StripLengths) => {
+    const sizes = { ...DEFAULT_SETTINGS, widthFactor: 2 };
+    const lengths = strip.map((segment) => segment.map((length) => fromMm(length) / 2));
+    const [placed] = layOutStrips([lengths], sizes);
+    return placed ? slitsThrough(placed).map(({ from }) => (from.x - placed.left) / fromMm(1)) : [];
+  };
+
+  test.each<[string, StripLengths, readonly number[]]>([
+    ['the same place', [[10, 0, 10]], [10, 10]],
+    ['a tenth of a mm between them', [[10, 0.1, 10, 10]], [10, 10.1]],
+    [
+      'a crease between them',
+      [
+        [10, 0.2],
+        [0.2, 10],
+      ],
+      [10, 10.4],
+    ],
+    ['three of them', [[10, 0.2, 0.2, 10]], [10, 10.2, 10.4]],
+    ['enough paper between them', [[10, 0.51, 10]], []],
+    [
+      'a crease right beside a slit',
+      [
+        [10, 0],
+        [0.1, 10],
+      ],
+      [10, 10.1],
+    ],
+    [
+      'creases and an end close to a slit',
+      [
+        [10, 0],
+        [10, 0.1],
+      ],
+      [],
+    ],
+  ])('%s', (_, strip, wanted) => {
+    expect(slitsIn(...strip)).toEqual(wanted.map((at) => expect.closeTo(at, 6)));
+  });
+
+  const cutThrough = (text: string) => {
+    const { design, storedStrands } = openStored(text);
+    const strips = traceAll(design, storedStrands).flatMap((group) => group.strips);
+    return layOutStrips(
+      strips.map(({ lengths }) => lengths),
+      design.settings,
+    ).map((strip) => slitsThrough(strip).length);
+  };
+
+  test('are in each of three strips that cross at one point', () => {
+    const { designs } = recordedScenario<{
+      readonly designs: readonly { readonly name: string; readonly input: string }[];
+    }>('over-under');
+    const three = designs.find(({ name }) => name === 'threeThroughOnePoint');
+    expect(cutThrough(three?.input ?? '')).toEqual([2, 2, 2]);
+  });
+
+  test.each(DESIGNS)('are not in %s', (name) => {
+    expect(cutThrough(corpusText(name)).filter((slits) => slits > 0)).toEqual([]);
+  });
 });
 
 test('without an extension, the last slits are at the very ends of the strips', () => {

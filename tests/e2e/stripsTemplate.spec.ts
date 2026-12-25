@@ -1,9 +1,10 @@
 import type { Locator } from '@playwright/test';
 import { defined } from '../../src/core/brand.ts';
 import { type ReadTemplate, readTemplate } from '../support/readTemplate.ts';
+import { recordedScenario } from '../support/recordings.ts';
 import type { EditorPage, Place } from './support/editorPage.ts';
 import { downloadBy } from './support/files.ts';
-import { colorsOf, openStrips } from './support/strips.ts';
+import { colorsOf, openStrips, switchTo } from './support/strips.ts';
 import { expect, test } from './support/test.ts';
 import { far } from './support/tileParts.ts';
 
@@ -334,6 +335,28 @@ test('without an extension, it warns of slits at the ends of the paper and marks
   // Two for each strip.
   const marks = await preview(dialog).locator('[data-mark="open"]').getAttribute('d');
   expect(marks?.match(/M/g)).toHaveLength(32);
+});
+
+test('it warns of strips that fall apart, because three cross at one point', async ({ editor }) => {
+  const { designs } = recordedScenario<{
+    readonly designs: readonly { readonly name: string; readonly input: string }[];
+  }>('over-under');
+  const { input } = defined(
+    designs.find(({ name }) => name === 'threeThroughOnePoint'),
+    'design',
+  );
+  await editor.openText(input);
+  await switchTo(editor.page, 'Strips');
+  const dialog = await openTemplate(editor, 'Not painted');
+  await expect(dialog.getByText('3 of 3 strips would fall apart')).toBeVisible();
+  await expect(dialog.getByText('All 3 strips fit')).toBeHidden();
+  // Two slits in the middle of each strip.
+  const marks = preview(dialog).locator('[data-mark="through"]');
+  expect((await marks.getAttribute('d'))?.match(/M/g)).toHaveLength(6);
+  const [mark, sheet] = [await middleOf(marks), await sheetCorner(dialog, 'start')];
+  const { x, width } = defined(await preview(dialog).locator('[data-cut="outline"]').boundingBox(), 'strips');
+  expect(mark.x).toBeCloseTo(x + width / 2, 0);
+  expect(mark.x).toBeGreaterThan(sheet.x);
 });
 
 for (const [name, width, height] of [

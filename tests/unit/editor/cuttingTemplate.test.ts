@@ -155,6 +155,37 @@ describe('problems', () => {
     expect(said([short, short], { ...settings, printHeight: 10 })).toHaveLength(1);
   });
 
+  test('strips that are cut in two', () => {
+    const crossed: StripLengths = [[20, 0, 30]];
+    const what = 'would fall apart, because two of';
+    const help =
+      'That happens where three strips cross at one point. Move one of them a little in the motif.';
+    expect(said([crossed])).toEqual([`The strip ${what} its slits are at the same place. ${help}`]);
+    expect(said([crossed, short])).toEqual([
+      `1 of 2 strips ${what} its slits are at the same place. ${help}`,
+    ]);
+    expect(said([crossed, crossed, short])).toEqual([
+      `2 of 3 strips ${what} their slits are at the same place. ${help}`,
+    ]);
+    // It is what matters most.
+    expect(said([crossed, long])).toEqual([
+      expect.stringContaining('fall apart'),
+      expect.stringContaining('too long'),
+    ]);
+  });
+
+  test('strips that are only cut in two because the scale is small', () => {
+    const near: StripLengths = [[20, 5, 30]];
+    expect(said([near], { ...settings, widthFactor: 0.3 })).toEqual([
+      'The strip would fall apart, because two of its slits are less than 0.5 mm apart. Make the scale larger, or move one of the strips that cross there a little in the motif.',
+    ]);
+    expect(said([near], { ...settings, widthFactor: 0.4 })).toEqual([]);
+    // No scale is large enough for all of them.
+    expect(said([near, [[20, 0.3, 30]]], { ...settings, widthFactor: 0.3 })).toEqual([
+      expect.stringContaining('three strips cross at one point'),
+    ]);
+  });
+
   test('slits at the very end of the paper', () => {
     expect(said([[[0, 20, 30]]])).toEqual([
       'The extension is 0, so the last slits are at the very ends of the strips. Close this and make the extension larger.',

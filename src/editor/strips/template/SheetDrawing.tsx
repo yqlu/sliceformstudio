@@ -1,5 +1,11 @@
 import type { StripSettings } from '../../../core/model/design.ts';
-import { type StripOnSheet, slitsAtEnds, stripsOffSheet } from '../../../core/trace/cutTemplate.ts';
+import {
+  type StripOnSheet,
+  slitsAtEnds,
+  slitsThrough,
+  stripsOffSheet,
+} from '../../../core/trace/cutTemplate.ts';
+import type { CutLine } from '../../../core/trace/strip.ts';
 import { cutPaths } from '../../../core/trace/templateSvg.ts';
 import { polygonPath, segmentsPath } from '../../drawing/paths.ts';
 
@@ -16,7 +22,6 @@ export function SheetDrawing({ strips, settings }: SheetDrawingProps) {
   const { printWidth, printHeight } = settings;
   const { tooLong, tooLow } = stripsOffSheet(strips, settings);
   const isOff = new Set([...tooLong, ...tooLow]);
-  const openSlits = strips.flatMap(slitsAtEnds).map(({ from, to }) => [from, to] as const);
   return (
     <>
       <rect
@@ -32,11 +37,8 @@ export function SheetDrawing({ strips, settings }: SheetDrawingProps) {
           .join('')}
         className="fill-danger stroke-danger opacity-25 [stroke-width:calc(var(--screen-px)*6)]"
       />
-      <path
-        data-mark="open"
-        d={segmentsPath(openSlits)}
-        className="stroke-danger opacity-25 [stroke-linecap:round] [stroke-width:calc(var(--screen-px)*8)]"
-      />
+      <MarkedSlits name="open" slits={strips.flatMap(slitsAtEnds)} />
+      <MarkedSlits name="through" slits={strips.flatMap((strip) => slitsThrough(strip))} />
       {/* What is cut last is at the bottom, because otherwise nothing but outlines could be seen from far away. */}
       {cutPaths(strips)
         .toReversed()
@@ -52,6 +54,14 @@ export function SheetDrawing({ strips, settings }: SheetDrawingProps) {
     </>
   );
 }
+
+const MarkedSlits = ({ name, slits }: { readonly name: string; readonly slits: readonly CutLine[] }) => (
+  <path
+    data-mark={name}
+    d={segmentsPath(slits.map(({ from, to }) => [from, to]))}
+    className="stroke-danger opacity-25 [stroke-linecap:round] [stroke-width:calc(var(--screen-px)*8)]"
+  />
+);
 
 const outlineOf = ({ left, right, top, bottom }: StripOnSheet): string =>
   polygonPath([

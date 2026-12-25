@@ -1,5 +1,6 @@
 import type { StripSettings } from '../model/design.ts';
-import { SAME } from '../tolerances.ts';
+import { LEAST_PAPER, SAME } from '../tolerances.ts';
+import { fromMm } from './paper.ts';
 import type { CutLine, StripLengths } from './strip.ts';
 
 /** px between the strips and the top and left of the sheet. */
@@ -97,3 +98,17 @@ export const slitsAtEnds = ({ left, right, lines }: StripOnSheet): readonly CutL
   lines.filter(
     ({ kind, from: { x } }) => kind === 'slit' && (x - left < SAME.place || right - x < SAME.place),
   );
+
+/**
+ * Slits that cut a strip in two together with a neighbour, because that comes from the other side at nearly the same place.
+ * Where three strips cross at one point, each of them has two such slits. `least` is in px of the sheet.
+ */
+export function slitsThrough(
+  { lines }: StripOnSheet,
+  least: number = fromMm(LEAST_PAPER),
+): readonly CutLine[] {
+  const slits = lines.filter(({ kind }) => kind === 'slit');
+  const isNear = (slit: CutLine, other: CutLine | undefined) =>
+    other !== undefined && Math.abs(slit.from.x - other.from.x) < least;
+  return slits.filter((slit, i) => isNear(slit, slits[i - 1]) || isNear(slit, slits[i + 1]));
+}

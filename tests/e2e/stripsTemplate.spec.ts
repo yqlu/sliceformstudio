@@ -91,9 +91,9 @@ test('the browser can read the file', async ({ editor, page }) => {
 
 test('Enter in the name saves the file under that name', async ({ editor, page }) => {
   await openStrips(editor, 'festival_colored');
-  const dialog = await openTemplate(editor, '#9C26B0');
+  const dialog = await openTemplate(editor, 'Purple');
   const name = field(dialog, 'File name');
-  await expect(name).toHaveValue('festival_colored_9C26B0');
+  await expect(name).toHaveValue('festival_colored_purple');
   await name.fill('');
   await name.press('Enter');
   await expect(dialog.getByText('Type a name for the file.')).toBeVisible();

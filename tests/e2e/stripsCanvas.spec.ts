@@ -71,7 +71,7 @@ test.describe('with the mouse', () => {
     const { key, on } = await stripOf(editor, YELLOW);
     await page.mouse.move(on.x, on.y);
     await expect.poll(() => colorOf(editor, key)).toBe(RED);
-    await chooseBrush(editor, '#9C26B0');
+    await chooseBrush(editor, 'Purple');
     await expect.poll(() => colorOf(editor, key)).toBe(PURPLE);
     await chooseBrush(editor, 'Not painted');
     await expect.poll(() => colorOf(editor, key)).toBe(UNPAINTED);

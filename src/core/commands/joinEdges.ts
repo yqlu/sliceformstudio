@@ -1,11 +1,11 @@
-import { err, ok, type Result } from '../brand.ts';
+import { defined, err, ok, type Result } from '../brand.ts';
 import { near, TOLERANCE } from '../geometry/numeric.ts';
 import { lieOnEachOther, placeLine } from '../geometry/segment.ts';
 import { type Affine, compose, invert } from '../geometry/space.ts';
 import { cross, direction, dot, type Line, midpoint, norm } from '../geometry/vector.ts';
 import type { Design, EdgeRef, Group, Join, MeasuredGroup } from '../model/design.ts';
 import { type DesignIndex, edgeInGroup, edgeOf, indexDesign } from '../model/designIndex.ts';
-import { edgeLengthOf } from '../model/shape.ts';
+import { edgeLengthOf, shapeEdges } from '../model/shape.ts';
 import { measuredGroup, replaceGroup } from './changeGroup.ts';
 import type { Command, CommandError } from './command.ts';
 import { defHasEdge, freeEdges, hasEdge, type PlacedEdge, sameEdge } from './edges.ts';
@@ -13,6 +13,32 @@ import { mergeExactly } from './exactGroups.ts';
 import { singleTile } from './groups.ts';
 
 type JoinEdges = Extract<Command, { kind: 'joinEdges' }>;
+
+/** Why two edges can't be joined. null if they can. */
+export function joinProblem(
+  index: DesignIndex,
+  { fixed, moving, planar }: Pick<JoinEdges, 'fixed' | 'moving' | 'planar'>,
+): CommandError | null {
+  if (!hasEdge(index, fixed)) return { kind: 'notFound' };
+  if ('def' in moving) {
+    if (!defHasEdge(index, moving.def, moving.edge)) return { kind: 'notFound' };
+    if (index.partner(fixed)) return { kind: 'edgeAlreadyJoined' };
+    const edge = defined(shapeEdges(index.def(moving.def).shape)[moving.edge], 'edge');
+    return areEquallyLong(edgeOf(index, fixed), edge) ? null : { kind: 'edgeLengthMismatch' };
+  }
+  if (!hasEdge(index, moving)) return { kind: 'notFound' };
+  if (sameEdge(fixed, moving)) return { kind: 'alreadyConnected' };
+  if (index.partner(fixed) || index.partner(moving)) return { kind: 'edgeAlreadyJoined' };
+  // Within a group, edges that lie on each other and aren't joined can come from a file.
+  const isSameGroup = index.tile(fixed.tile).group.id === index.tile(moving.tile).group.id;
+  if (planar && isSameGroup && !lieOnEachOther(edgeInGroup(index, fixed), edgeInGroup(index, moving))) {
+    return { kind: 'alreadyConnected' };
+  }
+  return areEquallyLong(edgeOf(index, fixed), edgeOf(index, moving)) ? null : { kind: 'edgeLengthMismatch' };
+}
+
+const areEquallyLong = (a: Line<'tile'>, b: Line<'tile'>): boolean =>
+  near(edgeLengthOf(a), edgeLengthOf(b), TOLERANCE.position);
 
 /**
  * Merges the moving edge's group into the fixed edge's. In planar mode it moves until the edges lie on each
@@ -25,11 +51,11 @@ export function joinEdges(
   newId: () => string,
 ): Result<Design, CommandError> {
   const index = indexDesign(design);
-  if (!hasEdge(index, fixed)) return err({ kind: 'notFound' });
+  const problem = joinProblem(index, { fixed, moving, planar });
+  if (problem) return err(problem);
   const fixedGroup = index.tile(fixed.tile).group;
 
   if ('def' in moving) {
-    if (!defHasEdge(index, moving.def, moving.edge)) return err({ kind: 'notFound' });
     const { tile, group } = singleTile(index.def(moving.def), fixedGroup.toCanvas, newId);
     const withCopy = { ...design, groups: [...design.groups, group] };
     // A new copy has no place of its own to be joined from, so it always goes to the edge.
@@ -37,20 +63,9 @@ export function joinEdges(
     return joinEdges(withCopy, join, newId);
   }
 
-  if (!hasEdge(index, moving)) return err({ kind: 'notFound' });
-  const movingGroup = index.tile(moving.tile).group;
-  const isSameGroup = movingGroup.id === fixedGroup.id;
-  if (sameEdge(fixed, moving)) return err({ kind: 'alreadyConnected' });
-  if (index.partner(fixed) || index.partner(moving)) return err({ kind: 'edgeAlreadyJoined' });
-  // Within a group, edges that lie on each other and aren't joined can come from a file.
-  if (planar && isSameGroup && !lieOnEachOther(edgeInGroup(index, fixed), edgeInGroup(index, moving))) {
-    return err({ kind: 'alreadyConnected' });
-  }
-  const length = (edge: EdgeRef) => edgeLengthOf(edgeOf(index, edge));
-  if (!near(length(fixed), length(moving), TOLERANCE.position)) return err({ kind: 'edgeLengthMismatch' });
-
   const join = { a: fixed, b: moving };
-  if (isSameGroup) {
+  const movingGroup = index.tile(moving.tile).group;
+  if (movingGroup.id === fixedGroup.id) {
     return ok(replaceGroup(design, fixedGroup.id, [joinWithin(index, fixedGroup, join, planar)]));
   }
   const merged = planar ? mergePlanar(index, join) : mergeWhereTheyAre(index, join);

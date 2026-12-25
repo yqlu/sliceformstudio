@@ -152,8 +152,11 @@ function joinedSidesFit({ tiles, planarJoins }: MeasuredGroup): (choice: Reading
   };
 }
 
-/** Puts the tiles together again, by following the joins from the first one. The group stays where it was. */
-function putTogether(
+/**
+ * Puts the tiles together again, by following the joins from the first one. The group stays where it was. With an infinite
+ * tolerance, it doesn't matter how far its vertices move, as long as everything fits together.
+ */
+export function putTogether(
   { id, toCanvas, tiles, planarJoins, nonPlanarJoins }: MeasuredGroup,
   readings: ReadonlyMap<TileDefId, Reading>,
   tolerancePerPx: number,

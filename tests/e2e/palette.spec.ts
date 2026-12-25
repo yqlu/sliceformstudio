@@ -137,6 +137,17 @@ test.describe('an edge of a card', () => {
     expect(await sizes(editor)).toEqual([1]);
   });
 
+  test('is marked if the edge that waits on the canvas fits it', async ({ editor, page }) => {
+    await editor.openText(ONE);
+    const target = at((await editor.tile(0)).edges, 3);
+    const marked = (name: string) => card(editor, name).locator('svg g path');
+    await expect(marked('Square')).toHaveCount(0);
+    await page.mouse.click(target.x, target.y);
+    await expect(marked('Square')).toHaveCount(4);
+    // Not its two long ones.
+    await expect(marked('4-sided tile')).toHaveCount(2);
+  });
+
   test('isn’t in the way of the pencil', async ({ editor, page }) => {
     await editor.openText(ONE);
     await editor.button('Edit motif').nth(1).click();
@@ -244,6 +255,17 @@ test.describe('a card', () => {
     await expect(page.getByRole('region', { name: 'Decagon' })).toBeVisible();
     await expect(editor.button('Undo')).toBeDisabled();
   });
+});
+
+test('a long palette is scrolled with the wheel', async ({ editor, page }) => {
+  const many = Array.from({ length: 12 }, (_, i) => ({ ...SQUARE, id: `square ${i}` as typeof SQUARE.id }));
+  await editor.openText(designText([...many, TRIANGLE]));
+  const triangle = card(editor, 'Triangle');
+  await expect(triangle).not.toBeInViewport();
+  const { x, y } = (await drawnOn(card(editor, 'Square').first())).middle;
+  await page.mouse.move(x, y);
+  await page.mouse.wheel(0, 3000);
+  await expect(triangle).toBeInViewport({ ratio: 0.9 });
 });
 
 test('the drawings stay where they are when the palette gets a scrollbar', async ({ editor }) => {

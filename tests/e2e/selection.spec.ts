@@ -34,6 +34,14 @@ test('the selected group is copied and deleted, with keys and with buttons', asy
   }
 });
 
+test('the pencil opens the motif of the tile that was clicked', async ({ editor, page }) => {
+  await editor.openText(TWO);
+  const { middle } = await editor.tileWith(10);
+  await page.mouse.click(middle.x, middle.y);
+  await bar(editor).getByRole('button', { name: 'Edit motif' }).click();
+  await expect(page.getByRole('region', { name: 'Decagon' })).toBeVisible();
+});
+
 test('holding the key down makes one copy', async ({ editor, page }) => {
   await editor.openText(TWO);
   const { middle } = await editor.tile(0);

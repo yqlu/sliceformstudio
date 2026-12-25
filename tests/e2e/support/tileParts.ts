@@ -48,10 +48,10 @@ export async function colorAt(editor: EditorPage, { x, y }: Place): Promise<stri
   }, png.toString('base64'));
 }
 
-/** What is marked on the canvas with lines. */
-export const marks = (editor: EditorPage): Promise<readonly Mark[]> =>
-  editor.canvas.locator('[data-group] > path').evaluateAll((paths) =>
-    paths.flatMap((path) => {
+/** What some paths draw as lines, if anything. */
+const linesOf = (paths: Locator): Promise<readonly Mark[]> =>
+  paths.evaluateAll((all) =>
+    all.flatMap((path) => {
       const { stroke } = getComputedStyle(path);
       if (stroke === 'none' || !(path instanceof SVGPathElement)) return [];
       const toWindow = path.getScreenCTM() ?? new DOMMatrix();
@@ -65,6 +65,14 @@ export const marks = (editor: EditorPage): Promise<readonly Mark[]> =>
       return [{ color: stroke, edges }];
     }),
   );
+
+/** What is marked on the canvas with lines. */
+export const marks = (editor: EditorPage): Promise<readonly Mark[]> =>
+  linesOf(editor.canvas.locator('[data-group] > path'));
+
+/** The middle of each line that some paths draw. */
+export const middlesOf = async (paths: Locator): Promise<readonly Place[]> =>
+  (await linesOf(paths)).flatMap(({ edges }) => edges);
 
 /** The cards in the palette with this name, such as "Square". */
 export const card = (editor: EditorPage, name: string): Locator =>

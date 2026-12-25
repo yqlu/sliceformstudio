@@ -83,6 +83,27 @@ export class EditorPage {
     );
   }
 
+  /** The strands of each tile where the screen has them, from corner to corner. In the order of all tiles in `groups`. */
+  async strands(): Promise<readonly (readonly (readonly Place[])[])[]> {
+    return this.canvas.locator('[data-group] > .stroke-strand > *').evaluateAll((drawings) =>
+      drawings.map((drawing) => {
+        // Tiles share the strands of their definition.
+        const shared = drawing.getAttribute('href');
+        const path = shared ? document.querySelector(shared) : drawing;
+        const toWindow = drawing instanceof SVGGraphicsElement && drawing.getScreenCTM();
+        if (!path || !toWindow) throw new Error('Not in the drawing');
+        const strands = (path.getAttribute('d') ?? '').split('M').filter(Boolean);
+        return strands.map((strand) =>
+          strand.split('L').map((corner) => {
+            const [x, y] = corner.split(' ').map(Number);
+            const place = new DOMPoint(x, y).matrixTransform(toWindow);
+            return { x: place.x, y: place.y };
+          }),
+        );
+      }),
+    );
+  }
+
   async tile(group: number, tile = 0): Promise<TileOnScreen> {
     const found = (await this.groups())[group]?.[tile];
     if (!found) throw new Error(`There is no tile ${tile} in group ${group}`);

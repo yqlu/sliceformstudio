@@ -127,6 +127,14 @@ test('the keys for the zoom work in the panel too, but not while someone types',
   expect(await editor.zoom()).toBe(fitted);
 });
 
+test('the zoom goes from 2% to 2000%', async ({ editor, page }) => {
+  await editor.open('girih_ii');
+  for (let i = 0; i < 14; i++) await page.keyboard.press('-');
+  expect(await editor.zoom()).toBe(2);
+  for (let i = 0; i < 24; i++) await page.keyboard.press('+');
+  expect(await editor.zoom()).toBe(2000);
+});
+
 test('a saved file has the view', async ({ editor, page }) => {
   await editor.open('girih_ii');
   await page.keyboard.press('1');

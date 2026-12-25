@@ -27,7 +27,7 @@ export function dragFromCard(def: TileDef, edge: EdgeIndex | null, viewport: Vie
   const joinable = picked ? joinableEdges(indexDesign(design), picked, switches.planar) : [];
 
   const edgeNear = (event: PointerEvent) =>
-    viewport.isOver(event)
+    viewport.isInside(event)
       ? nearestEdge(joinable, viewport.toCanvas(event), DROP_REACH[precisionOf(event)] / viewport.zoom)
       : null;
   const stop = () => {
@@ -43,7 +43,7 @@ export function dragFromCard(def: TileDef, edge: EdgeIndex | null, viewport: Vie
     drop: (event) => {
       stop();
       // The tile went away with its design.
-      if (editorStore.getState().opened !== opened || !viewport.isOver(event)) return;
+      if (editorStore.getState().opened !== opened || !viewport.isInside(event)) return;
       // The next key is for the new tile.
       viewport.focus();
       const fixed = edgeNear(event);

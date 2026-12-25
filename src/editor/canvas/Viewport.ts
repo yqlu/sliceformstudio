@@ -103,6 +103,11 @@ export class Viewport {
   isOver({ clientX, clientY }: { readonly clientX: number; readonly clientY: number }): boolean {
     return this.#parts.container.contains(document.elementFromPoint(clientX, clientY));
   }
+  /** The same, but messages and bars don't count. What is let go there lands under them. */
+  isInside({ clientX, clientY }: { readonly clientX: number; readonly clientY: number }): boolean {
+    const { left, right, top, bottom } = this.#parts.container.getBoundingClientRect();
+    return clientX >= left && clientX < right && clientY >= top && clientY < bottom;
+  }
 
   focus(): void {
     this.#parts.container.focus({ preventScroll: true });
@@ -119,9 +124,14 @@ export class Viewport {
     const { width, height } = this.#size;
     const room = (size: number) => size * (1 - 2 * FIT_MARGIN);
     const scale = Math.min(room(width) / (box.right - box.left), room(height) / (box.bottom - box.top));
-    const k = Number.isFinite(scale) ? Math.min(MAX_FIT_ZOOM, scale) : 1;
-    const [x, y] = [(box.left + box.right) / 2, (box.top + box.bottom) / 2];
-    this.#goTo(zoomIdentity.translate(width / 2 - k * x, height / 2 - k * y).scale(k));
+    this.#center(box, Number.isFinite(scale) ? Math.min(MAX_FIT_ZOOM, scale) : 1);
+  }
+
+  /** At 1:1. The middle of the canvas stays where it is, unless nobody would see anything of the design then. */
+  showActualSize(): void {
+    this.#zoom.scaleTo(this.#selection, 1);
+    const box = this.#options.bounds();
+    if (box && !this.#isInView(box)) this.#center(box, 1);
   }
 
   /** Moves the view no further than it takes to have all of a box in it. */
@@ -134,9 +144,6 @@ export class Viewport {
   }
 
   /** The middle of the canvas stays where it is. */
-  zoomTo(zoom: number): void {
-    this.#zoom.scaleTo(this.#selection, zoom);
-  }
   zoomBy(factor: number): void {
     this.#zoom.scaleBy(this.#selection, factor);
   }
@@ -149,8 +156,17 @@ export class Viewport {
   get #transform(): ZoomTransform {
     return zoomTransform(this.#parts.container);
   }
-  #goTo(transform: ZoomTransform): void {
-    this.#zoom.transform(this.#selection, transform);
+  /** Whether any part of a box is on the screen. */
+  #isInView({ left, right, top, bottom }: Box): boolean {
+    const { k, x, y } = this.#transform;
+    const { width, height } = this.#size;
+    return k * right + x > 0 && k * left + x < width && k * bottom + y > 0 && k * top + y < height;
+  }
+  #center({ left, right, top, bottom }: Box, zoom: number): void {
+    const { width, height } = this.#size;
+    const [x, y] = [(left + right) / 2, (top + bottom) / 2];
+    const to = zoomIdentity.translate(width / 2 - zoom * x, height / 2 - zoom * y).scale(zoom);
+    this.#zoom.transform(this.#selection, to);
   }
 
   #follow(to: ZoomTransform): void {

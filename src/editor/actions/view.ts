@@ -8,25 +8,29 @@ const PAN_STEP = 80;
 export const zoomIn: Action = {
   label: 'Zoom in',
   keys: ['+', '='],
+  alsoInPanel: true,
   run: () => currentViewport()?.zoomBy(ZOOM_STEP),
 };
 
 export const zoomOut: Action = {
   label: 'Zoom out',
   keys: ['-'],
+  alsoInPanel: true,
   run: () => currentViewport()?.zoomBy(1 / ZOOM_STEP),
 };
 
 export const zoomToFit: Action = {
   label: 'Zoom to fit',
   keys: ['0'],
+  alsoInPanel: true,
   run: () => currentViewport()?.fit(),
 };
 
 export const zoomToActualSize: Action = {
   label: 'Zoom to 100%',
   keys: ['1'],
-  run: () => currentViewport()?.zoomTo(1),
+  alsoInPanel: true,
+  run: () => currentViewport()?.showActualSize(),
 };
 
 const pan = (direction: string, x: number, y: number): Action => ({

@@ -82,6 +82,51 @@ test('the buttons zoom around the middle', async ({ editor, page }) => {
   expect(await editor.zoom()).toBe(fitted);
 });
 
+test('1:1 keeps what is in the middle, and brings a design back that is out of sight', async ({
+  editor,
+  page,
+}) => {
+  await editor.open('girih_ii');
+  await editor.canvas.focus();
+  const { middle, x, width } = await editor.canvasBox();
+  const pan = async (times: number) => {
+    for (let i = 0; i < times; i++) await page.keyboard.press('ArrowLeft');
+  };
+  await pan(3);
+  const before = await editor.bounds();
+  await page.keyboard.press('1');
+  const after = await editor.bounds();
+  const factor = (after.right - after.left) / (before.right - before.left);
+  expect(factor).toBeGreaterThan(1.05);
+  expect(after.middle.x - middle.x).toBeCloseTo((before.middle.x - middle.x) * factor, 0);
+
+  for (const press of [() => page.keyboard.press('1'), () => editor.zoomButton.click()]) {
+    await editor.canvas.focus();
+    await pan(20);
+    expect((await editor.bounds()).left).toBeGreaterThan(x + width);
+    await press();
+    const back = (await editor.bounds()).middle;
+    expect(back.x).toBeCloseTo(middle.x, 0);
+    expect(back.y).toBeCloseTo(middle.y, 0);
+  }
+});
+
+test('the keys for the zoom work in the panel too, but not while someone types', async ({ editor, page }) => {
+  await editor.open('girih_ii');
+  await editor.button('Edit motif').first().click();
+  await expect(page.getByRole('region', { name: 'Decagon' })).toBeFocused();
+  const fitted = await editor.zoom();
+  await page.keyboard.press('1');
+  await expect.poll(() => editor.zoom()).toBe(100);
+  await page.getByRole('slider', { name: 'Angle' }).focus();
+  await page.keyboard.press('0');
+  await expect.poll(() => editor.zoom()).toBe(fitted);
+  await page.getByRole('textbox', { name: 'Angle' }).fill('4');
+  await page.keyboard.press('1');
+  await expect(page.getByRole('textbox', { name: 'Angle' })).toHaveValue('41');
+  expect(await editor.zoom()).toBe(fitted);
+});
+
 test('a saved file has the view', async ({ editor, page }) => {
   await editor.open('girih_ii');
   await page.keyboard.press('1');

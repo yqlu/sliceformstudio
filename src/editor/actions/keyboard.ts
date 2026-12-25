@@ -7,7 +7,7 @@ import { matches } from './keys.ts';
 const OWN_KEYS =
   'textarea, select, input:not([type=range], [type=checkbox], [type=radio]), [contenteditable=true], [role=menu], [role=listbox], [role=dialog]';
 
-/** Beside the canvas. Keys without "mod+" are for the canvas, and there they would hit something that nobody looks at. */
+/** Beside the canvas. Most keys without "mod+" are for the canvas, and would hit something that nobody looks at. */
 const PANEL = 'aside';
 
 /**
@@ -19,11 +19,13 @@ export function listenToKeyboard(actions: readonly Action[], store: EditorStore)
     const state = store.getState();
     const isIn = (place: string) => event.target instanceof Element && event.target.closest(place) !== null;
     const isTyping = isIn(OWN_KEYS);
-    const needsMod = isTyping || state.dialog !== null || isIn(PANEL);
+    const isInPanel = isIn(PANEL);
     if (event.defaultPrevented) return;
     const isOnCanvas = isKeyboardOnCanvas(event);
-    const meant = actions.filter(({ keys, onlyOnCanvas, alsoWhileTyping }) => {
-      if ((isTyping || state.dialog) && !alsoWhileTyping) return false;
+    const meant = actions.filter(({ keys, onlyOnCanvas, alsoWhileTyping, alsoInPanel }) => {
+      const isElsewhere = isTyping || state.dialog !== null;
+      if (isElsewhere && !alsoWhileTyping) return false;
+      const needsMod = isElsewhere || (isInPanel && !alsoInPanel);
       const counting = needsMod ? keys.filter((name) => name.startsWith('mod+')) : keys;
       return (isOnCanvas || !onlyOnCanvas) && counting.some((name) => matches(name, event));
     });

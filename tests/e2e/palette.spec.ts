@@ -58,6 +58,23 @@ test.describe('a tile that is dragged from its card', () => {
     await expect(editor.button('Undo')).toBeDisabled();
   });
 
+  test('lands under what floats above the canvas', async ({ editor, page }) => {
+    await editor.openText(ONE);
+    await page.keyboard.press('Control+s');
+    const saved = page.getByText(/^Saved as/);
+    await expect(saved).toBeVisible();
+    const from = (await drawnOn(card(editor, 'Square'))).middle;
+    const obstacles = [saved, editor.button('Zoom in'), bar(editor)];
+    for (const [i, obstacle] of obstacles.entries()) {
+      const box = await obstacle.boundingBox();
+      if (!box) throw new Error('Nothing is in the way');
+      const to = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      await editor.drag(from, to);
+      expect(await sizes(editor)).toHaveLength(2 + i);
+      expect(far((await editor.tile(1 + i)).middle, to)).toBeLessThan(0.5);
+    }
+  });
+
   test('is joined if it is held by an edge and let go near another one', async ({ editor }) => {
     await editor.openText(ONE);
     const decagon = await editor.tile(0);

@@ -8,11 +8,12 @@ import { sameVariable } from './handles.ts';
 import { repulsion } from './repulsion.ts';
 import type { Vector } from './search.ts';
 import { asDesigned, type ConstraintProblem, strandStops } from './trial.ts';
-import { readVariable, sizeOf, writeVariable } from './variables.ts';
+import { readVariable, sizeOf, withinRange, writeVariable } from './variables.ts';
 
 /**
  * The total for motifs that change the order of corners and crossings on any strand, that leave a tile without
- * strands, or for which a constraint can't be measured. Worse than any other total.
+ * strands, that are outside their slider's range, or for which a constraint can't be measured. Worse than any
+ * other total.
  */
 export const REFUSED = Number.POSITIVE_INFINITY;
 
@@ -75,6 +76,9 @@ export function createObjective(
     totalAt: (vector) => {
       const replaced = defsAt(vector);
       const defs = [...replaced.values()];
+      if (!defs.every((def) => withinRange(defined(varied.get(def.id), 'varied definition'), def))) {
+        return REFUSED;
+      }
       if (!defs.every((def) => stopSequence(def) === sequences.get(def.id))) return REFUSED;
       let total = 0;
       for (const constraint of constraints) {

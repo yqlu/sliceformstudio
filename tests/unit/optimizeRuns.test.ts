@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { defined } from '../../src/core/brand.ts';
+import { defined, degrees } from '../../src/core/brand.ts';
 import { apply } from '../../src/core/geometry/space.ts';
 import type { Design } from '../../src/core/model/design.ts';
 import type { Constraint } from '../../src/core/optimize/constraint.ts';
@@ -253,6 +253,44 @@ describe('a refused step', () => {
     const optimized = withMotifs(legacy.design, unwrap(optimize(legacy.design, [weighing(1e12)])));
     expect(unwrap(constraintValue(legacy.design, weighing(1)))).toBeCloseTo(30, 3);
     expect(unwrap(constraintValue(optimized, weighing(1)))).toBeLessThan(0.1);
+  });
+});
+
+describe('an angle', () => {
+  // The slider of a Hankin motif goes from 0 to 90 degrees.
+  const run = find('length of 20 px on a strand that strip view has straightened');
+  const legacy = open(run);
+  const constraint = legacy.constraint(defined(run.constraints[0], 'constraint'), 'picked');
+  const def = defined(constraint.vary[0], 'variable').def;
+  const endsAt = (startAngle: number, target: number) => {
+    const { motif } = defOf(legacy.design, def);
+    if (motif.kind !== 'hankin') throw new Error('Expected a Hankin motif');
+    const design = withMotifs(legacy.design, [{ def, motif: { ...motif, angle: degrees(startAngle) } }]);
+    const length = { ...constraint, target } as Constraint;
+    const optimized = withMotifs(design, unwrap(optimize(design, [length])));
+    const after = defOf(optimized, def).motif;
+    return {
+      angle: 'angle' in after ? after.angle : Number.NaN,
+      better: unwrap(constraintValue(design, length)) - unwrap(constraintValue(optimized, length)) > ROUNDING,
+    };
+  };
+
+  test('stays within the range of its slider, which the legacy app leaves', () => {
+    expect(run.outcome.applied[0]).toBeGreaterThan(100);
+    const { angle, better } = endsAt(54.9, 20);
+    expect(angle).toBeGreaterThan(54.9);
+    expect(angle).toBeLessThanOrEqual(90);
+    expect(better).toBe(true);
+  });
+
+  test('that a file has outside of the range can move towards it, but not further away', () => {
+    // The segment gets longer towards 90 degrees.
+    const towards = endsAt(105, 16);
+    expect(towards.better).toBe(true);
+    expect(towards.angle).toBeLessThan(104);
+    const away = endsAt(105, 0);
+    expect(away.better).toBe(false);
+    expect(away.angle).toBeCloseTo(105, 3);
   });
 });
 

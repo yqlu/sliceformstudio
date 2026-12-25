@@ -1,7 +1,9 @@
 import { assertNever, defined, degrees } from '../brand.ts';
 import { apply, invert } from '../geometry/space.ts';
+import { shapeEdges } from '../model/shape.ts';
 import type { Motif, TileDef } from '../model/tile.ts';
 import { templateFrame } from '../pattern/customTemplate.ts';
+import { MOTIF_PARAMETERS } from '../pattern/parameters.ts';
 import type { FreeVariable } from './constraint.ts';
 
 // The search works in px of the tile's own frame, although control points are stored relative to an edge.
@@ -25,6 +27,17 @@ export function readVariable({ shape, motif }: TileDef, variable: FreeVariable):
     default:
       return assertNever(variable);
   }
+}
+
+/**
+ * Whether the angle of a varied motif is one that its slider offers. Files can hold an angle outside of the
+ * slider's range. It may stay there or move towards the range, but not further away.
+ */
+export function withinRange(original: TileDef, { motif }: TileDef): boolean {
+  if (!('angle' in original.motif) || !('angle' in motif)) return true;
+  const { kind, angle } = original.motif;
+  const { min, max } = MOTIF_PARAMETERS[kind](shapeEdges(original.shape).length).angle;
+  return Math.min(min, angle) <= motif.angle && motif.angle <= Math.max(max, angle);
 }
 
 /** The definition with one variable set. It must have that variable. */

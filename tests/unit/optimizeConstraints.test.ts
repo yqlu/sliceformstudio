@@ -9,7 +9,7 @@ import type { Constraint, SegmentRef } from '../../src/core/optimize/constraint.
 import { constraintValue, DEFAULT_WEIGHTS, originalOf } from '../../src/core/optimize/evaluate.ts';
 import { handlesOf, sameVariable } from '../../src/core/optimize/handles.ts';
 import { angleBetweenLines, collinearity, gradient } from '../../src/core/optimize/measure.ts';
-import { createObjective, type Objective } from '../../src/core/optimize/objective.ts';
+import { createObjective, type Objective, REFUSED } from '../../src/core/optimize/objective.ts';
 import { optimize, optimizeSteps } from '../../src/core/optimize/optimize.ts';
 import type { Vector } from '../../src/core/optimize/search.ts';
 import { asDesigned, locate, strandStops } from '../../src/core/optimize/trial.ts';
@@ -91,6 +91,12 @@ function expectValue(actual: number, wanted: RecordedValue, where: string): void
   if (!matches(actual, wanted)) expect.fail(`${where}: got ${actual}, recorded ${wanted}`);
 }
 
+/** Steps that the legacy app allows. */
+const NOW_REFUSED = [
+  // A Hankin angle of -7.5 degrees, which the slider doesn't offer.
+  ['two Hankin angles: some angles leave the motif without strands', '-30,0'],
+] as const;
+
 describe('totals around the start', () => {
   test.each(probes.totals)('$design: $name', (set) => {
     const legacy = new LegacyDesign(corpusText(set.design));
@@ -128,6 +134,10 @@ describe('totals around the start', () => {
     };
     for (const probe of [set.start, ...set.probes]) {
       const vector = objective.start.map((x, i) => x + (probe.offset[i] ?? 0));
+      const refused = typeof probe.total === 'string' || probe.total === LEGACY_REFUSED;
+      const nowRefused = NOW_REFUSED.some(([name, at]) => name === set.name && at === probe.offset.join());
+      if (refused && nowRefused) expect.fail(`${probe.offset} was refused before`);
+      expect(objective.totalAt(vector) === REFUSED, probe.offset.join()).toBe(refused || nowRefused);
       const problems = roundings(objective, vector).map((rounding) => mismatch(probe, rounding));
       if (!problems.includes(null)) expect.fail(`${JSON.stringify(probe.offset)}: ${problems[0]}`);
     }

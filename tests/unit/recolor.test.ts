@@ -143,6 +143,47 @@ describe('colors in a cropped design', () => {
     );
     expect(certain).toBeGreaterThan(unknown * 20);
   });
+
+  test('are found on all that is left of a strip that was painted before the crop', () => {
+    const start = uncropped('starter/848');
+    const design = cropped(start, [44, 39, 6, 20]);
+    const traced = trace(design);
+    const color = defined(hexColor('#F00'), 'color');
+    /** The strips that have a piece of each strand. */
+    const stripsOn = new Map<string, Set<string>>();
+    for (const group of traced) {
+      for (const strip of group.strips) {
+        for (const { tile, strand } of strandsOf(strip, group)) {
+          const key = `${tile}/${strand}`;
+          stripsOn.set(key, (stripsOn.get(key) ?? new Set()).add(nameOf(group.group, strip.index)));
+        }
+      }
+    }
+    const seen = { several: 0, hidden: 0 };
+    for (const group of trace(start)) {
+      for (const strip of group.strips) {
+        const strands = strandsOf(strip, group);
+        const found = (listed: readonly PaintedStrand[]) =>
+          findPaintedPieces([{ id: colorGroupId('red'), color, name: 'Red', strips: [listed] }], traced);
+        const colors = found(strands);
+        // A loop can run through two pieces of one strand, which the file then names twice.
+        expect(found([...strands, ...strands])).toEqual(colors);
+        const on = strands.map(({ tile, strand }) => stripsOn.get(`${tile}/${strand}`) ?? new Set<string>());
+        // Strands that two strips share can't tell which of them was painted.
+        const wanted = new Set(on.filter(({ size }) => size === 1).flatMap((names) => [...names]));
+        if (wanted.size > 0) {
+          expect(new Set(paintOf({ ...design, colors }, traced).keys())).toEqual(wanted);
+        }
+        // What the crop hides is still painted without it.
+        const hidden = strands.filter((_, i) => on[i]?.size === 0);
+        expect(colors.flatMap(({ strips }) => strips.flat())).toEqual(expect.arrayContaining(hidden));
+        if (wanted.size > 1) seen.several++;
+        if (hidden.length > 0) seen.hidden++;
+      }
+    }
+    expect(seen.several).toBeGreaterThan(0);
+    expect(seen.hidden).toBeGreaterThan(0);
+  });
 });
 
 test('a piece of a strand is not painted because its neighbour now reaches a little into it', () => {
@@ -171,6 +212,12 @@ test('a piece of a strand is not painted because its neighbour now reaches a lit
     expect(recolorStrips(colors, traced).flatMap((found) => found.strips.map((s) => s.strip))).toEqual([
       strip,
     ]);
+    // A fifth of the neighbour is enough for it to be painted too.
+    const further = [strand.part[0], next[0] + 0.2 * (next[1] - next[0])] as const;
+    const reaching = [
+      { id: colorGroupId('red'), color, name: 'Red', strips: [[{ ...strand, part: further }]] },
+    ];
+    expect(recolorStrips(reaching, traced)[0]?.strips).toHaveLength(2);
     checked++;
   }
   expect(checked).toBeGreaterThan(0);

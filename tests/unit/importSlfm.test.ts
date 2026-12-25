@@ -198,6 +198,15 @@ test('refuses files it cannot read, without throwing', () => {
   expect(open('{"version":0.3}')).toMatchObject({ ok: false, error: { kind: 'malformed' } });
 });
 
+test('a crop that was switched off stays off, with its points', () => {
+  const file = JSON.parse(corpusText('gallery/foliage'));
+  const { crop } = openText(JSON.stringify(file)).design;
+  expect(crop.enabled).toBe(true);
+  expect(crop.points.length).toBeGreaterThan(2);
+  const cropData = { ...file.cropData, cropMode: false };
+  expect(openText(JSON.stringify({ ...file, cropData })).design.crop).toEqual({ ...crop, enabled: false });
+});
+
 test('opens a file whose group has lost its position', () => {
   const { design } = openCorpus('broken/lost_position_v02');
   expect(validateDesign(design)).toEqual([]);

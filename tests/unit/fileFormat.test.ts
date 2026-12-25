@@ -210,32 +210,21 @@ describe('opening', () => {
     expect(open(changed(damage))).toEqual({ ok: false, error });
   });
 
-  test.each<[string, (file: Json) => void, RegExp]>([
-    ['a tile without a definition', (f) => f.palette.shift(), /^Tile 0\.0 uses missing definition 0$/m],
-    [
-      'a strip on a missing tile',
-      (f) => (f.colors[0].strips[0][0].tile = '9.9'),
-      /refers to missing tile 9\.9/,
-    ],
-    ['two tiles with the same id', (f) => (f.groups[1].tiles[0].id = '0.0'), /Tile id 0\.0 is used twice/],
-    ['a shape that does not close', (f) => (f.palette[1].shape.lengths[0].integer = 3), /impossible shape/],
-    ['a shape without angles', (f) => (f.palette[1].shape.angles = []), /impossible shape/],
-    [
-      'tiles on top of each other',
-      (f) => f.groups[0].tiles.push({ ...f.groups[0].tiles[0], id: 'x' }),
-      /runs along/,
-    ],
-    ['a missing edge', (f) => (f.groups[1].planarJoins[0].a.edge = 4), /missing edge 4 of tile 1\.0/],
+  test.each<[string, (file: Json) => void, string]>([
+    ['a tile without a definition', (f) => f.palette.shift(), 'Tile 0.0 uses missing definition 0'],
+    ['two tiles with the same id', (f) => (f.groups[1].tiles[0].id = '0.0'), 'Tile id 0.0 is used twice'],
     [
       'two groups of one color',
       (f) => (f.colors[1].color = '#ff9800'),
-      /several groups with the color #FF9800/,
+      'There are several groups with the color #FF9800',
     ],
+    // For all other problems, see validate.test.ts and exactGroup.test.ts.
   ])('a file with %s says what does not fit', (_, damage, problem) => {
     const opened = open(changed(damage));
-    const error = opened.ok ? null : opened.error;
-    expect(error?.kind).toBe('inconsistent');
-    expect(error?.kind === 'inconsistent' && error.problems.join('\n')).toMatch(problem);
+    expect(opened).toEqual({
+      ok: false,
+      error: { kind: 'inconsistent', problems: expect.arrayContaining([problem]) },
+    });
   });
 
   test('works with a byte order mark and Windows line endings', () => {

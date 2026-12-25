@@ -1,9 +1,5 @@
-import { currentViewport } from '../canvas/Viewport.ts';
+import { currentViewport, PAN_STEP, ZOOM_STEP } from '../canvas/Viewport.ts';
 import type { Action } from './action.ts';
-
-const ZOOM_STEP = 1.4;
-/** px on the screen. */
-const PAN_STEP = 80;
 
 export const zoomIn: Action = {
   label: 'Zoom in',

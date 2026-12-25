@@ -8,6 +8,10 @@ type View = Affine<'canvas', 'screen'>;
 
 const MIN_ZOOM = 0.02;
 const MAX_ZOOM = 20;
+/** What a press on a zoom button or its key multiplies the zoom by. */
+export const ZOOM_STEP = 1.4;
+/** px on the screen that an arrow key moves the view. */
+export const PAN_STEP = 80;
 /** What zoom to fit leaves free on each side, as a part of the width or height. */
 const FIT_MARGIN = 0.05;
 /** px on the screen that `reveal` leaves free, so that nothing ends up behind the bars at the bottom. */
@@ -30,6 +34,8 @@ interface ViewportOptions {
   readonly mayMove: (event: Event) => boolean;
   /** The view after a gesture. */
   readonly onView: (view: View) => void;
+  /** The view at each step of a gesture, for something beside the layer that has to move along. */
+  readonly onMove?: (view: View) => void;
   /** What zoom to fit shows. */
   readonly bounds: () => Box | null;
   /** Too large to draw again for each frame. */
@@ -176,6 +182,7 @@ export class Viewport {
 
   #follow(to: ZoomTransform): void {
     this.#isFitted = false;
+    this.#options.onMove?.(this.view);
     const from = this.#drawn;
     const stretch = to.k / from.k;
     if (stretch > MAX_STRETCH || stretch < 1 / MAX_STRETCH) {

@@ -9,13 +9,19 @@ import {
   type TileId,
   tileId,
 } from '../brand.ts';
+import { lieOnEachOther } from '../geometry/segment.ts';
 import { type Affine, apply, compose, type Point, rotation, translation } from '../geometry/space.ts';
 import { add, samePlace, scale } from '../geometry/vector.ts';
 import type { Design, Group, Join, MeasuredGroup } from '../model/design.ts';
-import { type DesignIndex, indexDesign, type PlacedTile, type ResolvedJoin } from '../model/designIndex.ts';
+import {
+  type DesignIndex,
+  edgeInGroup,
+  indexDesign,
+  type PlacedTile,
+  type ResolvedJoin,
+} from '../model/designIndex.ts';
 import type { TileDef } from '../model/tile.ts';
 import type { CommandError } from './command.ts';
-import { edgeInGroup, lieOnEachOther } from './edges.ts';
 import { forgetTiles } from './references.ts';
 
 /** A group with its positions and joins written out, however the design stores them. */

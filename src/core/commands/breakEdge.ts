@@ -1,11 +1,12 @@
 import { edgeIndex, err, groupId, ok, type Result, type TileId } from '../brand.ts';
-import { apply, type Point } from '../geometry/space.ts';
+import { placeLine } from '../geometry/segment.ts';
+import type { Point } from '../geometry/space.ts';
 import { direction, scale } from '../geometry/vector.ts';
 import type { Design, EdgeRef, Join, MeasuredGroup } from '../model/design.ts';
-import { type DesignIndex, indexDesign } from '../model/designIndex.ts';
+import { type DesignIndex, edgeOf, indexDesign } from '../model/designIndex.ts';
 import { shapeEdges } from '../model/shape.ts';
 import type { CommandError } from './command.ts';
-import { edgeOf, hasEdge, withoutJoinOf } from './edges.ts';
+import { hasEdge, withoutJoinOf } from './edges.ts';
 import { measuredGroup, replaceGroup, shifted } from './groups.ts';
 
 /** How far each half moves away from the other, as a part of the edge's length. */
@@ -82,8 +83,6 @@ function part(group: MeasuredGroup, includes: (tile: TileId) => boolean): Measur
 
 /** Square to the edge, towards the inside of its tile: all tiles list their vertices the same way round. */
 function awayFromPartner(index: DesignIndex, edge: EdgeRef): Point<'canvas'> {
-  const place = index.toCanvas(index.tile(edge.tile));
-  const [from, to] = edgeOf(index, edge);
-  const along = direction<'canvas'>([apply(place, from), apply(place, to)]);
+  const along = direction(placeLine(index.toCanvas(index.tile(edge.tile)), edgeOf(index, edge)));
   return scale<'canvas'>({ x: -along.y, y: along.x }, BREAK_SHIFT);
 }

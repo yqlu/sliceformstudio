@@ -1,8 +1,10 @@
 import type { GroupId, TileDefId, TileId } from '../brand.ts';
 import { defined } from '../brand.ts';
-import type { Affine } from '../geometry/space.ts';
-import { compose } from '../geometry/space.ts';
+import { placeLine } from '../geometry/segment.ts';
+import { type Affine, compose } from '../geometry/space.ts';
+import type { Line } from '../geometry/vector.ts';
 import type { Design, EdgeRef, ExactTile, Group, Join, MeasuredTile } from './design.ts';
+import { shapeEdges } from './shape.ts';
 import type { TileDef } from './tile.ts';
 
 export interface PlacedTile {
@@ -96,6 +98,13 @@ export function indexDesign(design: Design): DesignIndex {
   }
   return index;
 }
+
+export const edgeOf = (index: DesignIndex, { tile, edge }: EdgeRef): Line<'tile'> =>
+  defined(shapeEdges(index.tile(tile).def.shape)[edge], 'edge');
+
+/** Stays the same when the group is moved or turned. */
+export const edgeInGroup = (index: DesignIndex, edge: EdgeRef): Line<'group'> =>
+  placeLine(index.tile(edge.tile).toGroup, edgeOf(index, edge));
 
 export const edgeKey = (edge: EdgeRef): string => `${edge.tile}/${edge.edge}`;
 

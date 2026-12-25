@@ -1,22 +1,13 @@
 import { err, ok, type Result } from '../brand.ts';
 import { near, TOLERANCE } from '../geometry/numeric.ts';
+import { lieOnEachOther, placeLine } from '../geometry/segment.ts';
 import { type Affine, compose, invert } from '../geometry/space.ts';
 import { cross, direction, dot, type Line, midpoint, norm } from '../geometry/vector.ts';
 import type { Design, EdgeRef, Join, MeasuredGroup } from '../model/design.ts';
-import { type DesignIndex, indexDesign } from '../model/designIndex.ts';
+import { type DesignIndex, edgeInGroup, edgeOf, indexDesign } from '../model/designIndex.ts';
 import { edgeLengthOf } from '../model/shape.ts';
 import type { Command, CommandError } from './command.ts';
-import {
-  defHasEdge,
-  edgeInGroup,
-  edgeOf,
-  freeEdges,
-  hasEdge,
-  lieOnEachOther,
-  type PlacedEdge,
-  placeLine,
-  sameEdge,
-} from './edges.ts';
+import { defHasEdge, freeEdges, hasEdge, type PlacedEdge, sameEdge } from './edges.ts';
 import { measuredGroup, replaceGroup, singleTile } from './groups.ts';
 
 type JoinEdges = Extract<Command, { kind: 'joinEdges' }>;

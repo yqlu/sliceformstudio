@@ -18,8 +18,9 @@ import {
 } from '../brand.ts';
 import { cropRegion } from '../crop/crop.ts';
 import { TOLERANCE } from '../geometry/numeric.ts';
+import { lieOnEachOther, placeLine } from '../geometry/segment.ts';
 import { type Affine, apply, compose, type Point, rotation, type Space } from '../geometry/space.ts';
-import { alongEdge, direction, distance, midpoint, samePlace, scale, subtract } from '../geometry/vector.ts';
+import { alongEdge, direction, distance, midpoint, scale, subtract } from '../geometry/vector.ts';
 import { mergeSameColors } from '../model/colors.ts';
 import {
   type ColorGroup,
@@ -349,11 +350,9 @@ function importJoins(
     const lines = shapeEdges(defined(shapes.get(tile.def), 'shape'));
     const line = lines[e];
     if (!line) return null;
-    const place = compose(toCanvas, tile.toGroup);
     return {
       ref: { tile: tile.id, edge: edgeIndex(e, lines.length) },
-      from: apply(place, line[0]),
-      to: apply(place, line[1]),
+      line: placeLine(compose(toCanvas, tile.toGroup), line),
     };
   };
   const partner = new Map<string, readonly [number, number]>();
@@ -371,8 +370,8 @@ function importJoins(
     const one = resolve(a);
     const other = resolve(b);
     if (!one || !other) return null;
-    const planar = samePlace(one.from, other.to) && samePlace(one.to, other.from);
-    (planar ? planarJoins : nonPlanarJoins).push({ a: one.ref, b: other.ref });
+    const isPlanar = lieOnEachOther(one.line, other.line);
+    (isPlanar ? planarJoins : nonPlanarJoins).push({ a: one.ref, b: other.ref });
   }
   return { planarJoins, nonPlanarJoins };
 }

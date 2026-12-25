@@ -1,5 +1,5 @@
-import type { Point, Space } from './space.ts';
-import { distance, dot, type Line, scale, subtract } from './vector.ts';
+import { type Affine, apply, type Point, type Space } from './space.ts';
+import { distance, dot, type Line, samePlace, scale, subtract } from './vector.ts';
 
 export interface Meeting<S extends Space> {
   /** 'touching' is within 1% of an end of either segment. Only cropping cares about those. */
@@ -37,3 +37,12 @@ export function distanceToSegment<S extends Space>(point: Point<S>, [from, to]: 
   if (!(t > 0)) return distance(point, from);
   return t < 1 ? distance(subtract(point, from), scale(along, t)) : distance(point, to);
 }
+
+export const placeLine = <A extends Space, B extends Space>(
+  place: Affine<A, B>,
+  [from, to]: Line<NoInfer<A>>,
+): Line<B> => [apply(place, from), apply(place, to)];
+
+/** Whether two edges are in the same place, within a pixel, with their tiles on opposite sides. */
+export const lieOnEachOther = <S extends Space>(a: Line<S>, b: Line<S>): boolean =>
+  samePlace(a[0], b[1]) && samePlace(a[1], b[0]);

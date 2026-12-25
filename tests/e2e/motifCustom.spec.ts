@@ -312,6 +312,31 @@ test.describe('the edges that a pattern connects', () => {
     await expect(panel.section('Edges')).toContainText('every 3rd edge, span 2');
   });
 
+  test('follow a rule with any numbers that make sense for the tile, and no others', async ({ editor }) => {
+    await editor.open('strata');
+    const panel = new MotifPanel(editor);
+    await panel.open(STRATA_DODECAGON);
+    await panel.section('Edges').click();
+    for (const [name, lowest, highest] of [
+      ['Span', 1, 11],
+      ['Interval', 1, 12],
+      ['First edge', 0, 11],
+    ] as const) {
+      const field = panel.field(name);
+      for (const [typed, taken] of [
+        [lowest - 1, lowest],
+        [highest, highest],
+        [highest + 1, highest],
+        [lowest, lowest],
+      ] as const) {
+        await panel.type(name, typed);
+        await expect(field, `${typed} as ${name}`).toHaveValue(String(taken));
+      }
+      await panel.slider(name).press('End');
+      await expect(field).toHaveValue(String(highest));
+    }
+  });
+
   test('a mistake in the list is explained at the field, and the drawing waits', async ({ editor }) => {
     await editor.open('strata');
     const panel = new MotifPanel(editor);

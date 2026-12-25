@@ -46,6 +46,7 @@ test.describe('while a motif is edited', () => {
     );
     await expect(panel.field('Angle')).not.toHaveValue('55');
     expect(await changes.evaluate((records) => records.length)).toBe(0);
+    await panel.drawn();
     const changed = await panel.strands(DECAGON);
     await panel.apply.click();
     await expect(panel.region).toBeHidden();
@@ -212,6 +213,7 @@ test.describe('the choice of motifs', () => {
     await expect(panel.motif('Rosette')).toBeChecked();
     await expect(panel.field('Angle')).toHaveValue('18');
     await expect.poll(() => panel.strands(DECAGON)).toEqual(rosette);
+    await expect(editor.button('Undo')).toBeEnabled();
     await page.keyboard.press('Control+z');
     await expect(panel.motif('Star')).toBeChecked();
   });

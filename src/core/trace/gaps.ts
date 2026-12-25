@@ -1,4 +1,5 @@
 import { defined } from '../brand.ts';
+import { signedArea } from '../geometry/polygon.ts';
 import type { Point } from '../geometry/space.ts';
 import { direction, type Line, samePlace, subtract } from '../geometry/vector.ts';
 import type { Crossings, Stop } from './crossings.ts';
@@ -67,7 +68,7 @@ const twin = (i: number): number => (i % 2 === 0 ? i + 1 : i - 1);
 
 function gapWith(ring: readonly number[], halves: readonly HalfEdge[]): Gap | null {
   // With the strips to the right, area is positive for a gap and negative for the outside.
-  if (areaIn(ring.flatMap((i) => defined(halves[i], 'half edge').side.line)) <= 0) return null;
+  if (signedArea(ring.flatMap((i) => defined(halves[i], 'half edge').side.line)) <= 0) return null;
   const sides = ring.map((i) => defined(halves[i], 'half edge'));
   if (sides.every(({ over }) => over.start === false && over.end === true)) {
     return { sides: sides.map(({ side }) => side) };
@@ -76,13 +77,6 @@ function gapWith(ring: readonly number[], halves: readonly HalfEdge[]): Gap | nu
     return { sides: ring.map((i) => defined(halves[twin(i)], 'half edge').side).reverse() };
   }
   return null;
-}
-
-function areaIn(polygon: readonly Point<'group'>[]): number {
-  return polygon.reduce((sum, p, i) => {
-    const q = defined(polygon[(i + 1) % polygon.length], 'corner');
-    return sum + p.x * q.y - q.x * p.y;
-  }, 0);
 }
 
 function halfEdges(strips: Sections, crossings: Crossings): readonly HalfEdge[] {

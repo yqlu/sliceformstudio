@@ -4,11 +4,14 @@ import { defined, type HexColor, hexColor } from '../../core/brand.ts';
 export const UNPAINTED = '#DCDCDC';
 
 const SHADES = ['', ' 100', ' 300', ' 700', ' 900'];
-/** The colors of Material Design, as in the legacy app: each hue, and its shades 100, 300, 700 and 900. */
+/**
+ * The colors of Material Design, as in the legacy app: each hue, and its shades 100, 300, 700 and 900. Purple is 9C27B0
+ * there, but the picker of the legacy app made 9C26B0 of it, so that is what nearly all files have.
+ */
 const HUES = {
   Red: 'F44336 FFCDD2 E57373 D32F2F B71C1C',
   Pink: 'E91E63 F8BBD0 F06292 C2185B 880E4F',
-  Purple: '9C27B0 E1BEE7 BA68C8 7B1FA2 4A148C',
+  Purple: '9C26B0 E1BEE7 BA68C8 7B1FA2 4A148C',
   'Deep Purple': '673AB7 D1C4E9 9575CD 512DA8 311B92',
   Indigo: '3F51B5 C5CAE9 7986CB 303F9F 1A237E',
   Blue: '2196F3 BBDEFB 64B5F6 1976D2 0D47A1',

@@ -1,3 +1,4 @@
+import type { Locator } from '@playwright/test';
 import { DECAGON, designText, place, SQUARE, TRIANGLE } from './support/designs.ts';
 import type { EditorPage, Place } from './support/editorPage.ts';
 import { expect, test } from './support/test.ts';
@@ -90,6 +91,16 @@ test('a joined edge needs a second tap or the button to break', async ({ editor,
   expect(await sizes(editor)).toEqual([1, 1]);
 });
 
+/** A list goes on scrolling for a moment after a swipe, and a card that is measured then is somewhere else when it is held. */
+const hasStopped = (list: Locator): Promise<void> =>
+  list.evaluate(async (element) => {
+    let last = -1;
+    for (let still = 0; still < 10; still = element.scrollLeft === last ? still + 1 : 0) {
+      last = element.scrollLeft;
+      await new Promise(requestAnimationFrame);
+    }
+  });
+
 test('a tile comes from the palette with a finger, and a swipe along the palette only scrolls it', async ({
   editor,
 }) => {
@@ -100,6 +111,7 @@ test('a tile comes from the palette with a finger, and a swipe along the palette
   const from = (await drawnOn(card(editor, 'Decagon'))).middle;
   await editor.touch([{ from, to: shifted(from, { x: -120, y: -4 }) }]);
   await expect.poll(() => list.evaluate((element) => element.scrollLeft)).toBeGreaterThan(50);
+  await hasStopped(list);
   expect(await sizes(editor)).toEqual([]);
 
   const square = (await drawnOn(card(editor, 'Square').first())).middle;

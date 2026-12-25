@@ -10,6 +10,7 @@ import {
   type TileId,
   tileId,
 } from '../../src/core/brand.ts';
+import { signedArea } from '../../src/core/geometry/polygon.ts';
 import type { Affine, Space } from '../../src/core/geometry/space.ts';
 import { mergeSameColors } from '../../src/core/model/colors.ts';
 import type { ColorGroup, CropPoint, Design, MeasuredGroup, StrandRef } from '../../src/core/model/design.ts';
@@ -135,12 +136,14 @@ const pairs = (flat: readonly number[]): readonly XY[] =>
 
 /**
  * How far two outlines of a strip are apart, in px: the largest distance from a corner of one polygon to the
- * border of the one it is paired with. Order and starting corner don't matter. Infinity if one has more
- * polygons than the other.
+ * border of the one it is paired with. Order and starting corner don't matter, nor do slivers without an area, which
+ * rounding leaves in some recordings. Infinity if one has more polygons than the other.
  */
 export function outlineDistance(actual: StripOutline, recorded: readonly (readonly number[])[]): number {
-  if (actual.length !== recorded.length) return Number.POSITIVE_INFINITY;
-  const left = recorded.map(pairs);
+  const left = recorded
+    .map(pairs)
+    .filter((polygon) => Math.abs(signedArea(polygon.map(([x, y]) => ({ x, y })))) > 0.01);
+  if (actual.length !== left.length) return Number.POSITIVE_INFINITY;
   let worst = 0;
   for (const polygon of actual) {
     const corners = polygon.map(({ x, y }): XY => [x, y]);

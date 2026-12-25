@@ -1,10 +1,10 @@
 // Wide strips close the gaps between them. A gap that has closed stays closed, and its strips meet in the middle.
 import { describe, expect, test } from 'vitest';
 import { defined } from '../../src/core/brand.ts';
-import { contains } from '../../src/core/geometry/polygon.ts';
+import { contains, signedArea } from '../../src/core/geometry/polygon.ts';
 import { distanceToSegment } from '../../src/core/geometry/segment.ts';
 import type { Point } from '../../src/core/geometry/space.ts';
-import { cross, distance } from '../../src/core/geometry/vector.ts';
+import { distance } from '../../src/core/geometry/vector.ts';
 import type { Design } from '../../src/core/model/design.ts';
 import { SETTING_RANGES } from '../../src/core/model/settings.ts';
 import { centersOf } from '../../src/core/trace/gapCenter.ts';
@@ -108,12 +108,10 @@ const overlap = (a: ReturnType<typeof boxAround>, b: ReturnType<typeof boxAround
 
 /** By the non-zero rule, like the app fills outlines. */
 const isDrawn = (outline: StripOutline, at: At): boolean =>
-  outline.reduce((sum, polygon) => (contains(polygon, at) ? sum + orientation(polygon) : sum), 0) !== 0;
-
-const orientation = (polygon: readonly At[]): number =>
-  Math.sign(
-    polygon.reduce((sum, p, i) => sum + cross(p, defined(polygon[(i + 1) % polygon.length], 'corner')), 0),
-  );
+  outline.reduce(
+    (sum, polygon) => (contains(polygon, at) ? sum + Math.sign(signedArea(polygon)) : sum),
+    0,
+  ) !== 0;
 
 /** Points of a gap that a strip should cover, away from the borders of strips. */
 function coveredPoints(gap: Gap, halfWidth: number): readonly At[] {
@@ -155,6 +153,10 @@ describe('wide strips leave no hole in a gap', () => {
       const halfWidth = halfWidthFor(width);
       for (const group of traceDesign(wide)) {
         const outlines = outlineStrips(wide, group);
+        // Nothing too small to be seen, whose outline would be a black dot.
+        expect(Math.min(...outlines.flat().map((polygon) => Math.abs(signedArea(polygon))))).toBeGreaterThan(
+          0.01,
+        );
         const closed = piecesOf(wide, group)
           .gaps.map(({ gap }) => gap)
           .filter((gap) => centersOf(linesOf(gap), halfWidth).length > 0)

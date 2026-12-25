@@ -17,6 +17,7 @@ import { expect, test } from './support/test.ts';
 import { ACCENT, at, colorAt, far, shifted } from './support/tileParts.ts';
 
 const PURPLE = 'rgb(156, 38, 176)';
+const GRAY = 'rgb(220, 220, 220)';
 const YELLOW = 'rgb(255, 235, 59)';
 
 const cursor = (editor: EditorPage, is: 'pointer' | 'pan') =>
@@ -235,8 +236,8 @@ test.describe('with the keyboard', () => {
     await expect.poll(() => colorOf(editor, picked)).toBe(RED);
     await chooseBrush(editor, 'Yellow');
     expect(await pickedOn(editor)).toBeNull();
-    // Enter wouldn't paint it now.
-    await expect.poll(() => colorOf(editor, picked)).toBe(PURPLE);
+    // Enter wouldn't paint it now. The card has the keyboard, so strips of other colors are gray.
+    await expect.poll(() => colorOf(editor, picked)).toBe(GRAY);
     await editor.canvas.focus();
     expect(await pickedOn(editor)).toBe(picked);
     await expect.poll(() => colorOf(editor, picked)).toBe(YELLOW);

@@ -1,5 +1,6 @@
 import type { TileId } from '../brand.ts';
 import { defined } from '../brand.ts';
+import { signedArea } from '../geometry/polygon.ts';
 import type { Point } from '../geometry/space.ts';
 import { samePlace } from '../geometry/vector.ts';
 import type { Design, StripSettings } from '../model/design.ts';
@@ -74,16 +75,18 @@ export function outlinePieces(
     for (const { side, region } of gains) changesOf(defined(pieces[side], 'piece')).gains.push(region);
     for (const { side, region } of losses) changesOf(defined(pieces[side], 'piece')).losses.push(region);
   }
+  const isVisible = (polygon: Polyline) => Math.abs(signedArea(polygon)) > SMALLEST;
   return regions.map((pieces, strip) =>
     pieces.flatMap((region, piece) => {
-      const changes = changed.get(`${strip}/${piece}`);
-      if (!changes) return region;
-      const { gains, losses } = changes;
+      const { gains = [], losses = [] } = changed.get(`${strip}/${piece}`) ?? {};
       const left = losses.length > 0 ? subtract(region, losses.flat()) : region;
-      return gains.length > 0 ? union(left, gains.flat()) : left;
+      return (gains.length > 0 ? union(left, gains.flat()) : left).filter(isVisible);
     }),
   );
 }
+
+/** px². Rounding leaves slivers where areas are cut and put together. They can't be seen, but their outlines can. */
+const SMALLEST = 0.01;
 
 /** The middle line of a piece, and how the strip goes on straight after it on both ends, unless it jumps there. */
 function withNeighbours(pieces: readonly PieceShape[], piece: number): Polyline {

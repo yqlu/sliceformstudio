@@ -1,5 +1,5 @@
 import { defined } from '../brand.ts';
-import { contains } from '../geometry/polygon.ts';
+import { contains, signedArea } from '../geometry/polygon.ts';
 import { distanceToSegment, intersect } from '../geometry/segment.ts';
 import type { Point } from '../geometry/space.ts';
 import {
@@ -51,11 +51,8 @@ const SAME = 1e-4;
 /** Walking round a gap this way, 1 has it on the side to which x turns to get to y, and -1 on the other one. */
 export type Turn = 1 | -1;
 
-export function turnOf(sides: readonly (readonly At[])[]): Turn {
-  const all = sides.flatMap((points) => points.slice(0, -1));
-  const area = all.reduce((sum, p, i) => sum + cross(p, defined(all[(i + 1) % all.length], 'corner')), 0);
-  return area < 0 ? -1 : 1;
-}
+export const turnOf = (sides: readonly (readonly At[])[]): Turn =>
+  signedArea(sides.flatMap((points) => points.slice(0, -1))) < 0 ? -1 : 1;
 
 export function bordersAlong(points: readonly At[], turn: Turn): readonly Border[] {
   return points.slice(1).map((to, i) => {

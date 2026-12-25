@@ -5,13 +5,15 @@ import { indexDesign } from '../../src/core/model/designIndex.ts';
 import type { TileDef } from '../../src/core/model/tile.ts';
 import type { Constraint } from '../../src/core/optimize/constraint.ts';
 import { followStrands } from '../../src/core/optimize/follow.ts';
-import { createObjective, REFUSED } from '../../src/core/optimize/objective.ts';
+import { createObjective, type Objective, REFUSED } from '../../src/core/optimize/objective.ts';
 import { strandStops } from '../../src/core/optimize/trial.ts';
 import { generateStrands } from '../../src/core/pattern/generate.ts';
 import { openCorpus } from '../support/compare.ts';
 import {
   allTiles,
+  defOf,
   LegacyDesign,
+  makeConstraint,
   optimized,
   type RecordedRun,
   unwrap,
@@ -38,6 +40,17 @@ const edges = (def: TileDef, strand: number): string => {
   return `${start.edge}-${end.edge}`;
 };
 const numbers = (def: TileDef) => [...generateStrands(def).keys()];
+
+/** The score of a run that varies the angle of one definition, and measures another tile if there is one. */
+function varyingAngle(design: Design, def: TileDef): Objective['scoreAt'] {
+  const drawn = allTiles(design).filter(
+    (tile) => !tile.ownStrands && generateStrands(defOf(design, tile.def)).length > 0,
+  );
+  const tile = defined(drawn.find((other) => other.def !== def.id) ?? drawn[0], 'tile');
+  const segment = { strand: { tile: tile.id, strand: strandIndex(0) }, from: 0, to: 1 };
+  const vary = [{ kind: 'motifAngle', def: def.id }] as const;
+  return unwrap(createObjective(design, [makeConstraint('lengthOf', [segment, segment], 30, vary)])).scoreAt;
+}
 
 describe('another Hankin angle', () => {
   test('can put the same strands in another order, and every strand is found again', () => {
@@ -70,19 +83,23 @@ describe('another Hankin angle', () => {
     expect(followStrands(at(square, 89.99), at(square, 89.99))).toEqual([0, 1, 2, 3]);
   });
 
+  test('is refused if it leaves the tile without strands', () => {
+    let empty = 0;
+    for (const { name, design, def } of hankinDefs) {
+      const scoreAt = varyingAngle(design, def);
+      for (let angle = 2; angle <= 90; angle += 4) {
+        if (generateStrands(at(def, angle)).length > 0) continue;
+        expect(scoreAt([angle]).total, `${name} at ${angle}`).toBe(REFUSED);
+        empty += 1;
+      }
+    }
+    expect(empty).toBeGreaterThan(50);
+  });
+
   test('is refused if a strand connects other edges, even with the same corners and crossings', () => {
     let lookedTheSame = 0;
     for (const { name, design, def } of hankinDefs) {
-      const tile = allTiles(design).find((placed) => placed.def === def.id && !placed.ownStrands);
-      if (!tile) continue;
-      const constraint: Constraint = {
-        kind: 'lengthOf',
-        segments: [{ strand: { tile: tile.id, strand: strandIndex(0) }, from: 0, to: 1 }],
-        weight: 1,
-        target: 30,
-        vary: [{ kind: 'motifAngle', def: def.id }],
-      };
-      const { scoreAt } = unwrap(createObjective(design, [constraint]));
+      const scoreAt = varyingAngle(design, def);
       for (let angle = 2; angle < 90; angle += 4) {
         const after = at(def, angle);
         const all = (what: typeof edges) => numbers(after).map((strand) => what(after, strand));

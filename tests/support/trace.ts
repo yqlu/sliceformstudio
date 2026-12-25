@@ -63,11 +63,7 @@ export function openStored(text: string): ImportedDesign {
 }
 
 export const traceAll = (design: Design, strands: StrandTable): readonly TracedGroup[] =>
-  design.groups.map((group) => {
-    const traced = traceGroup(design, group.id, strands);
-    if (!traced.ok) throw new Error(`Could not trace: ${JSON.stringify(traced.error)}`);
-    return traced.value;
-  });
+  design.groups.map((group) => traceGroup(design, group.id, strands));
 
 /** With what the legacy app keeps besides. */
 export const traceWithDirections = (

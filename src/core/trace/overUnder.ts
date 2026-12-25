@@ -71,7 +71,7 @@ export function stopsByParity(
  *
  * Like the legacy app, this misses most contradictions: it finds one only if two even stops disagree, or one
  * is already over and under. The caller doesn't report even that. To fix it, check every stop here, and let
- * traceGroup return an error.
+ * traceGroup list the conflicts.
  */
 export function decideLevels(
   { even, odd }: { readonly even: readonly Point<'group'>[]; readonly odd: readonly Point<'group'>[] },

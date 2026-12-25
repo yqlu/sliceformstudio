@@ -33,6 +33,8 @@ export interface TracedGroup {
    * strip bounces from one strand into another, both ends still say that they cross.
    */
   readonly strands: ReadonlyMap<TileId, readonly Strand[]>;
+  /** Crossings where both strips are on the same level, so the paper can't be put together there. */
+  readonly conflicts: readonly Point<'group'>[];
 }
 
 /** The visible parts of a strip as closed polygons, with the strips that pass over it cut out. */
@@ -43,9 +45,3 @@ export interface CutLine {
   readonly from: Point<'sheet'>;
   readonly to: Point<'sheet'>;
 }
-
-export type TraceError = {
-  readonly kind: 'inconsistentOverUnder';
-  readonly group: GroupId;
-  readonly at: Point<'group'>;
-};

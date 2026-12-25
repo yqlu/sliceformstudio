@@ -15,12 +15,10 @@ function expectStrips(
 ): void {
   const index = indexDesign(design);
   design.groups.forEach(({ id }, g) => {
-    const traced = traceGroup(design, id, strands);
-    if (!traced.ok) throw new Error(`${where}: ${traced.error.kind}`);
+    const { strips } = traceGroup(design, id, strands);
     // Strip view fails here in the legacy app, because it left a join half undone.
     if (!wanted) return;
     const recorded = defined(wanted[g], `${where} group ${g}`);
-    const { strips } = traced.value;
     expect(
       strips.map(({ closed, path }) => ({
         closed,

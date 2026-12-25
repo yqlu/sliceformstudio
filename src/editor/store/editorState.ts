@@ -1,7 +1,8 @@
-import type { GroupId, Result, TileDefId } from '../../core/brand.ts';
+import type { GroupId, HexColor, Result, TileDefId } from '../../core/brand.ts';
 import type { Command, CommandError } from '../../core/commands/command.ts';
 import type { Affine } from '../../core/geometry/space.ts';
 import type { Design } from '../../core/model/design.ts';
+import type { StripRef } from '../../core/trace/recolor.ts';
 import { type EditorMode, type ModeKind, NOTHING, type Selection } from './mode.ts';
 
 /** What undo and saving are about. */
@@ -32,7 +33,10 @@ export type Dialog =
   | { readonly kind: 'newDesign' }
   | { readonly kind: 'openDesign' }
   | { readonly kind: 'saveAs' }
-  | { readonly kind: 'newTile' };
+  | { readonly kind: 'newTile' }
+  | { readonly kind: 'picture' }
+  /** The cutting template for all strips of a color. null for those that aren't painted. */
+  | { readonly kind: 'template'; readonly color: HexColor | null };
 
 /** What the panel on the right shows. Which component does that is in frame/SidePanel.tsx. */
 export type Panel = { readonly kind: 'motif'; readonly def: TileDefId };
@@ -83,6 +87,8 @@ export interface SessionState {
   /** What part of the canvas is on the screen. Not up to date in the middle of a gesture, see Viewport. */
   readonly view: Affine<'canvas', 'screen'>;
   readonly mode: EditorMode;
+  /** The color that a click on a strip gives it. null takes its color off. */
+  readonly brush: HexColor | null;
   readonly draft: Draft | null;
   /** Shown instead of the design while there is a draft. null if that changes nothing. */
   readonly preview: Design | null;
@@ -101,6 +107,8 @@ export interface Origin {
   /** Whether it was in this state when it was last saved as a file. */
   readonly isSaved?: boolean;
   readonly template?: string | null;
+  /** What the canvas shows of it at first. Tiles, if left out. */
+  readonly mode?: ModeKind;
 }
 
 export interface EditorActions {
@@ -118,6 +126,7 @@ export interface EditorActions {
   /** Puts a group in front of the others. Not an undo step, and nothing that has to be saved. */
   readonly raise: (group: GroupId) => void;
   readonly setView: (view: EditorState['view']) => void;
+  /** If what changes can only be seen in strips, they are shown. */
   readonly undo: () => void;
   readonly redo: () => void;
   /** Starts over with another design. files/replaceDesign.ts makes sure that no changes to this one get lost. */
@@ -128,10 +137,16 @@ export interface EditorActions {
   readonly markSaved: (saved?: Design) => void;
   readonly setKeptAs: (keptAs: string | null, cannotKeep?: boolean) => void;
 
-  /** What is selected, and a panel that is only about the mode before, go away. */
+  /**
+   * What is selected, and a panel that is only about the mode before, go away. Changes in it that aren't part of the design
+   * yet are applied before. If they can't be, it says why and stays in the mode.
+   */
   readonly setMode: (kind: ModeKind) => void;
+  readonly pickStrip: (strip: StripRef | null) => void;
+  readonly setBrush: (color: HexColor | null) => void;
   readonly select: (selection: Selection) => void;
   readonly showDialog: (dialog: Dialog | null) => void;
+  /** One that is about tiles brings them back. */
   readonly showPanel: (panel: Panel | null) => void;
   /** Says why if something has to stay on, because the design uses it. */
   readonly setSwitch: (name: keyof Switches, isOn: boolean) => void;
@@ -160,17 +175,13 @@ export const hasUnsavedChanges = ({
   !sameContent(design, saved) || draft?.unsaved != null;
 
 /** Whether nothing but the order of the groups is different between two states of a design. */
-export function sameContent(a: Design, b: Design): boolean {
-  if (a === b) return true;
-  // A command only replaces the parts that it changes, and undo brings the old ones back.
-  return (
-    a.palette === b.palette &&
-    sameGroups(a.groups, b.groups) &&
-    a.crop === b.crop &&
-    a.colors === b.colors &&
-    a.settings === b.settings
-  );
-}
+export const sameContent = (a: Design, b: Design): boolean =>
+  a === b || (sameTiles(a, b) && a.colors === b.colors && a.settings === b.settings);
+
+/** Whether only paint and the look of strips are different, if anything is. That can't be seen on tiles. */
+// A command only replaces the parts that it changes, and undo brings the old ones back.
+export const sameTiles = (a: Design, b: Design): boolean =>
+  a.palette === b.palette && sameGroups(a.groups, b.groups) && a.crop === b.crop;
 
 /** Nobody has opened or made anything yet. The first design may be on its way. */
 export const hasNothing = (state: EditorState): boolean => {

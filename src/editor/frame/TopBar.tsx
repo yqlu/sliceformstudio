@@ -8,13 +8,22 @@ import { Button, buttonStyle } from '../ui/button.tsx';
 import { Tooltip } from '../ui/tooltip.tsx';
 import { DesignName } from './DesignName.tsx';
 import { Logo } from './Logo.tsx';
+import { ModeSwitch } from './ModeSwitch.tsx';
 import { OptionsMenu } from './OptionsMenu.tsx';
 import { HOME, PAGES } from './pages.ts';
 
 const Divider = () => <span className="mx-1 hidden h-5 w-px bg-line column:block" />;
 
 export const TopBar = () => (
-  <header className="flex h-bar shrink-0 items-center border-line border-b bg-table px-1 column:px-2">
+  <header className="shrink-0 border-line border-b bg-table px-1 column:px-2">
+    <Bar />
+    {/* There is no room for it in the bar of a phone. */}
+    <ModeSwitch className="mb-1 column:hidden" />
+  </header>
+);
+
+const Bar = () => (
+  <div className="flex h-bar items-center">
     <a href={HOME} className={buttonStyle({ look: 'quiet', className: 'font-semibold' })}>
       <Logo />
       <span className="sr-only wide:not-sr-only">Sliceform Studio</span>
@@ -30,6 +39,8 @@ export const TopBar = () => (
     <Divider />
     <ActionButton action={undo} icon={Undo2} />
     <ActionButton action={redo} icon={Redo2} />
+    <Divider />
+    <ModeSwitch className="max-column:hidden" />
     <DesignName />
     <nav aria-label="Pages" className="hidden wide:flex">
       {PAGES.map(({ name, href }) => (
@@ -39,7 +50,7 @@ export const TopBar = () => (
       ))}
     </nav>
     <OptionsMenu />
-  </header>
+  </div>
 );
 
 /** An action important enough to have its name in the bar, if there is room. */

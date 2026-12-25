@@ -7,5 +7,5 @@ import { tilesTool } from './tilesTool.ts';
 /** What the pointer does on the canvas in each mode. */
 export const canvasTools = (store: EditorStore): Readonly<Record<ModeKind, CanvasTool>> => ({
   tiles: tilesTool(store),
-  strips: stripsTool(),
+  strips: stripsTool(store),
 });

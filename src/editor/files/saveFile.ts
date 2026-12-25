@@ -3,6 +3,7 @@ import { UNTITLED } from '../store/createEditorStore.ts';
 import { editorStore } from '../store/editorStore.ts';
 import { savedMessage } from '../text/messages.ts';
 import { claimOnly } from './claims.ts';
+import { download } from './download.ts';
 import { fileNameFrom } from './fileName.ts';
 import { keeper } from './keepWork.ts';
 import { pickFile, writeTo } from './pickFile.ts';
@@ -108,14 +109,4 @@ function finish(name: string, { design, isWithoutDraft }: Written): void {
   const { markSaved, say } = editorStore.getState();
   markSaved(design);
   say(savedMessage(isWithoutDraft ? 'withoutDraft' : 'saved', name + ENDING));
-}
-
-function download(name: string, text: string): void {
-  const link = document.createElement('a');
-  // A type that some browser knows better would get an ending of its own.
-  link.href = URL.createObjectURL(new Blob([text], { type: 'application/octet-stream' }));
-  link.download = name;
-  link.click();
-  // Some browsers only start to read it later.
-  setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
 }

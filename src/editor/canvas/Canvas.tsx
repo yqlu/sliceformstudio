@@ -1,7 +1,9 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { indexDesign } from '../../core/model/designIndex.ts';
+import { whenNeeded } from '../frame/whenNeeded.tsx';
 import { shownDesign } from '../store/editorState.ts';
 import { editorStore, useEditor } from '../store/editorStore.ts';
+import { shownStrips } from '../strips/shownStrips.ts';
 import { GroupDrawing, StrandDefinitions } from './GroupDrawing.tsx';
 import { play, useMotion } from './motion.ts';
 import { offerJoins } from './offerJoins.ts';
@@ -30,7 +32,8 @@ export function Canvas() {
       {
         mayMove: (event) => input.mayPan(event),
         onView: (view) => editorStore.getState().setView(view),
-        bounds: () => boundsOf(sceneNow()),
+        // Strips can reach beyond the tiles, and a crop can leave only a part of them.
+        bounds: () => shownStrips()?.view().box ?? boundsOf(sceneNow()),
         isLarge: () => sceneNow().tiles.length > MANY_TILES,
       },
     );
@@ -75,16 +78,29 @@ export function Canvas() {
         <svg aria-hidden className="absolute size-full overflow-visible fill-none [stroke-linejoin:round]">
           <Definitions />
           <g ref={world}>
-            <Groups />
+            <Drawing />
           </g>
         </svg>
       </div>
-      <Summary />
+      <Texts />
     </section>
   );
 }
 
 const Definitions = () => <StrandDefinitions palette={useEditor((state) => shownDesign(state).palette)} />;
+
+const notWithoutCode = () => editorStore.getState().setMode('tiles');
+const StripsDrawing = whenNeeded(
+  async () => (await import('../strips/StripsDrawing.tsx')).StripsDrawing,
+  notWithoutCode,
+);
+const StripsMessages = whenNeeded(
+  async () => (await import('../strips/StripsMessages.tsx')).StripsMessages,
+  notWithoutCode,
+);
+const useMode = () => useEditor(({ mode }) => mode.kind);
+const Drawing = () => (useMode() === 'strips' ? <StripsDrawing /> : <Groups />);
+const Texts = () => (useMode() === 'strips' ? <StripsMessages /> : <Summary />);
 
 function Groups() {
   const scene = useEditor((state) => sceneOf(shownDesign(state)));

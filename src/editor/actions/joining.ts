@@ -3,12 +3,13 @@ import { freeEdges, sameEdge } from '../../core/commands/edges.ts';
 import { sortedBy } from '../../core/geometry/numeric.ts';
 import { placeLine } from '../../core/geometry/segment.ts';
 import { distance, midpoint } from '../../core/geometry/vector.ts';
-import type { Design, EdgeRef } from '../../core/model/design.ts';
+import type { EdgeRef } from '../../core/model/design.ts';
 import { type DesignIndex, edgeInGroup, indexDesign } from '../../core/model/designIndex.ts';
 import { joinEdges } from '../canvas/joinAndBreak.ts';
 import { joinableEdges } from '../canvas/joinable.ts';
 import { currentViewport } from '../canvas/Viewport.ts';
 import { boxAround } from '../drawing/box.ts';
+import { byAge } from '../store/byAge.ts';
 import { selectionOf } from '../store/editorState.ts';
 import { editorStore } from '../store/editorStore.ts';
 import { tileNameIn } from '../text/names.ts';
@@ -28,7 +29,7 @@ const selectGroup: Action = {
   run: () => {
     const { design, select, raise, ...state } = editorStore.getState();
     const selection = selectionOf(state);
-    const groups = byAge(design.groups);
+    const groups = byAge(design.groups, ({ id }) => id);
     const place = nextPlace(groups, ({ id }) => selection.kind === 'group' && id === selection.group, 1);
     const next = groups[place];
     if (!next) return;
@@ -122,10 +123,6 @@ export const JOINING: readonly Action[] = [
   goToEdge('up', -1),
   joinPicked,
 ];
-
-/** Always in the same order, while the one in the design changes with what lies on top. Ids are made one after the other. */
-const byAge = (groups: Design['groups']): Design['groups'] =>
-  sortedBy(groups, ({ id }) => Number.parseInt(id, 36));
 
 /** Of the next one in a circle, or of the first one if none of them is the current one. */
 function nextPlace<T>(list: readonly T[], isCurrent: (item: T) => boolean, step: Step): number {

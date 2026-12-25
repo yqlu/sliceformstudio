@@ -19,6 +19,15 @@ const NewTileDialog = whenNeeded(
   close,
 );
 
+const PictureDialog = whenNeeded(
+  async () => (await import('../strips/PictureDialog.tsx')).PictureDialog,
+  close,
+);
+const TemplateDialog = whenNeeded(
+  async () => (await import('../strips/TemplateDialog.tsx')).TemplateDialog,
+  close,
+);
+
 /** The open dialog. Each one is loaded when it is needed. */
 export function Dialogs() {
   const dialog = useEditor((state) => state.dialog);
@@ -35,6 +44,10 @@ function contentOf(dialog: Dialog) {
       return <SaveAsDialog />;
     case 'newTile':
       return <NewTileDialog />;
+    case 'picture':
+      return <PictureDialog />;
+    case 'template':
+      return <TemplateDialog color={dialog.color} />;
     default:
       return assertNever(dialog);
   }

@@ -133,8 +133,9 @@ export class PointerInput {
       if (isSamePlace(active.from.event, event)) return;
       drag = active.press.drag?.() ?? null;
       if (!drag) {
-        // It is a pan now, and no click any more.
+        // It is a pan now, and no click any more. So nothing is about to happen to what is there.
         this.#active = null;
+        this.#hovered?.hover(null);
         return;
       }
       this.#container.setPointerCapture(event.pointerId);

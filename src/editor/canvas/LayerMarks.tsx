@@ -104,6 +104,9 @@ function groupOf(marked: Selection | Highlight, index: DesignIndex): GroupId | '
     case 'tileDef':
     case 'joinable':
       return 'any';
+    case 'paint':
+    case 'strips':
+      return null;
     default:
       return assertNever(marked);
   }
@@ -174,6 +177,9 @@ function HighlightMark({ highlight, ...place }: MarkProps & { readonly highlight
         </>
       );
     }
+    case 'paint':
+    case 'strips':
+      return null;
     default:
       return assertNever(highlight);
   }

@@ -1,6 +1,8 @@
 import { useStore } from 'zustand/react';
 import { createStore } from 'zustand/vanilla';
+import type { HexColor } from '../../core/brand.ts';
 import type { EdgeRef } from '../../core/model/design.ts';
+import type { StripKey } from '../strips/stripView.ts';
 import type { PickedEdge } from './joinable.ts';
 import type { CanvasTarget } from './targets.ts';
 
@@ -13,7 +15,16 @@ export type Highlight =
   /** A click joins the waiting edge to this one. */
   | { readonly kind: 'joinTo'; readonly edge: EdgeRef }
   /** While someone drags by an edge: that edge, what it can be joined to, and what it would be joined to right now. */
-  | { readonly kind: 'joinable'; readonly picked: PickedEdge; readonly to: EdgeRef | null };
+  | { readonly kind: 'joinable'; readonly picked: PickedEdge; readonly to: EdgeRef | null }
+  /** A click gives this strip that color. It shows it already. null takes its color off. */
+  | { readonly kind: 'paint'; readonly strip: StripKey; readonly color: HexColor | null }
+  /** Something beside the canvas is about these. All others lose their color for now. */
+  | {
+      readonly kind: 'strips';
+      readonly strips: readonly StripKey[];
+      /** A color that someone tries out for them. */
+      readonly as?: HexColor | null;
+    };
 
 const store = createStore<{ readonly current: Highlight | null }>(() => ({ current: null }));
 

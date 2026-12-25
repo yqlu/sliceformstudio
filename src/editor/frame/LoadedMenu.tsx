@@ -1,5 +1,6 @@
 import { Eraser, FilePen } from 'lucide-react';
 import type { ReactElement } from 'react';
+import { isPossible } from '../actions/action.ts';
 import { saveAs } from '../actions/files.ts';
 import { keysLabel } from '../actions/keys.ts';
 import { clearCanvas } from '../actions/tiles.ts';
@@ -10,7 +11,7 @@ import { PAGES } from './pages.ts';
 /** What nobody should hit by accident, switches for what few designs need, and on small screens what has no room in the bar. */
 export function LoadedMenu({ trigger }: { readonly trigger: ReactElement }) {
   const { planar, inferredMotifs } = useEditor((state) => state.switches);
-  const canClear = useEditor((state) => clearCanvas.isEnabled?.(state) ?? true);
+  const canClear = useEditor((state) => isPossible(clearCanvas, state));
   const { setSwitch } = editorStore.getState();
   return (
     <Menu align="end" trigger={trigger}>

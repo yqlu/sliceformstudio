@@ -18,7 +18,7 @@ import Editor from '../editor/Editor.tsx';
     <Editor client:only="react">
       <!-- The same areas as in the editor, so that nothing jumps when it appears. -->
       <div slot="fallback" class="flex h-dvh flex-col" aria-hidden="true">
-        <div class="h-bar shrink-0 border-line border-b bg-table"></div>
+        <div class="h-[calc(var(--spacing-bar)+var(--spacing-control)+0.25rem)] shrink-0 border-line border-b bg-table column:h-bar"></div>
         <div class="flex min-h-0 flex-1 flex-col-reverse column:flex-row">
           <div
             class="h-palette-strip shrink-0 border-line border-t bg-table column:h-auto column:w-palette column:border-t-0 column:border-r"

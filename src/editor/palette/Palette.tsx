@@ -76,6 +76,7 @@ const defOf = (tile: TileId | undefined, index: DesignIndex): TileDefId | null =
 
 function tileUnderPointer(highlight: Highlight | null): TileId | undefined {
   // While an edge is dragged, the tile that it belongs to is what matters.
-  if (!highlight || highlight.kind === 'joinable') return undefined;
-  return 'edge' in highlight ? highlight.edge.tile : highlight.tile;
+  if (!highlight) return undefined;
+  if ('edge' in highlight) return highlight.edge.tile;
+  return 'tile' in highlight ? highlight.tile : undefined;
 }

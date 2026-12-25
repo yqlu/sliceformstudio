@@ -84,6 +84,11 @@ export class Viewport {
     const { k, x, y } = this.#transform;
     return { a: k, b: 0, c: 0, d: k, e: x, f: y };
   }
+  /** Of the part of the page that shows the canvas, in px. */
+  get size(): { readonly width: number; readonly height: number } {
+    return this.#size;
+  }
+
   get zoom(): number {
     return this.#transform.k;
   }

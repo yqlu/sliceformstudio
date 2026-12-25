@@ -11,6 +11,7 @@ export function EmptyCanvas() {
   const hasTiles = useEditor((state) => shownDesign(state).palette.length > 0);
   const isOpening = useEditor((state) => state.opening !== null);
   const isStarting = useEditor(isAtStart);
+  const isTiles = useEditor(({ mode }) => mode.kind === 'tiles');
   if (!isEmpty || isOpening) return null;
   if (isStarting) {
     return (
@@ -20,6 +21,7 @@ export function EmptyCanvas() {
       </div>
     );
   }
+  if (!isTiles) return null;
   return (
     <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center text-ink-muted">
       {hasTiles ? (

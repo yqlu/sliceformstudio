@@ -1,5 +1,5 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
-import { assertNever, type Result } from '../../core/brand.ts';
+import { assertNever, defined, hexColor, type Result } from '../../core/brand.ts';
 import type { Command, CommandError } from '../../core/commands/command.ts';
 import { executeAll } from '../../core/commands/execute.ts';
 import { identity } from '../../core/geometry/space.ts';
@@ -11,14 +11,19 @@ import {
   type Notice,
   type Panel,
   type Switches,
+  sameContent,
+  sameTiles,
   selectionOf,
 } from './editorState.ts';
-import { NOTHING, type Selection, startOf, withSelection } from './mode.ts';
+import { afterChange, type EditorMode, NOTHING, type Selection, startOf, withSelection } from './mode.ts';
 
 /** Steps share what didn't change, but each join in a large design makes new lists of all its tiles. */
 const MAX_UNDO_STEPS = 200;
 /** ms between two changes with the same name that still count as one step. */
 const SAME_STEP = 1000;
+
+/** Red, as in the legacy app. */
+const FIRST_BRUSH = defined(hexColor('#F44336'), 'color');
 
 export const UNTITLED = 'untitled';
 
@@ -45,12 +50,23 @@ export function createEditorStore(newId: () => string): EditorStore {
     const withDesign = (design: Design, selection: Selection = selectionOf(get())) => ({
       design,
       preview: withDraft(design),
-      mode: withSelection(get().mode, selection, design),
+      mode: withSelection(afterChange(get().mode, get().design, design), selection, design),
       panel: keepPanel(get().panel, design),
       switches: withNeeded(get().switches, design),
       lastStep: null,
       notice: withoutRefusal(get().notice),
     });
+
+    /** Goes to an earlier or a later design, and to where the difference can be seen. */
+    const goTo = (design: Design) => {
+      const { design: before, draft } = get();
+      const next = withDesign(design);
+      const isUnseen =
+        next.mode.kind === 'tiles' && sameTiles(before, design) && !sameContent(before, design);
+      // Someone who edits a motif would lose the panel.
+      const mode: EditorMode = isUnseen && !draft ? startOf('strips') : next.mode;
+      return { ...next, mode };
+    };
 
     return {
       design: EMPTY_DESIGN,
@@ -65,6 +81,7 @@ export function createEditorStore(newId: () => string): EditorStore {
       opened: 0,
       view: identity(),
       mode: startOf('tiles'),
+      brush: FIRST_BRUSH,
       draft: null,
       preview: null,
       dialog: null,
@@ -120,19 +137,20 @@ export function createEditorStore(newId: () => string): EditorStore {
         if (draft?.undo) return draft.undo();
         const previous = past.at(-1);
         if (!previous) return;
-        set({ past: past.slice(0, -1), future: [design, ...future], ...withDesign(previous) });
+        set({ past: past.slice(0, -1), future: [design, ...future], ...goTo(previous) });
       },
       redo: () => {
         const { past, design, future, draft } = get();
         if (draft?.redo) return draft.redo();
         const [next, ...later] = future;
         if (!next) return;
-        set({ past: [...past, design], future: later, ...withDesign(next) });
+        set({ past: [...past, design], future: later, ...goTo(next) });
       },
 
-      open: (design, fileName, { keptAs = null, isSaved = true, template = null } = {}) =>
+      open: (design, fileName, { keptAs = null, isSaved = true, template = null, mode = 'tiles' } = {}) =>
         set(({ opened }) => ({
           ...withDesign(design, NOTHING),
+          mode: startOf(mode),
           draft: null,
           preview: null,
           past: [],
@@ -154,17 +172,23 @@ export function createEditorStore(newId: () => string): EditorStore {
       markSaved: (saved) => set(({ design }) => ({ saved: saved ?? design, lastStep: null })),
       setKeptAs: (keptAs, cannotKeep = false) => set({ keptAs, cannotKeep }),
 
-      setMode: (kind) =>
-        set(({ mode, notice }) =>
-          mode.kind === kind ? {} : { mode: startOf(kind), panel: null, notice: withoutRefusal(notice) },
-        ),
+      setMode: (kind) => {
+        if (get().mode.kind === kind || get().draft?.apply() === false) return;
+        set(({ notice }) => ({ mode: startOf(kind), panel: null, notice: withoutRefusal(notice) }));
+      },
+      pickStrip: (picked) => set(({ mode }) => (mode.kind === 'strips' ? { mode: { ...mode, picked } } : {})),
+      setBrush: (brush) => set({ brush }),
       select: (selection) =>
         set(({ mode, design, notice }) => ({
           mode: withSelection(mode, selection, design),
           notice: withoutRefusal(notice),
         })),
       showDialog: (dialog) => set({ dialog }),
-      showPanel: (panel) => set(({ design }) => ({ panel: keepPanel(panel, design) })),
+      showPanel: (panel) =>
+        set(({ design, mode }) => ({
+          panel: keepPanel(panel, design),
+          mode: panel?.kind === 'motif' && mode.kind !== 'tiles' ? startOf('tiles') : mode,
+        })),
       setSwitch: (name, isOn) => {
         const { switches, design } = get();
         const next = withNeeded({ ...switches, [name]: isOn }, design);

@@ -1,6 +1,14 @@
 import * as fc from 'fast-check';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { defined, degrees, edgeIndex, groupId, tileDefId, tileId } from '../../../src/core/brand.ts';
+import {
+  defined,
+  degrees,
+  edgeIndex,
+  groupId,
+  stripIndex,
+  tileDefId,
+  tileId,
+} from '../../../src/core/brand.ts';
 import type { Command } from '../../../src/core/commands/command.ts';
 import { openDesign } from '../../../src/core/file/openDesign.ts';
 import { translation } from '../../../src/core/geometry/space.ts';
@@ -626,7 +634,7 @@ describe('another mode', () => {
     now().select({ kind: 'group', group: id });
     now().showPanel({ kind: 'motif', def: SQUARE.id });
     now().setMode('strips');
-    expect(now().mode).toEqual({ kind: 'strips' });
+    expect(now().mode).toEqual({ kind: 'strips', picked: null });
     expect(selectionOf(now())).toBe(NOTHING);
     expect(now().panel).toBeNull();
     now().setMode('tiles');
@@ -643,7 +651,71 @@ describe('another mode', () => {
     expect(now().design.groups).toHaveLength(0);
     now().redo();
     expect(now().design.groups).toHaveLength(1);
-    expect(now().mode).toEqual({ kind: 'strips' });
+    expect(now().mode).toEqual({ kind: 'strips', picked: null });
+  });
+
+  test('takes changes in a panel along, and waits if they can’t be applied', () => {
+    const { now } = editor();
+    const draft = (apply: () => boolean): Draft => ({
+      commands: [],
+      unsaved: [],
+      undo: null,
+      redo: null,
+      apply,
+    });
+    now().setDraft(draft(() => false));
+    now().setMode('strips');
+    expect(now().mode.kind).toBe('tiles');
+    const apply = vi.fn(() => true);
+    now().setDraft(draft(apply));
+    now().setMode('strips');
+    expect(apply).toHaveBeenCalledOnce();
+    expect(now().mode.kind).toBe('strips');
+  });
+
+  test('is left for a panel that is about a tile', () => {
+    const { now } = editor();
+    now().setMode('strips');
+    now().showPanel(null);
+    expect(now().mode.kind).toBe('strips');
+    now().showPanel({ kind: 'motif', def: SQUARE.id });
+    expect(now().mode.kind).toBe('tiles');
+  });
+
+  test('is shown by undo and redo if what they change can’t be seen on tiles', () => {
+    const { now } = editor();
+    now().run(place(SQUARE));
+    now().run({ kind: 'setSettings', settings: { thickness: 9 } });
+    now().undo();
+    expect(now().mode.kind).toBe('strips');
+    now().undo();
+    now().setMode('tiles');
+    now().redo();
+    expect(now().mode.kind).toBe('tiles');
+    now().redo();
+    expect(now().design.settings.thickness).toBe(9);
+    expect(now().mode.kind).toBe('strips');
+  });
+
+  test('begins with tiles for each design, unless it is asked for', () => {
+    const { now } = editor();
+    now().setMode('strips');
+    now().open(WITH_TILES, 'other');
+    expect(now().mode.kind).toBe('tiles');
+    now().open(WITH_TILES, 'other', { mode: 'strips' });
+    expect(now().mode.kind).toBe('strips');
+  });
+
+  test('keeps a picked strip until the tiles are others', () => {
+    const { now } = editor();
+    now().run(place(SQUARE));
+    now().setMode('strips');
+    const picked = { group: group(now().design, 0).id, strip: stripIndex(0) };
+    now().pickStrip(picked);
+    now().run({ kind: 'setSettings', settings: { thickness: 9 } });
+    expect(now().mode).toEqual({ kind: 'strips', picked });
+    now().run(place(TRIANGLE));
+    expect(now().mode).toEqual({ kind: 'strips', picked: null });
   });
 
   test('changes nothing if it is the same one', () => {

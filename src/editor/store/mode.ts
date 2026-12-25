@@ -2,6 +2,7 @@ import { assertNever, type EdgeIndex, type GroupId, type TileDefId, type TileId 
 import { defHasEdge, hasEdge } from '../../core/commands/edges.ts';
 import type { Design, EdgeRef } from '../../core/model/design.ts';
 import { indexDesign } from '../../core/model/designIndex.ts';
+import type { StripRef } from '../../core/trace/recolor.ts';
 
 /** What copy, delete and join work on. */
 export type Selection =
@@ -29,7 +30,11 @@ export type EditorMode =
   /** Placing and joining tiles. */
   | { readonly kind: 'tiles'; readonly selection: Selection }
   /** Looking at the strips of paper that the strands make, and painting them. */
-  | { readonly kind: 'strips' };
+  | {
+      readonly kind: 'strips';
+      /** The one that the keyboard went to. The mouse and fingers need no such step. */
+      readonly picked: StripRef | null;
+    };
 
 export type ModeKind = EditorMode['kind'];
 
@@ -39,6 +44,14 @@ export const NOTHING: Selection = { kind: 'none' };
 export function keepSelection(selection: Selection, design: Design): Selection {
   return pointsAtSomething(selection, design) ? selection : NOTHING;
 }
+
+/** What is left of a mode when `after` takes the place of `before`. */
+export const afterChange = (mode: EditorMode, before: Design, after: Design): EditorMode =>
+  mode.kind === 'strips' && mode.picked && !hasSameStrips(before, after) ? { ...mode, picked: null } : mode;
+
+/** Strips have other numbers as soon as anything is different that they run through. */
+const hasSameStrips = (a: Design, b: Design): boolean =>
+  a.palette === b.palette && a.groups === b.groups && a.crop === b.crop;
 
 /** Only tiles can be selected, so nothing happens in another mode. */
 export const withSelection = (mode: EditorMode, selection: Selection, design: Design): EditorMode =>
@@ -50,7 +63,7 @@ export function startOf(kind: ModeKind): EditorMode {
     case 'tiles':
       return { kind, selection: NOTHING };
     case 'strips':
-      return { kind };
+      return { kind, picked: null };
     default:
       return assertNever(kind);
   }

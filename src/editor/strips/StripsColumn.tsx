@@ -1,0 +1,21 @@
+import { shownDesign } from '../store/editorState.ts';
+import { useEditor } from '../store/editorStore.ts';
+import { ColorList } from './ColorList.tsx';
+import { SavePicture } from './SavePicture.tsx';
+import { StripSettings } from './StripSettings.tsx';
+import { stripViewOf } from './stripView.ts';
+
+/** What the palette is for tiles: the colors to paint with, and how strips look. */
+export function StripsColumn() {
+  const view = stripViewOf(useEditor(shownDesign));
+  return (
+    <section
+      aria-label="Colors"
+      className="scrollbar-thin flex h-2/5 shrink-0 flex-col overflow-y-auto border-line border-t bg-table column:h-auto column:w-palette column:border-t-0 column:border-r"
+    >
+      <ColorList view={view} />
+      <StripSettings settings={view.design.settings} />
+      <SavePicture view={view} />
+    </section>
+  );
+}

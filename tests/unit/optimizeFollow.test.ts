@@ -175,6 +175,21 @@ describe('three strands that cross each other', () => {
     expect(followStrands(before, far)).toBeNull();
   });
 
+  test('are followed while all three cross within a pixel, in whichever order', () => {
+    // On a line through the middle of the square, where the other two cross, and a little to either side of it.
+    const [left, right] = [withCorner([0.115, 0.2]), withCorner([0.125, 0.2])];
+    expect(crossedByThird(left)).not.toEqual(crossedByThird(right));
+    for (const strand of [0, 1, 2]) {
+      const { stops } = defined(strandStops(left)[strand], 'strand');
+      const crossing = defined(
+        stops.find((stop) => stop.crossing),
+        'crossing',
+      );
+      expect([...crossing.others].sort()).toEqual([0, 1, 2].filter((other) => other !== strand));
+    }
+    expect(followStrands(left, right)).toEqual([0, 1, 2]);
+  });
+
   test('still cross in the same order after a run, so a segment ends at the strand it was picked at', () => {
     const { design, tile } = withOneTile(before);
     const segment = { strand: { tile, strand: strandIndex(2) }, from: 0, to: 1 };

@@ -74,9 +74,10 @@ Everything in these tables is fixed, one commit each, with a test that names the
 | Today | New behaviour | Where |
 |---|---|---|
 | A step that leaves a motif without strands is accepted. The run then never ends and the tile stays empty. | Refuse the step, like any other that changes the crossings. | `optimizeModel.js:666` |
-| **New.** The check for changed crossings goes by strand number only. A Hankin motif can renumber its strands without any other change, and the run then measures another strand than the one picked. | Follow each strand by the edges it connects. Refuse the step only if a strand connects other edges, or its corners and crossings change order. | `optimizeModel.js:665` |
+| **New.** The check for changed crossings goes by strand number only. A Hankin motif can renumber its strands without any other change, and the run then measures another strand than the one picked. | Follow each strand by the edges it connects. Refuse the step only if a strand connects other edges, or its corners and crossings change order. Two crossings that change places count too, so a picked segment always ends at the same strands. | `optimizeModel.js:665` |
 | **New.** The design keeps the last try, not the best one. Some runs end worse than they started, and one that can't improve anything still moves something by 0.0001. | Keep the best try, or the design as it was. Start again from the best try as long as that helps, and stop after 2,000 tries. | `nlp.js:138`, `optimizeModel.js:672` |
 | **New.** Bisect scores 10^10 if its segments don't cross, the same as a refused step. Refused steps then look better than the start. | A refused step is worse than any other. If the segments don't cross to begin with, say so and don't start. | `optimizeModel.js:352`, `682` |
+| **New.** If both halves of a mirrored strand lie on one line, they meet without a corner. Past the middle, the wrong control points are offered then. | Count corners from both ends of the strand. | `optimizeModel.js:105` |
 | Exactly parallel segments can give NaN, which the search treats as "not better". | Clamp the cosine. | `optimizeModel.js:180` |
 | The first search step has no limit and never returns on a function that levels off. | Limit it. | `nlp.js:19` |
 | A run can end outside the slider's range (a Hankin angle of 100°). | Keep to the range. | `optimize-constraints` |
@@ -100,7 +101,7 @@ The new design removes many of them by itself: strips are always computed from t
 - Opening or selecting a pattern can change it, and closing without Confirm can keep changes (`components.js:85`, `controller.js:678`).
 - Changing the motif can leave the sliders of the old one (`controller.js:675`).
 - Mistakes in a typed edge list are only written to the console.
-- Raising the number of control points by more than one puts the new ones on top of each other.
+- Raising the number of control points by more than one puts the new ones on top of each other. `withControlPointCount` in the core already spreads them out.
 - "Add new pattern" labels the new one `mirrorNoCrop` but draws it as `mirrorCrop`, until the first edit (`controller.js:540`).
 
 **Strips and export**

@@ -14,6 +14,7 @@ for (const [width, height] of [
   [1024, 768],
   [885, 970],
   [768, 1024],
+  [667, 375],
   [390, 844],
 ] as const) {
   test(`a message covers nothing beside the canvas at ${width} x ${height}`, async ({ editor, page }) => {
@@ -22,6 +23,8 @@ for (const [width, height] of [
     const message = editor.notice.getByRole('dialog');
     await page.keyboard.press('Control+s');
     await expect(message).toContainText('Saved as');
+    // On a phone, the switch between tiles and strips is right below the bar.
+    expect(await overlap(message, page.getByRole('banner'))).toBe(false);
     expect(await overlap(message, editor.palette)).toBe(false);
 
     await editor.pencil(0).click();

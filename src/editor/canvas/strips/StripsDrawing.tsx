@@ -27,7 +27,7 @@ export function StripsDrawing() {
     return () => setShownStrips(null);
   }, []);
   return (
-    <g className="[stroke-linejoin:miter] [stroke-width:0.5px]">
+    <g className="[--strip-line-width:0.5px] [stroke-linejoin:miter] [stroke-width:var(--strip-line-width)]">
       {design.groups.map(({ id, toCanvas }) => {
         const own = strips.filter(({ ref }) => ref.group === id);
         return (

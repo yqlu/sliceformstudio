@@ -133,7 +133,10 @@ export interface EditorActions {
   /** Puts a group in front of the others. Not an undo step, and nothing that has to be saved. */
   readonly raise: (group: GroupId) => void;
   readonly setView: (view: EditorState['view']) => void;
-  /** If what changes can only be seen in strips, they are shown. */
+  /**
+   * If what changes can only be seen in the other mode, it goes there. A panel closes then. If that has changes that aren't
+   * part of the design yet, it stays, and a message says so.
+   */
   readonly undo: () => void;
   readonly redo: () => void;
   /** Starts over with another design. files/replaceDesign.ts makes sure that no changes to this one get lost. */
@@ -158,6 +161,8 @@ export interface EditorActions {
   /** Says why if something has to stay on, because the design uses it. */
   readonly setSwitch: (name: keyof Switches, isOn: boolean) => void;
   readonly say: (text: string, tone?: Notice['tone'], action?: NoticeAction) => void;
+  /** Says why something isn't done, until the next thing that is. */
+  readonly refuse: (text: string) => void;
   readonly setOpening: (name: string | null) => void;
 }
 

@@ -174,6 +174,24 @@ test.describe('pointing', () => {
     await expect.poll(() => list.pointedOut()).toEqual([31]);
   });
 
+  test('follows the keyboard while the mouse lies on the list, and the mouse once it moves', async ({
+    editor,
+    page,
+  }) => {
+    const list = new ColorList(editor);
+    await openStrips(editor, PAINTED);
+    const pointedAt = async (count: number) =>
+      expect.poll(async () => (await list.pointedOut()).length).toBe(count);
+    await list.brush('Red').click();
+    await pointedAt(8);
+    for (let i = 0; i < 4; i++) await page.keyboard.press('Tab');
+    await expect(list.brush('Purple')).toBeFocused();
+    await pointedAt(10);
+    const box = await list.brush('Red').boundingBox();
+    await page.mouse.move((box?.x ?? 0) + 20, (box?.y ?? 0) + 20);
+    await pointedAt(8);
+  });
+
   test('at a strip on the canvas marks the card of its color', async ({ editor, page }) => {
     const list = new ColorList(editor);
     await openStrips(editor, PAINTED);
@@ -183,6 +201,33 @@ test.describe('pointing', () => {
     await page.mouse.move(orange?.on.x ?? 0, orange?.on.y ?? 0);
     await expect(marked).toHaveCount(1);
     await expect(marked.getByRole('button', { name: /^Orange/ })).toBeVisible();
+    await list.moveAway();
+    await expect(marked).toHaveCount(0);
+  });
+
+  test('at a strip on the canvas marks its row if that is there, whichever color the brush has', async ({
+    editor,
+    page,
+  }) => {
+    const list = new ColorList(editor);
+    await openStrips(editor, PAINTED);
+    await list.caret('Red').click();
+    await list.caret('Orange').click();
+    /** The part of the list that a mark belongs to: a row, or a color if its rows aren't there. */
+    const marked = list.region.locator('li .bg-accent').locator('xpath=ancestor::li[1]');
+    const strips = await list.canvas();
+    for (const [strip, name, cursor] of [
+      [24, 'Strip 24 ', 'pointer'],
+      // It has the color of the brush. So a click would do nothing, but it still tells which strip this is.
+      [30, 'Strip 30 ', 'pan'],
+      [2, 'Yellow', 'pointer'],
+    ] as const) {
+      const { x, y } = strips.get(strip)?.on ?? { x: 0, y: 0 };
+      await page.mouse.move(x, y);
+      await expect(marked).toHaveCount(1);
+      await expect(marked).toHaveText(new RegExp(`^${name}`));
+      await expect(editor.canvas).toHaveAttribute('data-cursor', cursor);
+    }
     await list.moveAway();
     await expect(marked).toHaveCount(0);
   });

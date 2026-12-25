@@ -26,13 +26,14 @@ import {
   shownDesign,
 } from '../../../src/editor/store/editorState.ts';
 import { keepSelection, NOTHING, type Selection } from '../../../src/editor/store/mode.ts';
-import { idSource } from '../../support/compare.ts';
+import { idSource, openExact } from '../../support/compare.ts';
 import { galleryText } from '../../support/largeDesign.ts';
 import { choice, commandFrom, EXACT_TILES } from '../../support/randomCommands.ts';
 
 const SQUARE = defined(EXACT_TILES[1], 'square');
 const TRIANGLE = defined(EXACT_TILES[0], 'triangle');
 const WITH_TILES: Design = { ...EMPTY_DESIGN, palette: [SQUARE, TRIANGLE] };
+const GIRIH = openExact('gallery/girih_ii');
 const place = (def: TileDef, x = 0): Command => ({ kind: 'placeTile', def: def.id, at: translation(x, 0) });
 const editor = (design = WITH_TILES) => {
   const store = createEditorStore(idSource('new'));
@@ -149,6 +150,8 @@ describe('a message', () => {
       () => now().undo(),
       () => now().redo(),
       () => now().select({ kind: 'tileDef', def: SQUARE.id }),
+      () => now().showPanel(null),
+      () => now().setMode('strips'),
     ];
     for (const work of works) {
       refused(now);
@@ -655,16 +658,12 @@ describe('another mode', () => {
     expect(now().mode).toEqual({ kind: 'tiles', selection: NOTHING });
   });
 
-  test('has no tiles to select, and undo and redo stay in it', () => {
+  test('has no tiles to select', () => {
     const { now } = editor();
     now().run(place(SQUARE));
     now().setMode('strips');
     now().select({ kind: 'group', group: group(now().design, 0).id });
     expect(selectionOf(now())).toBe(NOTHING);
-    now().undo();
-    expect(now().design.groups).toHaveLength(0);
-    now().redo();
-    expect(now().design.groups).toHaveLength(1);
     expect(now().mode).toEqual({ kind: 'strips', picked: null });
   });
 
@@ -708,6 +707,32 @@ describe('another mode', () => {
     expect(now().mode.kind).toBe('tiles');
     now().redo();
     expect(now().design.settings.thickness).toBe(9);
+    expect(now().mode.kind).toBe('strips');
+  });
+
+  test('is left by undo and redo if what they change can’t be seen on strips', () => {
+    const { now } = editor(GIRIH);
+    now().run({ kind: 'addTileDef', def: SQUARE });
+    for (const step of ['undo', 'redo'] as const) {
+      now().setMode('strips');
+      now()[step]();
+      expect(now().mode.kind).toBe('tiles');
+    }
+    // Nobody sees a tile without a motif there.
+    now().run(place(SQUARE));
+    now().setMode('strips');
+    now().undo();
+    expect(now().mode.kind).toBe('tiles');
+  });
+
+  test('stays if undo and redo change the motif of its tiles', () => {
+    const { now } = editor(GIRIH);
+    const { def } = defined(GIRIH.groups[0]?.tiles[0], 'tile');
+    now().run({ kind: 'setMotifs', motifs: [{ def, motif: { kind: 'none' } }] });
+    now().setMode('strips');
+    now().undo();
+    expect(now().mode.kind).toBe('strips');
+    now().redo();
     expect(now().mode.kind).toBe('strips');
   });
 

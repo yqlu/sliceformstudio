@@ -14,7 +14,8 @@ const StripsBars = whenNeeded(
 export const CanvasBars = () => (
   // biome-ignore lint/a11y/noStaticElementInteractions: a click on a button leaves the keyboard on the canvas
   <div
-    className="@container pointer-events-none absolute inset-x-3 bottom-3 flex flex-wrap-reverse items-center gap-2"
+    data-canvas-bars
+    className="@container pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap-reverse items-center gap-2 p-3"
     onMouseDown={(event) => event.preventDefault()}
   >
     <ZoomBar />

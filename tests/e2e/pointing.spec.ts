@@ -35,6 +35,36 @@ test('an edge is thin until the mouse comes near, and then thick', async ({ edit
   await expect(page.getByRole('group', { name: 'Selection' })).toContainText('Pick one of the marked edges');
 });
 
+test('nothing is marked while the middle button or the space bar moves the view', async ({
+  editor,
+  page,
+}) => {
+  await editor.openText(DESIGN);
+  const { x, y } = at((await editor.tile(1)).edges, 0);
+  const isMarked = async (is: boolean) => {
+    await expect.poll(async () => (await marks(editor)).length).toBe(is ? 1 : 0);
+    await expect(editor.canvas).toHaveAttribute('data-cursor', is ? 'pointer' : 'pan');
+  };
+  await editor.canvas.focus();
+  await page.mouse.move(x, y);
+  await isMarked(true);
+  await page.mouse.down({ button: 'middle' });
+  await page.mouse.move(x + 60, y, { steps: 5 });
+  await isMarked(false);
+  await page.mouse.up({ button: 'middle' });
+  await isMarked(true);
+  await page.keyboard.down('Space');
+  await isMarked(false);
+  await editor.drag({ x: x + 60, y }, { x, y });
+  await isMarked(false);
+  await page.keyboard.up('Space');
+  await isMarked(true);
+  await page.keyboard.down('Space');
+  await page.mouse.move(100, y, { steps: 5 });
+  await page.keyboard.up('Space');
+  await isMarked(false);
+});
+
 test('pointing near a joined edge shows all joins that a click breaks', async ({ editor, page }) => {
   await editor.open();
   await editor.button('Decagons').click();

@@ -59,6 +59,8 @@
   --spacing: 0.25rem;
   --spacing-control: 2rem;
   --spacing-bar: 3rem;
+  /* The top bar, and on a phone the switch between tiles and strips below it. */
+  --spacing-header: calc(var(--spacing-bar) + var(--spacing-control) + 0.25rem);
   /* As a column, and as a strip at the bottom. */
   --spacing-palette: 12.5rem;
   --spacing-palette-strip: 9.5rem;
@@ -100,6 +102,7 @@
 /* Where the palette is a column. */
 @media (width >= 48rem) {
   :root {
+    --spacing-header: var(--spacing-bar);
     --spacing-tile-drawing: 6.5rem;
   }
 }

@@ -4,18 +4,18 @@ import type { Command, CommandError } from '../../core/commands/command.ts';
 import { executeAll } from '../../core/commands/execute.ts';
 import { identity } from '../../core/geometry/space.ts';
 import { type Design, EMPTY_DESIGN } from '../../core/model/design.ts';
-import { commandMessage, INFERRED_IN_USE } from '../text/messages.ts';
+import { commandMessage, INFERRED_IN_USE, ONLY_STRIPS_CHANGED } from '../text/messages.ts';
 import {
   type Draft,
   type EditorState,
   type Notice,
   type Panel,
   type Switches,
-  sameContent,
   sameTiles,
   selectionOf,
 } from './editorState.ts';
-import { afterChange, type EditorMode, NOTHING, type Selection, startOf, withSelection } from './mode.ts';
+import { afterChange, type ModeKind, NOTHING, type Selection, startOf, withSelection } from './mode.ts';
+import { sameStrips } from './sameStrips.ts';
 
 /** Steps share what didn't change, but each join in a large design makes new lists of all its tiles. */
 const MAX_UNDO_STEPS = 200;
@@ -57,11 +57,6 @@ export function createEditorStore(newId: () => string): EditorStore {
       return brush === from ? to : brush;
     };
 
-    const refuse = (text: string) =>
-      set(({ notice }) => ({
-        notice: { id: (notice?.id ?? 0) + 1, tone: 'error', text, isRefusal: true },
-      }));
-
     /** What has to follow whenever another design takes the place of this one. */
     const withDesign = (design: Design, selection: Selection = selectionOf(get())) => ({
       design,
@@ -77,11 +72,12 @@ export function createEditorStore(newId: () => string): EditorStore {
     const goTo = (design: Design) => {
       const { design: before, draft } = get();
       const next = withDesign(design);
-      const isUnseen =
-        next.mode.kind === 'tiles' && sameTiles(before, design) && !sameContent(before, design);
-      // Someone who edits a motif would lose the panel.
-      const mode: EditorMode = isUnseen && !draft ? startOf('strips') : next.mode;
-      return { ...next, mode };
+      const here = next.mode.kind;
+      const there = here === 'tiles' ? 'strips' : 'tiles';
+      if (!looksSame[here](before, design) || looksSame[there](before, design)) return next;
+      if (!draft?.unsaved) return { ...next, mode: startOf(there), panel: null };
+      // Whoever changes a motif would lose the panel.
+      return { ...next, notice: nextNotice(next.notice, { tone: 'info', text: ONLY_STRIPS_CHANGED }) };
     };
 
     return {
@@ -110,7 +106,7 @@ export function createEditorStore(newId: () => string): EditorStore {
         const { design, past, lastStep, brush: before } = get();
         const result = change(design, commands);
         if (!result.ok) {
-          refuse(commandMessage(result.error));
+          get().refuse(commandMessage(result.error));
           return result;
         }
         const changed = result.value;
@@ -213,22 +209,36 @@ export function createEditorStore(newId: () => string): EditorStore {
         })),
       showDialog: (dialog) => set({ dialog }),
       showPanel: (panel) =>
-        set(({ design, mode }) => ({
+        set(({ design, mode, notice }) => ({
           panel: keepPanel(panel, design),
           mode: panel?.kind === 'motif' && mode.kind !== 'tiles' ? startOf('tiles') : mode,
+          notice: withoutRefusal(notice),
         })),
       setSwitch: (name, isOn) => {
-        const { switches, design } = get();
+        const { switches, design, refuse } = get();
         const next = withNeeded({ ...switches, [name]: isOn }, design);
         if (next[name] === isOn) set({ switches: next });
         else refuse(INFERRED_IN_USE);
       },
       say: (text, tone = 'info', action) =>
-        set(({ notice }) => ({ notice: { id: (notice?.id ?? 0) + 1, tone, text, action } })),
+        set(({ notice }) => ({ notice: nextNotice(notice, { tone, text, action }) })),
+      refuse: (text) =>
+        set(({ notice }) => ({ notice: nextNotice(notice, { tone: 'error', text, isRefusal: true }) })),
       setOpening: (opening) => set({ opening }),
     };
   });
 }
+
+/** Whether two states of a design can't be told apart in a mode. */
+const looksSame: Readonly<Record<ModeKind, (a: Design, b: Design) => boolean>> = {
+  tiles: sameTiles,
+  strips: sameStrips,
+};
+
+const nextNotice = (before: Notice | null, notice: Omit<Notice, 'id'>): Notice => ({
+  ...notice,
+  id: (before?.id ?? 0) + 1,
+});
 
 const withoutRefusal = (notice: Notice | null): Notice | null => (notice?.isRefusal ? null : notice);
 

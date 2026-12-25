@@ -9,7 +9,7 @@ type Toasts = Awaited<ReturnType<typeof loadToasts>>;
 
 /** Over the canvas, so that messages never cover what is beside it, and in front of dialogs, but behind an open menu. */
 const placeOf = (hasPanel: boolean): string =>
-  `fixed inset-x-0 top-[calc(var(--spacing-bar)+0.75rem)] z-15 px-4 ${
+  `fixed inset-x-0 top-[calc(var(--spacing-header)+0.75rem)] z-15 px-4 ${
     hasPanel ? 'column:left-panel wide:left-palette wide:right-panel' : 'column:left-palette'
   }`;
 

@@ -9,6 +9,7 @@ import { defaultMotif } from '../../../src/core/pattern/parameters.ts';
 import { MotifDrafts } from '../../../src/editor/motif/draft.ts';
 import { createEditorStore } from '../../../src/editor/store/createEditorStore.ts';
 import { hasUnsavedChanges, shownDesign } from '../../../src/editor/store/editorState.ts';
+import { ONLY_STRIPS_CHANGED } from '../../../src/editor/text/messages.ts';
 import { idSource } from '../../support/compare.ts';
 
 const star = (angle: number): Motif => ({ kind: 'star', angle: degrees(angle), depth: 2 });
@@ -143,6 +144,9 @@ describe('a draft', () => {
     expect(now().notice).toMatchObject({ tone: 'error', text: expect.stringContaining('leave the decagon') });
     expect(saved()).toEqual(star(50));
     expect(draft.state.getState().motif.kind).toBe('custom');
+    draft.change(star(60), null);
+    expect(draft.apply()).toBe(true);
+    expect(now().notice).toBeNull();
   });
 
   test('of a tile without a motif starts with one that suits it, and that alone is no work to lose', () => {
@@ -521,6 +525,36 @@ describe('undo and redo', () => {
       now().run({ kind: 'deleteTileDef', def: DECAGON.id });
       now().undo();
       expect(now().panel).toBeNull();
+    });
+  });
+
+  describe('of what only strips show', () => {
+    const changed = () => {
+      const made = editor();
+      made.now().run({ kind: 'setSettings', settings: { thickness: 9 } });
+      return made;
+    };
+
+    test('goes to them and closes the panel, once nothing in that is left to lose', () => {
+      const { now, panel, shown } = changed();
+      panel(SQUARE.id).change(star(60), 'angle');
+      now().undo();
+      expect(now().panel).not.toBeNull();
+      now().undo();
+      expect(now()).toMatchObject({ mode: { kind: 'strips' }, panel: null, draft: null, notice: null });
+      expect(shown(SQUARE)).toEqual({ kind: 'none' });
+    });
+
+    test('keeps a panel with changes, and says what happens', () => {
+      const { now, panel, shown } = changed();
+      now().undo();
+      now().setMode('tiles');
+      panel(DECAGON.id).change(star(60), 'angle');
+      now().redo();
+      expect(now().design.settings.thickness).toBe(9);
+      expect(now()).toMatchObject({ mode: { kind: 'tiles' }, panel: { def: DECAGON.id } });
+      expect(now().notice?.text).toBe(ONLY_STRIPS_CHANGED);
+      expect(shown()).toEqual(star(60));
     });
   });
 

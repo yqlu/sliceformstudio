@@ -22,10 +22,17 @@ function PickedMark({ strip: { key, drawn } }: { readonly strip: ShownStrip }) {
   }, [key, brush]);
   return (
     <>
+      {/* The line of the strip itself covers the middle of these, and gets thicker with the zoom. */}
       <g className="fill-none">
         {/* The white line sets the blue one off from other blue strips. */}
-        <path d={drawn.path} className="stroke-canvas [stroke-width:calc(var(--screen-px)*10)]" />
-        <path d={drawn.path} className="stroke-accent [stroke-width:calc(var(--screen-px)*6)]" />
+        <path
+          d={drawn.path}
+          className="stroke-canvas [stroke-width:calc(var(--screen-px)*10+var(--strip-line-width))]"
+        />
+        <path
+          d={drawn.path}
+          className="stroke-accent [stroke-width:calc(var(--screen-px)*6+var(--strip-line-width))]"
+        />
       </g>
       {/* On top of the line, which would cover a thin strip. */}
       <use href={`#${stripPathId(key)}`} />

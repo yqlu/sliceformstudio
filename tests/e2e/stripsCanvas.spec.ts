@@ -118,6 +118,40 @@ test.describe('with the mouse', () => {
     await undoIsPossible(editor, false);
   });
 
+  test('the middle button and the space bar pan without a preview', async ({ editor, page }) => {
+    await openStrips(editor, 'festival');
+    const { key, on } = at(await stripsOf(editor), 20);
+    const is = async (color: string, looks: 'pointer' | 'pan') => {
+      await expect.poll(() => colorOf(editor, key)).toBe(color);
+      await cursor(editor, looks);
+    };
+    await editor.canvas.focus();
+    await page.mouse.move(on.x, on.y);
+    await is(RED, 'pointer');
+    await page.mouse.down({ button: 'middle' });
+    await is(UNPAINTED, 'pan');
+    await page.mouse.move(on.x + 60, on.y + 20, { steps: 5 });
+    await is(UNPAINTED, 'pan');
+    await page.mouse.up({ button: 'middle' });
+    await is(RED, 'pointer');
+
+    await page.keyboard.down('Space');
+    await is(UNPAINTED, 'pan');
+    await page.mouse.down();
+    await page.mouse.move(on.x, on.y, { steps: 5 });
+    await page.mouse.up();
+    await is(UNPAINTED, 'pan');
+    await page.keyboard.up('Space');
+    await is(RED, 'pointer');
+
+    // Nobody is over the canvas any more when it is let go.
+    await page.keyboard.down('Space');
+    await page.mouse.move(100, on.y, { steps: 5 });
+    await page.keyboard.up('Space');
+    await is(UNPAINTED, 'pan');
+    await undoIsPossible(editor, false);
+  });
+
   test('a click lets go of the strip that the keyboard went to', async ({ editor, page }) => {
     await openStrips(editor, 'festival');
     await editor.canvas.focus();
@@ -242,6 +276,26 @@ test.describe('with the keyboard', () => {
     expect(await pickedOn(editor)).toBe(picked);
     await expect.poll(() => colorOf(editor, picked)).toBe(YELLOW);
     await undoIsPossible(editor, false);
+  });
+
+  test('that line is as thick beside the outline of the strip at every zoom', async ({ editor, page }) => {
+    await openStrips(editor, 'festival_colored');
+    await editor.canvas.focus();
+    await page.keyboard.press('g');
+    /** px on the screen on each side. */
+    const beside = () =>
+      editor.canvas.locator('path.stroke-accent').evaluate((line) => {
+        const copy = line.parentElement?.nextElementSibling?.getAttribute('href') ?? '';
+        const strip = document.getElementById(copy.slice(1));
+        if (!strip || !(line instanceof SVGPathElement)) throw new Error('No strip is picked');
+        const width = (path: Element) => Number.parseFloat(getComputedStyle(path).strokeWidth);
+        const { a, b } = line.getScreenCTM() ?? new DOMMatrix();
+        return ((width(line) - width(strip)) / 2) * Math.hypot(a, b);
+      });
+    expect(await beside()).toBeCloseTo(3, 1);
+    for (let i = 0; i < 12; i++) await page.keyboard.press('+');
+    await expect.poll(() => editor.zoom()).toBe(2000);
+    expect(await beside()).toBeCloseTo(3, 1);
   });
 
   test('works before anything has the keyboard, and after a click on the canvas', async ({
@@ -380,11 +434,13 @@ test.describe('strips that can’t be put together', () => {
     await expect(page.getByText('At 2 places, two strips are on the same level')).toBeVisible();
     await expect(page.getByText(/2 places where two strips can’t be put together/)).toBeAttached();
 
-    // Each click brings the next one to the middle, and after the last one it starts over.
+    // Each click brings the next one to the middle of what the bars leave, and after the last one it starts over.
     const canvas = await editor.canvasBox();
+    const bars = await page.locator('[data-canvas-bars]').boundingBox();
+    const free = { x: canvas.middle.x, y: (canvas.y + (bars?.y ?? 0)) / 2 };
     const show = editor.button('Show the next place');
     const inTheMiddle = (number: number) =>
-      expect.poll(async () => far(await ringAt(editor, number), canvas.middle)).toBeLessThan(2);
+      expect.poll(async () => far(await ringAt(editor, number), free)).toBeLessThan(2);
     await show.click();
     await inTheMiddle(0);
     await expect(said(editor)).toHaveText('Place 1 of 2');
@@ -392,6 +448,27 @@ test.describe('strips that can’t be put together', () => {
     await inTheMiddle(1);
     await show.click();
     await inTheMiddle(0);
+  });
+
+  test('can be seen on a small screen too', async ({ editor, page }) => {
+    await editor.openText(conflictText(), 'conflict');
+    await switchTo(page, 'Strips');
+    for (const [width, height] of [
+      [667, 375],
+      [320, 480],
+      [360, 640],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await editor.button('Show the place').click();
+      const ring = await ringAt(editor, 0);
+      const isFree = ({ x, y }: Place) =>
+        Array.from({ length: 16 }, (_, i) => (i * Math.PI) / 8).every((angle) =>
+          document
+            .elementFromPoint(x + 10 * Math.cos(angle), y + 10 * Math.sin(angle))
+            ?.matches('[data-canvas]'),
+        );
+      expect(await page.evaluate(isFree, ring), `${width} x ${height}`).toBe(true);
+    }
   });
 
   test('keep their ring in sight on red strips and when zooming', async ({ editor, page }) => {

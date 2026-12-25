@@ -46,7 +46,10 @@ export interface Draft {
 }
 
 export interface Switches {
-  /** Joined edges lie on each other. If off, edges are linked where they are and nothing moves. */
+  /**
+   * Edges that are joined next come to lie on each other. If off, they are linked where they are and nothing moves. Says
+   * nothing about the joins that a design already has.
+   */
   readonly planar: boolean;
   /** Offer the motif that continues the strands of the neighbours. */
   readonly inferredMotifs: boolean;

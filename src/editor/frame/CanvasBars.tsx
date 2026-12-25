@@ -1,7 +1,8 @@
+import { LinkingBar } from './LinkingBar.tsx';
 import { SelectionBar } from './SelectionBar.tsx';
 import { ZoomBar } from './ZoomBar.tsx';
 
-/** At the bottom of the canvas. If the two don't fit beside each other, the one for the selection is above the other. */
+/** At the bottom of the canvas. What doesn't fit beside the zoom goes above it. */
 export const CanvasBars = () => (
   // biome-ignore lint/a11y/noStaticElementInteractions: a click on a button leaves the keyboard on the canvas
   <div
@@ -9,6 +10,7 @@ export const CanvasBars = () => (
     onMouseDown={(event) => event.preventDefault()}
   >
     <ZoomBar />
+    <LinkingBar />
     <SelectionBar />
   </div>
 );

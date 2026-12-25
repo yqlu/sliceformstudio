@@ -3,7 +3,7 @@ import type { Result } from '../../core/brand.ts';
 import type { Command, CommandError } from '../../core/commands/command.ts';
 import { executeAll } from '../../core/commands/execute.ts';
 import { type Design, EMPTY_DESIGN } from '../../core/model/design.ts';
-import { commandMessage, switchMessage } from '../text/messages.ts';
+import { commandMessage, INFERRED_IN_USE } from '../text/messages.ts';
 import {
   type Draft,
   type EditorState,
@@ -163,7 +163,7 @@ export function createEditorStore(newId: () => string): EditorStore {
         const { switches, design } = get();
         const next = withNeeded({ ...switches, [name]: isOn }, design);
         if (next[name] === isOn) set({ switches: next });
-        else refuse(switchMessage(name));
+        else refuse(INFERRED_IN_USE);
       },
       say: (text, tone = 'info', action) =>
         set(({ notice }) => ({ notice: { id: (notice?.id ?? 0) + 1, tone, text, action } })),
@@ -180,10 +180,8 @@ const keepPanel = (panel: Panel | null, { palette }: Design): Panel | null =>
 
 const DEFAULT_SWITCHES: Switches = { planar: true, inferredMotifs: false };
 
-/** What a design uses has to be on. */
-function withNeeded(switches: Switches, { palette, groups }: Design): Switches {
-  const planar = switches.planar && groups.every(({ nonPlanarJoins }) => nonPlanarJoins.length === 0);
-  const inferredMotifs = switches.inferredMotifs || palette.some(({ motif }) => motif.kind === 'infer');
-  const isSame = planar === switches.planar && inferredMotifs === switches.inferredMotifs;
-  return isSame ? switches : { planar, inferredMotifs };
+/** A motif that a design uses has to be offered. */
+function withNeeded(switches: Switches, { palette }: Design): Switches {
+  const isNeeded = palette.some(({ motif }) => motif.kind === 'infer');
+  return isNeeded && !switches.inferredMotifs ? { ...switches, inferredMotifs: true } : switches;
 }

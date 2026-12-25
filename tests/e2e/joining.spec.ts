@@ -1,7 +1,7 @@
 import { DECAGON, designText, place, RECTANGLE, SQUARE, TRIANGLE } from './support/designs.ts';
 import type { EditorPage } from './support/editorPage.ts';
 import { expect, test } from './support/test.ts';
-import { ACCENT, at, beyond, far, marks, moved, RED, shifted } from './support/tileParts.ts';
+import { ACCENT, at, beyond, card, far, marks, moved, RED, shifted } from './support/tileParts.ts';
 
 /** A square on the left and a turned decagon on the right, with room between them. */
 const APART = designText([SQUARE, DECAGON], place(SQUARE, 0, 0, 20), place(DECAGON, 260, 40, 7));
@@ -250,7 +250,10 @@ test.describe('joining edges without moving tiles', () => {
     expect(far(at(at(marked, 0).edges, 0), middle)).toBeLessThan(0.01);
   });
 
-  test('works within a group, and has to stay on until such joins are gone', async ({ editor, page }) => {
+  test('works within a group, and can be turned off whatever is joined like that', async ({
+    editor,
+    page,
+  }) => {
     await editor.openText(designText([SQUARE], place(SQUARE, 0, 0)));
     const before = await editor.tile(0);
     const [left, right] = [at(before.edges, 1), at(before.edges, 3)];
@@ -270,17 +273,22 @@ test.describe('joining edges without moving tiles', () => {
     expect((await marks(editor)).map(({ color }) => color)).toEqual([RED, RED]);
 
     await flip(editor);
-    await expect(editor.notice).toContainText('don’t lie on each other');
-    await expect(switchOf(editor)).toHaveAttribute('aria-checked', 'true');
-    await page.keyboard.press('Escape');
-    await page.mouse.click(left.x, left.y);
-    await flip(editor);
     await expect(switchOf(editor)).toHaveAttribute('aria-checked', 'false');
+  });
+
+  test('is said at the canvas for as long as it is on', async ({ editor, page }) => {
+    await editor.openText(APART);
+    const line = page.getByText('Joining edges without moving tiles');
+    await expect(line).toBeHidden();
+    await flip(editor);
     await page.keyboard.press('Escape');
-    // Undo brings the join back, and with it the switch.
-    await editor.button('Undo').click();
-    await editor.button('More options').click();
-    await expect(switchOf(editor)).toHaveAttribute('aria-checked', 'true');
+    await expect(line).toBeVisible();
+    await page.getByRole('button', { name: /^Turn off/ }).click();
+    await expect(line).toBeHidden();
+    // Tiles snap again.
+    const [square, decagon] = [await editor.tile(0), await editor.tile(1)];
+    await editor.drag(at(square.edges, 1), shifted(at(decagon.edges, 5), { x: -6 }));
+    expect(await gap(editor)).toBeLessThan(0.01);
   });
 
   test('an edge that is dragged to another one is linked where it is let go, in one step', async ({
@@ -300,6 +308,28 @@ test.describe('joining edges without moving tiles', () => {
     expect(await editor.tile(0)).toEqual(square);
     await expect(editor.button('Undo')).toBeDisabled();
   });
+});
+
+test('tiles snap to a design that has edges linked where they are', async ({ editor, page }) => {
+  await editor.open('rampart');
+  const dashes = editor.canvas.locator('.stroke-edge-joined path:last-child');
+  const links = async () => (await dashes.first().getAttribute('d'))?.split('M').length;
+  const before = await links();
+  expect(before).toBeGreaterThan(8);
+  const tiles = at(await editor.groups(), 0);
+  const edges = tiles.flatMap((tile) => tile.edges);
+  const outermost = at(
+    edges.toSorted((a, b) => b.x - a.x),
+    0,
+  );
+  await card(editor, 'Dodecagon').first().press('Enter');
+  const added = await editor.tile(1);
+  await page.keyboard.press('Escape');
+  await editor.drag(at(added.edges, 0), shifted(outermost, { x: 5 }));
+  expect(await sizes(editor)).toEqual([tiles.length + 1]);
+  const joined = await editor.tile(0, tiles.length);
+  expect(Math.min(...joined.edges.flatMap((a) => edges.map((b) => far(a, b))))).toBeLessThan(0.01);
+  expect(await links()).toBe(before);
 });
 
 test('two tiles can be joined with the keyboard alone', async ({ editor, page }) => {

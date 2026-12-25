@@ -27,17 +27,8 @@ export function commandMessage(error: CommandError): string {
   }
 }
 
-/** Why something can't be turned off. */
-export function switchMessage(name: 'planar' | 'inferredMotifs'): string {
-  switch (name) {
-    case 'planar':
-      return 'This design has joined edges that don’t lie on each other. They are dashed. Break those joins first.';
-    case 'inferredMotifs':
-      return 'This design has tiles with an inferred motif. Give them another motif first.';
-    default:
-      return assertNever(name);
-  }
-}
+/** Why inferred motifs can't be turned off. */
+export const INFERRED_IN_USE = 'This design has tiles with an inferred motif. Give them another motif first.';
 
 /** An offer, after a design was opened. */
 export const missingJoinsMessage = (count: number): string =>

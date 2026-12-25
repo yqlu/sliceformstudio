@@ -486,12 +486,13 @@ describe('opening and saving', () => {
     }
   });
 
-  test('a design that uses a switch turns it on', () => {
+  test('switches start over, and a design with an inferred motif turns that one on', () => {
     const { now } = editor();
-    expect(now().switches).toEqual({ planar: true, inferredMotifs: false });
+    now().setSwitch('planar', false);
     const rampart = openDesign(galleryText('rampart'), idSource());
+    // It has joined edges that don't lie on each other, but new ones snap until someone wants more of those.
     now().open(defined(rampart.ok ? rampart.value : null, 'Rampart'), 'rampart');
-    expect(now().switches).toEqual({ planar: false, inferredMotifs: false });
+    expect(now().switches).toEqual({ planar: true, inferredMotifs: false });
     now().open({ ...EMPTY_DESIGN, palette: [{ ...SQUARE, motif: { kind: 'infer' } }] }, 'inferred');
     expect(now().switches).toEqual({ planar: true, inferredMotifs: true });
   });
@@ -550,32 +551,34 @@ describe('a step with a name', () => {
 });
 
 describe('a switch', () => {
-  test('can be turned off if the design doesn’t need it', () => {
+  test('is up to the user, whatever joins the design has', () => {
     const { now } = editor();
     now().setSwitch('planar', false);
     now().setSwitch('inferredMotifs', true);
-    expect(now().switches).toEqual({ planar: false, inferredMotifs: true });
     now().run(place(SQUARE));
+    const { design } = now();
+    now().run({ kind: 'joinEdges', fixed: edge(design, 0, 0), moving: edge(design, 0, 2), planar: false });
+    expect(now().switches).toEqual({ planar: false, inferredMotifs: true });
     now().setSwitch('planar', true);
     now().setSwitch('inferredMotifs', false);
+    now().undo();
+    now().redo();
     expect(now().switches).toEqual({ planar: true, inferredMotifs: false });
     expect(now().notice).toBeNull();
   });
 
-  test('stays on for as long as the design needs it, and undo can bring that back', () => {
+  test('for inferred motifs stays on while a tile has one, and undo can bring that back', () => {
     const { now } = editor();
-    now().setSwitch('planar', false);
-    now().run(place(SQUARE));
-    const { design } = now();
-    now().run({ kind: 'joinEdges', fixed: edge(design, 0, 0), moving: edge(design, 0, 2), planar: false });
-    now().setSwitch('planar', true);
-    expect(now().switches.planar).toBe(false);
-    expect(now().notice).toMatchObject({ tone: 'error', text: expect.stringContaining('Break those joins') });
-    now().run({ kind: 'breakEdge', edge: edge(now().design, 0, 0) });
-    now().setSwitch('planar', true);
-    expect(now().switches.planar).toBe(true);
+    const give = (motif: Motif) => now().run({ kind: 'setMotifs', motifs: [{ def: SQUARE.id, motif }] });
+    give({ kind: 'infer' });
+    now().setSwitch('inferredMotifs', false);
+    expect(now().switches.inferredMotifs).toBe(true);
+    expect(now().notice).toMatchObject({ tone: 'error', text: expect.stringContaining('another motif') });
+    give({ kind: 'none' });
+    now().setSwitch('inferredMotifs', false);
+    expect(now().switches.inferredMotifs).toBe(false);
     now().undo();
-    expect(now().switches.planar).toBe(false);
+    expect(now().switches.inferredMotifs).toBe(true);
   });
 });
 

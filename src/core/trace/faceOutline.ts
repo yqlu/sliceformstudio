@@ -292,17 +292,13 @@ function bendsBetween(start: CornerSide, middle: readonly Edge[], end: CornerSid
   });
   for (;;) {
     // On the inner side of its bends, a short edge gets shorter until nothing of it is left.
-    const points = [from, ...bends.map(({ at }) => at), to];
-    const gone = points.slice(1).findIndex((point, i) => {
-      const [last, next] = [bends[i - 1], bends[i]];
-      const edge = last?.after ?? next?.before;
-      if (!edge || (last && next && last.after !== next.before)) return false;
-      return dot(subtract(point, defined(points[i], 'point')), edge.along) < -1e-6;
+    const gone = bends.findIndex((next, i) => {
+      const last = bends[i - 1];
+      return last?.after === next.before && dot(subtract(next.at, last.at), next.before.along) < -1e-6;
     });
-    if (gone < 0) return bends.map(({ at }) => at);
     const [last, next] = [bends[gone - 1], bends[gone]];
-    const joined = last && next ? joinedBend(last, next) : null;
-    bends = bends.toSpliced(Math.max(0, gone - 1), last && next ? 2 : 1, ...(joined ? [joined] : []));
+    if (!last || !next) return bends.map(({ at }) => at);
+    bends = bends.toSpliced(gone - 1, 2, ...joinedBend(last, next));
   }
 }
 
@@ -387,12 +383,12 @@ function isPast(point: At, before: At | undefined, corner: At, after: At | undef
 }
 
 /** One bend in place of two, if the edges around them meet there. */
-function joinedBend({ before, width: one }: Bend, { after, width: other }: Bend): Bend | null {
+function joinedBend({ before, width: one }: Bend, { after, width: other }: Bend): readonly Bend[] {
   const width = (one + other) / 2;
   const at = meetingOf(before, after, width);
   const isBeside = ({ from, to, along }: Edge) =>
     dot(along, subtract(at, from)) >= 0 && dot(along, subtract(to, at)) >= 0;
-  return isBeside(before) && isBeside(after) ? { before, after, width, at } : null;
+  return isBeside(before) && isBeside(after) ? [{ before, after, width, at }] : [];
 }
 
 const isStraight = (a: Edge | undefined, b: Edge | undefined): boolean =>

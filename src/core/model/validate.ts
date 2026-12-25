@@ -1,6 +1,8 @@
 import { isPart } from './colors.ts';
-import type { Design, EdgeRef } from './design.ts';
+import type { Design, EdgeRef, Group, Join } from './design.ts';
 import { edgeKey } from './designIndex.ts';
+import { exactGroupProblems } from './exactGroupProblems.ts';
+import { isKnown, isPolygon } from './exactShape.ts';
 import { shapeVertices } from './shape.ts';
 
 /** Problems that the types can't rule out. An empty list means the design is sound. */
@@ -16,6 +18,9 @@ export function validateDesign(design: Design): readonly string[] {
   };
 
   const defs = new Map(design.palette.map((def) => [def.id, def]));
+  for (const { id, shape } of design.palette) {
+    if (isKnown(shape) && !isPolygon(shape)) problems.push(`Tile definition ${id} has an impossible shape`);
+  }
   unique(
     'Tile definition',
     design.palette.map((def) => def.id),
@@ -46,9 +51,6 @@ export function validateDesign(design: Design): readonly string[] {
       if (!def) problems.push(`Tile ${tile.id} uses missing definition ${tile.def}`);
       else sides.set(tile.id, shapeVertices(def.shape).length);
       groupOf.set(tile.id, group.id);
-      if (def && group.kind === 'exact' && def.shape.kind === 'measured') {
-        problems.push(`Tile ${tile.id} is in an exact group but has a measured shape`);
-      }
       for (const strand of tile.ownStrands ?? []) {
         for (const end of [strand.start, strand.end]) {
           if (end.edge < 0 || end.edge >= (sides.get(tile.id) ?? 0)) {
@@ -67,8 +69,14 @@ export function validateDesign(design: Design): readonly string[] {
     }
   };
 
+  const planarJoins = (group: Group): readonly Join[] => {
+    if (group.kind === 'measured') return group.planarJoins;
+    const placed = exactGroupProblems(group, defs);
+    problems.push(...placed.problems);
+    return placed.joins;
+  };
   for (const group of design.groups) {
-    const joins = [...(group.kind === 'measured' ? group.planarJoins : []), ...group.nonPlanarJoins];
+    const joins = [...planarJoins(group), ...group.nonPlanarJoins];
     const joined = new Set<string>();
     for (const { a, b } of joins) {
       for (const edge of [a, b]) {

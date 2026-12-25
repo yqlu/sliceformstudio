@@ -5,7 +5,8 @@ import type { Point } from '../geometry/space.ts';
 /**
  * Tile frame: origin = mean of the vertices (not the area centroid), vertices in file order.
  * Edge i runs from vertex i to vertex i+1. Edge 0 points along -x for 'regular' and +x for 'exact'.
- * If a recognized shape sits differently in a legacy file, the difference goes into the placed tile's rotation.
+ * If a recognized shape sits differently in a legacy file, the difference goes into the rotation of placed tiles and
+ * into the definition's `turn`.
  */
 export type TileShape = RegularShape | ExactShape | MeasuredShape;
 export interface RegularShape {

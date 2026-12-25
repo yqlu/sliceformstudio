@@ -232,6 +232,13 @@ describe('a new motif', () => {
     const { paint, change } = squares(motif);
     const design = paint([[0, 0.5], undefined]);
     expect(change(design, structuredClone(motif))).toBe(design);
+    // The last one counts if a definition is there twice.
+    const def = defined(design.palette[0], 'definition').id;
+    const twice = [
+      { def, motif: lines() },
+      { def, motif },
+    ];
+    expect(mustRun(design, { kind: 'setMotifs', motifs: twice }, newId)).toBe(design);
     // Neither do strands that only one copy has go away.
     const { design: file } = openCorpus('old/decagons_infer_v02');
     const motifs = file.palette.map((def) => ({ def: def.id, motif: structuredClone(def.motif) }));

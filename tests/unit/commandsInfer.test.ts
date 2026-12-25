@@ -175,6 +175,7 @@ describe('squares between octagons, as in Fig. 6 of the journal paper', () => {
     // changed first and Infer was pressed after that.
     expect(stale).not.toEqual(flatterStars.placed);
     canvas.play({ ...flatterStars, actions: [] });
+    expect(mustRun(canvas.design, { kind: 'inferMotifs' }, idSource('new'))).toEqual(canvas.design);
 
     // Also squares that were empty in between, because their strands didn't meet.
     expect(canvas.unpaired().length).toBeGreaterThan(0);

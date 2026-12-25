@@ -19,11 +19,8 @@ export function setMotifs(
 ): Result<Design, CommandError> {
   const index = indexDesign(design);
   if (!motifs.every(({ def }) => index.hasDef(def))) return err({ kind: 'notFound' });
-  const changed = new Map(
-    motifs
-      .filter(({ def, motif }) => !sameData(index.def(def).motif, motif))
-      .map(({ def, motif }) => [def, motif]),
-  );
+  const wanted = new Map(motifs.map(({ def, motif }) => [def, motif]));
+  const changed = new Map([...wanted].filter(([def, motif]) => !sameData(index.def(def).motif, motif)));
   if (changed.size === 0) return ok(design);
   const palette = design.palette.map((def) => {
     const motif = changed.get(def.id);

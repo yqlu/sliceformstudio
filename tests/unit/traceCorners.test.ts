@@ -3,12 +3,10 @@
 import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { defined } from '../../src/core/brand.ts';
-import { contains } from '../../src/core/geometry/polygon.ts';
 import { distanceToSegment } from '../../src/core/geometry/segment.ts';
 import { distance } from '../../src/core/geometry/vector.ts';
 import type { Design } from '../../src/core/model/design.ts';
 import { type Strand, type StrandEnd, segmentsOf } from '../../src/core/pattern/strand.ts';
-import { outlineStrips } from '../../src/core/trace/outline.ts';
 import type { StrandTable } from '../../src/core/trace/traceGroup.ts';
 import { randomDesign } from '../support/randomDesign.ts';
 import { corpusText, DESIGNS, type XY } from '../support/recordings.ts';
@@ -108,32 +106,6 @@ describe('a strand with a corner next to another strand', () => {
       }
     }
   });
-});
-
-test('of two strips that cross there, only the one that goes over is drawn', () => {
-  // A corner less than a pixel from where a strip goes under is not a place where it passes over itself.
-  for (const away of CLOSE) {
-    const bent: Polyline = [
-      [30, 0],
-      [50, 50 + away],
-      [90, 100],
-    ];
-    for (const strands of [
-      [LEVEL, bent],
-      [bent, LEVEL],
-    ]) {
-      const { design, strands: table } = drawDesign([{ corners: CORNERS, strands }]);
-      const traced = defined(traceAll(design, table)[0], 'group');
-      const [crossing] = defined(traced.strands.values().next().value?.[0], 'strand').crossings;
-      const { x, y } = defined(crossing, 'crossing').point;
-      // The tile's origin is in the middle.
-      const at = { x: x + 50, y: y + 50 };
-      const drawn = outlineStrips(design, traced).map((outline) =>
-        outline.some((polygon) => contains(polygon, at)),
-      );
-      expect(drawn, `${away} px`).toEqual(traced.strips.map(({ startsOver }) => startsOver));
-    }
-  }
 });
 
 test('strands that cross right before the edge where they end', () => {

@@ -55,15 +55,8 @@ function pieceShapes(
   return pieces.map((ofStrip) =>
     ofStrip.map(({ points, line }) => {
       const [start, end] = [points[0], points.at(-1)];
-      // Goes by crossings, because the piece can also have a corner right next to its end.
-      const coversOwn = (point: StripPoint | null | undefined) => {
-        const stop = point ? crossings.at(point) : undefined;
-        const across = stop ? crossings.across(stop) : [];
-        return points.slice(1, -1).some((other) => {
-          const passed = other ? crossings.at(other) : undefined;
-          return passed !== undefined && across.includes(passed);
-        });
-      };
+      const coversOwn = (point: StripPoint | null | undefined) =>
+        line.slice(1, -1).some((other) => point && samePlace(other, point.at));
       return {
         line,
         coversStart: coversOwn(start),

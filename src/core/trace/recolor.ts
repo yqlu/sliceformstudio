@@ -86,9 +86,6 @@ export function byStrand<T>(all: readonly OnStrand<T>[]): (strand: StrandRef) =>
   return (strand) => found.get(strandKey(strand)) ?? [];
 }
 
-/** Pieces on both sides of a crop line touch up to rounding, and equal shares can differ by as little. */
-const SLIVER = 0.001;
-
 function mainColor(
   { strands }: NamedStrip,
   colors: readonly ColorGroup[],
@@ -104,7 +101,8 @@ function mainColor(
   let largest = 0;
   for (const color of colors) {
     const share = shares.get(color) ?? 0;
-    if (share <= largest + SLIVER) continue;
+    // Equal shares can differ by rounding.
+    if (share <= (main ? largest + 0.001 : 0)) continue;
     main = color;
     largest = share;
   }
@@ -113,8 +111,11 @@ function mainColor(
 
 const WHOLE: StrandPart = [0, 1];
 
-/** How much of a strand two references to it have in common. */
+/**
+ * How much of a strand two references to it have in common. Less than a tenth of the shorter one doesn't count:
+ * pieces on both sides of a crop line touch, and overlap a little once a motif was edited.
+ */
 function overlap({ part: a = WHOLE }: PaintedStrand, { part: b = WHOLE }: PaintedStrand): number {
   const shared = Math.min(a[1], b[1]) - Math.max(a[0], b[0]);
-  return shared > SLIVER ? shared : 0;
+  return shared > 0.1 * Math.min(a[1] - a[0], b[1] - b[0]) ? shared : 0;
 }

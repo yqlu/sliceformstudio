@@ -149,6 +149,37 @@ describe('colors in a cropped design', () => {
   });
 });
 
+test('a piece of a strand is not painted because its neighbour now reaches a little into it', () => {
+  // Corners that cut strands into pieces of different strips.
+  const design = cropped(uncropped('starter/848'), [44, 39, 6, 20]);
+  const traced = trace(design);
+  const pieces = traced.flatMap((group) =>
+    group.strips.flatMap((strip) =>
+      strandsOf(strip, group).map((strand) => ({ strand, strip: strip.index })),
+    ),
+  );
+  let checked = 0;
+  for (const { strand, strip } of pieces) {
+    const next = pieces.find(
+      (other) =>
+        other.strip !== strip &&
+        other.strand.tile === strand.tile &&
+        other.strand.strand === strand.strand &&
+        (other.strand.part?.[0] ?? 0) >= (strand.part?.[1] ?? 1),
+    )?.strand.part;
+    if (!next || !strand.part) continue;
+    // As after a slight change of the motif.
+    const part = [strand.part[0], next[0] + 0.05 * (next[1] - next[0])] as const;
+    const color = defined(hexColor('#F00'), 'color');
+    const colors = [{ id: colorGroupId('red'), color, name: 'Red', strips: [[{ ...strand, part }]] }];
+    expect(recolorStrips(colors, traced).flatMap((found) => found.strips.map((s) => s.strip))).toEqual([
+      strip,
+    ]);
+    checked++;
+  }
+  expect(checked).toBeGreaterThan(0);
+});
+
 describe('cropping a painted design', () => {
   /** The whole strip that each piece was cut from. */
   const wholes = (whole: readonly TracedGroup[]) =>

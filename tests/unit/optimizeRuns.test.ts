@@ -237,6 +237,25 @@ describe('runs that the legacy app gets wrong', () => {
   });
 });
 
+describe('a refused step', () => {
+  // Below 60 degrees the star would get another depth.
+  const run = find('parallel, varying a star angle');
+  const legacy = open(run);
+  const [parallel] = run.constraints.map((constraint) => legacy.constraint(constraint, 'picked'));
+  const weighing = (weight: number): Constraint => ({ ...defined(parallel, 'constraint'), weight });
+
+  test.each([1, 1e9, 1e12, 1e300])('is worse than any other if the weight is %d', (weight) => {
+    const { start, totalAt } = unwrap(createObjective(legacy.design, [weighing(weight)]));
+    expect(totalAt(start.map((angle) => angle - 30))).toBeGreaterThan(totalAt(start));
+  });
+
+  test('never attracts the search, however far off the start is', () => {
+    const optimized = withMotifs(legacy.design, unwrap(optimize(legacy.design, [weighing(1e12)])));
+    expect(unwrap(constraintValue(legacy.design, weighing(1)))).toBeCloseTo(30, 3);
+    expect(unwrap(constraintValue(optimized, weighing(1)))).toBeLessThan(0.1);
+  });
+});
+
 describe('a run', () => {
   const run = find('bisect, varying a template');
   const legacy = open(run);

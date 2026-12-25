@@ -10,7 +10,7 @@ import { constraintValue, DEFAULT_WEIGHTS, originalOf } from '../../src/core/opt
 import { handlesOf, sameVariable } from '../../src/core/optimize/handles.ts';
 import { angleBetweenLines, collinearity, gradient } from '../../src/core/optimize/measure.ts';
 import { createObjective, type Objective } from '../../src/core/optimize/objective.ts';
-import { optimize } from '../../src/core/optimize/optimize.ts';
+import { optimize, optimizeSteps } from '../../src/core/optimize/optimize.ts';
 import type { Vector } from '../../src/core/optimize/search.ts';
 import { asDesigned, locate, strandStops } from '../../src/core/optimize/trial.ts';
 import { readVariable, writeVariable } from '../../src/core/optimize/variables.ts';
@@ -167,7 +167,8 @@ describe('every kind of constraint on two segments that', () => {
     const check = (type: string, constraint: Constraint, forParallel?: number) => {
       const value = constraintValue(design, constraint);
       const wanted = defined(values[type], type);
-      if (String(wanted).startsWith('TypeError')) {
+      // The legacy app scores 10^10 if the segments don't cross, and throws if they share an end.
+      if (wanted === 1e10 || String(wanted).startsWith('TypeError')) {
         expect(value).toEqual({ ok: false, error: { kind: 'cannotBisect' } });
       } else if (wanted === 'NaN') {
         // In the legacy app the last digit of the cosine decides between NaN and the right value.
@@ -405,6 +406,32 @@ describe('constraints that cannot be measured', () => {
     const problem = { kind: 'cannotBisect' };
     expect(constraintValue(design, constraint)).toEqual({ ok: false, error: problem });
     expect(optimize(design, [constraint])).toEqual({ ok: false, error: { constraint: 0, problem } });
+  });
+
+  test('bisect on segments that do not cross, before the first try', () => {
+    const apart = example.picked({ group: 0, tile: 1, strand: 0, vertexRange: [1, 3] });
+    const vary = unwrap(handlesOf(design, good)).map(({ variable }) => variable);
+    const bisect: Constraint = { kind: 'bisect', segments: [good, apart], weight: 1, vary };
+    const error = { constraint: 1, problem: { kind: 'cannotBisect' } };
+    expect(optimizeSteps(design, [parallelTo(apart), bisect]).next()).toEqual({
+      done: true,
+      value: { ok: false, error },
+    });
+  });
+
+  test('a target or a weight that is not a number', () => {
+    const problem = { kind: 'notANumber' };
+    const length = { kind: 'lengthOf', segments: [good], weight: 1, target: 20, vary: [] } as const;
+    expect(constraintValue(design, length).ok).toBe(true);
+    for (const wrong of [
+      { ...length, target: Number.NaN },
+      { ...length, target: Number.POSITIVE_INFINITY },
+      { ...length, weight: Number.NaN },
+      { ...length, weight: Number.POSITIVE_INFINITY },
+    ]) {
+      expect(constraintValue(design, wrong)).toEqual({ ok: false, error: problem });
+      expect(optimize(design, [length, wrong])).toEqual({ ok: false, error: { constraint: 1, problem } });
+    }
   });
 });
 

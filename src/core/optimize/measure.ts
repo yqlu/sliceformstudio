@@ -37,17 +37,12 @@ export function collinearity<S extends Space>(
   }, 0);
 }
 
-/** What Bisect scores when the segments don't reach each other. */
-export const NOT_CROSSING = 1e10;
-
 /**
- * How far the crossing is from the middle of each segment, added up, in px. null when the segments are
- * parallel, or meet within 1% of an end of one of them.
+ * How far the crossing is from the middle of each segment, added up, in px. null when the segments don't cross
+ * or meet within 1% of an end of one of them.
  */
 export function bisection<S extends Space>(first: Line<S>, second: Line<S>): number | null {
-  if (cross(direction(first), direction(second)) === 0) return null;
   const meeting = intersect(first, second);
-  if (!meeting) return NOT_CROSSING;
-  if (meeting.kind === 'touching') return null;
+  if (meeting?.kind !== 'crossing') return null;
   return Math.abs(meeting.t - 0.5) * lengthOf(first) + Math.abs(meeting.u - 0.5) * lengthOf(second);
 }

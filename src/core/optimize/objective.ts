@@ -11,10 +11,10 @@ import { asDesigned, type ConstraintProblem, strandStops } from './trial.ts';
 import { readVariable, sizeOf, writeVariable } from './variables.ts';
 
 /**
- * The total for motifs that change the order of corners and crossings on any strand, or that leave a tile
- * without strands. A search never crosses such a wall.
+ * The total for motifs that change the order of corners and crossings on any strand, that leave a tile without
+ * strands, or for which a constraint can't be measured. Worse than any other total.
  */
-export const REFUSED = 1e10;
+export const REFUSED = Number.POSITIVE_INFINITY;
 
 /** In the form that the setMotifs command takes. */
 export type NewMotifs = readonly { readonly def: TileDefId; readonly motif: Motif }[];
@@ -23,10 +23,7 @@ export type NewMotifs = readonly { readonly def: TileDefId; readonly motif: Moti
 export interface Objective {
   readonly variables: readonly FreeVariable[];
   readonly start: Vector;
-  /**
-   * The weighted sum of all constraints, plus the repulsion inside each varied definition. NaN when an angle
-   * can't be measured.
-   */
+  /** The weighted sum of all constraints, plus the repulsion inside each varied definition. */
   totalAt(vector: Vector): number;
   motifsAt(vector: Vector): NewMotifs;
 }
@@ -82,7 +79,6 @@ export function createObjective(
       let total = 0;
       for (const constraint of constraints) {
         const value = evaluate({ index, replaced }, constraint);
-        // Only Bisect can fail here, when the segments no longer cross.
         if (!value.ok) return REFUSED;
         total += constraint.weight * value.value;
       }

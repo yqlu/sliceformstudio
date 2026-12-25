@@ -16,8 +16,10 @@ export type ConstraintProblem =
   /** The placed tile has strands of its own, inferred or from an old file. Changing a motif can't move them. */
   | { readonly kind: 'notFromMotif'; readonly segment: SegmentRef }
   | { readonly kind: 'missingVariable'; readonly variable: FreeVariable }
-  /** Bisect needs segments that cross. These are parallel, or one ends on the other. */
-  | { readonly kind: 'cannotBisect' };
+  /** Bisect needs segments that cross. These don't, or one ends on the other. */
+  | { readonly kind: 'cannotBisect' }
+  /** The target or the weight isn't one, or the result is infinite. */
+  | { readonly kind: 'notANumber' };
 
 /** A design seen with other motifs in some of its definitions. The design itself stays as it is. */
 export interface Trial {

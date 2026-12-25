@@ -60,6 +60,12 @@ export function originalOf(design: Design, keep: KeepRequest): Value {
 }
 
 export function evaluate(trial: Trial, constraint: Constraint): Value {
+  const value = measured(trial, constraint);
+  if (!value.ok) return value;
+  return Number.isFinite(value.value * constraint.weight) ? value : err({ kind: 'notANumber' });
+}
+
+function measured(trial: Trial, constraint: Constraint): Value {
   switch (constraint.kind) {
     case 'parallel':
       return two(trial, constraint.segments, angleBetweenLines);

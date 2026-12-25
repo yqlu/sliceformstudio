@@ -29,8 +29,10 @@ export function legacyTotal(
   if (!defs.every((def) => stopSequence(def) === stopSequence(defOf(design, def.id)))) return LEGACY_REFUSED;
   const values = constraints.map((constraint) => {
     const value = constraintValue(changed, constraint);
-    if (!value.ok) throw new Error(`The legacy app fails here: ${value.error.kind}`);
-    return constraint.weight * value.value;
+    if (value.ok) return constraint.weight * value.value;
+    if (value.error.kind !== 'cannotBisect') throw new Error(`Can't be measured: ${value.error.kind}`);
+    // Segments that don't cross.
+    return constraint.weight * 1e10;
   });
   return [...values, ...defs.map(legacyRepulsion)].reduce((sum, x) => sum + x, 0);
 }

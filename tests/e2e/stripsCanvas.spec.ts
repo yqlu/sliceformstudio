@@ -29,6 +29,14 @@ const stripOf = async (editor: EditorPage, color: string): Promise<StripOnScreen
 const undoIsPossible = (editor: EditorPage, is: boolean) =>
   is ? expect(editor.button('Undo')).toBeEnabled() : expect(editor.button('Undo')).toBeDisabled();
 
+/** A strip and its arch that cross twice, and others so that only one of the two crossings can work. */
+const conflictText = (): string => {
+  const { designs } = recordedScenario<{
+    readonly designs: readonly { readonly name: string; readonly input: string }[];
+  }>('over-under');
+  return designs.find(({ name }) => name === 'evenAgainstEven')?.input ?? '';
+};
+
 test.describe('with the mouse', () => {
   test('a double click paints once, and undo shows what it does under a resting mouse', async ({
     editor,
@@ -314,6 +322,106 @@ const sidesOf = ({ x, y, width, height }: { x: number; y: number; width: number;
   bottom: y + height,
 });
 
+test('hints say how to paint, until something is painted, and which keys there are', async ({
+  editor,
+  page,
+}) => {
+  await openStrips(editor, 'festival');
+  const hint = page.getByText('Pick a strip to paint it in the color that is marked in the list.');
+  const keys = (text: string) => page.locator('p[aria-hidden]').getByText(text);
+  await expect(hint).toBeVisible();
+  await expect(page.getByText('50 strips, 50 not painted')).toBeAttached();
+  await expect(editor.canvas).toHaveAccessibleDescription(/G goes to the next strip.*Enter paints it/);
+  await chooseBrush(editor, 'Not painted');
+  await expect(hint).toBeHidden();
+  await expect(page.getByText('Pick a color in the list, and then the strips to paint.')).toBeVisible();
+
+  await page.keyboard.press('Tab');
+  while (!(await editor.canvas.evaluate((canvas) => canvas === document.activeElement))) {
+    await page.keyboard.press('Tab');
+  }
+  await expect(keys('G goes to a strip. The arrow keys move the view.')).toBeVisible();
+  await page.keyboard.press('g');
+  await expect(keys('Enter paints this strip, Backspace takes its color off')).toBeVisible();
+  await expect(page.getByText('Pick a color in the list, and then the strips to paint.')).toBeHidden();
+});
+
+test('once a strip is painted, the hint is gone', async ({ editor, page }) => {
+  await openStrips(editor, 'festival');
+  const hint = page.getByText('Pick a strip to paint it in the color that is marked in the list.');
+  // It lies over the canvas, but not in the way.
+  const { x, y, width, height } = (await hint.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
+  const isCanvas = ([left, top]: readonly number[]) =>
+    document.elementFromPoint(left ?? 0, top ?? 0)?.closest('[data-canvas]') !== null;
+  expect(await page.evaluate(isCanvas, [x + width / 2, y + height / 2])).toBe(true);
+  const { on } = at(await stripsOf(editor), 20);
+  await page.mouse.click(on.x, on.y);
+  await expect(hint).toBeHidden();
+  await expect(page.getByText('50 strips, 49 not painted')).toBeAttached();
+  await page.keyboard.press('Control+z');
+  await expect(hint).toBeVisible();
+});
+
+test.describe('strips that can’t be put together', () => {
+  const ringAt = async (editor: EditorPage, number: number): Promise<Place> => {
+    const box = await conflictsOn(editor).nth(number).boundingBox();
+    if (!box) throw new Error(`There is no ring ${number}`);
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  };
+
+  test('have a ring where they cross, and the canvas says so', async ({ editor, page }) => {
+    await editor.openText(conflictText(), 'conflict');
+    const { middle } = await editor.tile(0);
+    await page.mouse.click(middle.x, middle.y);
+    await page.keyboard.press('d');
+    await switchTo(page, 'Strips');
+    await expect(conflictsOn(editor)).toHaveCount(2);
+    await expect(page.getByText('At 2 places, two strips are on the same level')).toBeVisible();
+    await expect(page.getByText(/2 places where two strips can’t be put together/)).toBeAttached();
+
+    // Each click brings the next one to the middle, and after the last one it starts over.
+    const canvas = await editor.canvasBox();
+    const show = editor.button('Show the next place');
+    const inTheMiddle = (number: number) =>
+      expect.poll(async () => far(await ringAt(editor, number), canvas.middle)).toBeLessThan(2);
+    await show.click();
+    await inTheMiddle(0);
+    await expect(said(editor)).toHaveText('Place 1 of 2');
+    await show.click();
+    await inTheMiddle(1);
+    await show.click();
+    await inTheMiddle(0);
+  });
+
+  test('keep their ring in sight on red strips and when zooming', async ({ editor, page }) => {
+    await editor.openText(conflictText(), 'conflict');
+    await switchTo(page, 'Strips');
+    await expect(conflictsOn(editor)).toHaveCount(1);
+    await expect(page.getByText('At 1 place, two strips are on the same level')).toBeVisible();
+    const size = async () => (await conflictsOn(editor).boundingBox())?.width ?? 0;
+    const before = await size();
+    expect(before).toBeGreaterThan(20);
+    for (const { key, on } of await stripsOf(editor)) {
+      await page.mouse.click(on.x, on.y);
+      await expect.poll(() => colorOf(editor, key)).toBe(RED);
+    }
+    await page.mouse.move(1, 1);
+    const { x, y } = await ringAt(editor, 0);
+    // From the middle to the outside: the strips, white, the ring, and white again.
+    expect(await colorAt(editor, { x: x + 9, y })).toBe('rgb(217, 45, 32)');
+    expect(await colorAt(editor, { x: x + 12, y })).toBe('rgb(255, 255, 255)');
+    for (let i = 0; i < 4; i++) await editor.button('Zoom out').click();
+    await expect.poll(size).toBeCloseTo(before, 0);
+  });
+
+  test('aren’t in designs that work', async ({ editor, page }) => {
+    await openStrips(editor, 'festival');
+    await expect(page.getByText('50 strips, 50 not painted')).toBeAttached();
+    await expect(conflictsOn(editor)).toHaveCount(0);
+    await expect(page.getByText('on the same level')).toHaveCount(0);
+  });
+});
+
 test('if the strips can’t be worked out, it says so and all else goes on', async ({ editor, page }) => {
   let broken = 0;
   await page.route('**/*.js', async (route) => {
@@ -342,4 +450,27 @@ test('if the strips can’t be worked out, it says so and all else goes on', asy
   await page.keyboard.press('d');
   await undoIsPossible(editor, true);
   editor.complaints.length = 0;
+});
+
+test.describe('in a high contrast mode', () => {
+  test.skip(({ browserName }) => browserName !== 'chromium', 'Only Chromium can pretend to be in that mode');
+  test.use({ forcedColors: 'active' });
+
+  test('strips and rings keep their colors', async ({ editor, page }) => {
+    await openStrips(editor, 'festival_colored');
+    const { on } = await stripOf(editor, YELLOW);
+    expect(await colorAt(editor, on)).toBe(YELLOW);
+    await editor.openText(conflictText(), 'conflict');
+    await switchTo(page, 'Strips');
+    await expect(conflictsOn(editor).locator('circle').last()).toHaveCSS('stroke', 'rgb(217, 45, 32)');
+  });
+});
+
+test('colors fade in, but not if the system asks for less motion', async ({ editor, page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Firefox can’t be told what the system asks for');
+  await openStrips(editor, 'festival');
+  const strip = editor.canvas.locator('path[data-strip]').first();
+  await expect(strip).toHaveCSS('transition', 'fill 0.1s cubic-bezier(0.4, 0, 0.2, 1)');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(strip).toHaveCSS('transition-property', 'none');
 });

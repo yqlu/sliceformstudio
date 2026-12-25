@@ -47,6 +47,9 @@ export async function pickedOn({ canvas }: EditorPage): Promise<string | null> {
   return (await drawings.getAttribute('href'))?.replace('#strip-', '') ?? null;
 }
 
+/** The rings around places where two strips can't be put together. */
+export const conflictsOn = ({ canvas }: EditorPage): Locator => canvas.locator('[data-conflict]');
+
 /** From the one at the bottom to the one on top. */
 export const stripsOf = ({ canvas }: EditorPage): Promise<readonly StripOnScreen[]> =>
   canvas.locator('path[data-strip]').evaluateAll((all) => {

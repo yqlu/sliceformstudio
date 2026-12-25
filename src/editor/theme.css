@@ -41,6 +41,8 @@
   --color-edge-joined: #3c9a62;
   --color-edge-break: #d92d20;
   --color-strip-line: #000000;
+  /* Where two strips can't be put together. */
+  --color-conflict: #d92d20;
 
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
   --text-small: 0.75rem;

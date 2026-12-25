@@ -4,6 +4,8 @@ import { type Highlight, useHighlight } from '../canvas/highlights.ts';
 import { matrix } from '../drawing/paths.ts';
 import { shownDesign } from '../store/editorState.ts';
 import { editorStore, useEditor } from '../store/editorStore.ts';
+import { ConflictMarks } from './ConflictMarks.tsx';
+import { conflictsIn } from './conflicts.ts';
 import { PickedStrip, stripPathId } from './PickedStrip.tsx';
 import { paint } from './painting.ts';
 import { setShownStrips } from './shownStrips.ts';
@@ -14,7 +16,8 @@ const viewNow = () => stripViewOf(shownDesign(editorStore.getState()));
 
 /** The strips of all groups, where the canvas has their tiles otherwise. */
 export function StripsDrawing() {
-  const { design, strips } = stripViewOf(useEditor(shownDesign));
+  const view = stripViewOf(useEditor(shownDesign));
+  const { design, strips } = view;
   useLayoutEffect(() => {
     setShownStrips({
       view: viewNow,
@@ -24,7 +27,8 @@ export function StripsDrawing() {
     return () => setShownStrips(null);
   }, []);
   return (
-    <g className="[stroke-linejoin:miter] [stroke-width:0.5px]">
+    // A high contrast mode would give all strips the same color.
+    <g className="[forced-color-adjust:none] [stroke-linejoin:miter] [stroke-width:0.5px]">
       {design.groups.map(({ id, toCanvas }) => {
         const own = strips.filter(({ ref }) => ref.group === id);
         return (
@@ -39,6 +43,7 @@ export function StripsDrawing() {
               />
             ))}
             <PickedStrip strips={own} />
+            <ConflictMarks places={conflictsIn(view, id)} />
           </g>
         );
       })}

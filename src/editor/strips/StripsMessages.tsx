@@ -1,6 +1,7 @@
 import { shownDesign } from '../store/editorState.ts';
 import { editorStore, useEditor } from '../store/editorStore.ts';
 import { Button } from '../ui/button.tsx';
+import { allConflicts } from './conflicts.ts';
 import { type StripView, stripViewOf } from './stripView.ts';
 
 /** Why there are no strips, and what screen readers say about the drawing and its keys. */
@@ -36,7 +37,12 @@ export function StripsMessages() {
 function summaryOf(view: StripView): string {
   const count = (number: number, thing: string) => `${number} ${thing}${number === 1 ? '' : 's'}`;
   const left = view.colors.at(-1)?.strips.length ?? 0;
-  return `${count(view.strips.length, 'strip')}, ${left} not painted`;
+  const conflicts = allConflicts(view).length;
+  return [
+    count(view.strips.length, 'strip'),
+    `${left} not painted`,
+    ...(conflicts > 0 ? [`${count(conflicts, 'place')} where two strips can’t be put together`] : []),
+  ].join(', ');
 }
 
 function whyEmpty({ design, hasFailed }: StripView): string {

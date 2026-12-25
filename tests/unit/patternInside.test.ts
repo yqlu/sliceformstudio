@@ -67,6 +67,19 @@ describe('a strand on a concave tile', () => {
   });
 });
 
+test('a straight strand never leaves a convex tile, however close to a corner it starts', () => {
+  const square: TileShape = { kind: 'regular', sides: 4 };
+  for (let start = 0; start <= 1; start += 0.001) {
+    for (const [edge, end] of [
+      [1, 0.5],
+      [2, 0.5],
+      [2, 0],
+    ] as const) {
+      expect(isInside([0, start], [edge, end], [], square), `${start} to edge ${edge}`).toBe(true);
+    }
+  }
+});
+
 test('the motifs of all bundled designs are inside their tiles', () => {
   for (const name of DESIGNS) {
     for (const [i, def] of openCorpus(name).design.palette.entries()) {

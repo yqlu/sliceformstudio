@@ -19,8 +19,11 @@ export function strandsInside(shape: TileShape, strands: readonly Strand[]): boo
     contains(outline, p) || edges.some((edge) => distanceToSegment(p, edge) <= ON_BORDER);
   return strands.every(({ vertices }) =>
     segmentsOf(vertices).every((segment) => {
-      // Between two places where it meets the border, a segment is either inside or outside.
-      const meetings = edges.flatMap((edge) => intersect(segment, edge)?.t ?? []);
+      // Between two places where it meets the border, a segment is either inside or outside. Near a corner of
+      // the tile, `intersect` also returns places just before the segment starts or after it ends.
+      const meetings = edges
+        .flatMap((edge) => intersect(segment, edge)?.t ?? [])
+        .filter((t) => 0 < t && t < 1);
       const stops = [0, ...meetings, 1].sort((a, b) => a - b).map((t) => alongEdge(segment, 1 - t));
       return stops.slice(1).every((stop, i) => isInside(midpoint([defined(stops[i], 'stop'), stop])));
     }),

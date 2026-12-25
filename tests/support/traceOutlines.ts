@@ -4,6 +4,8 @@ import type { StripOutline } from '../../src/core/trace/strip.ts';
 import { type RecordedOutlines, recordedOutlines, type XY } from './recordings.ts';
 import { outlineDistance } from './trace.ts';
 
+const inFirstGroup = (...strips: readonly number[]): readonly XY[] => strips.map((strip) => [0, strip]);
+
 /** Strips that are drawn differently from the recording on purpose, as [group, strip]. */
 export const REDRAWN: Readonly<Record<string, readonly XY[]>> = {
   // In the recording, these loops have the point at their seam twice, which draws spikes of up to 2.6 px.
@@ -21,6 +23,13 @@ export const REDRAWN: Readonly<Record<string, readonly XY[]>> = {
     [0, 0],
     [0, 4],
   ],
+  // Where these strips cross another one twice in a row, the recording has a hole.
+  'starter/18filler': inFirstGroup(
+    ...[1, 2, 4, 6, 8, 10, 16, 18, 19, 21, 22, 27, 29, 30, 35, 37, 38, 43, 45, 46, 51, 53, 54, 59],
+  ),
+  'starter/pentagonrhomb': inFirstGroup(
+    ...[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 21, 26, 31, 36],
+  ),
 };
 
 /**

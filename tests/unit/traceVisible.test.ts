@@ -56,9 +56,6 @@ function look(design: Design, traced: TracedGroup) {
 
 /** How often a strip ends right at the middle of a crossing. */
 const ENDS: Readonly<Record<string, number>> = {
-  // Legacy quirk: two strips that cross twice in a row, close to each other. Where one of them goes under the second time,
-  // its end is cut out of the other one, up to the middle.
-  'starter/18filler': 36,
   // Strips jump to another tile there.
   'gallery/rampart': 2,
   'gallery/rampart_colored': 1,

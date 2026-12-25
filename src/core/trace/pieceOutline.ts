@@ -1,6 +1,7 @@
 import { defined } from '../brand.ts';
-import { samePlace } from '../geometry/vector.ts';
-import { type Polyline, type Region, subtract, union, widen } from './clipper.ts';
+import { contains } from '../geometry/polygon.ts';
+import { add, subtract as difference, distance, norm, samePlace, scale } from '../geometry/vector.ts';
+import { intersect, type Polyline, type Region, subtract, union, widen } from './clipper.ts';
 
 /** Everything the outline of one visible piece of a strip depends on, besides its width. */
 export interface PieceShape {
@@ -18,6 +19,9 @@ export interface PieceShape {
 const CLEARANCE = 0.1;
 export const halfWidthFor = (thickness: number): number => thickness / 2 + CLEARANCE;
 
+/** px. Keeps a seam from showing where two areas meet. */
+const OVERLAP = 0.01;
+
 /**
  * Draws pieces without the parts that are covered by those that pass over their ends. Widening a line takes most
  * of the time, so it happens only once for each: pass the same object for a piece and for what it covers.
@@ -34,31 +38,72 @@ export function pieceOutliner(halfWidth: number): (shape: PieceShape) => Region 
     const [start, end] = [line[0], line.at(-1)];
     if (!start || !end || line.length < 2) return [];
     const region = coversStart || coversEnd ? overOwnEnds(shape, halfWidth) : inFull(line);
-    const coverAt = (at: Polyline[number], covers: readonly Polyline[]): Region =>
-      covers.flatMap((cover) => (endsOn(cover, line) ? widen(around(at, cover), halfWidth) : inFull(cover)));
+    const coverAt = (from: Polyline, covers: readonly Polyline[]): Region =>
+      covers.flatMap((cover) => {
+        const ends = endsNotAbove(cover, from);
+        return ends.length > 0 ? cutAtStart(from, inFull(cover), ends, halfWidth) : inFull(cover);
+      });
     const cut = [
-      ...(coversStart ? [] : coverAt(start, startCovers)),
-      ...(coversEnd ? [] : coverAt(end, endCovers)),
+      ...(coversStart ? [] : coverAt(line, startCovers)),
+      ...(coversEnd ? [] : coverAt(line.toReversed(), endCovers)),
     ];
     return cut.length > 0 ? subtract(region, cut) : region;
   };
 }
 
-/** The piece is in the way of the cover's own ends, so cutting out all of the cover would cut too much. */
-function endsOn(cover: Polyline, line: Polyline): boolean {
-  const [first, last] = [cover[0], cover.at(-1)];
-  if (cover.length < 2 || !first || !last) return false;
-  return line.some((p) => samePlace(p, first) || samePlace(p, last));
+/** The ends of the cover that are on the piece, other than at its start. The cover isn't above the piece there. */
+function endsNotAbove(cover: Polyline, line: Polyline): readonly Polyline[] {
+  return [cover, cover.toReversed()].filter(([end]) => end && line.slice(1).some((p) => samePlace(p, end)));
 }
 
-/** Only the segments next to the crossing. */
-const around = (at: Polyline[number], cover: Polyline): readonly Polyline[] =>
-  cover.flatMap((p, i) => (samePlace(p, at) ? [cover.slice(Math.max(0, i - 1), i + 2)] : []));
+/**
+ * What a piece loses at its start, if `ends` of its cover are on it. The two strips cross twice in a row then, and
+ * all of the cover would cut a hole where the piece is on top. If the strips are so wide that both crossings run into
+ * each other, each one decides on its own side of the middle.
+ */
+function cutAtStart(line: Polyline, cover: Region, ends: readonly Polyline[], halfWidth: number): Region {
+  const start = defined(line[0], 'start');
+  // A little larger, so that no seam shows.
+  const larger = (of: Polyline) =>
+    widen([longer(of.toReversed()).toReversed()].map(longer), halfWidth + OVERLAP);
+  const onTop = ends.flatMap((end) => {
+    const overlap = intersect(larger(line), larger(end)).find((one) =>
+      contains(one, besideStart(end, halfWidth)),
+    );
+    if (!overlap) return [];
+    const isBoth = contains(overlap, besideStart(line, halfWidth));
+    return isBoth ? intersect([overlap], [nearerTo(defined(end[0], 'end'), start, overlap)]) : [overlap];
+  });
+  return subtract(cover, onTop);
+}
+
+/** Begins a little earlier. An additional point there would be so close that rounding turns the end of the strip. */
+function longer(line: Polyline): Polyline {
+  const [start, next] = [defined(line[0], 'start'), defined(line[1], 'second point')];
+  return [add(start, scale(difference(start, next), OVERLAP / distance(start, next))), ...line.slice(1)];
+}
+
+/** A point inside a strip of this middle line, close to its start, which itself is on the border. */
+function besideStart(line: Polyline, halfWidth: number): Polyline[number] {
+  const [start, next] = [defined(line[0], 'start'), defined(line[1], 'second point')];
+  const along = difference(next, start);
+  return add(start, scale(along, Math.min(0.5, halfWidth / 2 / norm(along))));
+}
+
+/** A square that has the part of a polygon that is nearer to `one` than to `other`. */
+function nearerTo(one: Polyline[number], other: Polyline[number], polygon: Polyline): Polyline {
+  const middle = scale(add(one, other), 0.5);
+  const size = Math.max(...polygon.map((p) => distance(p, middle)));
+  const back = scale(difference(one, other), size / distance(one, other));
+  const side = { x: -back.y, y: back.x };
+  const [left, right] = [add(middle, side), difference(middle, side)];
+  return [left, right, add(right, back), add(left, back)];
+}
 
 /** Cuts the rest of a piece out of the end segments that it passes over. */
 function overOwnEnds({ line, coversStart, coversEnd }: PieceShape, halfWidth: number): Region {
   const first = (from: Polyline): Region =>
-    subtract(widen([from.slice(0, 2)], halfWidth), widen([from.slice(2)], halfWidth + 0.01));
+    subtract(widen([from.slice(0, 2)], halfWidth), widen([from.slice(2)], halfWidth + OVERLAP));
   let rest = line;
   if (coversStart) rest = afterStart(rest);
   if (coversEnd) rest = afterStart(rest.toReversed()).toReversed();

@@ -168,14 +168,21 @@ describe('small designs that show one thing each', () => {
     expectOutlines(drawn, defined(outlines, 'outlines'), 3.3);
   });
 
+  /** Strips that cross another one twice in a row. The recording has a hole there. */
+  const WITH_HOLES: Readonly<Record<string, readonly XY[]>> = {
+    matching: [
+      [0, 0],
+      [0, 4],
+    ],
+  };
   const asRecorded = traceable.filter(
     ({ name }) => !(name in TURNED) && name !== THREE && name !== 'nearly straight strands',
   );
-  test.each(asRecorded)('$name', ({ input, traced, outlines }) => {
+  test.each(asRecorded)('$name', ({ name, input, traced, outlines }) => {
     const { design, storedStrands } = openStored(input);
     const recorded = defined(traced, 'trace');
     expectRecordedStrips(design, storedStrands, recorded.groups);
-    expectOutlines(outlinesOf(design, storedStrands), defined(outlines, 'outlines'), 0.1);
+    expectOutlines(outlinesOf(design, storedStrands), defined(outlines, 'outlines'), 0.1, WITH_HOLES[name]);
   });
 
   test('nearly straight strands, of which one no longer keeps its crease', () => {

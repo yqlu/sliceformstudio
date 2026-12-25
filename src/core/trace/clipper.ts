@@ -41,6 +41,7 @@ export function widen(lines: readonly Polyline[], halfWidth: number): Region {
 
 export const subtract = (from: Region, cut: Region): Region =>
   combine(from, cut, ClipperLib.ClipType.ctDifference);
+export const intersect = (a: Region, b: Region): Region => combine(a, b, ClipperLib.ClipType.ctIntersection);
 export const union = (a: Region, b: Region): Region => combine(a, b, ClipperLib.ClipType.ctUnion);
 
 function combine(subject: Region, clip: Region, operation: number): Region {

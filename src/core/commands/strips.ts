@@ -1,4 +1,5 @@
 import { colorGroupId, err, ok, type Result } from '../brand.ts';
+import { mergeSameColors } from '../model/colors.ts';
 import type { ColorGroup, Crop, Design, StripSettings } from '../model/design.ts';
 import { indexDesign } from '../model/designIndex.ts';
 import { snapSettings } from '../model/settings.ts';
@@ -19,6 +20,7 @@ export function setCrop(design: Design, crop: Crop): Result<Design, CommandError
   return exist ? ok({ ...design, crop }) : err({ kind: 'notFound' });
 }
 
+/** Groups that got the same color become one. */
 export function setColors(
   design: Design,
   colors: readonly ColorGroup[],
@@ -30,7 +32,7 @@ export function setColors(
     .every(({ tile, strand }) => index.hasTile(tile) && Number.isInteger(strand) && strand >= 0);
   if (!exist) return err({ kind: 'notFound' });
   const seen = new Set<string>();
-  const distinct = colors.map((color) => {
+  const distinct = mergeSameColors(colors).map((color) => {
     const id = seen.has(color.id) ? colorGroupId(newId()) : color.id;
     seen.add(id);
     return { ...color, id };

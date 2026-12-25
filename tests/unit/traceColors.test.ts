@@ -258,7 +258,7 @@ describe('recolorStrips', () => {
   const traced = traceAll(design, storedStrands);
   const [group] = traced;
   if (!group) throw new Error('No group');
-  const [a = [], b = []] = group.strips.map((strip) => strandsOf(strip, group));
+  const [a = []] = group.strips.map((strip) => strandsOf(strip, group));
   const color = (id: string, hex: string, strips: ColorGroup['strips']): ColorGroup => ({
     id: colorGroupId(id),
     color: defined(hexColor(hex), 'color'),
@@ -276,11 +276,6 @@ describe('recolorStrips', () => {
   test('one strand is enough to recognize a strip', () => {
     const [found] = recolorStrips([color('first', '#F00', [a.slice(1, 2)])], traced);
     expect(found?.color.strips).toEqual([a]);
-  });
-
-  test('two colors with the same hex value become one', () => {
-    const found = recolorStrips([color('first', '#F00', [a]), color('second', '#F00', [b])], traced);
-    expect(found.map((entry) => entry.color)).toEqual([color('first', '#F00', [a, b])]);
   });
 
   test('strands that are not there any more are skipped', () => {

@@ -19,8 +19,8 @@ export interface ColoredStrips {
  *
  * Goes through the colors in order, and through their strands. The strip that a strand is in now takes the
  * color if it has none yet. So a strip that was split keeps its color on every piece, and where strips were
- * joined the earlier color wins. Strips are listed in the order they were found. Colors with the same hex
- * value become one, and colors without strips go away.
+ * joined the earlier color wins. Strips are listed in the order they were found. Colors without strips go
+ * away.
  *
  * Colors refer to strands by position, so take out those of a tile whose motif changed before calling this.
  */
@@ -29,22 +29,22 @@ export function recolorStrips(
   traced: readonly TracedGroup[],
 ): readonly ColoredStrips[] {
   const stripOf = stripsByStrand(traced);
-  const found = new Map<string, { readonly color: ColorGroup; readonly strips: FoundStrip[] }>();
   const taken = new Set<Strip>();
-  for (const color of colors) {
-    for (const strand of color.strips.flat()) {
-      const strip = stripOf.get(strandKey(strand));
-      if (!strip || taken.has(strip.strip)) continue;
-      taken.add(strip.strip);
-      const entry = found.get(color.color) ?? { color, strips: [] };
-      found.set(color.color, entry);
-      entry.strips.push(strip);
-    }
-  }
-  return [...found.values()].map(({ color, strips }) => ({
-    color: { ...color, strips: strips.map(({ strip, group }) => strandsOf(strip, group)) },
-    strips: strips.map(({ strip, group }) => ({ group: group.group, strip: strip.index })),
-  }));
+  return colors.flatMap((color): readonly ColoredStrips[] => {
+    const strips = color.strips.flat().flatMap((strand): readonly FoundStrip[] => {
+      const found = stripOf.get(strandKey(strand));
+      if (!found || taken.has(found.strip)) return [];
+      taken.add(found.strip);
+      return [found];
+    });
+    if (strips.length === 0) return [];
+    return [
+      {
+        color: { ...color, strips: strips.map(({ strip, group }) => strandsOf(strip, group)) },
+        strips: strips.map(({ strip, group }) => ({ group: group.group, strip: strip.index })),
+      },
+    ];
+  });
 }
 
 interface FoundStrip {

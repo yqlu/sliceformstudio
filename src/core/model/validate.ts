@@ -26,6 +26,10 @@ export function validateDesign(design: Design): readonly string[] {
     'Color',
     design.colors.map((color) => color.id),
   );
+  const hexes = design.colors.map(({ color }) => color);
+  for (const hex of new Set(hexes.filter((color, i) => hexes.indexOf(color) < i))) {
+    problems.push(`There are several groups with the color ${hex}`);
+  }
   unique(
     'Tile',
     design.groups.flatMap((group) => group.tiles.map((tile) => tile.id)),

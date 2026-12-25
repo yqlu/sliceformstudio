@@ -95,6 +95,7 @@ export interface Design {
   /** Array order is paint order. */
   readonly groups: readonly Group[];
   readonly crop: Crop;
+  /** Each color is there once. */
   readonly colors: readonly ColorGroup[];
   readonly settings: StripSettings;
   readonly view: Affine<'canvas', 'screen'>;

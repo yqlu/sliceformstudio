@@ -11,6 +11,7 @@ import {
   tileId,
 } from '../../src/core/brand.ts';
 import type { Affine, Space } from '../../src/core/geometry/space.ts';
+import { mergeSameColors } from '../../src/core/model/colors.ts';
 import type { ColorGroup, CropPoint, Design, MeasuredGroup, StrandRef } from '../../src/core/model/design.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
 import { shapeEdges } from '../../src/core/model/shape.ts';
@@ -59,7 +60,7 @@ export function openStored(text: string): ImportedDesign {
       strips: strips.map(({ patternList }) => patternList.flatMap(strandRef)),
     }),
   );
-  return { ...opened, design: { ...opened.design, colors } };
+  return { ...opened, design: { ...opened.design, colors: mergeSameColors(colors) } };
 }
 
 export const traceAll = (design: Design, strands: StrandTable): readonly TracedGroup[] =>

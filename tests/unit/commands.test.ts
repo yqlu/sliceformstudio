@@ -369,20 +369,40 @@ describe('colors', () => {
     expect(summary(left)).toEqual(wanted);
   });
 
+  const colorGroup = (id: string, hex: string, ...strips: readonly StrandRef[]): ColorGroup => ({
+    id: colorGroupId(id),
+    color: defined(hexColor(hex), 'color'),
+    name: hex,
+    strips: strips.map((strand) => [strand]),
+  });
+
   test('are refused on strands of missing tiles, and get different ids', () => {
     const design = twoTiles();
-    const id = colorGroupId('same');
-    const color = defined(hexColor('#f00'), 'color');
-    const red = (tile: StrandRef['tile']): ColorGroup => ({
-      id,
-      color,
-      name: 'Red',
-      strips: [[{ tile, strand: strandIndex(0) }]],
-    });
-    const { id: tile } = tileAt(design, 0, 0);
-    expect(refused(design, { kind: 'setColors', colors: [red(tileId('gone'))] })).toBe('notFound');
-    const twice = mustRun(design, { kind: 'setColors', colors: [red(tile), red(tile)] }, newId);
+    const strand = { tile: tileAt(design, 0, 0).id, strand: strandIndex(0) };
+    const missing = { ...strand, tile: tileId('gone') };
+    expect(refused(design, { kind: 'setColors', colors: [colorGroup('a', '#f00', missing)] })).toBe(
+      'notFound',
+    );
+    const colors = [colorGroup('a', '#f00', strand), colorGroup('a', '#0f0', strand)];
+    const twice = mustRun(design, { kind: 'setColors', colors }, newId);
     expect(new Set(twice.colors.map((group) => group.id)).size).toBe(2);
+  });
+
+  test('that become the same are one group, where the first of them was', () => {
+    const design = twoTiles();
+    const [a, b, c] = [0, 1, 2].map((i) => ({ tile: tileAt(design, 1, 0).id, strand: strandIndex(i) }));
+    if (!a || !b || !c) throw new Error('No strands');
+    const recolored = [
+      colorGroup('red', '#f00', a),
+      colorGroup('green', '#0f0', b),
+      colorGroup('was blue', '#ff0000', c),
+    ];
+    const { colors } = mustRun(design, { kind: 'setColors', colors: recolored }, newId);
+    expect(colors).toEqual([colorGroup('red', '#f00', a, c), colorGroup('green', '#0f0', b)]);
+    // A design never has both, which every command is checked for.
+    expect(validateDesign({ ...design, colors: recolored })).toEqual([
+      'There are several groups with the color #FF0000',
+    ]);
   });
 });
 

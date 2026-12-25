@@ -19,6 +19,7 @@ import {
 import { TOLERANCE } from '../geometry/numeric.ts';
 import { type Affine, apply, compose, type Point, rotation, type Space } from '../geometry/space.ts';
 import { alongEdge, direction, distance, midpoint, samePlace, scale, subtract } from '../geometry/vector.ts';
+import { mergeSameColors } from '../model/colors.ts';
 import {
   type ColorGroup,
   type CropPoint,
@@ -414,7 +415,7 @@ function importColors(
   >,
   newId: () => string,
 ): readonly ColorGroup[] {
-  return (file.colorMap ?? []).flatMap(({ color, strips }): readonly ColorGroup[] => {
+  const colors = (file.colorMap ?? []).flatMap(({ color, strips }): readonly ColorGroup[] => {
     const hex = hexColor(color.hex);
     const kept = strips
       .map(({ patternList }) =>
@@ -429,6 +430,7 @@ function importColors(
     if (!hex || kept.length === 0) return [];
     return [{ id: colorGroupId(newId()), color: hex, name: color.name ?? hex, strips: kept }];
   });
+  return mergeSameColors(colors);
 }
 
 function importSettings(saved: NonNullable<LegacyDocument['stripViewParams']>): StripSettings {

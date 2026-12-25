@@ -118,11 +118,11 @@ class Parser {
     let isDivided = false;
     while (total.ok) {
       // 2phi and 2√2 are products too. But 1/2phi could mean two things, and in 1 phi a comma may be missing.
-      const isDirect: boolean = !isDivided && /[\p{L}√(]/u.test(this.#text.charAt(this.#end));
-      const sign: string | null = isDirect ? '*' : this.#take(/[*×·⋅/÷]/y);
+      const isDirect = !isDivided && /[\p{L}√(]/u.test(this.#text.charAt(this.#end));
+      const sign = isDirect ? '*' : this.#take(/[*×·⋅/÷]/y);
       if (!sign) break;
       const divides = sign === '/' || sign === '÷';
-      isDivided ||= divides;
+      if (divides) isDivided = true;
       const at = this.#skipSpaces();
       const next = this.#factor();
       if (!next.ok) return next;

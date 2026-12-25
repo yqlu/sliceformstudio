@@ -99,7 +99,7 @@ export function asFraction({ powers, denominator }: ExactNumber): readonly [bigi
   return others.every((x) => x === 0n) ? [whole, denominator] : null;
 }
 
-/** 1 / a. The number must not be 0. */
+/** 1 / a. Also null for 0. */
 export function reciprocal(a: ExactNumber): ExactNumber | null {
   // With another power ζ^k in place of ζ, the number becomes one of its conjugates. The product of all of them is a
   // fraction, so the product of the others is 1/a times that. As the number is real, ζ^k and ζ^-k give the same.

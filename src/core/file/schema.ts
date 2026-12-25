@@ -17,12 +17,12 @@ import type { Design } from '../model/design.ts';
 // The Design type as a schema, for files. It only looks at each value by itself. Whether they fit together is up to
 // validateDesign. Fields are saved in the order in which they are listed here.
 
-/** For values that are written alike but aren't possible. */
+/** Reports a value that has the right type but isn't possible. */
 const impossible = (input: unknown, message: string, path: PropertyKey[] = []) =>
   ({ code: 'custom', input, message, path }) as const;
 
 const place = z.int().min(0);
-/** The last edge has a neighbour at 0. Here it only matters that no number changes. */
+/** edgeIndex wraps around. With one side more than the number says, it never does, so a wrong number stays wrong. */
 const edge = place.transform((index) => edgeIndex(index, index + 1));
 const tile = z.string().transform(tileId);
 const definition = z.string().transform(tileDefId);

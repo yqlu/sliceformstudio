@@ -107,9 +107,9 @@ class EditReplay {
   }
 
   #paint(recorded: RecordedTrace['colors']): void {
-    const colors = recorded.map(({ hex, name, strips }, i): ColorGroup => {
+    const colors = recorded.map(({ hex, strips }, i): ColorGroup => {
       const own = strips.map(([, strip]) => strandsOf(defined(this.#strips[strip], 'strip'), this.#traced));
-      return { id: colorGroupId(`color${i}`), color: defined(hexColor(hex), 'color'), name, strips: own };
+      return { id: colorGroupId(`color${i}`), color: defined(hexColor(hex), 'color'), strips: own };
     });
     this.#design = mustRun(this.#design, { kind: 'setColors', colors }, this.#newId);
   }
@@ -213,7 +213,7 @@ describe('a new motif', () => {
         const part = parts[i];
         const own = { tile: first.id, strand: strandIndex(i), ...(part ? { part } : {}) };
         const hex = `#00000${i}`;
-        return { id: colorGroupId(hex), color: defined(hexColor(hex), 'color'), name: hex, strips: [[own]] };
+        return { id: colorGroupId(hex), color: defined(hexColor(hex), 'color'), strips: [[own]] };
       });
       return mustRun(plain, { kind: 'setColors', colors }, newId);
     };
@@ -223,8 +223,8 @@ describe('a new motif', () => {
   }
   /** For each strand of the new motif, the number of the old one that its color comes from. */
   const origins = (design: Design) =>
-    design.colors.flatMap(({ name, strips }) =>
-      strips.flat().map(({ strand, part }) => [strand, Number(name.at(-1)), ...(part ? [part] : [])]),
+    design.colors.flatMap(({ color, strips }) =>
+      strips.flat().map(({ strand, part }) => [strand, Number(color.at(-1)), ...(part ? [part] : [])]),
     );
 
   test('that is the same as before changes nothing at all', () => {

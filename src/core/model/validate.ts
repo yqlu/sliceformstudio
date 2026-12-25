@@ -103,9 +103,9 @@ function cropPointProblems(point: CropPoint, tiles: Tiles): Problems {
   return [`${where} refers to missing vertex ${point.vertex} of tile ${point.tile}`];
 }
 
-const colorProblems = ({ name, strips }: ColorGroup, tiles: Tiles): Problems =>
+const colorProblems = ({ color, strips }: ColorGroup, tiles: Tiles): Problems =>
   strips.flat().flatMap(({ tile, strand, part }) => {
-    const where = `Color ${name}`;
+    const where = `Color ${color}`;
     if (!tiles.has(tile)) return [`${where} refers to missing tile ${tile}`];
     if (!isIndex(strand, Number.POSITIVE_INFINITY)) return [`${where} refers to impossible strand ${strand}`];
     if (part && !isPart(part)) {

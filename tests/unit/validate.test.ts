@@ -93,9 +93,9 @@ test.each<[string, (design: Broken) => void, readonly string[]]>([
       strips[1][0].strand = -1;
     },
     [
-      'Color Orange refers to missing tile gone',
-      'Color Orange refers to impossible part 0.5 to 0.25 of a strand',
-      'Color Orange refers to impossible strand -1',
+      'Color #FF9800 refers to missing tile gone',
+      'Color #FF9800 refers to impossible part 0.5 to 0.25 of a strand',
+      'Color #FF9800 refers to impossible strand -1',
     ],
   ],
 ])('validateDesign finds %s', (_, breakIt, problems) => {

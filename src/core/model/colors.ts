@@ -4,7 +4,7 @@ import type { ColorGroup, PaintedStrand, StrandPart } from './design.ts';
 
 export const isPart = ([from, to]: StrandPart): boolean => 0 <= from && from <= to && to <= 1;
 
-/** Makes one group of those with the same color. The first one keeps its place, id and name. */
+/** Makes one group of those with the same color. The first one keeps its place and id. */
 export function mergeSameColors(colors: readonly ColorGroup[]): readonly ColorGroup[] {
   const merged = new Map<HexColor, ColorGroup>();
   for (const group of colors) {
@@ -13,6 +13,14 @@ export function mergeSameColors(colors: readonly ColorGroup[]): readonly ColorGr
   }
   return [...merged.values()];
 }
+
+/** All strips of one color get another one. If that is there already, the two become one. */
+export const changeColor = (
+  colors: readonly ColorGroup[],
+  from: HexColor,
+  to: HexColor,
+): readonly ColorGroup[] =>
+  mergeSameColors(colors.map((group) => (group.color === from ? { ...group, color: to } : group)));
 
 type PaintedStrip = readonly PaintedStrand[];
 

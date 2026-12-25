@@ -97,7 +97,7 @@ const document = <T extends z.ZodType>(placedTile: T) =>
     colorMap: z
       .array(
         z.object({
-          color: z.object({ hex: z.string(), name: z.string().optional() }),
+          color: z.object({ hex: z.string() }),
           strips: z.array(
             z.object({ patternList: z.array(z.tuple([z.number(), z.number(), z.number()]).nullable()) }),
           ),

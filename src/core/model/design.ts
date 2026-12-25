@@ -84,7 +84,6 @@ export interface Crop {
 export interface ColorGroup {
   readonly id: ColorGroupId;
   readonly color: HexColor;
-  readonly name: string;
   /** Each strip is named by the strands it ran through. */
   readonly strips: readonly (readonly PaintedStrand[])[];
 }

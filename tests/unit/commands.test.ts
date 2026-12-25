@@ -370,7 +370,6 @@ describe('colors', () => {
       ({ hex, strips }, i): ColorGroup => ({
         id: colorGroupId(`color${i}`),
         color: defined(hexColor(hex), 'color'),
-        name: hex,
         strips: strips.map(([group, strip]) =>
           defined(stateAfter(5).strips?.[group]?.[strip], 'strip').map(
             ([tile, strand]): StrandRef => ({
@@ -401,7 +400,6 @@ describe('colors', () => {
   const colorGroup = (id: string, hex: string, ...strips: readonly StrandRef[]): ColorGroup => ({
     id: colorGroupId(id),
     color: defined(hexColor(hex), 'color'),
-    name: hex,
     strips: strips.map((strand) => [strand]),
   });
 

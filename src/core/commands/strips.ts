@@ -2,6 +2,7 @@ import { colorGroupId, err, ok, type Result } from '../brand.ts';
 import { isPart, mergeSameColors } from '../model/colors.ts';
 import type { ColorGroup, Crop, Design, StripSettings } from '../model/design.ts';
 import { indexDesign } from '../model/designIndex.ts';
+import { sameData } from '../model/sameData.ts';
 import { snapSettings } from '../model/settings.ts';
 import { shapeVertices } from '../model/shape.ts';
 import type { CommandError } from './command.ts';
@@ -40,11 +41,11 @@ export function setColors(
     seen.add(id);
     return { ...color, id };
   });
-  return ok({ ...design, colors: distinct });
+  return ok(sameData(distinct, design.colors) ? design : { ...design, colors: distinct });
 }
 
 /** Values are rounded and kept within the ranges of the sliders. */
-export const setSettings = (design: Design, settings: Partial<StripSettings>): Design => ({
-  ...design,
-  settings: snapSettings({ ...design.settings, ...settings }),
-});
+export function setSettings(design: Design, changes: Partial<StripSettings>): Design {
+  const settings = snapSettings({ ...design.settings, ...changes });
+  return sameData(settings, design.settings) ? design : { ...design, settings };
+}

@@ -7,8 +7,11 @@ export type Polyline = readonly Point<'group'>[];
 /** Filled by the non-zero rule. A hole runs the other way round than the polygon it is in. */
 export type Region = readonly Polyline[];
 
-/** The library works on whole numbers, so 1 px is this many units. */
-const SCALE = 1e6;
+/**
+ * The library works on whole numbers, so 1 px is this many units. With more, products of two places no longer fit into a
+ * plain number for designs of a usual size, and it takes a way that is about twice as slow.
+ */
+const SCALE = 1e4;
 /** Corners sharper than this many half-widths are cut off. */
 const MITER_LIMIT = 10;
 

@@ -3,6 +3,7 @@
 import { describe, expect, test } from 'vitest';
 import { defined, edgeIndex } from '../../src/core/brand.ts';
 import { contains } from '../../src/core/geometry/polygon.ts';
+import { distanceToSegment } from '../../src/core/geometry/segment.ts';
 import type { CropPoint, Design } from '../../src/core/model/design.ts';
 import { outlineStrips } from '../../src/core/trace/outline.ts';
 import type { StripOutline } from '../../src/core/trace/strip.ts';
@@ -514,8 +515,16 @@ describe('strips that the legacy app cuts wrongly', () => {
   });
 });
 
+/** Without corners on a straight line, which can be left where a piece was put together from two. */
 const roundedOutline = (outline: StripOutline = []): readonly (readonly number[])[] =>
-  outline.map((polygon) => polygon.flatMap(({ x, y }) => [Number(x.toFixed(1)), Number(y.toFixed(1))]));
+  outline.map((polygon) =>
+    polygon
+      .filter((corner, i) => {
+        const [before, after] = [polygon.at(i - 1), polygon[(i + 1) % polygon.length]];
+        return !before || !after || distanceToSegment(corner, [before, after]) > 0.01;
+      })
+      .flatMap(({ x, y }) => [Number(x.toFixed(1)), Number(y.toFixed(1))]),
+  );
 
 test('a loop that crosses one strip twice goes under it once', () => {
   // The loop runs around the corner that four tiles share, 40 px away from it.
@@ -809,8 +818,8 @@ describe('strands that return to the edge they started from', () => {
     // runs from the bottom left to the top right.
     expect(roundedOutline(traced.outlines[0])).toEqual([
       [
-        ...[132.6, 74.9, 128.3, 72, 100, 53.1, 104.7, 50, 127.4, 65.1, 127.4, 34.9],
-        ...[67.4, 74.9, 67.4, 25.1, 71.4, 27.8, 100, 46.9, 95.3, 50, 72.6, 34.9, 72.6, 65.1, 132.6, 25.1],
+        ...[132.6, 74.9, 100, 53.1, 104.7, 50, 127.4, 65.1, 127.4, 34.9],
+        ...[67.4, 74.9, 67.4, 25.1, 100, 46.9, 95.3, 50, 72.6, 34.9, 72.6, 65.1, 132.6, 25.1],
       ],
     ]);
   });

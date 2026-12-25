@@ -156,7 +156,6 @@ const colorGroup = z.object({
     if (!color) issues.push(impossible(text, 'Not a color'));
     return color ?? z.NEVER;
   }),
-  name: z.string(),
   strips: z.array(z.array(paintedStrand)),
 });
 

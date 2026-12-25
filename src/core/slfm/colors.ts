@@ -21,7 +21,7 @@ export function importColors(
       .filter((strands) => strands.length > 0);
     // Old files list every swatch, most of them without strips.
     if (!hex || kept.length === 0) return [];
-    return [{ id: colorGroupId(newId()), color: hex, name: color.name ?? hex, strips: kept }];
+    return [{ id: colorGroupId(newId()), color: hex, strips: kept }];
   });
   return mergeSameColors(colors);
 }

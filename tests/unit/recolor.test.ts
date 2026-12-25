@@ -53,7 +53,7 @@ function painted(design: Design, traced: readonly TracedGroup[], choices: readon
   });
   const colors = strips.flatMap((own, i): readonly ColorGroup[] => {
     const color = defined(hexColor(HEXES[i] ?? ''), 'color');
-    return own.length === 0 ? [] : [{ id: colorGroupId(color), color, name: color, strips: own }];
+    return own.length === 0 ? [] : [{ id: colorGroupId(color), color, strips: own }];
   });
   return { design: mustRun(design, { kind: 'setColors', colors }, idSource('new')), paint };
 }
@@ -167,7 +167,7 @@ describe('colors in a cropped design', () => {
       for (const strip of group.strips) {
         const strands = strandsOf(strip, group);
         const found = (listed: readonly PaintedStrand[]) =>
-          findPaintedPieces([{ id: colorGroupId('red'), color, name: 'Red', strips: [listed] }], traced);
+          findPaintedPieces([{ id: colorGroupId('red'), color, strips: [listed] }], traced);
         const colors = found(strands);
         // A loop can run through two pieces of one strand, which the file then names twice.
         expect(found([...strands, ...strands])).toEqual(colors);
@@ -211,15 +211,13 @@ test('a piece of a strand is not painted because its neighbour now reaches a lit
     // As after a slight change of the motif.
     const part = [strand.part[0], next[0] + 0.05 * (next[1] - next[0])] as const;
     const color = defined(hexColor('#F00'), 'color');
-    const colors = [{ id: colorGroupId('red'), color, name: 'Red', strips: [[{ ...strand, part }]] }];
+    const colors = [{ id: colorGroupId('red'), color, strips: [[{ ...strand, part }]] }];
     expect(recolorStrips(colors, traced).flatMap((found) => found.strips.map((s) => s.strip))).toEqual([
       strip,
     ]);
     // A fifth of the neighbour is enough for it to be painted too.
     const further = [strand.part[0], next[0] + 0.2 * (next[1] - next[0])] as const;
-    const reaching = [
-      { id: colorGroupId('red'), color, name: 'Red', strips: [[{ ...strand, part: further }]] },
-    ];
+    const reaching = [{ id: colorGroupId('red'), color, strips: [[{ ...strand, part: further }]] }];
     expect(recolorStrips(reaching, traced)[0]?.strips).toHaveLength(2);
     checked++;
   }

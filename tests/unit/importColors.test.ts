@@ -85,7 +85,7 @@ function stripKeys(design: Design, { strips }: ColorGroup): readonly string[] {
 function tracedAsInApp(design: Design) {
   const strands = new Map(design.palette.map((def) => [def.id, generateStrands(def)]));
   const traced = traceAll(design, strands);
-  const colorless = { id: colorGroupId('any'), color: defined(hexColor('#000'), 'color'), name: 'any' };
+  const colorless = { id: colorGroupId('any'), color: defined(hexColor('#000'), 'color') };
   return {
     strips: traced.map((group) =>
       stripKeys(design, { ...colorless, strips: group.strips.map((strip) => strandsOf(strip, group)) }),
@@ -151,12 +151,7 @@ describe.each(PAINTED)('%s', (name) => {
   }));
 
   test('has the recorded colours', () => {
-    const wanted = recorded.map(({ color, name: label }) => ({
-      color,
-      // Purple is #9C27B0 now, so the legacy app no longer knows the name of the older one. The file does.
-      name: color === '#9C26B0' ? 'Purple' : label,
-    }));
-    expect(design.colors.map(({ color, name: label }) => ({ color, name: label }))).toEqual(wanted);
+    expect(design.colors.map(({ color }) => color)).toEqual(recorded.map(({ color }) => color));
   });
 
   test('names the strands of the recorded strips', () => {
@@ -235,9 +230,8 @@ const SAME_COLOR_TWICE = 'paint sidebar, step 20';
 test.each(saved)('$about', ({ about, text, strips, colors }) => {
   const { design } = openText(text);
   const nameOf = namesIn(text, design);
-  const wanted = colors.map(({ hex, name, strips: painted }) => ({
+  const wanted = colors.map(({ hex, strips: painted }) => ({
     color: hex,
-    name,
     strips: painted.map(([group, strip]) => nameOf(group, defined(strips[group]?.[strip], 'strip'))),
   }));
   if (about === SAME_COLOR_TWICE) {
@@ -248,7 +242,6 @@ test.each(saved)('$about', ({ about, text, strips, colors }) => {
   expect(
     design.colors.map((color) => ({
       color: color.color,
-      name: color.name,
       strips: stripKeys(design, color),
     })),
   ).toEqual(wanted);

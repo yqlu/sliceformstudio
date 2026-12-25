@@ -33,7 +33,7 @@ import type {
 } from './recordings.ts';
 
 interface SavedColors {
-  readonly color: { readonly hex: string; readonly name?: string };
+  readonly color: { readonly hex: string };
   readonly strips: readonly { readonly patternList: readonly (readonly (number | null)[] | null)[] }[];
 }
 
@@ -55,7 +55,6 @@ export function openStored(text: string): MeasuredImport {
     ({ color, strips }, i): ColorGroup => ({
       id: colorGroupId(`color${i}`),
       color: defined(hexColor(color.hex), 'color'),
-      name: color.name ?? color.hex,
       strips: strips.map(({ patternList }) => patternList.flatMap(strandRef)),
     }),
   );

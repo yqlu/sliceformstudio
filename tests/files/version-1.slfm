@@ -113,8 +113,8 @@
     ]
   },
   "colors": [
-    {"color":"#FF9800","name":"Orange","strips":[[["0.0",1],["0.1",0,0.25,1]],[["1.2",0]]]},
-    {"color":"#9C27B0","name":"Purple","strips":[[["0.2",0]]]}
+    {"color":"#FF9800","strips":[[["0.0",1],["0.1",0,0.25,1]],[["1.2",0]]]},
+    {"color":"#9C27B0","strips":[[["0.2",0]]]}
   ],
   "settings": {"thickness":4,"extension":0.25,"outline":false,"stripHeight":20,"widthFactor":1.5,"interSpacing":10,"printWidth":2000,"printHeight":1000},
   "view": {"a":1.25,"b":0,"c":0,"d":1.25,"e":-40,"f":12.5}

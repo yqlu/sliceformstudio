@@ -5,18 +5,26 @@ import {
   edgeIndex,
   hexColor,
   strandIndex,
+  stripIndex,
   type TileId,
   tileId,
 } from '../../src/core/brand.ts';
 import { apply } from '../../src/core/geometry/space.ts';
 import { distance } from '../../src/core/geometry/vector.ts';
-import { mergeSameColors } from '../../src/core/model/colors.ts';
+import { changeColor, mergeSameColors } from '../../src/core/model/colors.ts';
 import type { ColorGroup, Design } from '../../src/core/model/design.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
 import { shapeEdges } from '../../src/core/model/shape.ts';
 import type { StrandSpec } from '../../src/core/model/tile.ts';
 import { placeStrands } from '../../src/core/pattern/place.ts';
-import { type ColoredStrips, hiddenColors, recolorStrips, strandsOf } from '../../src/core/trace/recolor.ts';
+import { type PaintPlace, paintStrip } from '../../src/core/trace/paint.ts';
+import {
+  type ColoredStrips,
+  hiddenColors,
+  recolorStrips,
+  type StripRef,
+  strandsOf,
+} from '../../src/core/trace/recolor.ts';
 import type { TracedGroup } from '../../src/core/trace/strip.ts';
 import type { StrandTable } from '../../src/core/trace/traceGroup.ts';
 import {
@@ -31,7 +39,7 @@ import {
 } from '../support/recordings.ts';
 import { definitionsOf, openStored, traceAll, withCrop, withGroups } from '../support/trace.ts';
 
-type RecordedColors = RecordedTrace['colors'];
+type RecordedColors = readonly Omit<RecordedTrace['colors'][number], 'name'>[];
 
 const isPainted = (name: string) => recordedDesign(name).traced.colors.length > 0;
 
@@ -39,19 +47,14 @@ const isPainted = (name: string) => recordedDesign(name).traced.colors.length > 
 const recordedForm = (found: readonly ColoredStrips[], traced: readonly TracedGroup[]): RecordedColors =>
   found.map(({ color, strips }) => ({
     hex: color.color,
-    name: color.name,
     strips: strips.map(({ group, strip }) => [traced.findIndex((g) => g.group === group), strip]),
   }));
 
 test.each(DESIGNS.filter(isPainted))('%s has its saved colors', (name) => {
   const { design, storedStrands } = openStored(corpusText(name));
   const traced = traceAll(design, storedStrands);
-  // The names are those in the file. The legacy app looks them up again, and some hex values have since changed
-  // in its palette.
-  const withoutNames = (colors: RecordedColors) => colors.map(({ hex, strips }) => ({ hex, strips }));
-  expect(withoutNames(recordedForm(recolorStrips(design.colors, traced), traced))).toEqual(
-    withoutNames(recordedDesign(name).traced.colors),
-  );
+  const wanted = recordedDesign(name).traced.colors.map(({ hex, strips }) => ({ hex, strips }));
+  expect(recordedForm(recolorStrips(design.colors, traced), traced)).toEqual(wanted);
 });
 
 interface PlacedStrand {
@@ -68,6 +71,13 @@ interface Step {
     readonly edge?: readonly [number, number, number];
     readonly moving?: readonly [number, number, number];
     readonly fixed?: readonly [number, number, number];
+    readonly color?: string;
+    /** [group, strip] */
+    readonly strips?: readonly XY[];
+    /** [color, place among its strips] */
+    readonly from?: XY;
+    readonly to?: XY;
+    readonly at?: XY | number;
   };
   /** Which of these there are depends on the kind. */
   readonly after?: Partial<RecordedCrop> & {
@@ -135,6 +145,17 @@ function renumber(
 const listOf = (colors: RecordedColors): ColorList =>
   colors.map(({ hex, strips }) => [hex, ...strips.map((strip) => strip.join('.'))].join(' '));
 
+/**
+ * The legacy app lists a color twice if a group was recolored to that of another one, and then also a strip of it that is
+ * painted again. The last place counts.
+ */
+const withoutRepetition = (colors: RecordedColors): RecordedColors =>
+  [...new Set(colors.map(({ hex }) => hex))].map((hex) => {
+    const all = colors.filter((color) => color.hex === hex).flatMap(({ strips }) => strips);
+    const names = all.map(String);
+    return { hex, strips: all.filter((strip, i) => names.lastIndexOf(String(strip)) === i) };
+  });
+
 /** Repeats a recorded session, comparing strips and colors whenever strip view opens. */
 class PaintReplay {
   readonly #session: string;
@@ -169,6 +190,9 @@ class PaintReplay {
       case 'recolorGroup':
       case 'resetAll':
         this.#painted = after?.colors ?? [];
+        expect(listOf(this.#afterPainting(action)), where).toEqual(
+          listOf(withoutRepetition(this.#renumbered(this.#painted))),
+        );
         this.#design = { ...this.#design, colors: this.#colorsFrom(this.#painted) };
         return;
       case 'editMotif':
@@ -203,6 +227,39 @@ class PaintReplay {
     }
   }
 
+  /** What the new functions make of the same step. */
+  #afterPainting({ kind, color, strips = [], from, to, at }: Step['do']): RecordedColors {
+    const { colors } = this.#design;
+    const shown = recolorStrips(colors, this.#traced);
+    const colorAt = (i: number) => defined(shown[i], 'color').color.color;
+    const stripAt = ([i, place]: XY) => defined(shown[i]?.strips[place], 'strip');
+    const paint = (before: readonly ColorGroup[], strip: StripRef, place: PaintPlace) =>
+      paintStrip(before, this.#traced, strip, place);
+    const next = (): readonly ColorGroup[] => {
+      switch (kind) {
+        case 'paint': {
+          const brush = defined(hexColor(defined(color, 'color')), 'color');
+          return strips.reduce((before, [g, s]) => {
+            const { group } = defined(this.#traced[g], 'group');
+            const strip = stripIndex(defined(this.#numbers[g]?.[s], 'strip'));
+            return paint(before, { group, strip }, { color: brush });
+          }, colors);
+        }
+        case 'dragStrip': {
+          const [i, place] = defined(to, 'place');
+          return paint(colors, stripAt(defined(from, 'strip')), { color: colorAt(i), at: place });
+        }
+        case 'unassignStrip':
+          return paint(colors, stripAt(at as XY), { color: null });
+        case 'recolorGroup':
+          return changeColor(colors, colorAt(at as number), defined(hexColor(color ?? ''), 'color'));
+        default:
+          return [];
+      }
+    };
+    return recordedForm(recolorStrips(next(), this.#traced), this.#traced);
+  }
+
   #openStripView({ strips = [], colors: recorded = [] }: NonNullable<Step['after']>, where: string): void {
     this.#traced = traceAll(this.#design, this.#strands);
     const index = indexDesign(this.#design);
@@ -231,7 +288,7 @@ class PaintReplay {
       expect(listOf(this.#renumbered(recorded)), `${where} is recorded as it is now`).not.toEqual(now);
       expect(listOf(mine), `${where}: ${change.why}`).toEqual(now);
     } else {
-      expect(mine, where).toEqual(this.#renumbered(recorded));
+      expect(listOf(mine), where).toEqual(listOf(this.#renumbered(recorded)));
     }
     // What an editor saves. The legacy app only kept the colors of strips that it could show.
     const colors = [...colored.map(({ color }) => color), ...hiddenColors(this.#design.colors, this.#traced)];
@@ -246,10 +303,9 @@ class PaintReplay {
   }
 
   #colorsFrom(recorded: RecordedColors): readonly ColorGroup[] {
-    return this.#renumbered(recorded).map(({ hex, name, strips }, i) => ({
+    return this.#renumbered(recorded).map(({ hex, strips }, i) => ({
       id: colorGroupId(`painted${i}`),
       color: defined(hexColor(hex), 'color'),
-      name,
       strips: strips.map(([g, s]) => {
         const group = defined(this.#traced[g], 'group');
         return strandsOf(defined(group.strips[s], 'strip'), group);
@@ -347,7 +403,6 @@ describe('recolorStrips', () => {
   const color = (id: string, hex: string, strips: ColorGroup['strips']): ColorGroup => ({
     id: colorGroupId(id),
     color: defined(hexColor(hex), 'color'),
-    name: id,
     strips,
   });
 

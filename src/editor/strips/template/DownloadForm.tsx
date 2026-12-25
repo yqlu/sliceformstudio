@@ -18,7 +18,7 @@ interface DownloadFormProps {
 /**
  * The name of the file and the button that saves it, as does Enter in the name. Someone who types a number and presses the
  * button right away only leaves the field with that press. If the number changes then, nothing is saved before they have seen
- * the sheet with it.
+ * the sheet with it. Nor is it while a field has something in it that isn't a number.
  */
 export function DownloadForm({ initialName, correction, onDownload }: DownloadFormProps) {
   const [name, setName] = useState(initialName);
@@ -29,8 +29,12 @@ export function DownloadForm({ initialName, correction, onDownload }: DownloadFo
   const onPress = () => {
     beforePress.current = correction;
   };
-  const submit = (event: FormEvent) => {
+  const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    // The fields of the sheet are elsewhere in the dialog, and say themselves what is wrong.
+    const dialog = event.currentTarget.closest('[role="dialog"]');
+    const wrong = dialog?.querySelector<HTMLInputElement>('input[aria-invalid="true"]');
+    if (wrong) return wrong.focus();
     if (correction && correction !== beforePress.current) {
       beforePress.current = correction;
       return setToldAbout(correction);

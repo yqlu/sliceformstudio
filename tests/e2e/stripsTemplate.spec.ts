@@ -227,6 +227,20 @@ test.describe('a number that a field can’t have', () => {
     expect(heightOf(readTemplate(text))).toBeCloseTo(2.8, 1);
   });
 
+  test('keeps the dialog open if it is no number at all', async ({ editor, page }) => {
+    await openStrips(editor, 'festival_colored');
+    const dialog = await openTemplate(editor, 'Yellow');
+    const downloads: string[] = [];
+    page.on('download', (file) => downloads.push(file.suggestedFilename()));
+    await field(dialog, 'Strip height').fill('12x');
+    await press(dialog);
+    await expect(field(dialog, 'Strip height')).toBeFocused();
+    await expect(dialog.getByText('Type a number like 0.5 or 12.')).toBeVisible();
+    await field(dialog, 'Strip height').fill('12');
+    expect(heightOf(readTemplate((await download(dialog)).text))).toBeCloseTo(12, 1);
+    expect(downloads).toHaveLength(1);
+  });
+
   test('is no longer talked about once something else has changed', async ({ editor }) => {
     await openStrips(editor, 'festival_colored');
     const dialog = await openTemplate(editor, 'Yellow');

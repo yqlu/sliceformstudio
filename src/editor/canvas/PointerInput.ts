@@ -40,6 +40,8 @@ export class PointerInput {
   /** The last one that was let go beside the canvas, or on something in front of it. */
   #lastElsewhere: PointerEvent | null = null;
   #isSpaceHeld = false;
+  /** The mouse or the pen is pressed and moves the view. So nothing is about to happen to what is under it. */
+  #isPanning = false;
   /** The tool that was told last where the pointer is. */
   #hovered: CanvasTool | null = null;
   /** The last move that something could be marked for. null if the mouse isn't there any more, or marks have to wait. */
@@ -117,7 +119,11 @@ export class PointerInput {
     }
     // A finger can come down while the mouse drags something.
     this.cancel();
-    if (event.button !== 0 || this.#isSpaceHeld) return;
+    if (event.button === MIDDLE || (event.button === 0 && this.#isSpaceHeld)) this.#startPan();
+    else if (event.button === 0) this.#startPress(event);
+  }
+
+  #startPress(event: PointerEvent): void {
     // The first click of a double click has closed what was here, and the second one isn't meant for the canvas.
     if (isRightAfter(this.#lastElsewhere, event)) return;
     const from = this.#pointer(event);
@@ -133,9 +139,13 @@ export class PointerInput {
     const active = this.#active;
     if (!active) {
       if (event.pointerType === 'touch') return;
-      if (event.buttons === 0) this.#hover(this.#pointer(event));
-      // A pan, or a drag that began beside the canvas and has marks of its own.
-      else this.#resting = null;
+      if (event.buttons === 0) {
+        this.#isPanning = false;
+        this.#hover(this.#pointer(event));
+      } else {
+        // A pan, or a drag that began beside the canvas and has marks of its own.
+        this.#resting = null;
+      }
       return;
     }
     if (event.pointerId !== active.pointerId) return;
@@ -149,9 +159,9 @@ export class PointerInput {
       if (isSamePlace(active.from.event, event)) return;
       drag = active.press.drag?.() ?? null;
       if (!drag) {
-        // It is a pan now, and no click any more. So nothing is about to happen to what is there.
+        // It is no click any more.
         this.#active = null;
-        this.#hover(null);
+        this.#startPan();
         return;
       }
       this.#container.setPointerCapture(event.pointerId);
@@ -163,19 +173,27 @@ export class PointerInput {
   #up(event: PointerEvent): void {
     this.#touches.delete(event.pointerId);
     const active = this.#active;
-    if (active?.pointerId !== event.pointerId) {
+    if (active?.pointerId === event.pointerId) {
+      this.#active = null;
+      if (active.drag) active.drag.drop(this.#pointer(event));
+      // A quick move that leaves the canvas at once is only heard here.
+      else if (isSamePlace(active.from.event, event)) active.press.click?.(this.#isDoubleClick(event));
+    } else {
       const isOnCanvas = event.target instanceof Node && this.#container.contains(event.target);
       this.#lastElsewhere = isOnCanvas ? null : event;
-      return;
+      // It began beside the canvas.
+      if (!this.#isPanning) return;
     }
-    this.#active = null;
-    if (active.drag) active.drag.drop(this.#pointer(event));
-    // A quick move that leaves the canvas at once is only heard here.
-    else if (isSamePlace(active.from.event, event)) active.press.click?.(this.#isDoubleClick(event));
+    this.#isPanning = false;
     // What is under the mouse can be something else now.
     if (event.pointerType !== 'touch' && this.#options.viewport().isOver(event)) {
       this.#hover(this.#pointer(event));
     }
+  }
+
+  #startPan(): void {
+    this.#isPanning = true;
+    this.#hover(null);
   }
 
   #isDoubleClick(event: PointerEvent): boolean {
@@ -201,17 +219,20 @@ export class PointerInput {
       event.preventDefault();
       this.#isSpaceHeld = true;
       this.#showCursor('pan');
+      this.lookAgain();
     }
   }
   #releaseSpace(): void {
+    if (!this.#isSpaceHeld) return;
     this.#isSpaceHeld = false;
+    this.lookAgain();
   }
 
   #hover(pointer: CanvasPointer | null): void {
-    if (this.#isSpaceHeld) return;
     this.#resting = pointer?.event ?? null;
     this.#hovered = this.#options.tool();
-    this.#showCursor(this.#hovered.hover(pointer));
+    // With the space bar, a press does nothing to what is there.
+    this.#showCursor(this.#hovered.hover(this.#isSpaceHeld ? null : pointer));
   }
   #showCursor(cursor: Cursor): void {
     this.#container.dataset.cursor = cursor;

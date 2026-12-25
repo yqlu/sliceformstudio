@@ -118,6 +118,40 @@ test.describe('with the mouse', () => {
     await undoIsPossible(editor, false);
   });
 
+  test('the middle button and the space bar pan without a preview', async ({ editor, page }) => {
+    await openStrips(editor, 'festival');
+    const { key, on } = at(await stripsOf(editor), 20);
+    const is = async (color: string, looks: 'pointer' | 'pan') => {
+      await expect.poll(() => colorOf(editor, key)).toBe(color);
+      await cursor(editor, looks);
+    };
+    await editor.canvas.focus();
+    await page.mouse.move(on.x, on.y);
+    await is(RED, 'pointer');
+    await page.mouse.down({ button: 'middle' });
+    await is(UNPAINTED, 'pan');
+    await page.mouse.move(on.x + 60, on.y + 20, { steps: 5 });
+    await is(UNPAINTED, 'pan');
+    await page.mouse.up({ button: 'middle' });
+    await is(RED, 'pointer');
+
+    await page.keyboard.down('Space');
+    await is(UNPAINTED, 'pan');
+    await page.mouse.down();
+    await page.mouse.move(on.x, on.y, { steps: 5 });
+    await page.mouse.up();
+    await is(UNPAINTED, 'pan');
+    await page.keyboard.up('Space');
+    await is(RED, 'pointer');
+
+    // Nobody is over the canvas any more when it is let go.
+    await page.keyboard.down('Space');
+    await page.mouse.move(100, on.y, { steps: 5 });
+    await page.keyboard.up('Space');
+    await is(UNPAINTED, 'pan');
+    await undoIsPossible(editor, false);
+  });
+
   test('a click lets go of the strip that the keyboard went to', async ({ editor, page }) => {
     await openStrips(editor, 'festival');
     await editor.canvas.focus();

@@ -9,12 +9,12 @@ import { boundsOf, sceneOf } from '../canvas/scene.ts';
 import { movedTo } from '../canvas/tools/dragGroup.ts';
 import { turnGroup } from '../canvas/turnGroup.ts';
 import { currentViewport } from '../canvas/Viewport.ts';
-import { announce } from '../frame/Announcements.tsx';
 import { type EditorState, selectionOf } from '../store/editorState.ts';
 import { editorStore } from '../store/editorStore.ts';
 import { NOTHING, type Selection } from '../store/mode.ts';
 import { commandMessage } from '../text/messages.ts';
 import { tileName } from '../text/names.ts';
+import { announce } from '../ui/announcements.tsx';
 import type { Action } from './action.ts';
 
 /** px on the screen. */

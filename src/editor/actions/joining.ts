@@ -8,10 +8,10 @@ import { type DesignIndex, edgeInGroup, indexDesign } from '../../core/model/des
 import { joinableEdges } from '../canvas/joinable.ts';
 import { currentViewport } from '../canvas/Viewport.ts';
 import { boxAround } from '../drawing/box.ts';
-import { announce } from '../frame/Announcements.tsx';
 import { selectionOf } from '../store/editorState.ts';
 import { editorStore } from '../store/editorStore.ts';
 import { tileName } from '../text/names.ts';
+import { announce } from '../ui/announcements.tsx';
 import type { Action } from './action.ts';
 
 // Joining with the keyboard: select a group, pick one of its free edges, go to one that it fits, and press Enter.

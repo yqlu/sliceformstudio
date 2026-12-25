@@ -1,5 +1,5 @@
-import { announce } from '../frame/Announcements.tsx';
 import { editorStore } from '../store/editorStore.ts';
+import { announce } from '../ui/announcements.tsx';
 import type { Action } from './action.ts';
 
 export const undo: Action = {

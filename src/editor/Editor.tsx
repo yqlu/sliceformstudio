@@ -6,7 +6,6 @@ import { Canvas } from './canvas/Canvas.tsx';
 import { DropTarget } from './files/DropTarget.tsx';
 import { keeper } from './files/keepWork.ts';
 import { openTemplate, templateIn } from './files/template.ts';
-import { Announcements } from './frame/Announcements.tsx';
 import { CanvasBars } from './frame/CanvasBars.tsx';
 import { Dialogs } from './frame/Dialogs.tsx';
 import { EmptyCanvas } from './frame/EmptyCanvas.tsx';
@@ -15,6 +14,7 @@ import { SidePanel } from './frame/SidePanel.tsx';
 import { TopBar } from './frame/TopBar.tsx';
 import { Palette } from './palette/Palette.tsx';
 import { editorStore } from './store/editorStore.ts';
+import { Announcements } from './ui/announcements.tsx';
 import { TooltipProvider } from './ui/tooltip.tsx';
 
 // Before anything is on the screen, so that nobody is asked to start a design that is already on its way.

@@ -210,6 +210,7 @@ describe('validateDesign finds', () => {
     ['has an impossible shape', withShape({ kind: 'regular', sides: 1009 })],
     ['has an impossible shape', withShape({ ...DART, angles: [RIGHT, RIGHT, RIGHT, RIGHT] })],
     ['has an impossible shape', withShape({ ...DART, lengths: [UNIT, PHI, PHI] })],
+    ['has an impossible shape', withShape({ ...DART, angles: [] })],
     ['has an impossible shape', withShape({ ...DART, lengths: [UNIT, UNIT, UNIT, UNIT] })],
     ['has an impossible shape', withShape({ ...rectangle(exactLength(-1)) })],
     ['has an impossible shape', withShape({ ...rectangle({ ...HALF, integer: 0.5 }) })],

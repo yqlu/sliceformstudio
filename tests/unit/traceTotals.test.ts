@@ -62,6 +62,15 @@ test('totals of nothing', () => {
   expect(totalWidth([[]])).toBe(0);
 });
 
+test('a slit right on a crease is no short segment', () => {
+  const lengths = [
+    [20, 0],
+    [30, 7],
+    [0.0008, 12],
+  ];
+  expect(stripTotals([{ lengths }]).shortestSegment).toBe(7);
+});
+
 test('the widest group counts', () => {
   const square = (size: number) => [
     [

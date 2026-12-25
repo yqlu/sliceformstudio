@@ -33,6 +33,7 @@ Everything in these tables is fixed, one commit each, with a test that names the
 | Outlines are cached by shape rounded to 0.1 px. | No cache. All outlines of Strata take about 55 to 80 ms without it, and a finer key was still off by up to 0.17 px. | `traceModel.js:456` |
 | **New.** What covers the end of a strip on a crop line is the first strand within 0.001 of the line's length, not the nearest one. | The nearest. | `traceModel.js:648` |
 | Index 0 is dropped when looking for crossings along a strip. Never seen to happen. | Keep it. | `traceModel.js:492`, `506` |
+| **New.** If a strip crosses another one exactly in its own corner, the slit is right on the crease, and there is a length of 0 between them. The cutting dialog then says that the shortest segment is 0. | Leave it out of the shortest segment. | `traceModel.js:969` |
 | Nearly parallel segments are compared without wrapping angles, so a nearly straight corner stays if the strand runs towards −x. Several small turns in a row all go, even if they add up to more than 4°. | Wrap the difference. Only drop corners while all segments of the merged piece are within 4° of each other. Also, a real corner within 1 px of a slight one no longer goes with it. | `patternModel.js:480`, `motifs-merge` |
 
 ### Cropping
@@ -119,7 +120,6 @@ The new design removes many of them by itself: strips are always computed from t
 - The outline switch is ignored after a trace (`traceModel.js:1133`).
 - The sizes in the cutting dialog are out of date after moving the extension slider, and cover all strips instead of the color being downloaded.
 - Mistakes in typed JSON strips give no message, and negative lengths are accepted.
-- If a strip crosses another one exactly in its own corner, its lengths contain a 0. The shortest segment in the cutting dialog must not say 0 then.
 - Where cropping removes every other strand at a tile edge, a strip can end with a slit that nothing goes into. Harmless. About half of all random crops have one, no saved design does.
 - Outlines of 1,160 tiles take 0.4 s. A smaller unit for Clipper would help with small designs, not with large ones.
 

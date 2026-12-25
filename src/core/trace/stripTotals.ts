@@ -5,12 +5,17 @@ import type { Strip, StripLengths, StripOutline } from './strip.ts';
 export interface StripTotals {
   /** Includes extensions and tabs. 0 if there are no strips. */
   readonly longestStrip: number;
-  /** The shortest distance between two slits, creases or ends. Infinity if there are no strips. */
+  /** The shortest distance between two slits, creases or ends that aren't at one place. Infinity if there are no strips. */
   readonly shortestSegment: number;
 }
 
 export const totalLength = (strip: StripLengths): number =>
   strip.flat().reduce((sum, length) => sum + length, 0);
+
+/**
+ * px. A slit can be right on a crease. In tiles that were typed with rounded numbers, it can also be some 0.001 px away.
+ */
+const ONE_PLACE = 0.01;
 
 /** Over all strips of a design, whichever color they have. */
 export function stripTotals(strips: readonly Pick<Strip, 'lengths'>[]): StripTotals {
@@ -18,7 +23,9 @@ export function stripTotals(strips: readonly Pick<Strip, 'lengths'>[]): StripTot
   let shortestSegment = Number.POSITIVE_INFINITY;
   for (const { lengths } of strips) {
     longestStrip = Math.max(longestStrip, totalLength(lengths));
-    for (const length of lengths.flat()) shortestSegment = Math.min(shortestSegment, length);
+    for (const length of lengths.flat()) {
+      if (length > ONE_PLACE) shortestSegment = Math.min(shortestSegment, length);
+    }
   }
   return { longestStrip, shortestSegment };
 }

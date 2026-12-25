@@ -42,9 +42,9 @@ function endsOn(cover: Polyline, line: Polyline): boolean {
   return line.some((p) => samePlace(p, first) || samePlace(p, last));
 }
 
-/** Only the segments next to the crossing. Like the legacy app, this skips the first point of the cover. */
+/** Only the segments next to the crossing. */
 const around = (at: Polyline[number], cover: Polyline): readonly Polyline[] =>
-  cover.flatMap((p, i) => (i > 0 && samePlace(p, at) ? [cover.slice(i - 1, i + 2)] : []));
+  cover.flatMap((p, i) => (samePlace(p, at) ? [cover.slice(Math.max(0, i - 1), i + 2)] : []));
 
 /** Cuts the rest of a piece out of its first segment and then puts it back. */
 function overOwnStart(line: Polyline, halfWidth: number): Region {

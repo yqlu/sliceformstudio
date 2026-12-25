@@ -55,6 +55,30 @@ test.describe('while a motif is edited', () => {
     await expect(editor.button('Undo')).toBeDisabled();
   });
 
+  test('dragging a slider is one step, however long the hand rests', async ({ editor, page }) => {
+    await page.clock.install();
+    await editor.open('girih_ii');
+    const panel = new MotifPanel(editor);
+    await panel.open(DECAGON);
+    const thumb = await middleOf(panel.slider('Angle'));
+    await editor.drag(
+      thumb,
+      { x: thumb.x + 30, y: thumb.y },
+      {
+        meanwhile: async () => {
+          await expect(panel.field('Angle')).not.toHaveValue('55');
+          const value = await panel.field('Angle').inputValue();
+          await page.clock.fastForward(5000);
+          await page.mouse.move(thumb.x + 60, thumb.y);
+          await expect(panel.field('Angle')).not.toHaveValue(value);
+        },
+      },
+    );
+    await editor.button('Undo').click();
+    await expect(panel.field('Angle')).toHaveValue('55');
+    await expect(editor.button('Undo')).toBeDisabled();
+  });
+
   test('Cancel goes back without a word, and Escape offers to bring the changes back', async ({
     editor,
     page,

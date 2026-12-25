@@ -17,7 +17,7 @@ interface Step {
   readonly on: Design;
   /** What the change was about, or null. */
   readonly setting: string | null;
-  /** ms */
+  /** When it was last changed, in ms. */
   readonly at: number;
 }
 
@@ -33,15 +33,24 @@ const MAX_STEPS = 200;
 /** ms between two changes of the same setting that still count as one step. */
 const SAME_STEP = 1000;
 
-/** With a change that was just made to `before`. Changes of the same setting right after each other are one step. */
-export function withStep({ past }: Steps, before: Edited, on: Design, setting: string | null): Steps {
+/** How something is changed. */
+interface Change extends Pick<Step, 'setting'> {
+  /** When the pointer went down that is changing it. null if none is. */
+  readonly pressedAt: number | null;
+}
+
+/**
+ * With a change that was just made to `before`. Changes of the same setting are one step if they are made without letting go
+ * of it, or right after each other with the keyboard.
+ */
+export function withStep({ past }: Steps, before: Edited, on: Design, { setting, pressedAt }: Change): Steps {
   const at = Date.now();
   const last = past.at(-1);
   const isSameStep =
     last &&
     setting !== null &&
     last.setting === setting &&
-    at - last.at < SAME_STEP &&
+    (pressedAt === null ? at - last.at < SAME_STEP : last.at >= pressedAt) &&
     sameContent(last.on, on);
   return {
     past: isSameStep

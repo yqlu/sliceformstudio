@@ -1,5 +1,5 @@
 import { CircleAlert } from 'lucide-react';
-import { useLayoutEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { useStore } from 'zustand/react';
 import type { TileDefId } from '../../core/brand.ts';
 import { generateStrands } from '../../core/pattern/generate.ts';
@@ -42,6 +42,7 @@ let lastOpenSections: readonly Section[] = [];
 function MotifEditor({ draft }: { readonly draft: MotifDraft }) {
   const state = useStore(draft.state);
   const { def, motif, selected, tried } = state;
+  useEffect(() => watchPointer(draft), [draft]);
   const [openSections, setOpenSections] = useState(lastOpenSections);
   const toggle = (section: Section, isOpen: boolean) => {
     const others = openSections.filter((other) => other !== section);
@@ -120,6 +121,7 @@ function MotifEditor({ draft }: { readonly draft: MotifDraft }) {
                   selected,
                 )
               }
+              onHold={() => draft.remember()}
             />
           </div>
         </div>
@@ -151,6 +153,16 @@ function MotifEditor({ draft }: { readonly draft: MotifDraft }) {
       </div>
     </Panel>
   );
+}
+
+/** Tells a draft when a pointer goes down and up, wherever that is. Returns a function that stops it. */
+function watchPointer(draft: MotifDraft): () => void {
+  const listening = new AbortController();
+  const options = { signal: listening.signal, capture: true };
+  window.addEventListener('pointerdown', () => draft.press(), options);
+  window.addEventListener('pointerup', () => draft.release(), options);
+  window.addEventListener('pointercancel', () => draft.release(), options);
+  return () => listening.abort();
 }
 
 /** Otherwise, what was typed there would be lost without a word. False if there is no mistake. */

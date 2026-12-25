@@ -45,10 +45,13 @@ test('dragging a control point moves all its copies on the canvas while it is dr
 });
 
 test('Escape puts a control point back that is being dragged, and nothing else', async ({ editor, page }) => {
-  await editor.open('strata');
+  // Its places aren't round numbers, so putting it back by hand wouldn't be exact.
+  await editor.open('fireworks');
   const panel = new MotifPanel(editor);
-  await panel.open(STRATA_DODECAGON);
-  const point = panel.slider('Control point 2');
+  const tile = 0;
+  const before = await panel.strands(tile);
+  await panel.open(tile);
+  const point = panel.slider('Control point 1');
   const from = await middleOf(point);
   await editor.drag(
     from,
@@ -56,12 +59,46 @@ test('Escape puts a control point back that is being dragged, and nothing else',
     {
       meanwhile: async () => {
         expect(near(await middleOf(point), from)).toBe(false);
+        // Only Escape works during a drag.
+        await page.keyboard.press('Shift+ArrowUp');
         await page.keyboard.press('Escape');
       },
     },
   );
   expect(near(await middleOf(point), from)).toBe(true);
+  await expect.poll(() => panel.strands(tile)).toEqual(before);
   await expect(panel.region).toBeVisible();
+  await expect(editor.button('Undo')).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await expect(panel.region).toBeHidden();
+  await expect(editor.notice).toBeHidden();
+});
+
+test('a control point follows the smallest move, and a drag is one step even if the hand rests', async ({
+  editor,
+  page,
+}) => {
+  await page.clock.install();
+  await editor.open('strata');
+  const panel = new MotifPanel(editor);
+  await panel.open(STRATA_DODECAGON);
+  const point = panel.slider('Control point 1');
+  const from = await middleOf(point);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 1, from.y);
+  await expect.poll(async () => (await middleOf(point)).x - from.x).toBeCloseTo(1, 1);
+  await page.clock.fastForward(5000);
+  await page.mouse.move(from.x + 20, from.y);
+  await page.clock.fastForward(5000);
+  // Over the motifs, of which none is tried out meanwhile.
+  await page.mouse.move(from.x + 20, (await middleOf(panel.motif('Hankin'))).y);
+  await expect(panel.region.locator('[data-tried]')).toHaveCount(0);
+  await page.mouse.up();
+  expect(near(await middleOf(point), from)).toBe(false);
+  await editor.button('Undo').click();
+  await expect.poll(async () => near(await middleOf(point), from)).toBe(true);
+  await expect(editor.button('Undo')).toBeDisabled();
 });
 
 test('a control point can’t be dragged out of sight', async ({ editor }) => {

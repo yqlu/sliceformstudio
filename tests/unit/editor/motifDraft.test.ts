@@ -382,6 +382,47 @@ describe('undo and redo', () => {
     expect(now().draft?.redo).toBeNull();
   });
 
+  test('one drag is one step, however long the pointer rests, and the next one is another', () => {
+    const { now, panel, shown } = editor();
+    const draft = panel(DECAGON.id);
+    const drag = (...angles: readonly number[]) => {
+      draft.press();
+      for (const angle of angles) {
+        vi.advanceTimersByTime(5000);
+        draft.change(star(angle), 'angle');
+      }
+      draft.release();
+      vi.advanceTimersByTime(100);
+    };
+    drag(51, 52, 53);
+    drag(54, 55);
+    draft.change(star(56), 'angle');
+    now().undo();
+    expect(shown()).toEqual(star(53));
+    now().undo();
+    expect(shown()).toEqual(star(50));
+    expect(now().draft?.undo).toBeNull();
+  });
+
+  test('a drag that is cancelled leaves no trace', () => {
+    const { now, panel, close, shown } = editor();
+    const draft = panel(DECAGON.id);
+    draft.change(star(60), 'angle');
+    now().undo();
+    const putBack = draft.remember();
+    draft.change(star(70), 'angle');
+    draft.change(star(50.000001), 'angle');
+    putBack();
+    expect(shown()).toEqual(star(50));
+    expect(hasUnsavedChanges(now())).toBe(false);
+    expect(now().draft?.undo).toBeNull();
+    now().redo();
+    expect(shown()).toEqual(star(60));
+    now().undo();
+    close();
+    expect(now().notice).toBeNull();
+  });
+
   test('take turns with the steps of the design, in the order in which things were done', () => {
     const { now, panel, shown } = editor();
     now().run(place(DECAGON));

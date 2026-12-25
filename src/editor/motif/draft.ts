@@ -100,6 +100,7 @@ export class MotifDraft {
   #steps: Steps;
   #isFollowing = false;
   #isWaiting = false;
+  #pressedAt: number | null = null;
 
   constructor(store: EditorStore, def: TileDef, { edited, steps }: Work, options: DraftOptions) {
     this.#store = store;
@@ -159,8 +160,25 @@ export class MotifDraft {
 
   /** `setting` is what the change is about. Without one, it is always a step of its own. */
   change(motif: Motif, setting: string | null, selected: readonly number[] = firstOf(motif)): void {
-    this.#steps = withStep(this.#steps, this.#edited, this.#store.getState().design, setting);
+    const change = { setting, pressedAt: this.#pressedAt };
+    this.#steps = withStep(this.#steps, this.#edited, this.#store.getState().design, change);
     this.#goTo({ motif, selected });
+  }
+  /** Until `release`, all changes of a setting are one step, however long the pointer rests in between. */
+  press(): void {
+    this.#pressedAt = Date.now();
+  }
+  release(): void {
+    this.#pressedAt = null;
+  }
+
+  /** Returns a function that puts everything back as it is now, without leaving a step. */
+  remember(): () => void {
+    const [edited, steps] = [this.#edited, this.#steps];
+    return () => {
+      this.#steps = steps;
+      this.#goTo(edited);
+    };
   }
 
   /** Not a step for undo. */

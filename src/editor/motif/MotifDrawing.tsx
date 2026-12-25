@@ -21,6 +21,8 @@ interface MotifDrawingProps {
   /** Someone clicked on a strand of this pattern. */
   readonly onPick: (template: number, isAdded: boolean) => void;
   readonly onMovePoint: (template: number, point: number, to: Point<'tile'>) => void;
+  /** Called before a drag. Returns a function that puts everything back. */
+  readonly onHold: () => () => void;
 }
 
 /** The tile, as large as there is room. */
@@ -38,7 +40,7 @@ export function MotifDrawing(props: MotifDrawingProps) {
  * edges that they start from.
  */
 function Drawing(props: MotifDrawingProps & { readonly size: DrawingSize }) {
-  const { def, strands, selected, hasNumbers, size, onPick, onMovePoint } = props;
+  const { def, strands, selected, hasNumbers, size, onPick, onMovePoint, onHold } = props;
   const { shape, motif } = def;
   const templates = motif.kind === 'custom' ? motif.templates : [];
   const chosen = templates.filter((_, i) => selected.includes(i));
@@ -99,7 +101,11 @@ function Drawing(props: MotifDrawingProps & { readonly size: DrawingSize }) {
         frame={frame}
         size={size}
         onMove={onMovePoint}
-        onHold={(isHeld) => setHeld(isHeld ? frame : null)}
+        onHold={() => {
+          setHeld(frame);
+          return onHold();
+        }}
+        onRelease={() => setHeld(null)}
       />
     </svg>
   );

@@ -78,7 +78,7 @@ export function fileMessage(error: FileError, name: string): string {
     case 'unreadable':
       return `“${name}” can’t be read. If it is a folder, choose a file in it. Otherwise check that the file still exists.`;
     case 'removed':
-      return `“${name}” is no longer kept in this browser. Someone removed it in another tab.`;
+      return `“${name}” is no longer kept in this browser. If you saved it as a file, open that.`;
     default:
       return assertNever(error);
   }
@@ -103,9 +103,12 @@ export const keptMessage = (name: string): string => `“${name}” is kept. You
 export const notKeptMessage = (name: string): string =>
   `The changes to “${name}” aren’t saved. Save it as a file, or go on without them.`;
 
-/** What to say when a design from the gallery opens that someone has changed before. */
-export const changedMessage = ({ name, changedAt }: { readonly name: string; readonly changedAt: number }) =>
-  `This is the original “${name}”. You changed it before (${timeAgo(changedAt)}).`;
+/** What to say when a design from the gallery opens that someone has changed before, and may have given another name. */
+export const changedMessage = (
+  original: string,
+  { name, changedAt }: { readonly name: string; readonly changedAt: number },
+): string =>
+  `This is the original “${original}”. You changed it before (${timeAgo(changedAt)})${name === original ? '' : ` and called it “${name}”`}.`;
 
 /** What to say after saving. `name` is the name of the file. */
 export function savedMessage(

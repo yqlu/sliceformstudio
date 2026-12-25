@@ -1,8 +1,13 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { defined } from '../../../src/core/brand.ts';
 import { EMPTY_DESIGN } from '../../../src/core/model/design.ts';
+import { keeper } from '../../../src/editor/files/keepWork.ts';
+import { keptDesigns } from '../../../src/editor/files/keptDesigns.ts';
 import { galleryUrl, openTemplate, templateIn } from '../../../src/editor/files/template.ts';
 import { editorStore } from '../../../src/editor/store/editorStore.ts';
+import { FakeStorage, fakeBrowser } from '../../support/fakeBrowser.ts';
 import { galleryText } from '../../support/largeDesign.ts';
+import { EXACT_TILES } from '../../support/randomCommands.ts';
 
 describe('the address', () => {
   test.each([
@@ -89,5 +94,37 @@ describe('opening a design from the gallery', () => {
     now().open(EMPTY_DESIGN, 'faster');
     await opening;
     expect(now().fileName).toBe('faster');
+  });
+
+  describe('that someone has begun in the meantime', () => {
+    const arriveLate = async (storage: FakeStorage) => {
+      fakeBrowser(storage);
+      vi.stubGlobal('location', { search: '?template=girih_ii', pathname: '/app.html' });
+      vi.stubGlobal('history', { replaceState: () => {} });
+      const stop = keeper.start();
+      respond(new Response(galleryText('girih_ii')));
+      const opening = openTemplate('girih_ii');
+      now().run({ kind: 'addTileDef', def: defined(EXACT_TILES[0], 'triangle') });
+      await opening;
+      return stop;
+    };
+
+    test('says that this is kept', async () => {
+      const stop = await arriveLate(new FakeStorage());
+      expect(now().fileName).toBe('girih_ii');
+      expect(now().notice?.text).toBe('“before” is kept. You find it under Open.');
+      expect(keptDesigns().map(({ name }) => name)).toEqual(['before']);
+      stop();
+    });
+
+    test('asks first if this can’t be kept', async () => {
+      const stop = await arriveLate(new FakeStorage(10));
+      expect(now()).toMatchObject({ fileName: 'before', opening: null });
+      expect(now().design.palette).toHaveLength(1);
+      expect(now().notice?.text).toContain('The changes to “before” aren’t saved.');
+      now().notice?.action?.run();
+      await vi.waitFor(() => expect(now().fileName).toBe('girih_ii'));
+      stop();
+    });
   });
 });

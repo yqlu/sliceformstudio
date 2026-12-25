@@ -9,7 +9,7 @@ export function DesignName() {
   const name = useEditor((state) => state.opening ?? state.fileName);
   const state = useEditor((now) => {
     if (!hasUnsavedChanges(now)) return null;
-    return now.keptAs === null ? 'Not saved' : 'Kept in this browser';
+    return now.keptAs === null || now.cannotKeep ? 'Not saved' : 'Kept in this browser';
   });
   const field = useRef<HTMLInputElement>(null);
   const show = (text: string) => {

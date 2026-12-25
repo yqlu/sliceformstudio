@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { openSaved } from '../support/savedFile.ts';
+import { nameField } from './support/bar.ts';
 import type { EditorPage } from './support/editorPage.ts';
 import { downloadBy } from './support/files.ts';
 import { expect, test } from './support/test.ts';
@@ -13,8 +14,6 @@ declare global {
     isReadOnly: boolean;
   }
 }
-
-const nameField = (page: Page) => page.getByRole('textbox', { name: 'Name of the design' });
 
 /** Puts something in the place of the system's window, which no test can use. */
 const withSystemWindow = (page: Page) =>

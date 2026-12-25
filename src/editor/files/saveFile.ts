@@ -2,7 +2,7 @@ import type { Design } from '../../core/model/design.ts';
 import { UNTITLED } from '../store/createEditorStore.ts';
 import { editorStore } from '../store/editorStore.ts';
 import { savedMessage } from '../text/messages.ts';
-import { releaseAllBut } from './claims.ts';
+import { claimOnly } from './claims.ts';
 import { fileNameFrom } from './fileName.ts';
 import { keeper } from './keepWork.ts';
 import { pickFile, writeTo } from './pickFile.ts';
@@ -67,7 +67,7 @@ function goOnAs(name: string): void {
   if (keptAs !== null) {
     keeper.keepNow();
     setKeptAs(null);
-    releaseAllBut(null);
+    claimOnly(null);
   }
   rename(name);
 }

@@ -1,13 +1,12 @@
 import { mkdir, writeFile } from 'node:fs/promises';
-import type { Page } from '@playwright/test';
 import { EMPTY_DESIGN } from '../../src/core/model/design.ts';
 import { galleryText } from '../support/largeDesign.ts';
 import { corpusText } from '../support/recordings.ts';
 import { openSaved, withoutIds } from '../support/savedFile.ts';
+import { nameField } from './support/bar.ts';
 import { downloadBy, dropFiles } from './support/files.ts';
 import { expect, test } from './support/test.ts';
 
-const nameField = (page: Page) => page.getByRole('textbox', { name: 'Name of the design' });
 const HEXAGONS = 'tests/corpus/starter/hexagons.slfm';
 
 /** Without what a person can't see: ids and the view. */

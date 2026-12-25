@@ -1,17 +1,6 @@
-import type { Page } from '@playwright/test';
-import { EditorPage } from './support/editorPage.ts';
+import { isKept, move, nameField } from './support/bar.ts';
 import { dropFiles } from './support/files.ts';
 import { expect, test } from './support/test.ts';
-
-const nameField = (page: Page) => page.getByRole('textbox', { name: 'Name of the design' });
-const isKept = (page: Page) => expect(page.getByText('Kept in this browser', { exact: true })).toBeVisible();
-
-/** Moves the first group to the right, in px. */
-async function move(editor: EditorPage, x: number): Promise<void> {
-  await expect.poll(async () => (await editor.groups()).length).toBeGreaterThan(0);
-  const { middle } = await editor.tile(0);
-  await editor.drag(middle, { x: middle.x + x, y: middle.y });
-}
 
 test('work goes on after a reload, one click away', async ({ editor, page }) => {
   await editor.open();
@@ -125,58 +114,45 @@ test('kept designs can be removed, and that can be undone', async ({ editor, pag
   await expect(page.getByRole('button', { name: /^Hexagons just now/ })).toBeHidden();
 });
 
-test.describe('in two tabs', () => {
-  test('two designs are kept side by side', async ({ editor, page, context }) => {
-    const other = new EditorPage(await context.newPage());
+test('a link to the gallery also finds what got another name', async ({ editor, page }) => {
+  await editor.open('girih_ii');
+  await move(editor, 120);
+  await nameField(page).fill('My star');
+  await nameField(page).press('Enter');
+  await isKept(page);
+  // The second time, it was opened from the storage in between.
+  for (let i = 0; i < 2; i++) {
     await editor.open('girih_ii');
-    await other.open('girih_ii');
-    await move(editor, 60);
-    await move(other, 80);
-    await isKept(page);
-    await isKept(other.page);
-    await editor.open();
-    await expect(page.getByRole('button', { name: /^girih_ii just now/ })).toHaveCount(2);
-    expect(other.complaints).toEqual([]);
-  });
-
-  test('one that is open in the other tab opens as a copy', async ({ editor, page, context }) => {
-    await editor.open();
-    await editor.button('Squares').click();
-    await move(editor, 60);
-    await isKept(page);
-
-    const other = new EditorPage(await context.newPage());
-    await other.open();
-    await other.page.getByRole('button', { name: /^Squares just now/ }).click();
-    await expect(other.notice).toContainText(
-      '“Squares” is open in another tab, so you go on with a copy here.',
+    await expect(editor.notice).toContainText(
+      'This is the original “girih_ii”. You changed it before (just now) and called it “My star”.',
     );
-    await move(other, 80);
-    await isKept(other.page);
-    await move(editor, -80);
-    await page.waitForTimeout(1800);
-    await other.page.reload();
-    await expect(other.page.getByRole('button', { name: /^Squares just now/ })).toHaveCount(2);
-    expect(other.complaints).toEqual([]);
-  });
+    await editor.button('Go on with yours').click();
+    await expect(nameField(page)).toHaveValue('My star');
+    await move(editor, 20);
+  }
+});
 
-  test('once the other tab is closed, it goes on with the same one', async ({ editor, page, context }) => {
-    const other = new EditorPage(await context.newPage());
-    await other.open();
-    await other.button('Squares').click();
-    await move(other, 80);
-    await isKept(other.page);
-    await other.page.close();
-    await editor.open();
-    // A busy computer can take a while to close it.
-    const isFree = () => page.evaluate(async () => (await navigator.locks.query()).held?.length === 0);
-    await expect.poll(isFree).toBe(true);
-    await page.getByRole('button', { name: /^Squares just now/ }).click();
-    await move(editor, 40);
-    await isKept(page);
-    await editor.open();
-    await expect(page.getByRole('button', { name: /^Squares just now/ })).toHaveCount(1);
+test('if the storage gets full, the bar says that the last changes aren’t kept', async ({ editor, page }) => {
+  await editor.open('girih_ii');
+  await move(editor, 120);
+  await isKept(page);
+  await page.evaluate(() => {
+    for (let size = 5_000_000; size >= 1; size = Math.floor(size / 2)) {
+      try {
+        for (let i = 0; ; i++) localStorage.setItem(`other ${size} ${i}`, 'x'.repeat(size));
+      } catch {
+        // Then something smaller.
+      }
+    }
   });
+  await page.keyboard.press('d');
+  await expect(editor.notice).toContainText('This browser can’t keep your changes');
+  await expect(page.getByRole('banner')).toContainText('Not saved');
+  await page.evaluate(() => {
+    for (const key of Object.keys(localStorage)) if (key.startsWith('other')) localStorage.removeItem(key);
+  });
+  await page.keyboard.press('d');
+  await isKept(page);
 });
 
 test.describe('if the browser stores nothing', () => {

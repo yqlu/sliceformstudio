@@ -1,11 +1,13 @@
 import { X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { newId, useEditor } from '../store/editorStore.ts';
+import { editorStore, newId, useEditor } from '../store/editorStore.ts';
+import { CANNOT_KEEP } from '../text/messages.ts';
 import { timeAgo } from '../text/time.ts';
 import { Button } from '../ui/button.tsx';
 import { IconButton } from '../ui/icon-button.tsx';
+import { claimedDesigns } from './claims.ts';
 import { DESIGN_GRID, DesignButton } from './DesignButton.tsx';
-import { type KeptDesign, keepDesign, keptDesigns, removeKept } from './keptDesigns.ts';
+import { bringBack, type KeptDesign, keptDesigns, removeKept } from './keptDesigns.ts';
 import { openKept } from './openKept.ts';
 import { pictureOf } from './picture.ts';
 import { loadReader } from './readDesign.ts';
@@ -17,21 +19,31 @@ export function useKeptDesigns(): readonly KeptDesign[] {
   return designs.filter(({ id }) => id !== current);
 }
 
-export const KeptDesigns = ({ designs }: { readonly designs: readonly KeptDesign[] }) => (
-  <ul className={`-mx-2 ${DESIGN_GRID}`}>
-    {designs.map((kept) => (
-      <KeptCard key={kept.id} kept={kept} />
-    ))}
-  </ul>
-);
+export function KeptDesigns({ designs }: { readonly designs: readonly KeptDesign[] }) {
+  const [inUse, setInUse] = useState<ReadonlySet<string>>();
+  useEffect(() => void claimedDesigns().then(setInUse), []);
+  return (
+    <ul className={`-mx-2 ${DESIGN_GRID}`}>
+      {designs.map((kept) => (
+        <KeptCard key={kept.id} kept={kept} isElsewhere={inUse?.has(kept.id)} />
+      ))}
+    </ul>
+  );
+}
 
-function KeptCard({ kept }: { readonly kept: KeptDesign }) {
+interface KeptCardProps {
+  readonly kept: KeptDesign;
+  /** Whether another tab works on it and would store it again. undefined until that is known. */
+  readonly isElsewhere: boolean | undefined;
+}
+
+function KeptCard({ kept, isElsewhere }: KeptCardProps) {
   const [isRemoved, setRemoved] = useState(false);
   const card = useRef<HTMLLIElement>(null);
   const picture = usePicture(kept);
   const change = (remove: boolean) => {
     if (remove) removeKept(kept.id);
-    else keepDesign(kept);
+    else if (!bringBack(kept)) return editorStore.getState().say(CANNOT_KEEP, 'error');
     setRemoved(remove);
     // The button that was just pressed is about to go away.
     requestAnimationFrame(() => card.current?.querySelector('button')?.focus());
@@ -46,13 +58,15 @@ function KeptCard({ kept }: { readonly kept: KeptDesign }) {
         <>
           <DesignButton
             name={kept.name}
-            about={timeAgo(kept.changedAt)}
+            about={isElsewhere ? 'Open in another tab' : timeAgo(kept.changedAt)}
             picture={picture}
             onClick={() => void openKept(kept)}
           />
-          <div className="absolute right-1 bottom-2">
-            <IconButton icon={X} label={`Remove “${kept.name}”`} onClick={() => change(true)} />
-          </div>
+          {isElsewhere === false && (
+            <div className="absolute right-1 bottom-2">
+              <IconButton icon={X} label={`Remove “${kept.name}”`} onClick={() => change(true)} />
+            </div>
+          )}
         </>
       )}
     </li>

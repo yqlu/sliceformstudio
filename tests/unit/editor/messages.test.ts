@@ -91,7 +91,7 @@ test('what can happen to files is said in whole sentences', () => {
   for (const outcome of ['saved', 'withoutDraft', 'broken', 'notLoaded'] as const)
     expectPlain(savedMessage(outcome, 'star'));
   for (const message of [copyMessage, keptMessage, notKeptMessage]) expectPlain(message('star'));
-  expectPlain(changedMessage({ name: 'star', changedAt: 0 }));
+  for (const name of ['star', 'moon']) expectPlain(changedMessage('star', { name, changedAt: 0 }));
   for (const text of [...Object.values(DROP_MESSAGES), CANNOT_KEEP, PART_MISSING]) expectPlain(text);
 });
 

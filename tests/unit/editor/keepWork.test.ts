@@ -4,7 +4,7 @@ import type { Command } from '../../../src/core/commands/command.ts';
 import { translation } from '../../../src/core/geometry/space.ts';
 import { type Design, EMPTY_DESIGN } from '../../../src/core/model/design.ts';
 import { keeper } from '../../../src/editor/files/keepWork.ts';
-import { keptDesigns } from '../../../src/editor/files/keptDesigns.ts';
+import { keepDesign, keptDesigns, removeKept } from '../../../src/editor/files/keptDesigns.ts';
 import type { Draft } from '../../../src/editor/store/editorState.ts';
 import { editorStore } from '../../../src/editor/store/editorStore.ts';
 import { FakeStorage, fakeBrowser } from '../../support/fakeBrowser.ts';
@@ -18,6 +18,15 @@ const place: Command = { kind: 'placeTile', def: SQUARE.id, at: translation(0, 0
 const tilesIn = (text: string) => openSaved(text).groups.length;
 /** Name and number of tiles of everything that is stored. */
 const stored = () => keptDesigns().map(({ name, text }) => [name, tilesIn(text)]);
+
+/** Leaves no room for anything. */
+function fill(storage: FakeStorage): void {
+  try {
+    for (let text = 'x'; ; text += 'x') storage.setItem('other', text);
+  } catch {
+    // It is full now.
+  }
+}
 
 let stop = () => {};
 function start(storage?: FakeStorage) {
@@ -146,6 +155,110 @@ describe('a design is kept', () => {
   });
 });
 
+describe('a copy that another tab has touched', () => {
+  const change = (window: EventTarget) => {
+    now().run(place);
+    vi.advanceTimersByTime(2000);
+    const [copy] = keptDesigns();
+    // Only the other tabs hear of a change.
+    const tell = () => window.dispatchEvent(new Event('storage'));
+    return { copy: defined(copy, 'copy'), tell };
+  };
+
+  test('is stored again at once if it was removed', () => {
+    const { copy, tell } = change(start().window);
+    removeKept(copy.id);
+    tell();
+    expect(keptDesigns()).toMatchObject([{ id: copy.id, name: 'star', text: copy.text }]);
+    expect(now()).toMatchObject({ keptAs: copy.id, cannotKeep: false });
+  });
+
+  test('is stored again before the page is left, also if nothing was heard of it', () => {
+    const { window, leave } = start();
+    const { copy } = change(window);
+    removeKept(copy.id);
+    expect(leave()).toEqual({ asks: false });
+    expect(stored()).toEqual([['star', 1]]);
+  });
+
+  test('is missed if there is no room for it any more', () => {
+    const storage = new FakeStorage(1000);
+    const { window, leave } = start(storage);
+    const { copy, tell } = change(window);
+    removeKept(copy.id);
+    fill(storage);
+    tell();
+    expect(now().cannotKeep).toBe(true);
+    expect(now().notice?.text).toContain('can’t keep');
+    expect(leave()).toEqual({ asks: true });
+  });
+
+  test('stays as that tab wrote it, and this one gets another', () => {
+    const { copy, tell } = change(start().window);
+    keepDesign({ ...copy, name: 'theirs', changedAt: copy.changedAt + 1 });
+    tell();
+    expect(now().keptAs).not.toBe(copy.id);
+    now().run(place);
+    vi.advanceTimersByTime(2000);
+    expect(stored()).toEqual([
+      ['star', 2],
+      ['theirs', 1],
+    ]);
+  });
+
+  test('doesn’t come back if all of the design is gone', () => {
+    const { copy, tell } = change(start().window);
+    now().run([{ kind: 'clearCanvas' }, { kind: 'deleteTileDef', def: SQUARE.id }]);
+    removeKept(copy.id);
+    tell();
+    expect(stored()).toEqual([]);
+  });
+
+  test('is none of its business if it is about another design', () => {
+    const { storage, window } = start();
+    const { tell } = change(window);
+    now().run(place);
+    const write = vi.spyOn(storage, 'setItem');
+    tell();
+    expect(write).not.toHaveBeenCalled();
+  });
+});
+
+test('a new design is kept although the clock was set back', async () => {
+  const { storage } = start();
+  const hour = 3_600_000;
+  for (let i = 0; i < 12; i++) {
+    keepDesign({
+      id: `old ${i}`,
+      name: `old ${i}`,
+      changedAt: Date.now() + hour + i,
+      isSaved: true,
+      template: null,
+      text: '',
+    });
+  }
+  for (const name of ['first', 'second']) {
+    now().open(WITH_SQUARE, name);
+    now().run(place);
+    vi.advanceTimersByTime(2000);
+    await vi.waitFor(() => expect(Object.keys(storage)).toHaveLength(12));
+  }
+  expect(keptDesigns().map(({ name }) => name)).toEqual([
+    'second',
+    'first',
+    ...Array.from({ length: 10 }, (_, i) => `old ${11 - i}`),
+  ]);
+});
+
+test('a copy knows which design in the gallery it was made from', () => {
+  start();
+  now().open(WITH_SQUARE, 'girih', { template: 'girih' });
+  now().run(place);
+  now().rename('My star');
+  vi.advanceTimersByTime(2000);
+  expect(keptDesigns()).toMatchObject([{ name: 'My star', template: 'girih' }]);
+});
+
 describe('changes in a panel', () => {
   const motif = (angle: number): readonly Command[] => [
     {
@@ -251,5 +364,33 @@ describe('without room in the storage', () => {
     vi.advanceTimersByTime(2000);
     expect(now().notice).toBe(said);
     expect(now().design.groups).toHaveLength(2);
+  });
+
+  test('that is said again for the next design', () => {
+    start(new FakeStorage(100));
+    now().run(place);
+    vi.advanceTimersByTime(2000);
+    now().open(WITH_SQUARE, 'moon');
+    expect(now()).toMatchObject({ notice: null, cannotKeep: false });
+    now().run(place);
+    vi.advanceTimersByTime(2000);
+    expect(now().notice?.text).toContain('can’t keep');
+  });
+
+  test('an older copy doesn’t count, until there is room for a new one', () => {
+    const { storage } = start(new FakeStorage(2000));
+    now().run(place);
+    vi.advanceTimersByTime(2000);
+    expect(now()).toMatchObject({ keptAs: expect.any(String), cannotKeep: false });
+    fill(storage);
+    now().run(place);
+    vi.advanceTimersByTime(2000);
+    expect(now()).toMatchObject({ keptAs: expect.any(String), cannotKeep: true });
+    expect(stored()).toEqual([['star', 1]]);
+    storage.removeItem('other');
+    now().run(place);
+    vi.advanceTimersByTime(2000);
+    expect(now().cannotKeep).toBe(false);
+    expect(stored()).toEqual([['star', 3]]);
   });
 });

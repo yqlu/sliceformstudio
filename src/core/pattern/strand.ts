@@ -230,11 +230,13 @@ export const segmentsOf = (vertices: readonly Point<'tile'>[]): readonly Line<'t
 export interface Stop {
   readonly point: Point<'tile'>;
   readonly crossing: boolean;
+  /** The strands that cross this one here, except for those that end here as well. */
+  readonly others: readonly number[];
 }
 
 /**
- * Both ends, corners and crossings in order, without neighbours that are within a pixel of each other.
- * The optimizer counts segments along this list.
+ * Both ends, corners and crossings in order. Neighbours that are within a pixel of each other are one stop,
+ * which is where the first of them is and of its kind. The optimizer counts segments along this list.
  */
 export function stopsOf(strand: Strand): readonly Stop[] {
   const last = strand.vertices.length - 1;
@@ -242,12 +244,20 @@ export function stopsOf(strand: Strand): readonly Stop[] {
     const crossing = i === 0 ? strand.start.crosses : i === last ? strand.end.crosses : false;
     const between = strand.crossings
       .filter((c) => c.segment === i)
-      .map((c) => ({ point: c.point, crossing: true }));
-    return [{ point: vertex, crossing }, ...between];
+      .map((c) => ({ point: c.point, crossing: true, others: [c.other] }));
+    return [{ point: vertex, crossing, others: [] }, ...between];
   });
-  return all
-    .filter((stop, i) => i === 0 || !samePlace(stop.point, defined(all[i - 1], 'stop').point))
-    .map(({ point, crossing }) => ({ point: { x: round6(point.x), y: round6(point.y) }, crossing }));
+  const stops: { readonly first: Stop; readonly others: number[] }[] = [];
+  all.forEach((stop, i) => {
+    const before = all[i - 1];
+    if (before && samePlace(stop.point, before.point)) stops.at(-1)?.others.push(...stop.others);
+    else stops.push({ first: stop, others: [...stop.others] });
+  });
+  return stops.map(({ first: { point, crossing }, others }) => ({
+    point: { x: round6(point.x), y: round6(point.y) },
+    crossing,
+    others,
+  }));
 }
 
 /** Outer list: split at creases. Inner list: split at slits. */

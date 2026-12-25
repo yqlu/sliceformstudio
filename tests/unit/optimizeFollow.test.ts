@@ -1,8 +1,17 @@
 import { describe, expect, test } from 'vitest';
-import { defined, degrees, strandIndex, tileDefId } from '../../src/core/brand.ts';
-import type { Design } from '../../src/core/model/design.ts';
+import {
+  defined,
+  degrees,
+  edgeIndex,
+  groupId,
+  strandIndex,
+  tileDefId,
+  tileId,
+} from '../../src/core/brand.ts';
+import { identity } from '../../src/core/geometry/space.ts';
+import { type Design, EMPTY_DESIGN } from '../../src/core/model/design.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
-import type { TileDef } from '../../src/core/model/tile.ts';
+import type { CustomTemplate, TileDef } from '../../src/core/model/tile.ts';
 import type { Constraint } from '../../src/core/optimize/constraint.ts';
 import { followStrands } from '../../src/core/optimize/follow.ts';
 import { createObjective, type Objective, REFUSED } from '../../src/core/optimize/objective.ts';
@@ -19,7 +28,7 @@ import {
   unwrap,
   valuesOf,
 } from '../support/optimize.ts';
-import { corpusText, DESIGNS, recordedScenario } from '../support/recordings.ts';
+import { corpusText, DESIGNS, recordedScenario, type XY } from '../support/recordings.ts';
 
 const hankinDefs = DESIGNS.flatMap((name) => {
   const { design } = openCorpus(name);
@@ -136,4 +145,66 @@ test('a run measures the picked strands to the end, and says which numbers they 
     before.map(({ edges, corners }) => ({ edges, corners })),
   );
   expect(after.map(({ number }) => number)).not.toEqual(before.map(({ number }) => number));
+});
+
+describe('three strands that cross each other', () => {
+  // One runs from side to side. The other two go from the bottom to the top and cross near its middle. Moving
+  // the corner of the second one along can change which of the others a strand meets first.
+  const template = (start: number, end: number, offset: number, corner?: XY): CustomTemplate => ({
+    edges: {
+      kind: 'manual',
+      pairs: [{ start: edgeIndex(start, 4), end: edgeIndex(end, 4), flipped: false }],
+    },
+    startOffset: offset,
+    endOffset: offset,
+    symmetry: 'none',
+    controlPoints: corner ? [{ x: corner[0], y: corner[1] }] : [],
+  });
+  const withCorner = (corner: XY): TileDef => ({
+    id: tileDefId('square'),
+    shape: { kind: 'regular', sides: 4 },
+    motif: {
+      kind: 'custom',
+      templates: [template(1, 3, 0), template(0, 2, 0.3, corner), template(0, 2, -0.3)],
+    },
+  });
+  const crossedByThird = (def: TileDef) => generateStrands(def)[2]?.crossings.map(({ other }) => other);
+  const before = withCorner([-0.4, 0.1]);
+
+  test('are not followed to a motif where they cross in another order', () => {
+    const [near, far] = [withCorner([-0.3, 0.1]), withCorner([0.3, 0.1])];
+    expect([before, near, far].map((def) => sequence(def, 2))).toEqual(['oxxo', 'oxxo', 'oxxo']);
+    expect([before, near, far].map(crossedByThird)).toEqual([
+      [0, 1],
+      [0, 1],
+      [1, 0],
+    ]);
+    expect(followStrands(before, near)).toEqual([0, 1, 2]);
+    expect(followStrands(before, far)).toBeNull();
+  });
+
+  test('still cross in the same order after a run, so a segment ends at the strand it was picked at', () => {
+    const [tile, group] = [tileId('tile'), groupId('group')];
+    const design: Design = {
+      ...EMPTY_DESIGN,
+      palette: [before],
+      groups: [
+        {
+          kind: 'measured',
+          id: group,
+          toCanvas: identity(),
+          tiles: [{ id: tile, def: before.id, toGroup: identity() }],
+          planarJoins: [],
+          nonPlanarJoins: [],
+        },
+      ],
+    };
+    const segment = { strand: { tile, strand: strandIndex(2) }, from: 0, to: 1 };
+    const vary = [{ kind: 'controlPoint', def: before.id, template: 1, point: 0 }] as const;
+    // From its start to the first strand it crosses, which is the one that can't move.
+    const constraint = makeConstraint('lengthOf', [segment, segment], 20, vary);
+    const { motifs, design: after } = optimized(design, [constraint]);
+    expect(crossedByThird(defOf(after, before.id))).toEqual([0, 1]);
+    expect(motifs).toEqual([]);
+  });
 });

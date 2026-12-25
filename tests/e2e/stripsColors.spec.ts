@@ -111,8 +111,8 @@ test.describe('pointing', () => {
     await page.mouse.move(100, (await list.row(29).boundingBox())?.y ?? 0);
     await page.mouse.move(100, ((await list.row(29).boundingBox())?.y ?? 0) + 9);
     await expect.poll(() => list.pointedOut()).toEqual([29]);
-    await switchTo(page, 'Tiles');
-    await switchTo(page, 'Strips');
+    // With the keyboard, while the mouse stays there.
+    for (const mode of ['Tiles', 'Strips']) await editor.button(mode).press('Enter');
     await expect(list.region).toBeVisible();
     await expect.poll(() => list.pointedOut()).toEqual([]);
   });
@@ -330,6 +330,8 @@ test.describe('dragging a row', () => {
     await list.row(30).focus();
     await page.keyboard.press('Space');
     await expect(list.landing).toHaveCount(1);
+    // Otherwise screen readers would keep the arrow keys for themselves.
+    await expect(list.row(30)).toBeFocused();
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('ArrowDown');
     await says('Red, place 3 of 8');

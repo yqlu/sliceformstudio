@@ -10,7 +10,7 @@ import { layOut } from '../../src/core/file/layout.ts';
 import { type OpenError, openDesign } from '../../src/core/file/openDesign.ts';
 import { saveDesign } from '../../src/core/file/saveDesign.ts';
 import { designSchema } from '../../src/core/file/schema.ts';
-import { identity, translation } from '../../src/core/geometry/space.ts';
+import { compose, identity, scaling, translation } from '../../src/core/geometry/space.ts';
 import { type Design, EMPTY_DESIGN } from '../../src/core/model/design.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
 import type { Motif } from '../../src/core/model/tile.ts';
@@ -21,11 +21,12 @@ import { recolorStrips } from '../../src/core/trace/recolor.ts';
 import { groupAt, mustRun, tileAt } from '../support/commands.ts';
 import { idSource, openExact } from '../support/compare.ts';
 import { corpusText } from '../support/recordings.ts';
-import { expectSameAfterSaving, openSaved, withoutIds } from '../support/savedFile.ts';
+import { expectSameAfterSaving, openSaved, savedText, withoutIds } from '../support/savedFile.ts';
 import { generatedStrands, traceAll } from '../support/trace.ts';
 
 /** Has every field and every variant that a version 1 file can have. Never change it: people have such files. */
 const VERSION_1 = readFileSync(new URL('../files/version-1.slfm', import.meta.url), 'utf8');
+const VIEW = compose(translation<'screen'>(-40, 12.5), scaling<'canvas', 'screen'>(1.25));
 
 /** The names of all fields, and all words that tell variants apart, as "kind: star". */
 function vocabularyOf(text: string): readonly string[] {
@@ -58,7 +59,7 @@ describe('a file of version 1', () => {
       ['exact', 3],
       ['measured', 3],
     ]);
-    expect(saveDesign(design)).toBe(VERSION_1);
+    expect(saveDesign(design, VIEW)).toBe(VERSION_1);
   });
 
   test('paints the same strands, because motifs still list theirs in the same order', () => {
@@ -81,14 +82,17 @@ describe('a file of version 1', () => {
 
   test('has all fields and variants. New ones need a new version, see docs/file-format.md', () => {
     expect(FILE_VERSION).toBe(1);
-    expect(vocabularyOf(VERSION_1).filter((word) => word !== 'version')).toEqual(vocabularyOfSchema());
+    // These two are for files only.
+    const besides = ['version', 'view'];
+    const words = vocabularyOf(VERSION_1).filter((word) => !besides.includes(word));
+    expect(words).toEqual(vocabularyOfSchema());
   });
 });
 
 describe('saving', () => {
   test('gives the same text for the same design, whatever its ids and the order of its fields are', () => {
     const design = openExact('gallery/brimstone_colored');
-    const text = saveDesign(design);
+    const text = savedText(design);
     const other = openDesign(text, idSource('other'));
     const reversed = <T>(value: T): T => {
       if (typeof value !== 'object' || value === null) return value;
@@ -100,14 +104,14 @@ describe('saving', () => {
       ) as T;
     };
     expect(other.ok && other.value).not.toEqual(design);
-    expect(other.ok && saveDesign(reversed(other.value))).toBe(text);
+    expect(other.ok && savedText(reversed(other.value))).toBe(text);
   });
 
   test('changes few lines when little changes in the design', () => {
     const before = openExact('gallery/brimstone_colored');
     const [first, second] = before.palette;
     const def = defined(first, 'definition').id;
-    const lines = (design: Design) => saveDesign(design).split('\n');
+    const lines = (design: Design) => savedText(design).split('\n');
     /** Lines that are gone after a command, and new ones. */
     const difference = (command: Command) => {
       const [old, now] = [lines(before), lines(mustRun(before, command, idSource('new')))];
@@ -128,9 +132,12 @@ describe('saving', () => {
   });
 
   test('works even if something is wrong with the design', () => {
-    const view = { ...EMPTY_DESIGN.view, a: Number.NaN };
-    const text = saveDesign({ ...openExact('starter/hexagons'), view });
-    expect(openDesign(text, idSource())).toEqual({ ok: false, error: { kind: 'malformed', path: 'view.a' } });
+    const design = openExact('starter/hexagons');
+    const text = savedText({ ...design, settings: { ...design.settings, extension: Number.NaN } });
+    expect(openDesign(text, idSource())).toEqual({
+      ok: false,
+      error: { kind: 'malformed', path: 'settings.extension' },
+    });
     expect(JSON.parse(text).groups[0].tiles).toHaveLength(7);
   });
 
@@ -206,7 +213,6 @@ describe('opening', () => {
     ['a place out of reach', (f) => (f.groups[1].toCanvas.e = 1e17), at('groups.1.toCanvas.e')],
     ['a flattened tile', (f) => (f.groups[1].tiles[0].toGroup.a = 0), at('groups.1.tiles.0.toGroup')],
     ['a flattened group', (f) => (f.groups[1].toCanvas.d = 0), at('groups.1.toCanvas')],
-    ['a view that shows nothing', (f) => (f.view.a = 0), at('view')],
   ])('a file with %s names the place', (_, damage, error) => {
     expect(open(changed(damage))).toEqual({ ok: false, error });
   });
@@ -230,7 +236,7 @@ describe('opening', () => {
 
   test('works with a byte order mark and Windows line endings', () => {
     const windows = (text: string) => `\uFEFF${text.replaceAll('\n', '\r\n')}`;
-    expect(saveDesign(openSaved(windows(VERSION_1)))).toBe(VERSION_1);
+    expect(saveDesign(openSaved(windows(VERSION_1)), VIEW)).toBe(VERSION_1);
     const old = corpusText('starter/hexagons');
     expect(open(windows(old))).toEqual(open(old));
   });
@@ -274,7 +280,14 @@ describe('opening', () => {
       file.groups[0].tiles[0].note = 'in the middle';
       file.palette[0].motif.width = 3;
     });
-    expect(saveDesign(openSaved(text))).toBe(VERSION_1);
+    expect(saveDesign(openSaved(text), VIEW)).toBe(VERSION_1);
+  });
+
+  test.each<[string, (file: Json) => void]>([
+    ['shows nothing', (f) => (f.view.a = 0)],
+    ['isn’t there', (f) => delete f.view],
+  ])('doesn’t mind a view that %s', (_, damage) => {
+    expect(saveDesign(openSaved(changed(damage)), VIEW)).toBe(VERSION_1);
   });
 
   test('keeps settings within what the sliders offer', () => {
@@ -320,7 +333,7 @@ describe('opening', () => {
     expect(openSaved(text).groups.flatMap(({ tiles }) => tiles.map(({ id }) => id))).not.toContain(
       tileId('0.0'),
     );
-    expect(saveDesign(openSaved(text))).toBe(VERSION_1);
+    expect(saveDesign(openSaved(text), VIEW)).toBe(VERSION_1);
   });
 });
 
@@ -347,7 +360,7 @@ test('a damaged file is refused or gives a design that everything else can work 
       'gallery/foliage_colored',
       'old/mandala_cropped',
       'old/5star_infer_v02',
-    ].map((name) => saveDesign(openExact(name))),
+    ].map((name) => savedText(openExact(name))),
   ];
   const values = [
     'null',

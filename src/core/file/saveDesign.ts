@@ -1,14 +1,18 @@
+import type { Affine } from '../geometry/space.ts';
 import type { Design } from '../model/design.ts';
 import { FILE_VERSION } from './compactText.ts';
 import { withIdsByPlace } from './ids.ts';
 import { layOut } from './layout.ts';
 import { designSchema } from './schema.ts';
 
-/** The text of a .slfm file, which openDesign reads. */
-export function saveDesign(design: Design): string {
+/**
+ * The text of a .slfm file, which openDesign reads. The view is what part of the canvas was on the screen. Every file of
+ * this version has it, but it isn't part of the design, and openDesign ignores it.
+ */
+export function saveDesign(design: Design, view: Affine<'canvas', 'screen'>): string {
   const named = withIdsByPlace(design);
   // This puts the fields in the order of the schema, so that equal designs give equal files. If there is something wrong
   // with the design, it is still better to have a file than none.
   const ordered = designSchema.safeParse(named);
-  return `${layOut({ version: FILE_VERSION, ...(ordered.success ? ordered.data : named) })}\n`;
+  return `${layOut({ version: FILE_VERSION, ...(ordered.success ? ordered.data : named), view })}\n`;
 }

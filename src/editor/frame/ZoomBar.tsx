@@ -9,7 +9,7 @@ import { Tooltip } from '../ui/tooltip.tsx';
 
 export function ZoomBar() {
   const isShown = !useEditor(isAtStart);
-  const percent = `${Math.round(useEditor(({ design }) => design.view.a) * 100)}%`;
+  const percent = `${Math.round(useEditor(({ view }) => view.a) * 100)}%`;
   if (!isShown) return null;
   return (
     <fieldset

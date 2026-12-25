@@ -7,7 +7,7 @@ import { inferMotifs } from '../../src/core/commands/infer.ts';
 import { exactLength, UNIT } from '../../src/core/exact/length.ts';
 import { piFraction } from '../../src/core/exact/ring.ts';
 import { openDesign } from '../../src/core/file/openDesign.ts';
-import { saveDesign } from '../../src/core/file/saveDesign.ts';
+
 import { toRadians } from '../../src/core/geometry/numeric.ts';
 import { distanceToSegment } from '../../src/core/geometry/segment.ts';
 import type { Point } from '../../src/core/geometry/space.ts';
@@ -27,6 +27,7 @@ import { extendSections, sectionsOfPath } from '../../src/core/trace/sections.ts
 import type { Strip, StripLengths } from '../../src/core/trace/strip.ts';
 import { idSource } from '../support/compare.ts';
 import { type TracedWith, writtenLike } from '../support/sameStrips.ts';
+import { savedText } from '../support/savedFile.ts';
 import {
   around,
   goldenTriangles,
@@ -304,7 +305,7 @@ test.each([
         .sort();
     expect(described(found)).toEqual(described(generateStrands(index.def(def))));
     // They are in the file as well, because the angle doesn't follow from anything else there.
-    const opened = openDesign(saveDesign(after.value), idSource('opened'));
+    const opened = openDesign(savedText(after.value), idSource('opened'));
     if (!opened.ok) throw new Error(opened.error.kind);
     expect(
       opened.value.groups.flatMap(({ tiles }) => tiles.flatMap((tile) => tile.ownStrands ?? [])),

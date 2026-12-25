@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest';
 import { defined, degrees, edgeIndex, groupId, tileDefId, tileId } from '../../../src/core/brand.ts';
 import type { Command } from '../../../src/core/commands/command.ts';
 import { openDesign } from '../../../src/core/file/openDesign.ts';
-import { compose, identity, translation } from '../../../src/core/geometry/space.ts';
+import { translation } from '../../../src/core/geometry/space.ts';
 import { type Design, EMPTY_DESIGN } from '../../../src/core/model/design.ts';
 import { DesignIndex, indexDesign } from '../../../src/core/model/designIndex.ts';
 import type { Motif, TileDef } from '../../../src/core/model/tile.ts';
@@ -232,36 +232,16 @@ describe('a draft', () => {
   });
 });
 
-describe('the view', () => {
-  const view = compose(translation<'canvas', 'screen'>(30, 40), identity<'canvas', 'canvas'>());
-
-  test('is no undo step and leaves redo alone', () => {
-    const { now } = editor();
-    now().run(place(SQUARE));
-    now().undo();
-    now().setView(view);
-    expect(now().design.view).toEqual(view);
-    expect(now().past).toEqual([]);
-    expect(now().future).toHaveLength(1);
-  });
-
-  test('stays when a change is undone and done again', () => {
-    const { now } = editor();
-    now().run(place(SQUARE));
-    now().setView(view);
-    now().undo();
-    expect(now().design.view).toEqual(view);
-    now().redo();
-    expect(now().design.view).toEqual(view);
-  });
-
-  test('moving it neither ends a preview nor counts as a change', () => {
-    const { now } = editor();
-    now().tryOut(place(SQUARE));
-    now().setView(view);
-    expect(now().preview).not.toBeNull();
-    expect(hasUnsavedChanges(now())).toBe(false);
-  });
+test('the view is no part of the design, and undo leaves it alone', () => {
+  const { now } = editor();
+  now().run(place(SQUARE));
+  const { design } = now();
+  const view = translation<'canvas', 'screen'>(30, 40);
+  now().setView(view);
+  expect(now().design).toBe(design);
+  now().undo();
+  now().redo();
+  expect(now()).toMatchObject({ design, view });
 });
 
 describe('the selection', () => {
@@ -479,13 +459,6 @@ describe('opening and saving', () => {
     expect(isAtStart(now())).toBe(false);
   });
 
-  test('every part of a design except the view counts as a change', () => {
-    for (const part of Object.keys(EMPTY_DESIGN)) {
-      const changed = { ...EMPTY_DESIGN, [part]: {} };
-      expect(hasUnsavedChanges({ design: changed, saved: EMPTY_DESIGN }), part).toBe(part !== 'view');
-    }
-  });
-
   test('switches start over, and a design with an inferred motif turns that one on', () => {
     const { now } = editor();
     now().setSwitch('planar', false);
@@ -613,15 +586,14 @@ test('any commands can be undone and done again, and the selection always points
         else if (now().design !== before) designs.push(now().design);
         check();
       }
-      const withoutView = (design: Design) => ({ ...design, view: null });
       for (const design of designs.slice(0, -1).reverse()) {
         now().undo();
-        expect(withoutView(now().design)).toEqual(withoutView(design));
+        expect(now().design).toBe(design);
         check();
       }
       for (const design of designs.slice(1)) {
         now().redo();
-        expect(withoutView(now().design)).toEqual(withoutView(design));
+        expect(now().design).toBe(design);
         check();
       }
       expect(now().future).toEqual([]);

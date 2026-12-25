@@ -1,6 +1,7 @@
 import { expect } from 'vitest';
 import { openDesign } from '../../src/core/file/openDesign.ts';
 import { saveDesign } from '../../src/core/file/saveDesign.ts';
+import { identity } from '../../src/core/geometry/space.ts';
 import type { Design } from '../../src/core/model/design.ts';
 import { idSource } from './compare.ts';
 
@@ -46,6 +47,9 @@ export function withoutIds(design: Design, value: unknown = design): unknown {
   return plain(value);
 }
 
+/** The text of a file, with a view that nobody looks at. */
+export const savedText = (design: Design): string => saveDesign(design, identity());
+
 export function openSaved(text: string): Design {
   const opened = openDesign(text, idSource('opened'));
   if (!opened.ok) throw new Error(`Could not open the file: ${JSON.stringify(opened.error)}`);
@@ -54,9 +58,9 @@ export function openSaved(text: string): Design {
 
 /** Saves the design, opens the file, and returns what is in it, which has to be the same design. */
 export function expectSameAfterSaving(design: Design): Design {
-  const text = saveDesign(design);
+  const text = savedText(design);
   const opened = openSaved(text);
   expect(withoutIds(opened)).toStrictEqual(withoutIds(design));
-  expect(saveDesign(opened)).toBe(text);
+  expect(savedText(opened)).toBe(text);
   return opened;
 }

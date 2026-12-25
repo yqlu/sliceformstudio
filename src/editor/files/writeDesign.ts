@@ -2,6 +2,7 @@ import { compactText } from '../../core/file/compactText.ts';
 import { withIdsByPlace } from '../../core/file/ids.ts';
 import { openDesign } from '../../core/file/openDesign.ts';
 import { saveDesign } from '../../core/file/saveDesign.ts';
+import type { Affine } from '../../core/geometry/space.ts';
 import type { Design } from '../../core/model/design.ts';
 import { sameData } from '../../core/model/sameData.ts';
 
@@ -12,9 +13,9 @@ interface WrittenDesign {
   readonly isSound: boolean;
 }
 
-export function writeDesign(design: Design): WrittenDesign {
+export function writeDesign(design: Design, view: Affine<'canvas', 'screen'>): WrittenDesign {
   try {
-    const text = saveDesign(design);
+    const text = saveDesign(design, view);
     return { text, isSound: opensAs(design, text) };
   } catch {
     return { text: compactText(design), isSound: false };

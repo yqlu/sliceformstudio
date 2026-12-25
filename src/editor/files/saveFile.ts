@@ -86,12 +86,12 @@ interface Written {
 async function write(): Promise<Written | null> {
   const writer = await import('./writeDesign.ts').catch(() => null);
   editorStore.getState().draft?.apply();
-  const { design, draft, fileName, say } = editorStore.getState();
+  const { design, view, draft, fileName, say } = editorStore.getState();
   if (!writer) {
     say(savedMessage('notLoaded', fileName), 'error');
     return null;
   }
-  const { text, isSound } = writer.writeDesign(design);
+  const { text, isSound } = writer.writeDesign(design, view);
   if (!isSound) {
     const file = `${nameNow()} (broken)${ENDING}`;
     download(file, text);

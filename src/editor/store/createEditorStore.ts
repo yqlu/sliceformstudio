@@ -2,6 +2,7 @@ import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { Result } from '../../core/brand.ts';
 import type { Command, CommandError } from '../../core/commands/command.ts';
 import { executeAll } from '../../core/commands/execute.ts';
+import { identity } from '../../core/geometry/space.ts';
 import { type Design, EMPTY_DESIGN } from '../../core/model/design.ts';
 import { commandMessage, INFERRED_IN_USE } from '../text/messages.ts';
 import {
@@ -58,6 +59,7 @@ export function createEditorStore(newId: () => string): EditorStore {
       fileName: UNTITLED,
       keptAs: null,
       opened: 0,
+      view: identity(),
       mode: { kind: 'tiles', selection: NOTHING },
       draft: null,
       preview: null,
@@ -106,28 +108,21 @@ export function createEditorStore(newId: () => string): EditorStore {
           lastStep: draft?.undo ? null : lastStep,
         })),
 
-      setView: (view) => {
-        const result = change(get().design, { kind: 'setView', view });
-        if (result.ok) set({ design: result.value });
-      },
+      setView: (view) => set({ view }),
 
       undo: () => {
         const { past, design, future, draft } = get();
         if (draft?.undo) return draft.undo();
         const previous = past.at(-1);
         if (!previous) return;
-        set({
-          past: past.slice(0, -1),
-          future: [design, ...future],
-          ...withDesign({ ...previous, view: design.view }),
-        });
+        set({ past: past.slice(0, -1), future: [design, ...future], ...withDesign(previous) });
       },
       redo: () => {
         const { past, design, future, draft } = get();
         if (draft?.redo) return draft.redo();
         const [next, ...later] = future;
         if (!next) return;
-        set({ past: [...past, design], future: later, ...withDesign({ ...next, view: design.view }) });
+        set({ past: [...past, design], future: later, ...withDesign(next) });
       },
 
       open: (design, fileName, { keptAs, isSaved } = { keptAs: null, isSaved: true }) =>

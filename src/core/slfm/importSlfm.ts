@@ -9,7 +9,6 @@ import { importCropPoints } from './cropPoints.ts';
 import { importDefinitions } from './definitions.ts';
 import { importGroups } from './groups.ts';
 import type { ImportError } from './importError.ts';
-import { toAffine } from './matrix.ts';
 import { documentV02, documentV03, type LegacyDocument } from './schema.ts';
 
 export type { ImportError } from './importError.ts';
@@ -60,7 +59,6 @@ function convert(file: LegacyDocument, newId: () => string): Result<MeasuredImpo
     crop: { enabled: file.cropData?.cropMode ?? true, points: [] },
     colors: importColors(file, findStrand, newId),
     settings: importSettings(file),
-    view: toAffine(file.canvasTransform),
   };
   const points = importCropPoints(file.cropData?.vertices ?? [], uncropped);
   const design: Design = { ...uncropped, crop: { ...uncropped.crop, points } };

@@ -1,8 +1,8 @@
 import { degrees, radians, tileDefId } from '../../src/core/brand.ts';
-import { saveDesign } from '../../src/core/file/saveDesign.ts';
 import { EMPTY_DESIGN } from '../../src/core/model/design.ts';
 import type { TileDef } from '../../src/core/model/tile.ts';
 import { corpusText } from '../support/recordings.ts';
+import { savedText } from '../support/savedFile.ts';
 import { expect, test } from './support/test.ts';
 
 test('a tile in the palette is turned like its definition', async ({ editor }) => {
@@ -13,7 +13,7 @@ test('a tile in the palette is turned like its definition', async ({ editor }) =
     turn: radians(turn),
   });
   await editor.openText(
-    saveDesign({ ...EMPTY_DESIGN, palette: [square('straight', 0), square('turned', Math.PI / 4)] }),
+    savedText({ ...EMPTY_DESIGN, palette: [square('straight', 0), square('turned', Math.PI / 4)] }),
   );
   const widths = await editor.palette
     .locator('[aria-pressed] svg > path:first-child')

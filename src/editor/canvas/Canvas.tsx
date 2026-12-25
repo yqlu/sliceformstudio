@@ -56,14 +56,6 @@ export function Canvas() {
   // biome-ignore lint/correctness/useExhaustiveDependencies: whenever another design was opened
   useLayoutEffect(() => currentViewport()?.fit(), [opened]);
 
-  useEffect(
-    () =>
-      editorStore.subscribe(({ design: { view } }, before) => {
-        if (view !== before.design.view) currentViewport()?.show(view);
-      }),
-    [],
-  );
-
   useEffect(() => offerJoins(editorStore), []);
 
   return (

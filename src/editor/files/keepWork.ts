@@ -2,7 +2,7 @@ import { executeAll } from '../../core/commands/execute.ts';
 import { compactText } from '../../core/file/compactText.ts';
 import type { Design } from '../../core/model/design.ts';
 import type { EditorStore } from '../store/createEditorStore.ts';
-import { type EditorState, hasUnsavedChanges, sameContent } from '../store/editorState.ts';
+import { type EditorState, hasUnsavedChanges } from '../store/editorState.ts';
 import { editorStore, newId } from '../store/editorStore.ts';
 import { CANNOT_KEEP } from '../text/messages.ts';
 import { claim, releaseAllBut } from './claims.ts';
@@ -89,7 +89,7 @@ class Keeper {
   #isDue(state: EditorState): boolean {
     const { design, draft, fileName, saved, keptAs } = state;
     if (design.palette.length === 0 && design.groups.length === 0) return false;
-    if (!sameContent(this.#kept.design, design)) return true;
+    if (design !== this.#kept.design) return true;
     if ((draft?.unsaved ?? null) !== (this.#kept.draft?.unsaved ?? null)) return true;
     return keptAs !== null && (fileName !== this.#kept.fileName || saved !== this.#kept.saved);
   }

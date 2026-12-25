@@ -104,7 +104,7 @@ describe.each(DESIGNS)('%s', (name) => {
     });
   });
 
-  test('has the recorded crop points, settings and view', () => {
+  test('has the recorded crop points and settings', () => {
     const index = indexDesign(design);
     const at = design.crop.points.map((point) => {
       const tile = index.tile(point.kind === 'edgeMidpoint' ? point.edge.tile : point.tile);
@@ -128,7 +128,6 @@ describe.each(DESIGNS)('%s', (name) => {
       expect(recorded.crop.points.some(({ at: w }) => Math.hypot(p.x - w[0], p.y - w[1]) < 1e-3)).toBe(true);
     }
     expect(design.settings).toEqual(recorded.settings);
-    expectAffine(design.view, recorded.canvasTransform, 1e-6, 'view');
   });
 });
 

@@ -1,6 +1,6 @@
 # The file format
 
-A `.slfm` file is JSON. The new app writes version 1: the `Design` type in `src/core/model/design.ts`, with a `version` in front. `tests/files/version-1.slfm` has every field and every variant that such a file can have.
+A `.slfm` file is JSON. The new app writes version 1: the `Design` type in `src/core/model/design.ts`, with a `version` in front and the `view` at the end. `tests/files/version-1.slfm` has every field and every variant that such a file can have.
 
 | Version | Written by | Read by |
 |---|---|---|
@@ -9,12 +9,12 @@ A `.slfm` file is JSON. The new app writes version 1: the `Design` type in `src/
 
 The legacy app can't open version 1.
 
-The editor also keeps designs in the storage of the browser. Those are files of version 1 too, but `compactText` writes them: without layout and with the ids of the session, because it runs every few seconds while someone works.
+The editor also keeps designs in the storage of the browser. Those are files of version 1 too, but `compactText` writes them: without layout, without the view and with the ids of the session, because it runs every few seconds while someone works.
 
 ## What is in a file
 
 - **Everything the user made, and nothing that follows from it.** Strands, crossings, strips, outlines and lengths are computed when they are needed. So are the joins of an exact group. That is why files are much smaller than the legacy ones: about an eighth of the size for most, and far less for version 0.2.
-- **The view, which is the zoom and what part of the canvas is on the screen.** It isn't part of the artwork, but a design then opens the way it was left, and one from the gallery opens the way its author framed it. It has a line of its own at the end, so it is easy to skip when comparing files. Changing only the view is no reason to ask whether to save.
+- **The view, which is the zoom and what part of the canvas is on the screen.** It isn't part of the design. `saveDesign` gets it separately, and `openDesign` ignores it, so a file without one opens too. The editor always opens a design with all of it in view, because the view in a file was made for a window of another size. It has a line of its own at the end, so it is easy to skip when comparing files.
 - **Not in a file:** the selection, undo steps, switches for beta features, dialogs.
 
 Exact lengths, angles and places are whole numbers and are never rounded. Other numbers have all the digits that JavaScript has, so a design is the same after saving and opening. The one difference is that JSON has no -0, which becomes 0.

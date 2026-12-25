@@ -1,6 +1,5 @@
 import type { Design } from '../../core/model/design.ts';
 import type { Motif } from '../../core/model/tile.ts';
-import { sameContent } from '../store/editorState.ts';
 
 /** What a step changes. */
 export interface Edited {
@@ -38,11 +37,7 @@ export function withStep({ past }: Steps, before: Edited, on: Design, setting: s
   const at = Date.now();
   const last = past.at(-1);
   const isSameStep =
-    last &&
-    setting !== null &&
-    last.setting === setting &&
-    at - last.at < SAME_STEP &&
-    sameContent(last.on, on);
+    last && setting !== null && last.setting === setting && at - last.at < SAME_STEP && last.on === on;
   return {
     past: isSameStep
       ? [...past.slice(0, -1), { ...last, at }]
@@ -79,4 +74,4 @@ export const isRedoNext = ({ future }: Steps, design: Design, others: number): b
   isNext(future[0], design, others);
 
 const isNext = (step: Step | undefined, design: Design, others: number): boolean =>
-  step !== undefined && (others === 0 || sameContent(step.on, design));
+  step !== undefined && (others === 0 || step.on === design);

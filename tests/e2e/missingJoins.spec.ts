@@ -1,8 +1,8 @@
-import { saveDesign } from '../../src/core/file/saveDesign.ts';
 import { toRadians } from '../../src/core/geometry/numeric.ts';
 import { centered, walkPolygon } from '../../src/core/model/shape.ts';
 import { recognizeDesign } from '../../src/core/recognize/design.ts';
 import { corpusText } from '../support/recordings.ts';
+import { savedText } from '../support/savedFile.ts';
 import { kitesAndDarts, outwards, TilingBuilder } from '../support/tilings.ts';
 import { expect, test } from './support/test.ts';
 
@@ -18,7 +18,7 @@ function typedTiling(): string {
     outline([1, 1.62, 1.62, 1], [216, 36, 72, 36]),
   ]);
   built.addPiece([...tiling.tiles.keys()], outwards);
-  return saveDesign(recognizeDesign(built.design).design);
+  return savedText(recognizeDesign(built.design).design);
 }
 
 test('edges that lie on each other but aren’t joined can be joined, in one step', async ({

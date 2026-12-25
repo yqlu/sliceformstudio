@@ -1,4 +1,5 @@
 import type { EditorPage, Place } from './support/editorPage.ts';
+import { downloadBy } from './support/files.ts';
 import { expect, test } from './support/test.ts';
 
 /** Between the design and the corner of the canvas. */
@@ -79,6 +80,13 @@ test('the buttons zoom around the middle', async ({ editor, page }) => {
   expect(await editor.zoom()).toBe(100);
   await page.keyboard.press('0');
   expect(await editor.zoom()).toBe(fitted);
+});
+
+test('a saved file has the view', async ({ editor, page }) => {
+  await editor.open('girih_ii');
+  await page.keyboard.press('1');
+  const { text } = await downloadBy(page, () => page.keyboard.press('Control+s'));
+  expect(JSON.parse(text).view).toMatchObject({ a: 1, d: 1 });
 });
 
 test('arrow keys move the view while the keyboard is on the canvas', async ({ editor, page }) => {

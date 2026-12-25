@@ -1,11 +1,10 @@
 import { type Selection, select } from 'd3-selection';
 import { type ZoomBehavior, type ZoomTransform, zoom, zoomIdentity, zoomTransform } from 'd3-zoom';
-import { apply, invert, type Point } from '../../core/geometry/space.ts';
-import type { Design } from '../../core/model/design.ts';
+import { type Affine, apply, invert, type Point } from '../../core/geometry/space.ts';
 import type { Box } from '../drawing/box.ts';
 import { lineWidths } from './lineWidths.ts';
 
-type View = Design['view'];
+type View = Affine<'canvas', 'screen'>;
 
 const MIN_ZOOM = 0.02;
 const MAX_ZOOM = 20;
@@ -107,13 +106,6 @@ export class Viewport {
 
   focus(): void {
     this.#parts.container.focus({ preventScroll: true });
-  }
-
-  /** Shows a view that came from somewhere else. */
-  show(view: View): void {
-    const { a, e, f } = view;
-    const { k, x, y } = this.#transform;
-    if (a !== k || e !== x || f !== y) this.#goTo(zoomIdentity.translate(e, f).scale(a));
   }
 
   /** All of the design, in the middle. An empty canvas has its origin there, at 1:1. */

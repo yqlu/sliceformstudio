@@ -1,5 +1,6 @@
 import type { Result, TileDefId } from '../../core/brand.ts';
 import type { Command, CommandError } from '../../core/commands/command.ts';
+import type { Affine } from '../../core/geometry/space.ts';
 import type { Design } from '../../core/model/design.ts';
 import type { EditorMode, Selection } from './mode.ts';
 
@@ -73,8 +74,10 @@ export interface NoticeAction {
   readonly run: () => void;
 }
 
-/** Never saved. */
+/** Not part of the design. */
 export interface SessionState {
+  /** What part of the canvas is on the screen. Not up to date in the middle of a gesture, see Viewport. */
+  readonly view: Affine<'canvas', 'screen'>;
   readonly mode: EditorMode;
   readonly draft: Draft | null;
   /** Shown instead of the design while there is a draft, or while a dialog or a drag tries something. */
@@ -109,8 +112,7 @@ export interface EditorActions {
   /** Shows what commands would do to the design with its draft. Shows only those if they are refused or null. */
   readonly tryOut: (command: Command | readonly Command[] | null) => Result<Design, CommandError>;
   readonly setDraft: (draft: Draft | null) => void;
-  /** Not an undo step. */
-  readonly setView: (view: Design['view']) => void;
+  readonly setView: (view: EditorState['view']) => void;
   readonly undo: () => void;
   readonly redo: () => void;
   /** Starts over with another design. files/replaceDesign.ts makes sure that no changes to this one get lost. */
@@ -138,25 +140,12 @@ export const shownDesign = ({ preview, design }: Pick<EditorState, 'preview' | '
 
 export const selectionOf = ({ mode }: Pick<EditorState, 'mode'>): Selection => mode.selection;
 
-/** The view doesn't count: nobody wants to be asked about that. */
+/** Undo brings the same object back that was saved, so nobody is asked about changes that they have undone. */
 export const hasUnsavedChanges = ({
   design,
   saved,
   draft,
-}: Pick<EditorState, 'design' | 'saved'> & Partial<Pick<EditorState, 'draft'>>): boolean =>
-  !sameContent(design, saved) || draft?.unsaved != null;
-
-/** Whether nothing but the view was changed between two states of a design. */
-export function sameContent(a: Design, b: Design): boolean {
-  // A command only replaces the parts that it changes, and undo brings the old ones back.
-  return (
-    a.palette === b.palette &&
-    a.groups === b.groups &&
-    a.crop === b.crop &&
-    a.colors === b.colors &&
-    a.settings === b.settings
-  );
-}
+}: Pick<EditorState, 'design' | 'saved' | 'draft'>): boolean => design !== saved || draft?.unsaved != null;
 
 /** Nobody has opened or made anything yet. */
 export const isAtStart = (state: EditorState): boolean => {

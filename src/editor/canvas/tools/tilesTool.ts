@@ -15,9 +15,10 @@ import { joinByEdge, moveByTile, turnByVertex } from './dragGroup.ts';
 export function tilesTool(store: EditorStore): CanvasTool {
   const index = () => sceneOf(shownDesign(store.getState())).index;
 
+  /** If it is refused, the edge goes on waiting. */
   function join(fixed: EdgeRef, moving: PickedEdge): void {
     const { run, switches } = store.getState();
-    run({ kind: 'joinEdges', fixed, moving, planar: switches.planar });
+    run({ kind: 'joinEdges', fixed, moving, planar: switches.planar }, () => NOTHING);
   }
 
   function clickTile(tile: TileId, isDouble: boolean): void {

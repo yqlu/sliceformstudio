@@ -26,7 +26,7 @@ export interface CanvasTool {
 }
 
 export interface Press {
-  /** Let go without having moved. The second click of a double click comes with `isDouble`. */
+  /** Let go without having moved. `isDouble` if it comes right after another click in the same place. */
   readonly click?: (isDouble: boolean) => void;
   /** Called once, as soon as the pointer has moved a few pixels. */
   readonly drag?: () => Drag;

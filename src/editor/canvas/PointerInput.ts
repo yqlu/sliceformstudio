@@ -134,11 +134,8 @@ export class PointerInput {
 
   #isDoubleClick(event: PointerEvent): boolean {
     const last = this.#lastClick;
-    const isDouble =
-      last !== null && event.timeStamp - last.timeStamp < DOUBLE_CLICK && isSamePlace(last, event);
-    // A third click is the first one again.
-    this.#lastClick = isDouble ? null : event;
-    return isDouble;
+    this.#lastClick = event;
+    return last !== null && event.timeStamp - last.timeStamp < DOUBLE_CLICK && isSamePlace(last, event);
   }
 
   #lost(event: PointerEvent): void {

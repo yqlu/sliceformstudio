@@ -41,6 +41,8 @@ export function usePointing() {
         // someone sees what they have done there.
         isGoing.current = target.matches(':focus-visible') && (relatedTarget !== null || isGoing.current);
         setFocused(isGoing.current ? pointedIn(target) : null);
+        // What was used last counts, also if the mouse still lies on something else.
+        if (isGoing.current) setUnderMouse(null);
       },
       onBlur: ({ currentTarget, relatedTarget }: FocusEvent) => {
         if (relatedTarget && !currentTarget.contains(relatedTarget)) isGoing.current = false;

@@ -355,6 +355,27 @@ describe('a run', () => {
     ]);
   });
 
+  test('stops after 2000 tries with the best motifs so far', () => {
+    // A negative weight rewards the segments for being further and further from one line.
+    const collinear = find('collinear with both varied');
+    const foliage = open(collinear);
+    const vary = [0, 1].flatMap((template) =>
+      [0, 1].map((point) => ({ kind: 'controlPoint', def: foliage.def(3).id, template, point }) as const),
+    );
+    const endless = collinear.constraints.map((c) => ({
+      ...foliage.constraint(c, 'picked'),
+      weight: -1,
+      vary,
+    }));
+    const steps = optimizeSteps(foliage.design, endless);
+    let tried = 0;
+    let step = steps.next();
+    for (; !step.done; step = steps.next()) tried = step.value.tried;
+    expect(tried).toBe(2000);
+    const { motifs, constraints: after } = unwrap(step.value);
+    expect(valuesOf(withMotifs(foliage.design, motifs), after)[0]).toBeGreaterThan(30);
+  });
+
   test('returns the best motifs that it tried', () => {
     const { motifs, constraints: after } = unwrap(optimize(legacy.design, constraints));
     const { start, scoreAt } = unwrap(createObjective(withMotifs(legacy.design, motifs), after));

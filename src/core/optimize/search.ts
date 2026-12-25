@@ -13,11 +13,13 @@ const GROWTH = 1.618;
 const GOLDEN = 0.618;
 
 /**
- * bracket gives up this far out. A drawing is never this big, and well before the end of the number range
- * two neighbouring numbers are further apart than the precision, so the golden section would never finish.
- * The legacy app has no limit and hangs when a function levels off.
+ * bracket gives up this far out, for functions that level off. A drawing is never this big, and well before
+ * the end of the number range two neighbouring numbers are further apart than the precision, so the golden
+ * section would never finish.
  */
 const FAR_AWAY = 1e6;
+/** powell gives up after this many rounds. The longest recorded search takes 11. */
+const MAX_ROUNDS = 100;
 
 /**
  * Walks downhill from `start` in growing steps until the value rises again. null when it never does.
@@ -65,7 +67,7 @@ export function* goldenSection([from, to]: Interval, precision: number): Search<
 export function* powell(start: Vector, precision: number): Search<Vector, Vector> {
   let directions: Vector[] = start.map((_, i) => start.map((_, j) => (i === j ? 1 : 0)));
   let from = start;
-  for (;;) {
+  for (let round = 0; round < MAX_ROUNDS; round++) {
     let to = from;
     for (const direction of directions) to = yield* searchAlong(to, direction, precision / 10);
     const movement = minus(to, from);
@@ -79,6 +81,7 @@ export function* powell(start: Vector, precision: number): Search<Vector, Vector
     directions = [...directions.slice(1), movement];
     from = further;
   }
+  return from;
 }
 
 function* searchAlong(origin: Vector, direction: Vector, precision: number): Search<Vector, Vector> {

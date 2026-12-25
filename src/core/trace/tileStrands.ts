@@ -5,6 +5,7 @@ import { shapeEdges } from '../model/shape.ts';
 import { mergeNearParallel } from '../pattern/merge.ts';
 import { placeStrands } from '../pattern/place.ts';
 import { type EdgeEnd, edgeEnds, type Strand } from '../pattern/strand.ts';
+import { withEveryCrossing } from './everyCrossing.ts';
 import type { StrandTable } from './traceGroup.ts';
 
 /** For each edge of a tile, the strand ends on it. */
@@ -19,7 +20,10 @@ export interface TileStrands {
   readonly endsBeforeCropping: EndsByEdge;
 }
 
-/** The strands of every tile in a group, in group order, after merging nearly parallel segments and cropping. */
+/**
+ * The strands of every tile in a group, in group order, after merging nearly parallel segments and cropping, and with
+ * all of their crossings.
+ */
 export function strandsToTrace(
   index: DesignIndex,
   group: GroupId,
@@ -34,7 +38,10 @@ export function strandsToTrace(
     const strands = tile.ownStrands ? placeStrands(def.shape, tile.ownStrands) : (table.get(def.id) ?? []);
     // Inferred strands keep even their slightest creases.
     const merged = def.motif.kind === 'infer' ? strands : mergeNearParallel(strands, def.shape);
-    const result = { strands: merged, ends: edgeEnds(merged, shapeEdges(def.shape).length) };
+    const result = {
+      strands: withEveryCrossing(merged),
+      ends: edgeEnds(merged, shapeEdges(def.shape).length),
+    };
     if (!tile.ownStrands) shared.set(def.id, result);
     return result;
   };
@@ -45,7 +52,7 @@ export function strandsToTrace(
     const cut = cropStrands(strands, shape, index.toCanvas(placed), region);
     return {
       placed,
-      strands: cut,
+      strands: cut === strands ? strands : withEveryCrossing(cut),
       ends: edgeEnds(cut, shapeEdges(shape).length),
       endsBeforeCropping: ends,
     };

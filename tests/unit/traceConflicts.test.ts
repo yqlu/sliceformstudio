@@ -72,7 +72,7 @@ test('in random designs, all places where two strips cross on the same level', a
         }
       }
     }),
-    { numRuns: 400, seed: 1 },
+    { numRuns: 600, seed: 1 },
   );
   expect(found).toBeGreaterThan(50);
 });

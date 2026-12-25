@@ -2,7 +2,7 @@ import type { Point, Space } from './space.ts';
 import { distance, dot, type Line, scale, subtract } from './vector.ts';
 
 export interface Meeting<S extends Space> {
-  /** 'touching' is within 1% of an end of either segment. Only cropping cares about those. */
+  /** 'touching' is within 1% of an end of either segment. */
   readonly kind: 'crossing' | 'touching';
   readonly point: Point<S>;
   /** Position along the first segment, 0 at its start and 1 at its end. */

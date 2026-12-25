@@ -2,24 +2,19 @@ import { assertNever, type TileId } from '../../../core/brand.ts';
 import { sameEdge } from '../../../core/commands/edges.ts';
 import type { EdgeRef } from '../../../core/model/design.ts';
 import type { EditorStore } from '../../store/createEditorStore.ts';
-import { selectionOf, shownDesign } from '../../store/editorState.ts';
-import { NOTHING } from '../../store/mode.ts';
+import { shownDesign } from '../../store/editorState.ts';
+import { NOTHING, type Selection } from '../../store/mode.ts';
 import { highlight } from '../highlights.ts';
 import { CLICK_REACH, joinableEdges, nearestEdge, type PickedEdge, waitingEdge } from '../joinable.ts';
+import type { Precision } from '../precision.ts';
 import { sceneOf } from '../scene.ts';
-import type { CanvasTarget, Precision } from '../targets.ts';
+import type { CanvasTarget } from '../targets.ts';
 import type { CanvasPointer, CanvasTool, Cursor, Press } from '../tool.ts';
 import { joinByEdge, moveByTile, turnByVertex } from './dragGroup.ts';
 
 /** Selecting, moving, turning, joining and breaking. */
 export function tilesTool(store: EditorStore): CanvasTool {
   const index = () => sceneOf(shownDesign(store.getState())).index;
-
-  /** If it is refused, the edge goes on waiting. */
-  function join(fixed: EdgeRef, moving: PickedEdge): void {
-    const { run, switches } = store.getState();
-    run({ kind: 'joinEdges', fixed, moving, planar: switches.planar }, () => NOTHING);
-  }
 
   function clickTile(tile: TileId, isDouble: boolean): void {
     const { select, showPanel } = store.getState();
@@ -28,50 +23,47 @@ export function tilesTool(store: EditorStore): CanvasTool {
     if (isDouble) showPanel({ kind: 'motif', def: def.id });
   }
 
-  /** `waiting` can't be joined to this one, or it is this one. */
-  function clickFreeEdge(edge: EdgeRef, waiting: PickedEdge | null): void {
-    const { select } = store.getState();
-    if (!waiting) select({ kind: 'edge', edge });
-    else if ('tile' in waiting && sameEdge(waiting, edge)) select(NOTHING);
-    else join(edge, waiting);
+  function clickEdge(edge: EdgeRef, precision: Precision, isDouble: boolean): void {
+    const { run, select, switches, mode } = store.getState();
+    const waiting = waitingEdge(mode.selection);
+    if (waiting && isSameEdge(waiting, edge)) {
+      select(NOTHING);
+    } else if (waiting) {
+      // Also if it doesn't fit: the message says why, and the edge goes on waiting.
+      run({ kind: 'joinEdges', fixed: edge, moving: waiting, planar: switches.planar }, () => NOTHING);
+    } else if (!index().partner(edge)) {
+      select({ kind: 'edge', edge });
+    } else if (precision === 'coarse' && !isTouched(edge, mode.selection)) {
+      // The mouse shows beforehand what a click is going to break, and a finger can't.
+      select({ kind: 'join', edge });
+    } else if (!isDouble) {
+      // The first click moves the tiles, and then the second one can be on another join.
+      run({ kind: 'breakEdge', edge }, () => NOTHING);
+    }
   }
 
-  function clickJoinedEdge(edge: EdgeRef, partner: EdgeRef, precision: Precision, isDouble: boolean): void {
-    const { run, select, mode } = store.getState();
-    const touched = mode.selection.kind === 'join' ? mode.selection.edge : null;
-    // The mouse shows what it is going to break, and a finger can't.
-    const isSure =
-      precision === 'fine' || (touched && (sameEdge(touched, edge) || sameEdge(touched, partner)));
-    if (!isSure) select({ kind: 'join', edge });
-    // A double click breaks one join at most. Its first click moves the tiles, and another join can be there then.
-    else if (!isDouble) run({ kind: 'breakEdge', edge }, () => NOTHING);
-  }
+  const isTouched = (edge: EdgeRef, selection: Selection): boolean =>
+    selection.kind === 'join' &&
+    [selection.edge, index().partner(selection.edge)?.edge].some((end) => end && sameEdge(end, edge));
 
-  function pressOn(target: CanvasTarget, waiting: PickedEdge | null, from: CanvasPointer): Press {
+  function pressOn(target: CanvasTarget, from: CanvasPointer): Press {
     switch (target.kind) {
       case 'tile':
         return {
           click: (isDouble) => clickTile(target.tile, isDouble),
-          drag: () => moveByTile(store, { tile: target.tile, from }),
+          drag: () => moveByTile(store, target.tile, from),
         };
       case 'vertex':
         return {
           click: (isDouble) => clickTile(target.tile, isDouble),
-          drag: () => turnByVertex(store, { tile: target.tile, from }),
+          drag: () => turnByVertex(store, target.tile, from),
         };
       case 'edge': {
         const { edge } = target;
-        const partner = index().partner(edge)?.edge;
-        if (!partner) {
-          return { click: () => clickFreeEdge(edge, waiting), drag: () => joinByEdge(store, edge, from) };
-        }
+        const isFree = !index().partner(edge);
         return {
-          click: (isDouble) => {
-            // It is refused, and the message says why.
-            if (waiting) join(edge, waiting);
-            else clickJoinedEdge(edge, partner, from.precision, isDouble);
-          },
-          drag: () => moveByTile(store, { tile: edge.tile, from }),
+          click: (isDouble) => clickEdge(edge, from.precision, isDouble),
+          drag: () => (isFree ? joinByEdge(store, edge, from) : moveByTile(store, edge.tile, from)),
         };
       }
       default:
@@ -79,17 +71,16 @@ export function tilesTool(store: EditorStore): CanvasTool {
     }
   }
 
-  /** What is under the pointer. `joinTo` is the edge that a click would join the waiting one to. */
+  /** What is under the pointer, and if an edge waits, the one that a click would join it to. */
   function look(pointer: CanvasPointer) {
-    const state = store.getState();
-    const waiting = waitingEdge(selectionOf(state));
+    const { mode, switches } = store.getState();
     const target = pointer.target();
-    const isWaitingEdge =
-      waiting && 'tile' in waiting && target?.kind === 'edge' && sameEdge(target.edge, waiting);
-    if (!waiting || isWaitingEdge) return { target, waiting, joinTo: null };
-    const joinable = joinableEdges(index(), waiting, state.switches.planar);
+    const waiting = waitingEdge(mode.selection);
+    const isOnWaiting = waiting && target?.kind === 'edge' && isSameEdge(waiting, target.edge);
+    if (!waiting || isOnWaiting) return { target, joinTo: null };
     const reach = CLICK_REACH[pointer.precision] * pointer.screenPx;
-    return { target, waiting, joinTo: nearestEdge(joinable, pointer.at, reach) };
+    const joinable = joinableEdges(index(), waiting, switches.planar);
+    return { target, joinTo: nearestEdge(joinable, pointer.at, reach) };
   }
 
   return {
@@ -104,14 +95,14 @@ export function tilesTool(store: EditorStore): CanvasTool {
       return target ? CURSORS[target.kind] : 'pan';
     },
     press: (from) => {
-      const { target, waiting, joinTo } = look(from);
-      const press = target
-        ? pressOn(target, waiting, from)
-        : { click: () => store.getState().select(NOTHING) };
-      return joinTo && waiting ? { ...press, click: () => join(joinTo, waiting) } : press;
+      const { target, joinTo } = look(from);
+      const press = target ? pressOn(target, from) : { click: () => store.getState().select(NOTHING) };
+      return joinTo ? { ...press, click: () => clickEdge(joinTo, from.precision, false) } : press;
     },
   };
 }
+
+const isSameEdge = (picked: PickedEdge, edge: EdgeRef): boolean => 'tile' in picked && sameEdge(picked, edge);
 
 const CURSORS: Readonly<Record<CanvasTarget['kind'], Cursor>> = {
   tile: 'move',

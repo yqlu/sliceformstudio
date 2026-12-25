@@ -1,6 +1,10 @@
 import { Plus } from 'lucide-react';
-import { assertNever, type TileDefId, type TileId } from '../../core/brand.ts';
+import { assertNever, type EdgeIndex, edgeIndex, type TileDefId, type TileId } from '../../core/brand.ts';
+import { joinProblem } from '../../core/commands/joinEdges.ts';
+import type { EdgeRef } from '../../core/model/design.ts';
 import type { DesignIndex } from '../../core/model/designIndex.ts';
+import { shapeEdges } from '../../core/model/shape.ts';
+import type { TileDef } from '../../core/model/tile.ts';
 import { type Highlight, useHighlight } from '../canvas/highlights.ts';
 import { sceneOf } from '../canvas/scene.ts';
 import { selectionOf, shownDesign } from '../store/editorState.ts';
@@ -40,6 +44,7 @@ export function Palette() {
               def={def}
               isCopyClicked={def.id === clicked}
               isCopyUnderPointer={def.id === underPointer}
+              fitting={selection.kind === 'edge' ? edgesThatFit(selection.edge, def, index) : NONE}
             />
           ))}
         </ul>
@@ -51,6 +56,14 @@ export function Palette() {
     </section>
   );
 }
+
+/** Always the same list, so that no card is drawn again. */
+const NONE: readonly EdgeIndex[] = [];
+
+const edgesThatFit = (fixed: EdgeRef, { id, shape }: TileDef, index: DesignIndex): readonly EdgeIndex[] =>
+  shapeEdges(shape)
+    .map((_, i, { length }) => edgeIndex(i, length))
+    .filter((edge) => !joinProblem(index, { fixed, moving: { def: id, edge }, planar: true }));
 
 const defOf = (tile: TileId | undefined, index: DesignIndex): TileDefId | null =>
   tile && index.hasTile(tile) ? index.tile(tile).def.id : null;

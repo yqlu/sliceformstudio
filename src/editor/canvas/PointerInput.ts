@@ -1,14 +1,13 @@
 import type { GroupId } from '../../core/brand.ts';
 import type { Point } from '../../core/geometry/space.ts';
 import { isKeyboardOnCanvas } from './keyboardFocus.ts';
+import { isSamePlace, precisionOf } from './precision.ts';
 import type { Scene } from './scene.ts';
-import { type CanvasTarget, type Precision, reachAt, targetAt } from './targets.ts';
+import { type CanvasTarget, reachAt, targetAt } from './targets.ts';
 import type { CanvasPointer, CanvasTool, Cursor, Drag, Press } from './tool.ts';
 import type { Viewport } from './Viewport.ts';
 
-/** px in the window that a press may move and still be a click, and how far apart two clicks are a double click. */
-const CLICK_DISTANCE: Readonly<Record<Precision, number>> = { fine: 4, coarse: 10 };
-/** ms between two clicks. */
+/** ms between the two clicks of a double click. */
 const DOUBLE_CLICK = 500;
 
 /** The mouse button with the wheel. */
@@ -51,7 +50,7 @@ export class PointerInput {
     window.addEventListener('pointerup', (event) => this.#up(event), { signal });
     window.addEventListener('pointercancel', (event) => this.#lost(event), { signal });
     window.addEventListener('blur', () => this.#releaseSpace(), { signal });
-    // Before any shortcut, because Escape is for the drag then.
+    // Before any shortcut.
     window.addEventListener('keydown', (event) => this.#keyDown(event), { signal, capture: true });
     window.addEventListener('keyup', ({ key }) => key === ' ' && this.#releaseSpace(), { signal });
     // Otherwise Windows starts to scroll.
@@ -144,9 +143,12 @@ export class PointerInput {
   }
 
   #keyDown(event: KeyboardEvent): void {
-    if (event.key === 'Escape' && this.#active?.drag) {
+    if (this.#active?.drag) {
+      if (event.key === 'Escape') this.cancel();
+      // A shortcut could change what is being dragged.
       event.stopPropagation();
-      this.cancel();
+      event.preventDefault();
+      return;
     }
     if (event.key === ' ' && isKeyboardOnCanvas(event)) {
       event.preventDefault();
@@ -175,10 +177,3 @@ export class PointerInput {
     return { at, target, precision, screenPx: 1 / viewport.zoom, event };
   }
 }
-
-export const precisionOf = ({ pointerType }: PointerEvent): Precision =>
-  pointerType === 'touch' ? 'coarse' : 'fine';
-
-/** Whether the pointer is still close enough to where it was for a click. */
-export const isSamePlace = (from: PointerEvent, to: PointerEvent): boolean =>
-  Math.hypot(to.clientX - from.clientX, to.clientY - from.clientY) <= CLICK_DISTANCE[precisionOf(to)];

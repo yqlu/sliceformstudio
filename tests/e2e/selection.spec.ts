@@ -1,7 +1,7 @@
 import { DECAGON, designText, place, SQUARE } from './support/designs.ts';
 import type { EditorPage } from './support/editorPage.ts';
 import { expect, test } from './support/test.ts';
-import { at, card, far } from './support/tileParts.ts';
+import { card, drawnOn, far, shifted } from './support/tileParts.ts';
 
 const TWO = designText([SQUARE, DECAGON], place(SQUARE, 0, 0, 20), place(DECAGON, 260, 40, 7));
 const bar = (editor: EditorPage) => editor.page.getByRole('group', { name: 'Selection' });
@@ -93,8 +93,35 @@ test('an impatient user gets no stale selection and no error', async ({ editor, 
   await expect(bar(editor)).toBeEmpty();
   for (let i = 0; i < 4; i++) await page.keyboard.press('Control+z');
   expect((await editor.groups()).map((tiles) => tiles.length)).toEqual([101]);
-  // In the middle of a drag, too.
-  const edge = at((await editor.tile(0)).edges, 0);
-  await editor.drag(middle, edge, { meanwhile: () => page.keyboard.press('n') });
-  await editor.drag(middle, edge, { meanwhile: () => page.keyboard.press('Control+z') });
+});
+
+test('nothing else can happen in the middle of a drag', async ({ editor, page }) => {
+  await editor.openText(TWO);
+  const { middle } = await editor.tile(0);
+  const to = shifted(middle, { x: 60, y: -50 });
+  await editor.drag(middle, to, {
+    meanwhile: async () => {
+      for (const key of ['n', 'Control+z', 'd', 'Delete']) await page.keyboard.press(key);
+    },
+  });
+  expect(await count(editor)).toBe(2);
+  expect(far((await editor.tile(0)).middle, to)).toBeLessThan(0.5);
+  await page.keyboard.press('Control+z');
+  await expect(editor.button('Undo')).toBeDisabled();
+});
+
+test('after a click on a button or a tile from the palette, the arrow keys move what is selected', async ({
+  editor,
+  page,
+}) => {
+  await editor.openText(TWO);
+  const { x, y } = await editor.canvasBox();
+  const to = { x: x + 150, y: y + 150 };
+  await editor.drag((await drawnOn(card(editor, 'Square'))).middle, to);
+  await page.keyboard.press('ArrowRight');
+  expect(far((await editor.tile(2)).middle, shifted(to, { x: 10 }))).toBeLessThan(0.5);
+  await bar(editor).getByRole('button', { name: 'Copy' }).click();
+  const copy = (await editor.tile(3)).middle;
+  await page.keyboard.press('ArrowDown');
+  expect(far((await editor.tile(3)).middle, shifted(copy, { y: 10 }))).toBeLessThan(0.01);
 });

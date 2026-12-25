@@ -6,6 +6,7 @@ import { distance } from '../../core/geometry/vector.ts';
 import type { EdgeRef } from '../../core/model/design.ts';
 import { shapeEdges, shapeVertices } from '../../core/model/shape.ts';
 import type { TileShape } from '../../core/model/tile.ts';
+import type { Precision } from './precision.ts';
 import type { Scene, SceneTile } from './scene.ts';
 
 /** What someone points at. */
@@ -19,9 +20,6 @@ export interface Reach {
   readonly vertex: number;
   readonly edge: number;
 }
-
-/** A finger covers what it points at, so it gets more. */
-export type Precision = 'fine' | 'coarse';
 
 /** px on the screen. */
 const REACH: Readonly<Record<Precision, Reach>> = {

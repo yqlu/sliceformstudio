@@ -24,7 +24,7 @@ export function SelectionBar() {
   const { index } = useEditor(({ design }) => sceneOf(design));
   const planar = useEditor(({ switches }) => switches.planar);
   const label = labelFor(selection, index, planar);
-  const look = 'pointer-events-auto mx-auto flex min-w-0 items-center border-line bg-popup';
+  const look = 'pointer-events-auto flex min-w-0 items-center border-line bg-popup column:mx-auto';
   return (
     <fieldset
       aria-label="Selection"

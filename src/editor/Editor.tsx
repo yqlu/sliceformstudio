@@ -4,13 +4,12 @@ import { ACTIONS } from './actions/all.ts';
 import { listenToKeyboard } from './actions/keyboard.ts';
 import { Canvas } from './canvas/Canvas.tsx';
 import { openTemplate, templateIn } from './files/template.ts';
+import { CanvasBars } from './frame/CanvasBars.tsx';
 import { Dialogs } from './frame/Dialogs.tsx';
 import { EmptyCanvas } from './frame/EmptyCanvas.tsx';
 import { Notices } from './frame/Notices.tsx';
-import { SelectionBar } from './frame/SelectionBar.tsx';
 import { SidePanel } from './frame/SidePanel.tsx';
 import { TopBar } from './frame/TopBar.tsx';
-import { ZoomBar } from './frame/ZoomBar.tsx';
 import { Palette } from './palette/Palette.tsx';
 import { editorStore } from './store/editorStore.ts';
 import { TooltipProvider } from './ui/tooltip.tsx';
@@ -30,11 +29,7 @@ export default function Editor() {
           <div className="relative min-h-0 min-w-0 flex-1">
             <Canvas />
             <EmptyCanvas />
-            {/* The first one is at the bottom if they don't fit beside each other. */}
-            <div className="pointer-events-none absolute inset-x-3 bottom-3 flex flex-wrap-reverse items-center gap-2">
-              <ZoomBar />
-              <SelectionBar />
-            </div>
+            <CanvasBars />
           </div>
           <SidePanel />
         </main>

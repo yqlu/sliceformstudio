@@ -1,5 +1,4 @@
-import type { EdgeIndex, TileDefId } from '../../core/brand.ts';
-import { assertNever } from '../../core/brand.ts';
+import { assertNever, type EdgeIndex, type TileDefId } from '../../core/brand.ts';
 import { freeEdges, type PlacedEdge } from '../../core/commands/edges.ts';
 import { joinProblem } from '../../core/commands/joinEdges.ts';
 import { distanceToSegment } from '../../core/geometry/segment.ts';
@@ -7,7 +6,7 @@ import { apply, invert, type Point } from '../../core/geometry/space.ts';
 import type { EdgeRef, Group } from '../../core/model/design.ts';
 import type { DesignIndex } from '../../core/model/designIndex.ts';
 import type { Selection } from '../store/mode.ts';
-import type { Precision } from './targets.ts';
+import type { Precision } from './precision.ts';
 
 /** An edge on the canvas, or one on a card of the palette, which stands for a new copy. */
 export type PickedEdge = EdgeRef | { readonly def: TileDefId; readonly edge: EdgeIndex };

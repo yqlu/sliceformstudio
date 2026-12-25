@@ -7,7 +7,7 @@ import type { TileDef } from '../../core/model/tile.ts';
 import type { Follower } from '../canvas/followPress.ts';
 import { highlight } from '../canvas/highlights.ts';
 import { DROP_REACH, joinableEdges, nearestEdge } from '../canvas/joinable.ts';
-import { precisionOf } from '../canvas/PointerInput.ts';
+import { precisionOf } from '../canvas/precision.ts';
 import type { Viewport } from '../canvas/Viewport.ts';
 import { turnOf } from '../drawing/turn.ts';
 import { editorStore } from '../store/editorStore.ts';
@@ -42,6 +42,8 @@ export function dragFromCard(def: TileDef, edge: EdgeIndex | null, viewport: Vie
     drop: (event) => {
       stop();
       if (!viewport.isOver(event)) return;
+      // The next key is for the new tile.
+      viewport.focus();
       const fixed = edgeNear(event);
       if (picked && fixed) {
         run({ kind: 'joinEdges', fixed, moving: picked, planar: true }, () => NOTHING);

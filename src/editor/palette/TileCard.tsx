@@ -1,89 +1,50 @@
 import { Pencil } from 'lucide-react';
-import {
-  type KeyboardEvent,
-  type MouseEvent,
-  memo,
-  type PointerEvent,
-  useEffect,
-  useRef,
-  useState,
-} from 'react';
-import { useShallow } from 'zustand/react/shallow';
+import { type KeyboardEvent, memo, useEffect, useRef } from 'react';
 import type { EdgeIndex } from '../../core/brand.ts';
-import { apply, invert } from '../../core/geometry/space.ts';
 import type { TileDef } from '../../core/model/tile.ts';
 import { addToCanvas } from '../actions/tiles.ts';
-import { followPress } from '../canvas/followPress.ts';
-import { precisionOf } from '../canvas/PointerInput.ts';
-import { edgeAt, reachAt } from '../canvas/targets.ts';
-import { currentViewport } from '../canvas/Viewport.ts';
 import { type EdgeMark, TileDrawing } from '../drawing/TileDrawing.tsx';
-import { turnOf } from '../drawing/turn.ts';
 import { selectionOf } from '../store/editorState.ts';
 import { editorStore, useEditor } from '../store/editorStore.ts';
 import { MOTIF_NAMES, tileName } from '../text/names.ts';
 import { IconButton } from '../ui/icon-button.tsx';
-import { clickCard, fittingEdges } from './clickCard.ts';
-import { dragFromCard } from './dragFromCard.ts';
+import { useCardPointer } from './useCardPointer.ts';
 
 /** px */
 const DRAWING_SIZE = 104;
 
-/** The element that explains to screen readers what can be done with a card. */
+/** The element that tells screen readers what can be done with a card. */
 export const CARD_HELP = 'card-help';
 
 interface TileCardProps {
   readonly def: TileDef;
-  /** One of its copies on the canvas. */
+  /** One of its copies on the canvas was clicked. */
   readonly isCopyClicked: boolean;
   readonly isCopyUnderPointer: boolean;
+  /** Its edges that the waiting edge on the canvas can be joined to. */
+  readonly fitting: readonly EdgeIndex[];
 }
 
-/**
- * A tile definition in the palette. The edges in its drawing can be clicked and dragged, and everything around them stands
- * for the tile itself.
- */
-export const TileCard = memo(function TileCard({ def, isCopyClicked, isCopyUnderPointer }: TileCardProps) {
+/** A tile definition in the palette. */
+export const TileCard = memo(function TileCard(props: TileCardProps) {
+  const { def, isCopyClicked, isCopyUnderPointer, fitting } = props;
   const card = useRef<HTMLLIElement>(null);
-  const drawing = useRef<SVGSVGElement>(null);
-  /** Where the last press was, and whether it became a drag. */
-  const press = useRef<{ readonly edge: EdgeIndex | null; isDrag: boolean }>({ edge: null, isDrag: false });
-  const [hovered, setHovered] = useState<EdgeIndex | null>(null);
+  const { drawing, hovered, handlers } = useCardPointer(def);
   const isEdited = useEditor(({ panel }) => panel?.kind === 'motif' && panel.def === def.id);
   const selection = useEditor(selectionOf);
   const isSelected = selection.kind === 'tileDef' && selection.def === def.id;
   const picked = selection.kind === 'paletteEdge' && selection.def === def.id ? selection.edge : null;
-  const fitting = useEditor(useShallow((state) => fittingEdges(state, def)));
   const name = tileName(def.shape);
 
   useEffect(() => {
     if (isSelected || isCopyClicked) card.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [isSelected, isCopyClicked]);
 
-  const onPointerDown = ({ button, nativeEvent }: PointerEvent) => {
-    const viewport = currentViewport();
-    if (button !== 0 || !viewport) return;
-    const pressed = { edge: edgeUnder(nativeEvent, drawing.current, def), isDrag: false };
-    press.current = pressed;
-    followPress(nativeEvent, () => {
-      pressed.isDrag = true;
-      return dragFromCard(def, pressed.edge, viewport);
-    });
-  };
-  const onClick = ({ detail }: MouseEvent) => {
-    // The space bar clicks too, but not in a place.
-    if (detail === 0) clickCard(def, null);
-    else if (!press.current.isDrag) clickCard(def, press.current.edge);
-  };
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key !== 'Enter') return;
     event.preventDefault();
     addToCanvas(def.id);
   };
-
-  const marks = new Map<EdgeIndex, EdgeMark['look']>(fitting.map((edge) => [edge, 'joinable']));
-  if (hovered !== null) marks.set(hovered, marks.has(hovered) ? 'picked' : 'hover');
-  if (picked !== null) marks.set(picked, 'picked');
   return (
     <li ref={card} className="relative shrink-0 border-line border-r column:border-r-0 column:border-b">
       {(isCopyClicked || isCopyUnderPointer) && (
@@ -94,20 +55,17 @@ export const TileCard = memo(function TileCard({ def, isCopyClicked, isCopyUnder
         aria-pressed={isSelected}
         aria-label={`${name}, ${MOTIF_NAMES[def.motif.kind]}`}
         aria-describedby={CARD_HELP}
-        onPointerDown={onPointerDown}
-        onPointerMove={({ nativeEvent }) => setHovered(edgeUnder(nativeEvent, drawing.current, def))}
-        onPointerLeave={() => setHovered(null)}
-        onClick={onClick}
-        onDoubleClick={() => press.current.edge === null && addToCanvas(def.id)}
+        data-on-edge={hovered !== null || undefined}
+        {...handlers}
         onKeyDown={onKeyDown}
-        className="flex h-full w-full touch-pan-x flex-col items-center gap-2 p-3 -outline-offset-2 transition-colors hover:bg-hover column:touch-pan-y aria-pressed:bg-accent-soft"
+        className="flex h-full w-full cursor-grab touch-pan-x flex-col items-center gap-2 p-3 -outline-offset-2 transition-colors hover:bg-hover column:touch-pan-y aria-pressed:bg-accent-soft data-on-edge:cursor-pointer"
       >
         <span className="flex size-tile-drawing items-center justify-center column:h-auto column:min-h-14">
           <TileDrawing
             ref={drawing}
             def={def}
             size={DRAWING_SIZE}
-            marks={[...marks].map(([edge, look]) => ({ edge, look }))}
+            marks={marksFor(fitting, hovered, picked)}
           />
         </span>
         <span className="w-full text-left leading-tight">
@@ -128,14 +86,14 @@ export const TileCard = memo(function TileCard({ def, isCopyClicked, isCopyUnder
   );
 });
 
-/** Which edge in a drawing the pointer is on, or null. A finger can't hover, but it can press. */
-function edgeUnder(
-  event: globalThis.PointerEvent,
-  drawing: SVGSVGElement | null,
-  def: TileDef,
-): EdgeIndex | null {
-  const toWindow = drawing?.getScreenCTM();
-  if (!toWindow) return null;
-  const { x, y } = new DOMPoint(event.clientX, event.clientY).matrixTransform(toWindow.inverse());
-  return edgeAt(def.shape, apply(invert(turnOf(def)), { x, y }), reachAt(toWindow.a, precisionOf(event)));
+function marksFor(
+  fitting: readonly EdgeIndex[],
+  hovered: EdgeIndex | null,
+  picked: EdgeIndex | null,
+): readonly EdgeMark[] {
+  const looks = new Map<EdgeIndex, EdgeMark['look']>(fitting.map((edge) => [edge, 'joinable']));
+  // A click joins the two, or only picks this one.
+  if (hovered !== null) looks.set(hovered, looks.has(hovered) ? 'picked' : 'hover');
+  if (picked !== null) looks.set(picked, 'picked');
+  return [...looks].map(([edge, look]) => ({ edge, look }));
 }

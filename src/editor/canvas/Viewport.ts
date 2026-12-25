@@ -103,6 +103,10 @@ export class Viewport {
     return this.#parts.container.contains(document.elementFromPoint(clientX, clientY));
   }
 
+  focus(): void {
+    this.#parts.container.focus({ preventScroll: true });
+  }
+
   /** Shows a view that came from somewhere else. */
   show(view: View): void {
     const { a, e, f } = view;

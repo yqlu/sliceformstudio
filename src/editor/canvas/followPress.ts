@@ -1,4 +1,4 @@
-import { isSamePlace } from './PointerInput.ts';
+import { isSamePlace } from './precision.ts';
 
 /** What follows the pointer until it is let go. */
 export interface Follower {
@@ -32,10 +32,11 @@ export function followPress(press: PointerEvent, start: () => Follower): void {
   });
   listen('pointercancel', cancel);
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key !== 'Escape' || !follower) return;
-    // It isn't for anything else then.
+    if (!follower) return;
+    // Nothing else may happen in the meantime.
     event.stopPropagation();
-    cancel();
+    event.preventDefault();
+    if (event.key === 'Escape') cancel();
   };
   window.addEventListener('keydown', onKeyDown, { signal, capture: true });
 }

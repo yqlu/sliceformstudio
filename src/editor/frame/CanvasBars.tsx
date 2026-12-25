@@ -1,0 +1,14 @@
+import { SelectionBar } from './SelectionBar.tsx';
+import { ZoomBar } from './ZoomBar.tsx';
+
+/** At the bottom of the canvas. If the two don't fit beside each other, the one for the selection is above the other. */
+export const CanvasBars = () => (
+  // biome-ignore lint/a11y/noStaticElementInteractions: a click on a button leaves the keyboard on the canvas
+  <div
+    className="pointer-events-none absolute inset-x-3 bottom-3 flex flex-wrap-reverse items-center gap-2"
+    onMouseDown={(event) => event.preventDefault()}
+  >
+    <ZoomBar />
+    <SelectionBar />
+  </div>
+);

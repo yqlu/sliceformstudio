@@ -261,9 +261,9 @@ test.describe('with the keyboard', () => {
   test('the view moves to a strip that is outside of it', async ({ editor, page }) => {
     await openStrips(editor, 'festival');
     await editor.canvas.focus();
-    for (let i = 0; i < 5; i++) await page.keyboard.press('+');
+    for (let i = 0; i < 7; i++) await page.keyboard.press('+');
     const canvas = await editor.canvasBox();
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 12; i++) {
       await page.keyboard.press('g');
       const picked = await pickedOn(editor);
       // At this zoom most strips are larger than the view, and then a part of them has to be in it.
@@ -407,9 +407,12 @@ test.describe('strips that can’t be put together', () => {
     }
     await page.mouse.move(1, 1);
     const { x, y } = await ringAt(editor, 0);
-    // From the middle to the outside: the strips, white, the ring, and white again.
-    expect(await colorAt(editor, { x: x + 9, y })).toBe('rgb(217, 45, 32)');
-    expect(await colorAt(editor, { x: x + 12, y })).toBe('rgb(255, 255, 255)');
+    // In whichever direction the strips go, there is white between them and the ring.
+    for (let i = 0; i < 8; i++) {
+      const [right, down] = [Math.cos((i * Math.PI) / 4), Math.sin((i * Math.PI) / 4)];
+      expect(await colorAt(editor, { x: x + 9 * right, y: y + 9 * down })).toBe('rgb(217, 45, 32)');
+      expect(await colorAt(editor, { x: x + 11.5 * right, y: y + 11.5 * down })).toBe('rgb(255, 255, 255)');
+    }
     for (let i = 0; i < 4; i++) await editor.button('Zoom out').click();
     await expect.poll(size).toBeCloseTo(before, 0);
   });
@@ -449,7 +452,8 @@ test('if the strips can’t be worked out, it says so and all else goes on', asy
   await page.mouse.click(middle.x, middle.y);
   await page.keyboard.press('d');
   await undoIsPossible(editor, true);
-  editor.complaints.length = 0;
+  // The editor goes on loading parts that it doesn't need yet.
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
 });
 
 test.describe('in a high contrast mode', () => {

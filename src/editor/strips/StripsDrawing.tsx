@@ -27,8 +27,7 @@ export function StripsDrawing() {
     return () => setShownStrips(null);
   }, []);
   return (
-    // A high contrast mode would give all strips the same color.
-    <g className="[forced-color-adjust:none] [stroke-linejoin:miter] [stroke-width:0.5px]">
+    <g className="[stroke-linejoin:miter] [stroke-width:0.5px]">
       {design.groups.map(({ id, toCanvas }) => {
         const own = strips.filter(({ ref }) => ref.group === id);
         return (

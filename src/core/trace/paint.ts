@@ -1,7 +1,14 @@
 import { colorGroupId, type HexColor } from '../brand.ts';
 import { mergeSameColors } from '../model/colors.ts';
 import type { ColorGroup } from '../model/design.ts';
-import { type ColoredStrips, hiddenColors, recolorStrips, type StripRef, strandsOf } from './recolor.ts';
+import {
+  type ColoredStrips,
+  hiddenColors,
+  isSameStrip,
+  recolorStrips,
+  type StripRef,
+  strandsOf,
+} from './recolor.ts';
 import type { TracedGroup } from './strip.ts';
 
 /** Where a strip goes. */
@@ -11,8 +18,6 @@ export interface PaintPlace {
   /** Its place among the other strips of that color. Last, if left out. */
   readonly at?: number;
 }
-
-export const isSameStrip = (a: StripRef, b: StripRef): boolean => a.group === b.group && a.strip === b.strip;
 
 /**
  * Paints a strip, takes its color off, or moves it to another place in the order. Returns all colors as the strips have them

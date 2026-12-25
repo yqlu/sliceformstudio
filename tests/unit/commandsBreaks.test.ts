@@ -1,7 +1,9 @@
 import { describe, expect, test } from 'vitest';
 import { defined, type TileId } from '../../src/core/brand.ts';
 import { joinsBrokenAt } from '../../src/core/commands/breakEdge.ts';
+import type { Design } from '../../src/core/model/design.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
+import { settleColors } from '../../src/core/trace/settleColors.ts';
 import { edgeAt, groupAt, joinList, mustRun, tileAt } from '../support/commands.ts';
 import { expectPoint, idSource, openCorpus, openExact } from '../support/compare.ts';
 import { recordedScenario, type XY } from '../support/recordings.ts';
@@ -84,12 +86,18 @@ test('an edge that is not joined cannot be broken', () => {
 });
 
 test('tiles keep their ids, so crop points and colors stay on them', () => {
-  const { design } = openCorpus('gallery/foliage_colored');
+  const design = settleColors(openCorpus('gallery/foliage_colored').design);
   const index = indexDesign(design);
   const { a } = defined(index.joins(groupAt(design, 0))[0], 'join');
   const broken = mustRun(design, { kind: 'breakEdge', edge: a }, idSource('new'));
   expect(broken.crop).toEqual(design.crop);
-  expect(broken.colors).toEqual(design.colors);
+  // The crop can cut strands in other places now, and pieces of a strip are listed one by one.
+  const strandsOf = ({ colors }: Design) =>
+    colors.map(({ color, strips }) => [
+      color,
+      new Set(strips.flat().map(({ tile, strand }) => `${tile}/${strand}`)),
+    ]);
+  expect(strandsOf(broken)).toEqual(strandsOf(design));
   expect(broken.groups).toHaveLength(2);
   expect(tileAt(broken, 0, 0).group.id).toBe(groupAt(design, 0));
 });

@@ -23,6 +23,7 @@ import {
 import { indexDesign } from '../../src/core/model/designIndex.ts';
 import type { Motif } from '../../src/core/model/tile.ts';
 import { validateDesign } from '../../src/core/model/validate.ts';
+import { settleColors } from '../../src/core/trace/settleColors.ts';
 import { regularTileDef, typedTileDef } from '../../src/core/typed/newTileDef.ts';
 import {
   edgeAt,
@@ -348,7 +349,8 @@ describe('colors', () => {
     const { design: wanted } = openText(saved('saveBeforeRetracing'));
     expect(edited.palette.map((def) => def.motif)).toEqual(wanted.palette.map((def) => def.motif));
     expect(design.colors.map((color) => color.strips.length)).toEqual([2, 2]);
-    expect(summary(edited)).toEqual(summary(wanted));
+    // The file only has strands that were painted before, and here all of a strip has its color at once.
+    expect(summary(edited)).toEqual(summary(settleColors(wanted)));
   });
 
   test('go with a deleted group', () => {
@@ -403,20 +405,28 @@ describe('colors', () => {
     strips: strips.map((strand) => [strand]),
   });
 
-  test('are refused on strands of missing tiles, and get different ids', () => {
+  /** One strand runs from each edge to the next one. */
+  const twoStars = (): Design => {
     const design = twoTiles();
+    const motifs = design.palette.map(({ id }) => ({ def: id, motif: star }));
+    return mustRun(design, { kind: 'setMotifs', motifs }, newId);
+  };
+
+  test('are refused on strands of missing tiles, and get different ids', () => {
+    const design = twoStars();
     const strand = { tile: tileAt(design, 0, 0).id, strand: strandIndex(0) };
     const missing = { ...strand, tile: tileId('gone') };
     expect(refused(design, { kind: 'setColors', colors: [colorGroup('a', '#f00', missing)] })).toBe(
       'notFound',
     );
-    const colors = [colorGroup('a', '#f00', strand), colorGroup('a', '#0f0', strand)];
+    const other = { ...strand, strand: strandIndex(1) };
+    const colors = [colorGroup('a', '#f00', strand), colorGroup('a', '#0f0', other)];
     const twice = mustRun(design, { kind: 'setColors', colors }, newId);
     expect(new Set(twice.colors.map((group) => group.id)).size).toBe(2);
   });
 
   test('that become the same are one group, where the first of them was', () => {
-    const design = twoTiles();
+    const design = twoStars();
     const [a, b, c] = [0, 1, 2].map((i) => ({ tile: tileAt(design, 1, 0).id, strand: strandIndex(i) }));
     if (!a || !b || !c) throw new Error('No strands');
     const recolored = [

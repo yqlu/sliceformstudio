@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { compactText } from '../../../src/core/file/compactText.ts';
 import { identity } from '../../../src/core/geometry/space.ts';
 import { type Design, EMPTY_DESIGN } from '../../../src/core/model/design.ts';
+import { settleColors } from '../../../src/core/trace/settleColors.ts';
 import { writeDesign } from '../../../src/editor/files/writeDesign.ts';
 import { openCorpus, openExact } from '../../support/compare.ts';
 import { largeStrata } from '../../support/largeDesign.ts';
@@ -13,7 +14,7 @@ describe.each(DESIGNS)('%s', (name) => {
     ['exact', () => openExact(name)],
     ['measured', () => openCorpus(name).design],
   ])('can be saved, and its copy in the browser gives the same design (%s)', (_, open) => {
-    const design = open();
+    const design = settleColors(open());
     const { text, isSound } = writeDesign(design, identity());
     expect(isSound).toBe(true);
     expect(withoutIds(openSaved(text))).toStrictEqual(withoutIds(design));

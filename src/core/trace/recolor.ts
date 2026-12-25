@@ -1,6 +1,9 @@
 import { defined, type GroupId, type StripIndex } from '../brand.ts';
+import { distance } from '../geometry/vector.ts';
 import { changeStrips } from '../model/colors.ts';
 import type { ColorGroup, PaintedStrand, StrandPart, StrandRef } from '../model/design.ts';
+import type { Strand } from '../pattern/strand.ts';
+import { SAME } from '../tolerances.ts';
 import type { Strip, TracedGroup } from './strip.ts';
 
 export interface StripRef {
@@ -17,7 +20,7 @@ export interface ColoredStrips {
 /**
  * Finds the strips that saved colors belong to, after the design changed and was traced again.
  *
- * A strip takes the color that most of it had before, counted in strands, or the earlier one if two are equal.
+ * A strip takes the color that covers most of its length, or the earlier one if two are equal.
  * So a strip that was split keeps its color on every piece, and an unpainted strip stays unpainted even if a
  * crop line cut it from a painted strand. In each color, strips are listed in the order in which their strands
  * were painted. Colors without strips go away.
@@ -27,9 +30,7 @@ export function recolorStrips(
   traced: readonly TracedGroup[],
 ): readonly ColoredStrips[] {
   const strips = traced.flatMap(namedStrips);
-  const colorAt = byStrand(
-    colors.flatMap((color) => color.strips.flat().map((strand) => ({ strand, of: color }))),
-  );
+  const colorAt = colorsAt(colors);
   const colorOf = new Map(strips.map((strip) => [strip, mainColor(strip, colors, colorAt)]));
 
   const stripAt = byStrand(strips.flatMap((strip) => strip.strands.map((strand) => ({ strand, of: strip }))));
@@ -50,14 +51,7 @@ export function recolorStrips(
   });
 }
 
-/**
- * The painted strips that a crop hides altogether. recolorStrips leaves them out, so they have to be added when
- * its result is saved, or removing the crop would show that they lost their color.
- *
- * Both should be saved whenever strips are shown, not only after painting. Strands that were joined to a painted
- * strip have its color only on the screen until then, and lose it again if they are cut off or if the painted
- * strands go away with a new motif.
- */
+/** The painted strips that a crop hides. recolorStrips leaves them out, so they have to be added when its result is saved. */
 export function hiddenColors(
   colors: readonly ColorGroup[],
   traced: readonly TracedGroup[],
@@ -72,10 +66,24 @@ export interface NamedStrip {
   readonly group: TracedGroup;
   readonly strip: Strip;
   readonly strands: readonly PaintedStrand[];
+  /** px, for each of the strands, or the part of it that is left. */
+  readonly lengths: readonly number[];
 }
 
+export const isSameStrip = (a: StripRef, b: StripRef): boolean => a.group === b.group && a.strip === b.strip;
+
 export const namedStrips = (group: TracedGroup): readonly NamedStrip[] =>
-  group.strips.map((strip) => ({ group, strip, strands: strandsOf(strip, group) }));
+  group.strips.map((strip) => ({
+    group,
+    strip,
+    strands: strandsOf(strip, group),
+    lengths: strip.path.map(({ strand: { tile, strand } }) =>
+      lengthOf(defined(group.strands.get(tile)?.[strand], 'strand')),
+    ),
+  }));
+
+const lengthOf = ({ vertices }: Pick<Strand, 'vertices'>): number =>
+  vertices.slice(1).reduce((sum, to, i) => sum + distance(defined(vertices[i], 'vertex'), to), 0);
 
 /** The uncropped strands that a strip runs through, which is how colors name a strip. */
 export const strandsOf = (strip: Strip, { strands }: TracedGroup): readonly PaintedStrand[] =>
@@ -103,27 +111,27 @@ export function byStrand<T>(all: readonly OnStrand<T>[]): (strand: StrandRef) =>
   return (strand) => found.get(strandKey(strand)) ?? [];
 }
 
-function mainColor(
-  { strands }: NamedStrip,
+const colorsAt = (colors: readonly ColorGroup[]) =>
+  byStrand(colors.flatMap((color) => color.strips.flat().map((strand) => ({ strand, of: color }))));
+
+/** The color that covers most of a strip. If several cover equally much, the first one in the list. */
+export function mainColor(
+  { strands, lengths }: Pick<NamedStrip, 'strands' | 'lengths'>,
   colors: readonly ColorGroup[],
-  colorAt: ReturnType<typeof byStrand<ColorGroup>>,
+  colorAt = colorsAt(colors),
 ): ColorGroup | null {
-  const shares = new Map<ColorGroup, number>();
-  for (const strand of strands) {
+  const covered = new Map<ColorGroup, number>();
+  strands.forEach((strand, i) => {
+    const [from, to] = strand.part ?? WHOLE;
+    const perPart = defined(lengths[i], 'length') / Math.max(to - from, 1e-9);
     for (const painted of colorAt(strand)) {
-      shares.set(painted.of, (shares.get(painted.of) ?? 0) + overlap(strand, painted.strand));
+      const shared = overlap(strand, painted.strand);
+      // Strands can have no length at all, and still be painted.
+      if (shared > 0) covered.set(painted.of, (covered.get(painted.of) ?? 0) + shared * perPart);
     }
-  }
-  let main: ColorGroup | null = null;
-  let largest = 0;
-  for (const color of colors) {
-    const share = shares.get(color) ?? 0;
-    // Equal shares can differ by rounding.
-    if (share <= (main ? largest + 0.001 : 0)) continue;
-    main = color;
-    largest = share;
-  }
-  return main;
+  });
+  const most = Math.max(...covered.values());
+  return colors.find((color) => (covered.get(color) ?? -Infinity) > most - SAME.end) ?? null;
 }
 
 const WHOLE: StrandPart = [0, 1];

@@ -1,0 +1,32 @@
+# Paint rules
+
+Which color a strip has after a painted design was edited.
+
+Painting is a plan for real paper: all strips of one color go into one cutting template, and a strip is one piece of paper. It normally comes last, after tiles, motifs and assembling. These rules are for the rare case that someone goes back. So they are simple, and they don't guess what was meant. Whoever wants something else paints again.
+
+## The rules
+
+1. **One strip, one color,** or none, from end to end.
+2. **Joining:** the new strip gets the color that is on most of its length. Unpainted parts don't count. In a tie, which is a difference of less than 0.05 px, the color higher in the list wins. The other color is gone.
+3. **Breaking:** every piece keeps the color of the strip.
+4. **A new tile** gets the colors of the strips that it is added to.
+5. **A click** paints the strip that can be seen, and no other.
+6. **Moving, turning and taking tiles out** changes no color. A copy is painted like its original, and deleted tiles take their paint with them.
+7. **A new motif:** what counts is which edges of the tile a strand connects, not how it gets there. A strand that connects the same two edges as one before keeps its color. If there are several, those whose ends are nearest belong together. Every other strand is new and unpainted.
+8. **A crop cuts strips like scissors.** Each visible piece is a strip of its own. What is hidden keeps its color and can't be painted. When the crop changes or comes off, only what could be seen before counts for the new pieces. Hidden paint counts only if none of that was painted.
+
+A motif that is taken off a tile can also join strips: strands of a neighbor that end at the same place of the empty edge go on in each other. Rule 2 decides then.
+
+## In the code
+
+A design has only the paint that can be seen, plus what a crop hides. Nothing else is remembered, so what is on the screen is the whole truth, and undo is the only way back to a color that lost.
+
+- `executeAll` in `src/core/commands/execute.ts` ends every edit with `settleColors` in `src/core/trace/settleColors.ts`, and `openDesign` does the same with a file. So no command has to know the rules, only what happens to strands: `copyGroup` copies their paint, and `moveColors` passes it on to the strands of a new motif.
+- `recolorStrips` in `src/core/trace/recolor.ts` finds the color of each strip, which is rule 2.
+- With a crop, `withHiddenApart` puts what is hidden into groups of its own before an edit, so that rule 8 can tell afterwards what could be seen.
+
+`tests/unit/paintRules.test.ts` has a test for each case in the table that these rules were agreed on with, and `paintProperties.test.ts` edits real designs at random.
+
+## Later
+
+Once designs know their symmetries, a tie should go to the color that keeps one.

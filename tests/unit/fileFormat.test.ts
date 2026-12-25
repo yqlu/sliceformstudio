@@ -224,7 +224,7 @@ describe('opening', () => {
     ['a color without a number', (f) => (f.colors[0].color = 'orange'), at('colors.0.color')],
     ['a place out of reach', (f) => (f.groups[1].toCanvas.e = 1e17), at('groups.1.toCanvas.e')],
     ['a flattened tile', (f) => (f.groups[1].tiles[0].toGroup.a = 0), at('groups.1.tiles.0.toGroup')],
-    ['paint with half a part', (f) => f.colors[0].strips[0][1].pop(), at('colors.0.strips.0.1.2')],
+    ['paint with half a part', (f) => f.colors[0].strips[0][0].pop(), at('colors.0.strips.0.0.2')],
     [
       'paint in the first format',
       (f) => (f.colors[0].strips[0][0] = { tile: '0.0', strand: 1 }),
@@ -294,7 +294,8 @@ describe('opening', () => {
         name: '',
         strips: [],
       }));
-      expect(openSaved(changed((f) => Object.assign(f, { colors }))).colors).toHaveLength(MANY);
+      // Colors without strips go away.
+      expect(openSaved(changed((f) => Object.assign(f, { colors }))).colors).toEqual([]);
     });
   });
 

@@ -10,8 +10,9 @@ import {
   strandIndex,
   type TileDefId,
 } from '../../src/core/brand.ts';
+import { moveColors } from '../../src/core/commands/moveColors.ts';
 import type { ColorGroup, Design, StrandPart } from '../../src/core/model/design.ts';
-import { indexDesign } from '../../src/core/model/designIndex.ts';
+import { allTiles, indexDesign } from '../../src/core/model/designIndex.ts';
 import { shapeEdges } from '../../src/core/model/shape.ts';
 import type { Motif, TileDef } from '../../src/core/model/tile.ts';
 import { generateStrands } from '../../src/core/pattern/generate.ts';
@@ -154,6 +155,10 @@ const CHANGED: Readonly<Record<string, { readonly why: string; readonly strips: 
     why: 'These were put together from several strips. The larger share wins, not the earlier color.',
     strips: { 6: BLUE, 14: AMBER },
   },
+  'editTwice 7': {
+    why: 'The motif in between joins red and blue strips. The legacy app noticed that only if strip view was opened then, as in step 13.',
+    strips: { 8: RED, 9: RED },
+  },
   'renumber 6': {
     why: 'It only runs through tiles that were edited, but its strands still connect the same edges.',
     strips: { 19: BLUE },
@@ -275,7 +280,14 @@ describe('a new motif', () => {
 
   test('can run the other way, and then so do painted parts', () => {
     const { paint, change } = squares(lines([0, 2, 0.1, 0.2]));
-    const turned = change(paint([[0.1, 0.4]]), lines([2, 0, 0.2, 0.1]));
+    const painted = paint([]);
+    const colors = painted.colors.map((color) => ({
+      ...color,
+      strips: color.strips.map((strip) => strip.map((strand) => ({ ...strand, part: [0.1, 0.4] as const }))),
+    }));
+    const { palette } = change(painted, lines([2, 0, 0.2, 0.1]));
+    const tiles = new Set(colors.flatMap(({ strips }) => strips.flat().map(({ tile }) => tile)));
+    const turned = moveColors({ ...painted, colors }, { ...painted, colors, palette }, tiles);
     expect(origins(turned)).toEqual([[0, 0, [0.6, 0.9]]]);
   });
 
@@ -289,7 +301,16 @@ describe('a new motif', () => {
         strips.flat().flatMap((ref) => (index.tile(ref.tile).def.id === edited.id ? [] : [[color, ref]])),
       );
     expect(onOthers(design.colors).length).toBeGreaterThan(20);
-    const none = { kind: 'setMotifs', motifs: [{ def: edited.id, motif: { kind: 'none' } }] } as const;
-    expect(onOthers(mustRun(design, none, newId).colors)).toEqual(onOthers(design.colors));
+    const palette = design.palette.map((def) =>
+      def === edited ? { ...def, motif: { kind: 'none' } as const } : def,
+    );
+    const tiles = new Set(
+      allTiles(index)
+        .filter(({ def }) => def.id === edited.id)
+        .map(({ id }) => id),
+    );
+    const { colors } = moveColors(design, { ...design, palette }, tiles);
+    expect(colors).not.toEqual(design.colors);
+    expect(onOthers(colors)).toEqual(onOthers(design.colors));
   });
 });

@@ -5,6 +5,7 @@ import type { Design } from '../model/design.ts';
 import { snapSettings } from '../model/settings.ts';
 import { validateDesign } from '../model/validate.ts';
 import { type ImportError, importSlfm } from '../slfm/importSlfm.ts';
+import { settleColors } from '../trace/settleColors.ts';
 import { FILE_VERSION } from './compactText.ts';
 import { designInFile } from './designInFile.ts';
 import { withNewIds } from './ids.ts';
@@ -46,13 +47,14 @@ export function openDesign(text: string, newId: () => string): Result<Design, Op
     if (!imported.ok) return imported;
     // Otherwise a damaged file could open, and then be refused after it was saved.
     const saved = checked(designInFile(imported.value));
-    return saved.ok ? imported : saved;
+    return saved.ok ? ok(settleColors(imported.value)) : saved;
   }
   if (version === FIRST_TEST_VERSION) return err({ kind: 'earlierBeta', flaw: null });
   if (version !== FILE_VERSION) return err({ kind: 'newerVersion', version: version ?? '' });
   const design = checked(file.value);
   if (!design.ok) return err({ kind: 'earlierBeta', flaw: design.error });
-  return ok(withNewIds({ ...design.value, settings: snapSettings(design.value.settings) }, newId));
+  const opened = withNewIds({ ...design.value, settings: snapSettings(design.value.settings) }, newId);
+  return ok(settleColors(opened));
 }
 
 function checked(json: unknown): Result<Design, Flaw> {

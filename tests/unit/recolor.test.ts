@@ -12,7 +12,7 @@ import type { StrandSpec } from '../../src/core/model/tile.ts';
 import { validateDesign } from '../../src/core/model/validate.ts';
 import { placeStrands } from '../../src/core/pattern/place.ts';
 import { findPaintedPieces } from '../../src/core/slfm/paintedPieces.ts';
-import { hiddenColors, recolorStrips, strandsOf } from '../../src/core/trace/recolor.ts';
+import { hiddenColors, namedStrips, recolorStrips, strandsOf } from '../../src/core/trace/recolor.ts';
 import type { Strip, TracedGroup } from '../../src/core/trace/strip.ts';
 import { mustRun, run } from '../support/commands.ts';
 import { idSource, openCorpus } from '../support/compare.ts';
@@ -292,7 +292,7 @@ describe('cropping a painted design', () => {
     expect(hidden).toBeGreaterThan(100);
   });
 
-  test('and removing the crop gives a strip the color of its larger part', async () => {
+  test('and removing the crop gives a strip the color that is on most of its length', async () => {
     let mixed = 0;
     await fc.assert(
       fc.property(anyDesign, corners, choices, (name, region, chosen) => {
@@ -303,22 +303,20 @@ describe('cropping a painted design', () => {
         const whole = trace(start);
         const strips = wholes(whole);
         const shares = new Map<string, Map<string, number>>();
-        for (const group of pieces) {
-          for (const strip of group.strips) {
-            const color = paint.get(nameOf(group.group, strip.index));
-            if (!color) continue;
-            for (const { tile, strand, part: [from, to] = [0, 1] } of strandsOf(strip, group)) {
-              const name = defined(strips.get(`${tile}/${strand}`), 'strip');
-              const own = shares.get(name) ?? new Map<string, number>();
-              shares.set(name, own.set(color, (own.get(color) ?? 0) + to - from));
-            }
-          }
+        for (const { group, strip, strands, lengths } of pieces.flatMap(namedStrips)) {
+          const color = paint.get(nameOf(group.group, strip.index));
+          if (!color) continue;
+          strands.forEach(({ tile, strand }, i) => {
+            const name = defined(strips.get(`${tile}/${strand}`), 'strip');
+            const own = shares.get(name) ?? new Map<string, number>();
+            shares.set(name, own.set(color, (own.get(color) ?? 0) + defined(lengths[i], 'length')));
+          });
         }
         const after = paintOf({ ...design, crop: start.crop }, whole);
         expect(new Set(after.keys())).toEqual(new Set(shares.keys()));
         for (const [name, own] of shares) {
           const share = own.get(defined(after.get(name), 'color')) ?? 0;
-          expect(share).toBeGreaterThan(Math.max(...own.values()) - 0.002);
+          expect(share).toBeGreaterThan(Math.max(...own.values()) - 0.1);
           if (own.size > 1) mixed++;
         }
       }),

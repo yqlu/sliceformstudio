@@ -84,7 +84,7 @@ const COPY_STEP: Point<'canvas'> = { x: 10, y: 25 };
 
 /**
  * The copy goes to the end of the list. It lands a step away from the original, or as many steps as it takes
- * until none of its tiles lies exactly on another one. It gets no crop points and no colors.
+ * until none of its tiles lies exactly on another one. It is painted like the original, and gets no crop points.
  */
 export function copyGroup(design: Design, id: GroupId, newId: () => string): Result<Design, CommandError> {
   const index = indexDesign(design);
@@ -103,7 +103,17 @@ export function copyGroup(design: Design, id: GroupId, newId: () => string): Res
     changeTiles(original, (tiles) => tiles.map(renamed)),
     (joins) => joins.map(copyJoin),
   );
-  return ok({ ...design, groups: [...design.groups, { ...copy, id: groupId(newId()) }] });
+  const colors = design.colors.map((color) => ({
+    ...color,
+    strips: color.strips.flatMap((strip) => {
+      const copied = strip.flatMap((strand) => {
+        const tile = ids.get(strand.tile);
+        return tile ? [{ ...strand, tile }] : [];
+      });
+      return copied.length > 0 ? [strip, copied] : [strip];
+    }),
+  }));
+  return ok({ ...design, colors, groups: [...design.groups, { ...copy, id: groupId(newId()) }] });
 }
 
 /**

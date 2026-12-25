@@ -89,8 +89,8 @@ test.each<[string, (design: Broken) => void, readonly string[]]>([
     'painted strands that are not there',
     ({ colors: [{ strips }] }) => {
       strips[0][0].tile = 'gone';
-      strips[0][1].part = [0.5, 0.25];
-      strips[1][0].strand = -1;
+      strips[1][0].part = [0.5, 0.25];
+      strips[2][0].strand = -1;
     },
     [
       'Color #FF9800 refers to missing tile gone',

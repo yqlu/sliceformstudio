@@ -56,7 +56,7 @@ const stopSequence = (def: TileDef): string =>
     .map(({ stops }) => stops.map((stop) => (stop.crossing ? 'x' : 'o')).join(''))
     .join(' ');
 
-export function legacyRepulsion(def: TileDef): number {
+function legacyRepulsion(def: TileDef): number {
   const corners = strandStops(def).flatMap(({ stops }) => stops.filter((stop) => !stop.crossing));
   const crowding = corners.flatMap((a, i) =>
     corners.slice(0, i).map((b) => 50_000 * distance(a.point, b.point) ** -8),
@@ -95,7 +95,7 @@ export const penaltyOfDrawnCorners = (def: TileDef): number =>
     legacyEdgePenalty(def, 'drawn'),
   );
 
-export function edgePenalty(shape: TileShape, point: Point<'tile'>): number {
+function edgePenalty(shape: TileShape, point: Point<'tile'>): number {
   const away = Math.min(...shapeEdges(shape).map((edge) => distanceTo(edge, point)));
   return contains(shapeVertices(shape), point) ? Math.max(0, 1 - away / 5) : 1 + away ** 2;
 }

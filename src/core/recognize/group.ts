@@ -2,6 +2,7 @@ import { defined, err, ok, type Result, type TileDefId, type TileId } from '../b
 import { ringOf } from '../exact/cyclotomicRing.ts';
 import { commonSize, type RingSize, rotationStep } from '../exact/ring.ts';
 import { bestFit } from '../geometry/fit.ts';
+import { near } from '../geometry/numeric.ts';
 import { vertexMean } from '../geometry/polygon.ts';
 import { apply, compose } from '../geometry/space.ts';
 import { distance } from '../geometry/vector.ts';
@@ -15,7 +16,7 @@ import {
   placeAgainst,
   pointInGroup,
 } from '../model/exactGroup.ts';
-import { type KnownShape, sizeOfShape } from '../model/exactShape.ts';
+import { type KnownShape, sideLength, sizeOfShape } from '../model/exactShape.ts';
 import type { Reading } from './shape.ts';
 import type { TileProblem, TileReading, TileReadings } from './tile.ts';
 
@@ -29,6 +30,8 @@ const GROUP_TOLERANCE = 0.25;
  * changes a little, because each tile keeps its shape within SHAPE_TOLERANCE and the joins stay the same.
  */
 const TOLERANCE_PER_PX = 0.0025;
+
+type Readings = ReadonlyMap<TileDefId, TileReading>;
 
 /** Why a group keeps measured positions. */
 export type MeasuredReason =
@@ -67,7 +70,9 @@ export function rebuildGroup(
   options: ReadonlyMap<TileDefId, Result<TileReadings, TileProblem>>,
   certain: ReadonlyMap<TileDefId, TileReading>,
 ): RebuiltGroup {
-  let choices: readonly ReadonlyMap<TileDefId, TileReading>[] = [new Map()];
+  const first = new Map<TileDefId, TileReading>();
+  let choices: readonly Readings[] = [new Map()];
+  const fitTogether = joinedSidesFit(group);
   const unknown: { readonly def: TileDefId; readonly problem: TileProblem }[] = [];
   for (const def of new Set(group.tiles.map((tile) => tile.def))) {
     const known = certain.get(def);
@@ -78,28 +83,58 @@ export function rebuildGroup(
     }
     choices = choices
       .flatMap((choice) => read.value.map((reading) => new Map([...choice, [def, reading]])))
+      .filter(fitTogether)
       .slice(0, MAX_TRIES);
+    first.set(def, read.value[0]);
   }
-  const [first = new Map(), ...others] = choices;
   if (unknown.length > 0) return { result: err({ kind: 'unknownShape', tiles: unknown }), readings: first };
-  let best = { found: putTogether(group, first), readings: first };
-  for (const readings of others) {
-    if (hardlyMoves(best.found)) break;
-    const found = putTogether(group, readings);
-    if (hardlyMoves(found) || (found.ok && !best.found.ok)) best = { found, readings };
+  const attempt = (readings: Readings): Attempt => ({ readings, found: putTogether(group, readings) });
+  let best = attempt(first);
+  for (const readings of choices) {
+    if (hardlyMoves(best)) break;
+    const next = attempt(readings);
+    if (hardlyMoves(next) || (next.found.ok && !best.found.ok)) best = next;
   }
   const { found, readings } = best;
   return { result: found.ok ? ok(found.value.group) : found, readings };
 }
 
+interface Attempt {
+  readonly readings: Readings;
+  readonly found: Result<Assembled, MeasuredReason>;
+}
 interface Assembled {
   readonly group: ExactGroup;
   /** px. How far the vertex that moves the most is from where it was. */
   readonly moved: number;
 }
 
-const hardlyMoves = (found: Result<Assembled, MeasuredReason>): boolean =>
-  found.ok && found.value.moved <= GROUP_TOLERANCE;
+const hardlyMoves = ({ found }: Attempt): boolean => found.ok && found.value.moved <= GROUP_TOLERANCE;
+
+/**
+ * Tells whether joined sides are equally long in a choice, which may not have all tiles yet. Otherwise there would soon
+ * be too many choices to find the one that fits: six tiles with a side of 1.62 already have 64.
+ */
+function joinedSidesFit({ tiles, planarJoins }: MeasuredGroup): (choice: Readings) => boolean {
+  const defOf = new Map(tiles.map(({ id, def }) => [id, def]));
+  const sideAt = ({ tile, edge }: EdgeRef) => ({ def: defined(defOf.get(tile), 'joined tile'), edge });
+  const pairs = new Map(
+    planarJoins.map((join) => {
+      const [a, b] = [sideAt(join.a), sideAt(join.b)];
+      return [`${a.def}/${a.edge} ${b.def}/${b.edge}`, [a, b] as const];
+    }),
+  );
+  return (choice) => {
+    const lengthOf = ({ def, edge }: ReturnType<typeof sideAt>): number | null => {
+      const reading = choice.get(def);
+      return reading ? sideLength(reading.shape, edge) : null;
+    };
+    return [...pairs.values()].every(([a, b]) => {
+      const [one, other] = [lengthOf(a), lengthOf(b)];
+      return one === null || other === null || near(one, other, 1e-9);
+    });
+  };
+}
 
 /** Puts the tiles together again, by following the joins from the first one. The group stays where it was. */
 function putTogether(

@@ -215,6 +215,25 @@ describe('a group gets exact positions', () => {
     expect(alone?.kind === 'exact' && alone.lengths.map(lengthValue)).toEqual([1.62, 1, 1.62, 1]);
   });
 
+  test('however many tiles have a side of an uncertain length', () => {
+    // A row of tiles with two readings each, and at its end a triangle that only fits if all of them are φ long.
+    const corners = [90, 100, 80, 110, 70, 120, 60, 130, 50, 140].map(
+      (angle) => ['[1.62,1,1.62,1]', `[${angle},${180 - angle},${angle},${180 - angle}]`] as const,
+    );
+    const row = join(
+      typedPalette(...corners, ['[1.62,1,1.62]', '[72,72,36]']),
+      ...corners.map((_, i) => ({ to: [i, 2] as const, add: [i + 1, 0] as const })),
+    );
+    const { design, measured } = recognizeDesign(row);
+    expect(measured.size).toBe(0);
+    for (const { shape } of design.palette) {
+      expect(shape.kind === 'exact' && lengthValue(defined(shape.lengths[0], 'side'))).toBeCloseTo(
+        1.618034,
+        6,
+      );
+    }
+  });
+
   test('with φ in place of 1.617 in a whole tiling of kites and darts', () => {
     const wanted = openExact('starter/kitesdarts');
     const design = kitesAndDarts(1.617);

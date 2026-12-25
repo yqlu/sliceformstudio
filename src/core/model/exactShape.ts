@@ -1,4 +1,4 @@
-import { defined } from '../brand.ts';
+import { defined, type EdgeIndex } from '../brand.ts';
 import { ringOf } from '../exact/cyclotomicRing.ts';
 import { lengthValue, lengthVector, sizeOfLength, stepsOf, UNIT } from '../exact/length.ts';
 import {
@@ -39,6 +39,10 @@ const sidesOf = (shape: KnownShape): Sides =>
         angles: Array.from({ length: shape.sides }, () => piFraction(shape.sides - 2, shape.sides)),
         lengths: Array.from({ length: shape.sides }, () => UNIT),
       };
+
+/** In edge units. */
+export const sideLength = (shape: KnownShape, edge: EdgeIndex): number =>
+  lengthValue(defined(sidesOf(shape).lengths[edge], 'side'));
 
 /** Whether it can be written down as a regular shape instead. */
 export const isUnitRegular = ({ angles, lengths }: ExactShape): boolean =>

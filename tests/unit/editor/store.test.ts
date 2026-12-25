@@ -5,6 +5,7 @@ import {
   degrees,
   edgeIndex,
   groupId,
+  hexColor,
   stripIndex,
   tileDefId,
   tileId,
@@ -12,9 +13,11 @@ import {
 import type { Command } from '../../../src/core/commands/command.ts';
 import { openDesign } from '../../../src/core/file/openDesign.ts';
 import { translation } from '../../../src/core/geometry/space.ts';
-import { type Design, EMPTY_DESIGN } from '../../../src/core/model/design.ts';
+import { type ColorGroup, type Design, EMPTY_DESIGN } from '../../../src/core/model/design.ts';
 import { DesignIndex, indexDesign } from '../../../src/core/model/designIndex.ts';
+import { shapeVertices } from '../../../src/core/model/shape.ts';
 import type { Motif, TileDef } from '../../../src/core/model/tile.ts';
+import { settleColors } from '../../../src/core/trace/settleColors.ts';
 import { createEditorStore } from '../../../src/editor/store/createEditorStore.ts';
 import {
   type Draft,
@@ -401,6 +404,31 @@ describe('opening and saving', () => {
       opened: opened + 1,
     });
     expect(selectionOf(now())).toEqual(NOTHING);
+  });
+
+  test('another design starts with its own first color, or with red', () => {
+    const { now } = editor();
+    const red = now().brush;
+    const painted = settleColors(openExact('gallery/festival_colored'));
+    const first = defined(painted.colors[0], 'color');
+    now().setBrush(defined(hexColor('#9C27B0'), 'color'));
+    now().open(painted, 'painted');
+    expect(now().brush).toBe(first.color);
+    now().open(WITH_TILES, 'not painted');
+    expect(now().brush).toBe(red);
+
+    // One that is only where a crop hides it isn't listed.
+    const tilesIn = ({ strips }: ColorGroup) => new Set(strips.flat().map(({ tile }) => tile));
+    const tiles = painted.colors.flatMap((color) => [...tilesIn(color)]);
+    const tile = defined(
+      tiles.find((id) => !tilesIn(first).has(id)),
+      'tile without the first color',
+    );
+    const corners = shapeVertices(indexDesign(painted).tile(tile).def.shape);
+    const points = corners.map((_, vertex) => ({ kind: 'vertex', tile, vertex }) as const);
+    now().open(settleColors({ ...painted, crop: { enabled: true, points } }), 'cropped');
+    expect(now().design.colors[0]?.color).toBe(first.color);
+    expect(now().brush).toBe(painted.colors.find((color) => tilesIn(color).has(tile))?.color);
   });
 
   test('knows whether something changed since', () => {

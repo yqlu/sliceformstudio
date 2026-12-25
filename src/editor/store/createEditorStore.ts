@@ -4,6 +4,7 @@ import type { Command, CommandError } from '../../core/commands/command.ts';
 import { executeAll } from '../../core/commands/execute.ts';
 import { identity } from '../../core/geometry/space.ts';
 import { type Design, EMPTY_DESIGN } from '../../core/model/design.ts';
+import { withHiddenApart } from '../../core/trace/settleColors.ts';
 import { commandMessage, INFERRED_IN_USE, ONLY_STRIPS_CHANGED } from '../text/messages.ts';
 import {
   type Draft,
@@ -24,6 +25,12 @@ const SAME_STEP = 1000;
 
 /** Red, as in the legacy app. */
 const FIRST_BRUSH = defined(hexColor('#F44336'), 'color');
+
+/** The first color that can be seen in a design, so that nothing is listed that isn't there. */
+function firstBrushFor(design: Design): HexColor {
+  const { design: apart, hidden } = withHiddenApart(design);
+  return apart.colors.find(({ id }) => !hidden.has(id))?.color ?? FIRST_BRUSH;
+}
 
 export const UNTITLED = 'untitled';
 
@@ -176,6 +183,7 @@ export function createEditorStore(newId: () => string): EditorStore {
         set(({ opened }) => ({
           ...withDesign(design, NOTHING),
           mode: startOf(mode),
+          brush: firstBrushFor(design),
           draft: null,
           preview: null,
           past: [],

@@ -1,4 +1,6 @@
+import { writeFile } from 'node:fs/promises';
 import { largeStrata } from '../support/largeDesign.ts';
+import { corpusText } from '../support/recordings.ts';
 import { savedText } from '../support/savedFile.ts';
 import { ColorList } from './support/colorList.ts';
 import { openStrips, RED, stripsOf, switchTo, UNPAINTED } from './support/strips.ts';
@@ -61,6 +63,25 @@ test.describe('the list', () => {
     await editor.button('Undo').click();
     await list.brush('Not painted').click();
     await expect.poll(() => list.counts()).toEqual(['Not painted, 50 strips']);
+  });
+
+  test('of another design has nothing of the one before', async ({ editor, page }, info) => {
+    const list = new ColorList(editor);
+    const other = info.outputPath('other.slfm');
+    await writeFile(other, corpusText('gallery/constellation_i_colored'));
+    const choosing = page.waitForEvent('filechooser');
+    await openStrips(editor, PAINTED);
+    await list.pickBrush('Green');
+    expect(await list.counts()).toContain('Green, no strips yet');
+    await editor.button('Open').click();
+    await editor.button('Choose a file').click();
+    await (await choosing).setFiles(other);
+    await expect(page.getByRole('dialog')).toBeHidden();
+    await switchTo(page, 'Strips');
+    await expect
+      .poll(() => list.counts())
+      .toEqual(['Indigo, 10 strips', 'Teal, 10 strips', 'Blue Grey, 10 strips', 'Not painted, no strips']);
+    await expect(list.brush('Indigo')).toHaveAttribute('aria-pressed', 'true');
   });
 
   test('all colors can be taken off at once, and undo brings them back', async ({ editor, page }) => {

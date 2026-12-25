@@ -1,4 +1,12 @@
-import { defined, type EdgeIndex, type Radians, radians, type StrandIndex, strandIndex } from '../brand.ts';
+import {
+  defined,
+  type EdgeIndex,
+  edgeIndex,
+  type Radians,
+  radians,
+  type StrandIndex,
+  strandIndex,
+} from '../brand.ts';
 import { near, round6, sortedBy, TOLERANCE } from '../geometry/numeric.ts';
 import { intersect } from '../geometry/segment.ts';
 import type { Point } from '../geometry/space.ts';
@@ -124,7 +132,7 @@ export function finishStrands(
 
   const crossings = findCrossings(vertices);
   const finish = (end: PathEnd, angle: Radians, crosses: boolean): StrandEnd => ({
-    edge: end.line < edgeCount ? (end.line as EdgeIndex) : null,
+    edge: end.line < edgeCount ? edgeIndex(end.line, edgeCount) : null,
     proportion: end.proportion,
     angle,
     point: end.point,

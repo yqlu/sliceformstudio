@@ -1,4 +1,4 @@
-import { defined, err, ok, type Result, type TileDefId } from '../brand.ts';
+import { assertNever, defined, err, ok, type Result, type TileDefId } from '../brand.ts';
 import type { Design } from '../model/design.ts';
 import { indexDesign } from '../model/designIndex.ts';
 import type { Motif, TileDef } from '../model/tile.ts';
@@ -138,7 +138,17 @@ function withSegments(constraint: Constraint, change: (segment: SegmentRef) => S
     case 'gradientOf':
     case 'lengthOf':
       return { ...constraint, segments: [change(constraint.segments[0])] };
-    default:
+    case 'parallel':
+    case 'perpendicular':
+    case 'collinear':
+    case 'equalLength':
+    case 'bisect':
+    case 'keepAngle':
+    case 'angleOf':
+    case 'lengthRatio':
+    case 'lengthDifference':
       return { ...constraint, segments: [change(constraint.segments[0]), change(constraint.segments[1])] };
+    default:
+      return assertNever(constraint);
   }
 }

@@ -83,6 +83,34 @@ test('undo goes to strips if it takes paint off', async ({ editor, page }) => {
   await expect(editor.canvas.locator('path[data-strip]')).toHaveCount(50);
 });
 
+test('undo also goes there from a panel in which nothing was changed', async ({ editor, page }) => {
+  await openStrips(editor, 'festival');
+  const { on } = at(await stripsOf(editor), 12);
+  await page.mouse.click(on.x, on.y);
+  await switchTo(page, 'Tiles');
+  await new MotifPanel(editor).open(0);
+  await page.keyboard.press('Control+z');
+  await expect(colorsOf(editor)).toContainText('50 strips');
+  await expect(page.locator('aside')).toHaveCount(0);
+  await switchTo(page, 'Tiles');
+  await editor.canvas.focus();
+  await page.keyboard.press('Control+y');
+  await expect(colorsOf(editor)).toContainText('49 strips');
+});
+
+test('undo goes to tiles if strips don’t show what it takes back', async ({ editor, page }) => {
+  await editor.open('festival_colored');
+  const cards = editor.palette.getByRole('listitem');
+  const before = await cards.count();
+  await cards.first().getByRole('button').first().press('Space');
+  await page.keyboard.press('d');
+  await expect(cards).toHaveCount(before + 1);
+  await switchTo(page, 'Strips');
+  await expect(colorsOf(editor)).toBeVisible();
+  await page.keyboard.press('Control+z');
+  await expect(cards).toHaveCount(before);
+});
+
 test('a motif that can’t be applied keeps the tiles, and nothing is left of that once it can', async ({
   editor,
   page,

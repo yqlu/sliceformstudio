@@ -30,6 +30,9 @@ export function commandMessage(error: CommandError): string {
 /** Why inferred motifs can't be turned off. */
 export const INFERRED_IN_USE = 'This design has tiles with an inferred motif. Give them another motif first.';
 
+/** What to say when undo or redo changes something that tiles don't show, while someone is editing a motif. */
+export const ONLY_STRIPS_CHANGED = 'That only changed how strips look. Go to Strips to see it.';
+
 /** An offer, after a design was opened. */
 export const missingJoinsMessage = (count: number): string =>
   count === 1

@@ -13,6 +13,7 @@ import {
   keptMessage,
   missingJoinsMessage,
   notKeptMessage,
+  ONLY_STRIPS_CHANGED,
   openMessage,
   PART_MISSING,
   savedMessage,
@@ -92,7 +93,8 @@ test('what can happen to files is said in whole sentences', () => {
     expectPlain(savedMessage(outcome, 'star'));
   for (const message of [copyMessage, keptMessage, notKeptMessage]) expectPlain(message('star'));
   for (const name of ['star', 'moon']) expectPlain(changedMessage('star', { name, changedAt: 0 }));
-  for (const text of [...Object.values(DROP_MESSAGES), CANNOT_KEEP, PART_MISSING]) expectPlain(text);
+  for (const text of [...Object.values(DROP_MESSAGES), CANNOT_KEEP, ONLY_STRIPS_CHANGED, PART_MISSING])
+    expectPlain(text);
 });
 
 describe('a tile that can’t be made', () => {

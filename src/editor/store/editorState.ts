@@ -126,7 +126,10 @@ export interface EditorActions {
   /** Puts a group in front of the others. Not an undo step, and nothing that has to be saved. */
   readonly raise: (group: GroupId) => void;
   readonly setView: (view: EditorState['view']) => void;
-  /** If what changes can only be seen in strips, they are shown. */
+  /**
+   * If what changes can only be seen in the other mode, it goes there. A panel closes then. If that has changes that aren't
+   * part of the design yet, it stays, and a message says so.
+   */
   readonly undo: () => void;
   readonly redo: () => void;
   /** Starts over with another design. files/replaceDesign.ts makes sure that no changes to this one get lost. */

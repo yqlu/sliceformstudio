@@ -12,7 +12,8 @@ import {
   scale,
   subtract,
 } from '../geometry/vector.ts';
-import { type StrandPart, segmentsOf } from '../pattern/strand.ts';
+import type { StrandPart } from '../model/design.ts';
+import { segmentsOf } from '../pattern/strand.ts';
 
 type Polyline = readonly Point<'tile'>[];
 

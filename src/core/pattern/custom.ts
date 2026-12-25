@@ -1,6 +1,5 @@
-import type { CustomTemplate } from '../model/tile.ts';
+import type { CustomTemplate, StrandSpec } from '../model/tile.ts';
 import { edgePairs } from './customTemplate.ts';
-import type { StrandSpec } from './strand.ts';
 
 /** One strand for each pair of edges of each template. */
 export function customStrands(sides: number, templates: readonly CustomTemplate[]): readonly StrandSpec[] {

@@ -1,6 +1,6 @@
 import { edgeIndex } from '../brand.ts';
 import type { Point } from '../geometry/space.ts';
-import type { StrandSpec } from './strand.ts';
+import type { StrandSpec } from '../model/tile.ts';
 
 /**
  * The same strand from the middle of every edge to the middle of the edge `depth` further on, mirrored

@@ -9,10 +9,10 @@ import { cross, distance, dot, subtract } from '../../src/core/geometry/vector.t
 import { type Design, EMPTY_DESIGN } from '../../src/core/model/design.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
 import { shapeEdges, shapeVertices } from '../../src/core/model/shape.ts';
-import type { CustomTemplate, Motif } from '../../src/core/model/tile.ts';
+import type { CustomTemplate, Motif, StrandSpec } from '../../src/core/model/tile.ts';
 import { generateStrands } from '../../src/core/pattern/generate.ts';
 import { placeStrands } from '../../src/core/pattern/place.ts';
-import { type Strand, type StrandSpec, strandLengths } from '../../src/core/pattern/strand.ts';
+import { type Strand, strandLengths } from '../../src/core/pattern/strand.ts';
 import { recolorStrips, strandsOf } from '../../src/core/trace/recolor.ts';
 import type { Strip } from '../../src/core/trace/strip.ts';
 import { traceGroup } from '../../src/core/trace/traceGroup.ts';

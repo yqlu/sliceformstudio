@@ -10,13 +10,13 @@ import {
   strandIndex,
   type TileDefId,
 } from '../../src/core/brand.ts';
-import type { ColorGroup, Design } from '../../src/core/model/design.ts';
+import type { ColorGroup, Design, StrandPart } from '../../src/core/model/design.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
 import { shapeEdges } from '../../src/core/model/shape.ts';
 import type { Motif, TileDef } from '../../src/core/model/tile.ts';
 import { generateStrands } from '../../src/core/pattern/generate.ts';
 import { placeStrands } from '../../src/core/pattern/place.ts';
-import { matchStrands, type Strand, type StrandPart } from '../../src/core/pattern/strand.ts';
+import { matchStrands, type Strand } from '../../src/core/pattern/strand.ts';
 import { recolorStrips, strandsOf } from '../../src/core/trace/recolor.ts';
 import type { Strip, TracedGroup } from '../../src/core/trace/strip.ts';
 import { mustRun } from '../support/commands.ts';

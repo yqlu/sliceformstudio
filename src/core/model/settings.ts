@@ -1,5 +1,5 @@
-import { type ParameterRange, snapToRange } from '../pattern/parameters.ts';
 import { DEFAULT_SETTINGS, type StripSettings } from './design.ts';
+import { type ParameterRange, snapToRange } from './parameterRange.ts';
 
 type NumericSetting = Exclude<keyof StripSettings, 'outline'>;
 

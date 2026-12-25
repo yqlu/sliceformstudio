@@ -1,7 +1,5 @@
-import type { GroupId, StripIndex } from '../brand.ts';
-import { defined } from '../brand.ts';
-import type { ColorGroup, PaintedStrand, StrandRef } from '../model/design.ts';
-import type { StrandPart } from '../pattern/strand.ts';
+import { defined, type GroupId, type StripIndex } from '../brand.ts';
+import type { ColorGroup, PaintedStrand, StrandPart, StrandRef } from '../model/design.ts';
 import type { Strip, TracedGroup } from './strip.ts';
 
 export interface StripRef {

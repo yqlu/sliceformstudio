@@ -1,7 +1,7 @@
 import type { Degrees } from '../brand.ts';
+import type { StrandSpec } from '../model/tile.ts';
 import { polar, strandPerEdge } from './aroundPolygon.ts';
 import { depthLimit } from './depthLimit.ts';
-import type { StrandSpec } from './strand.ts';
 
 /** Leaves every edge at `angle`, then bends towards the bisector of the tile's corner. */
 export function rosetteStrands(sides: number, angle: Degrees, depth: number): readonly StrandSpec[] {

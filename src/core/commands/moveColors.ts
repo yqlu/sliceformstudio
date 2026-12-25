@@ -3,8 +3,9 @@ import { round6, sortedBy } from '../geometry/numeric.ts';
 import { changeStrips } from '../model/colors.ts';
 import type { Design, PaintedStrand } from '../model/design.ts';
 import { indexDesign, type PlacedTile } from '../model/designIndex.ts';
+import type { StrandSpec } from '../model/tile.ts';
 import { generateStrands } from '../pattern/generate.ts';
-import type { Strand, StrandSpec } from '../pattern/strand.ts';
+import type { Strand } from '../pattern/strand.ts';
 
 /** Strands or specs, which end in the same places. */
 type StrandEnds = Pick<Strand | StrandSpec, 'start' | 'end'>;

@@ -1,9 +1,9 @@
 import type { Degrees } from '../brand.ts';
 import { add } from '../geometry/vector.ts';
+import type { StrandSpec } from '../model/tile.ts';
 import { polar, strandPerEdge } from './aroundPolygon.ts';
 import { depthLimit } from './depthLimit.ts';
 import { rosetteReach } from './rosette.ts';
-import type { StrandSpec } from './strand.ts';
 
 /**
  * A rosette in a smaller polygon, whose edges face the tile's corners. Strands leave the tile's edges at

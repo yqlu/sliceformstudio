@@ -2,6 +2,7 @@
 import { describe, expect, test } from 'vitest';
 import { defined, edgeIndex, tileDefId } from '../../src/core/brand.ts';
 import { apply } from '../../src/core/geometry/space.ts';
+import { type ParameterRange, snapToRange } from '../../src/core/model/parameterRange.ts';
 import { edgeLengthOf, shapeEdges } from '../../src/core/model/shape.ts';
 import type { CustomTemplate, Motif, TileDef, TileShape } from '../../src/core/model/tile.ts';
 import {
@@ -18,8 +19,6 @@ import {
   MOTIF_PARAMETERS,
   offeredMotifs,
   openingMotif,
-  type ParameterRange,
-  snapToRange,
 } from '../../src/core/pattern/parameters.ts';
 import { expectPoint, openText } from '../support/compare.ts';
 import {

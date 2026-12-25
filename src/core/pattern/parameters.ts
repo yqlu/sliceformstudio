@@ -1,15 +1,8 @@
 import { assertNever, degrees } from '../brand.ts';
+import { type ParameterRange, snapToRange } from '../model/parameterRange.ts';
 import { isRegular, shapeEdges } from '../model/shape.ts';
 import type { Motif, TileShape } from '../model/tile.ts';
 import { firstTemplate } from './customTemplate.ts';
-
-/** What a slider offers. `initial` can lie between steps or outside the range: see snapToRange. */
-export interface ParameterRange {
-  readonly initial: number;
-  readonly min: number;
-  readonly max: number;
-  readonly step: number;
-}
 
 /** Ranges for a tile with this many sides. Angles are in degrees, depths in edges, offsets in edge lengths. */
 export const MOTIF_PARAMETERS = {
@@ -42,16 +35,6 @@ export const TEMPLATE_PARAMETERS = {
   endOffset: { initial: 0, min: -0.5, max: 0.5, step: 0.01 },
   controlPoints: { initial: 1, min: 0, max: 6, step: 1 },
 } satisfies Readonly<Record<string, ParameterRange>>;
-
-/**
- * The value a slider takes when it is set to `value`: rounded to as many decimals as the step has, then kept
- * within the range. So the ends of the range can be chosen exactly, even if they lie between steps.
- */
-export function snapToRange({ min, max, step }: ParameterRange, value: number): number {
-  if (Number.isNaN(value)) return min;
-  const decimals = String(step).split('.')[1]?.length ?? 0;
-  return Math.max(min, Math.min(max, Number(value.toFixed(decimals))));
-}
 
 /** The motifs that make sense for a tile, in the order in which they are listed. */
 export function offeredMotifs(

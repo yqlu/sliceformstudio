@@ -1,8 +1,8 @@
 import type { Degrees } from '../brand.ts';
 import type { Point } from '../geometry/space.ts';
 import { add } from '../geometry/vector.ts';
+import type { StrandSpec } from '../model/tile.ts';
 import { polar, strandPerEdge } from './aroundPolygon.ts';
-import type { StrandSpec } from './strand.ts';
 
 /**
  * Straight lines that leave every edge at `angle` and stop where they meet their mirror image. The depth is

@@ -1,13 +1,13 @@
 import { assertNever } from '../brand.ts';
 import { shapeEdges } from '../model/shape.ts';
-import type { Motif, TileDef, TileShape } from '../model/tile.ts';
+import type { Motif, StrandSpec, TileDef, TileShape } from '../model/tile.ts';
 import { customStrands } from './custom.ts';
 import { extendedRosetteStrands } from './extendedRosette.ts';
 import { hankinStrands } from './hankin.ts';
 import { placeStrands } from './place.ts';
 import { rosetteStrands } from './rosette.ts';
 import { starStrands } from './star.ts';
-import type { Strand, StrandSpec } from './strand.ts';
+import type { Strand } from './strand.ts';
 
 const generated = new WeakMap<TileDef, readonly Strand[]>();
 

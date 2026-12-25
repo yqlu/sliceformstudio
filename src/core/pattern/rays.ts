@@ -12,7 +12,7 @@ import {
   scale,
   subtract,
 } from '../geometry/vector.ts';
-import type { StrandSpec } from './strand.ts';
+import type { StrandSpec } from '../model/tile.ts';
 
 /** Half a strand: it enters the tile at an edge and goes on until it meets another ray. */
 export interface Ray {

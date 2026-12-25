@@ -35,10 +35,18 @@ import {
 import { indexDesign } from '../model/designIndex.ts';
 import { snapSettings } from '../model/settings.ts';
 import { edgeLengthOf, shapeEdges, shapeVertices } from '../model/shape.ts';
-import type { CustomTemplate, EdgePair, Motif, TemplateSymmetry, TileDef, TileShape } from '../model/tile.ts';
+import type {
+  CustomTemplate,
+  EdgePair,
+  Motif,
+  StrandSpec,
+  TemplateSymmetry,
+  TileDef,
+  TileShape,
+} from '../model/tile.ts';
 import { edgePairs } from '../pattern/customTemplate.ts';
 import { generateStrands } from '../pattern/generate.ts';
-import { finishStrands, matchStrands, type Strand, type StrandSpec } from '../pattern/strand.ts';
+import { finishStrands, matchStrands, type Strand } from '../pattern/strand.ts';
 import { type StrandTable, traceGroup } from '../trace/traceGroup.ts';
 import { findPaintedPieces } from './paintedPieces.ts';
 import {

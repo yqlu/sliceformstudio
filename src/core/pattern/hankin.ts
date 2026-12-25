@@ -1,8 +1,7 @@
 import { type Degrees, edgeIndex } from '../brand.ts';
 import { shapeEdges } from '../model/shape.ts';
-import type { TileShape } from '../model/tile.ts';
+import type { StrandSpec, TileShape } from '../model/tile.ts';
 import { pairRays, rayFrom } from './rays.ts';
-import type { StrandSpec } from './strand.ts';
 
 /**
  * Two rays leave every edge at `angle`, on either side of its middle and `2 * offset` of its length apart.

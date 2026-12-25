@@ -11,8 +11,8 @@ import {
 } from '../geometry/space.ts';
 import { add, alongEdge, cross, direction, type Line, norm, scale, subtract } from '../geometry/vector.ts';
 import { edgeLengthOf, shapeEdges } from '../model/shape.ts';
-import type { TemplateSymmetry, TileShape } from '../model/tile.ts';
-import { finishStrands, type PathEnd, type Strand, type StrandPath, type StrandSpec } from './strand.ts';
+import type { StrandSpec, TemplateSymmetry, TileShape } from '../model/tile.ts';
+import { finishStrands, type PathEnd, type Strand, type StrandPath } from './strand.ts';
 
 /** Puts strands on the edges of a tile and works out their angles and crossings. */
 export function placeStrands(shape: TileShape, specs: readonly StrandSpec[]): readonly Strand[] {

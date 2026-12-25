@@ -1,26 +1,9 @@
-import type { EdgeIndex, Radians, StrandIndex } from '../brand.ts';
-import { defined, radians, strandIndex } from '../brand.ts';
+import { defined, type EdgeIndex, type Radians, radians, type StrandIndex, strandIndex } from '../brand.ts';
 import { near, round6, sortedBy, TOLERANCE } from '../geometry/numeric.ts';
 import { intersect } from '../geometry/segment.ts';
 import type { Point } from '../geometry/space.ts';
 import { angleBetween, direction, distance, type Line, samePlace, subtract } from '../geometry/vector.ts';
-import type { TemplateSymmetry } from '../model/tile.ts';
-
-/** What a motif generator emits, before it is placed on real edges. */
-export interface StrandSpec {
-  readonly start: { readonly edge: EdgeIndex; readonly proportion: number };
-  readonly end: { readonly edge: EdgeIndex; readonly proportion: number };
-  readonly path:
-    | {
-        readonly kind: 'edgeRelative';
-        readonly points: readonly Point<'edge'>[];
-        readonly symmetry: TemplateSymmetry;
-      }
-    /** Corners between the two ends. */
-    | { readonly kind: 'absolute'; readonly points: readonly Point<'tile'>[] };
-  /** Index into a custom motif's templates, for the optimizer. */
-  readonly template?: number;
-}
+import type { StrandPart } from '../model/design.ts';
 
 export interface StrandEnd {
   /** null: ends on a crop line. */
@@ -46,9 +29,6 @@ export interface Crossing {
   /** The strand it crosses, which can be this one. Position in the same list as this strand. */
   readonly other: number;
 }
-
-/** A stretch of a strand, by length: 0 is the start of the strand and 1 its end. */
-export type StrandPart = readonly [from: number, to: number];
 
 /** One polyline crossing a tile from edge to edge. */
 export interface Strand {

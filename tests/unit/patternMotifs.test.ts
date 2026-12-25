@@ -1,11 +1,12 @@
 import { describe, expect, test } from 'vitest';
 import { defined, degrees, edgeIndex, tileDefId } from '../../src/core/brand.ts';
 import type { Point } from '../../src/core/geometry/space.ts';
+import { snapToRange } from '../../src/core/model/parameterRange.ts';
 import { shapeVertices } from '../../src/core/model/shape.ts';
 import type { Motif, TileShape } from '../../src/core/model/tile.ts';
 import { extendedRosetteStrands } from '../../src/core/pattern/extendedRosette.ts';
 import { generateStrands } from '../../src/core/pattern/generate.ts';
-import { defaultMotif, MOTIF_PARAMETERS, snapToRange } from '../../src/core/pattern/parameters.ts';
+import { defaultMotif, MOTIF_PARAMETERS } from '../../src/core/pattern/parameters.ts';
 import { rosetteStrands } from '../../src/core/pattern/rosette.ts';
 import type { Strand } from '../../src/core/pattern/strand.ts';
 import { expectPoint, openCorpus, openText } from '../support/compare.ts';

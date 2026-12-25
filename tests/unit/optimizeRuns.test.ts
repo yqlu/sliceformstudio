@@ -4,13 +4,14 @@ import { apply } from '../../src/core/geometry/space.ts';
 import type { Design } from '../../src/core/model/design.ts';
 import type { Constraint } from '../../src/core/optimize/constraint.ts';
 import { constraintValue } from '../../src/core/optimize/evaluate.ts';
-import { createObjective, REFUSED } from '../../src/core/optimize/objective.ts';
+import { createObjective } from '../../src/core/optimize/objective.ts';
 import { optimize, optimizeSteps } from '../../src/core/optimize/optimize.ts';
 import { powell, type Vector } from '../../src/core/optimize/search.ts';
 import { strandStops } from '../../src/core/optimize/trial.ts';
 import { templateFrame } from '../../src/core/pattern/customTemplate.ts';
 import { generateStrands } from '../../src/core/pattern/generate.ts';
 import { expectNear, expectPoint, expectSame } from '../support/compare.ts';
+import { LEGACY_REFUSED, legacyTotal } from '../support/legacyOptimizer.ts';
 import {
   defOf,
   LegacyDesign,
@@ -68,16 +69,22 @@ const expectValue = (actual: number, wanted: RecordedValue | undefined, where: s
   }
 };
 
-/** Follows a recorded run step by step. Returns the design as it is afterwards. */
+type Run = Pick<RecordedRun, 'constraints' | 'outcome' | 'before' | 'after' | 'tileDefs'>;
+
+/** Follows a recorded run step by step. Returns the design as the legacy app left it. */
 function replay(
   design: Design,
-  constraints: readonly Constraint[],
-  { outcome, after, tileDefs }: Pick<RecordedRun, 'outcome' | 'after' | 'tileDefs'>,
+  { constraints: recorded, outcome, after, tileDefs }: Run,
   legacy: LegacyDesign,
-): Design {
-  const { variables, start, totalAt } = unwrap(createObjective(design, constraints));
+) {
+  const constraints = recorded.map((constraint) => legacy.constraint(constraint, 'searched'));
+  const { variables, start, motifsAt } = unwrap(createObjective(design, constraints));
   expect(variables).toEqual(outcome.variables.map((variable) => legacy.variable(variable)));
   expectVector(start, outcome.start, 'start');
+  const varied = new Set(variables.map(({ def }) => def));
+  const totalAt = (vector: Vector) =>
+    legacyTotal(design, withMotifs(design, motifsAt(vector)), varied, constraints);
+
   const tried: { readonly vector: Vector; readonly total: number }[] = [];
   const search = powell(start, 0.001);
   let step = search.next();
@@ -87,16 +94,17 @@ function replay(
     step = search.next(total);
   }
   expect(tried.length).toBe(outcome.evaluations);
-  expect(tried.filter(({ total }) => total === REFUSED).length).toBe(outcome.rejected);
+  expect(tried.filter(({ total }) => total === LEGACY_REFUSED).length).toBe(outcome.rejected);
   expectVector(step.value, defined(outcome.result, 'result'), 'result');
+  // The legacy app keeps the last try that it didn't refuse.
+  const kept = tried.findLast(({ total }) => total !== LEGACY_REFUSED)?.vector ?? start;
   if (outcome.firstTry) {
     expectVector(defined(tried[0], 'first try').vector, outcome.firstTry.vector, 'first try');
     expectValue(defined(tried[0], 'first try').total, outcome.firstTry.total, 'first total');
-    const accepted = tried.findLast(({ total }) => total !== REFUSED);
-    expectVector(defined(accepted, 'accepted try').vector, outcome.applied, 'applied');
+    expectVector(kept, outcome.applied, 'applied');
   }
 
-  const optimized = withMotifs(design, unwrap(optimize(design, constraints)));
+  const optimized = withMotifs(design, motifsAt(kept));
   constraints.forEach((constraint, i) => {
     expectValue(unwrap(constraintValue(optimized, constraint)), after?.each[i], `constraint ${i} afterwards`);
   });
@@ -129,7 +137,7 @@ function replay(
   return optimized;
 }
 
-describe('recorded runs', () => {
+describe('the search tries the same motifs as the legacy one', () => {
   test.each(comparable)('$name', (run) => {
     const legacy = open(run);
     run.constraints.forEach((constraint, i) => {
@@ -137,24 +145,48 @@ describe('recorded runs', () => {
       const value = unwrap(constraintValue(legacy.design, picked));
       expectValue(value, run.before.each[i], `constraint ${i} before`);
     });
-    const constraints = run.constraints.map((constraint) => legacy.constraint(constraint, 'searched'));
-    replay(legacy.design, constraints, run, legacy);
+    replay(legacy.design, run, legacy);
   });
 
-  test('the five runs of the video, one after another on the same design', () => {
+  test('in the five runs of the video, one after another on the same design', () => {
     const legacy = new LegacyDesign(corpusText(video.design));
     let { design } = legacy;
     for (const run of video.runs) {
-      const constraints = run.constraints.map((constraint) => legacy.constraint(constraint, 'searched'));
-      constraints.forEach((constraint, i) => {
-        expectValue(
-          unwrap(constraintValue(design, constraint)),
-          run.before.each[i],
-          `constraint ${i} before`,
-        );
+      run.constraints.forEach((recorded, i) => {
+        const value = unwrap(constraintValue(design, legacy.constraint(recorded, 'searched')));
+        expectValue(value, run.before.each[i], `constraint ${i} before`);
       });
-      design = replay(design, constraints, run, legacy);
+      design = replay(design, run, legacy);
     }
+  });
+});
+
+/** The search ends when a round gains less than this, so smaller differences are chance. */
+const ROUNDING = 0.001;
+
+/** Optimizes the picked segments. No constraint may end further off than in the recording. */
+function expectAsGood(design: Design, { constraints: recorded, after }: Run, legacy: LegacyDesign): Design {
+  const constraints = recorded.map((constraint) => legacy.constraint(constraint, 'searched'));
+  const optimized = withMotifs(design, unwrap(optimize(design, constraints)));
+  constraints.forEach((constraint, i) => {
+    const wanted = defined(after?.each[i], 'recorded value');
+    if (typeof wanted === 'string') throw new Error(`Recorded ${wanted}`);
+    const value = unwrap(constraintValue(optimized, constraint));
+    if (!(value <= wanted + ROUNDING)) expect.fail(`constraint ${i} ends at ${value}, recorded ${wanted}`);
+  });
+  return optimized;
+}
+
+describe('every constraint ends at least as well as in the legacy app', () => {
+  test.each(comparable)('$name', (run) => {
+    const legacy = open(run);
+    expectAsGood(legacy.design, run, legacy);
+  });
+
+  test('in the five runs of the video, one after another on the same design', () => {
+    const legacy = new LegacyDesign(corpusText(video.design));
+    let { design } = legacy;
+    for (const run of video.runs) design = expectAsGood(design, run, legacy);
   });
 });
 

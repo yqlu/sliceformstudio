@@ -8,13 +8,13 @@ import type { Constraint, SegmentRef } from '../../src/core/optimize/constraint.
 import { constraintValue, DEFAULT_WEIGHTS, originalOf } from '../../src/core/optimize/evaluate.ts';
 import { handlesOf, sameVariable } from '../../src/core/optimize/handles.ts';
 import { collinearity, gradient } from '../../src/core/optimize/measure.ts';
-import { createObjective, type Objective, REFUSED } from '../../src/core/optimize/objective.ts';
+import { createObjective, type Objective } from '../../src/core/optimize/objective.ts';
 import { optimize } from '../../src/core/optimize/optimize.ts';
-import { repulsion } from '../../src/core/optimize/repulsion.ts';
 import type { Vector } from '../../src/core/optimize/search.ts';
 import { asDesigned, locate, strandStops } from '../../src/core/optimize/trial.ts';
 import { readVariable, writeVariable } from '../../src/core/optimize/variables.ts';
 import { expectPoint, expectSame, openCorpus } from '../support/compare.ts';
+import { LEGACY_REFUSED, legacyRepulsion, legacyTotal } from '../support/legacyOptimizer.ts';
 import {
   allTiles,
   defOf,
@@ -107,21 +107,22 @@ describe('totals around the start', () => {
       expectValue(x, defined(set.start.vector[i], 'start'), `start ${i}`);
     });
 
+    const varied = new Set(objective.variables.map(({ def }) => def));
     /** What is different from the recording at one place, or null. */
     const mismatch = (probe: RecordedProbe, vector: Vector): string | null => {
-      const total = objective.totalAt(vector);
-      // The legacy app throws when a Hankin motif can't be drawn. Here it is refused like any other change.
-      const refused = probe.total === REFUSED || String(probe.total).startsWith('TypeError');
-      if (refused) return total === REFUSED ? null : `should be refused, got ${total}`;
-      if (!matches(total, probe.total)) return `total: got ${total}, recorded ${probe.total}`;
       const changed = withMotifs(legacy.design, objective.motifsAt(vector));
+      const total = legacyTotal(legacy.design, changed, varied, searched);
+      // The legacy app throws when a Hankin motif can't be drawn.
+      const wanted = String(probe.total).startsWith('TypeError') ? LEGACY_REFUSED : probe.total;
+      if (!matches(total, wanted)) return `total: got ${total}, recorded ${wanted}`;
+      if (wanted === LEGACY_REFUSED) return null;
       for (const [i, constraint] of searched.entries()) {
         const value = unwrap(constraintValue(changed, constraint));
         const wanted = defined(probe.values?.[i], 'value');
         if (!matches(value, wanted)) return `constraint ${i}: got ${value}, recorded ${wanted}`;
       }
       for (const { polygonID, force } of defined(probe.repulsion, 'repulsion')) {
-        const mine = repulsion(defOf(changed, legacy.def(polygonID).id));
+        const mine = legacyRepulsion(defOf(changed, legacy.def(polygonID).id));
         if (!matches(mine, force)) return `repulsion of ${polygonID}: got ${mine}, recorded ${force}`;
       }
       return null;

@@ -54,7 +54,7 @@ export function MotifChoice({ draft, state: { def, motif, tried } }: MotifChoice
       onKeyDown={onKeyDown}
       onPointerLeave={() => draft.tryOut(null)}
       onBlur={() => draft.tryOut(null)}
-      className="-mx-4 flex gap-1 overflow-x-auto px-4 column:mx-0 column:grid column:grid-cols-4 column:px-0"
+      className="-mx-4 flex gap-y-1 overflow-x-auto px-4 column:mx-0 column:grid column:grid-cols-4 column:px-0"
     >
       {kinds.map((kind) => (
         // biome-ignore lint/a11y/useSemanticElements: arrow keys would choose real radio buttons at once
@@ -67,7 +67,7 @@ export function MotifChoice({ draft, state: { def, motif, tried } }: MotifChoice
           onPointerEnter={({ pointerType }) => pointerType !== 'touch' && draft.tryOut(kind)}
           onFocus={() => draft.tryOut(kind)}
           onClick={() => draft.choose(kind)}
-          className="flex w-20 shrink-0 flex-col items-center gap-1 rounded-control border border-transparent px-0.5 pt-1.5 pb-1 transition-colors hover:bg-hover aria-checked:border-accent aria-checked:bg-accent-soft data-tried:bg-hover column:w-auto"
+          className="flex w-22 shrink-0 flex-col items-center gap-1 rounded-control border border-transparent pt-1.5 pb-1 transition-colors hover:bg-hover aria-checked:border-accent aria-checked:bg-accent-soft data-tried:bg-hover column:w-auto"
           data-tried={kind === tried?.kind || undefined}
         >
           <span className="flex h-14 items-center">
@@ -77,7 +77,7 @@ export function MotifChoice({ draft, state: { def, motif, tried } }: MotifChoice
               <MotifCard def={def} motif={draft.motifOf(kind)} />
             )}
           </span>
-          <span className="text-small leading-tight">{MOTIF_NAMES[kind]}</span>
+          <span className="text-small leading-tight tracking-tight">{MOTIF_NAMES[kind]}</span>
         </button>
       ))}
     </div>

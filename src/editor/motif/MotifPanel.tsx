@@ -32,6 +32,10 @@ export function MotifPanel({ def }: { readonly def: TileDefId }) {
   return draft && <MotifEditor draft={draft} />;
 }
 
+const LARGE = 'column:h-[clamp(11rem,33dvh,18rem)]';
+/** So that both sliders are in view below it, also on a small laptop. */
+const LEAVES_ROOM = 'column:h-[clamp(11rem,calc(100dvh-36.5rem),18rem)]';
+
 /** They stay open for the next tile too. */
 let lastOpenSections: readonly Section[] = [];
 
@@ -91,9 +95,11 @@ function MotifEditor({ draft }: { readonly draft: MotifDraft }) {
         <MotifChoice draft={draft} state={state} />
         {/* It stays in view while its settings are scrolled. On a phone, sliders come first, as the canvas is close by. */}
         <div
-          className={`sticky -top-4 z-1 -mx-4 bg-table px-4 py-2 ${motif.kind === 'custom' ? '' : 'max-column:order-last'}`}
+          className={`sticky -top-4 z-1 -mx-4 -my-2 bg-table px-4 py-2 ${motif.kind === 'custom' ? '' : 'max-column:order-last'}`}
         >
-          <div className="h-44 rounded-control border border-line bg-canvas column:h-[clamp(11rem,33dvh,18rem)]">
+          <div
+            className={`h-44 rounded-control border border-line bg-canvas ${motif.kind === 'custom' ? LARGE : LEAVES_ROOM}`}
+          >
             <MotifDrawing
               def={shown}
               strands={copies?.example ?? generateStrands(shown)}

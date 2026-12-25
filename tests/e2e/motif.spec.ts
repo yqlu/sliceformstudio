@@ -23,6 +23,16 @@ test.describe('while a motif is edited', () => {
     await panel.open(DECAGON);
     expect(await panel.strands(DECAGON)).toEqual(before[0]);
 
+    // Tiles refer to the strands of their definition, so only those are drawn again.
+    const changes = await editor.canvas
+      .locator('[data-group]')
+      .first()
+      .evaluateHandle((group) => {
+        const records: MutationRecord[] = [];
+        const observer = new MutationObserver((more) => records.push(...more));
+        observer.observe(group, { attributes: true, childList: true, subtree: true });
+        return records;
+      });
     const thumb = await middleOf(panel.slider('Angle'));
     await editor.drag(
       thumb,
@@ -35,6 +45,7 @@ test.describe('while a motif is edited', () => {
       },
     );
     await expect(panel.field('Angle')).not.toHaveValue('55');
+    expect(await changes.evaluate((records) => records.length)).toBe(0);
     const changed = await panel.strands(DECAGON);
     await panel.apply.click();
     await expect(panel.region).toBeHidden();

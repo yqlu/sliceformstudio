@@ -110,8 +110,8 @@ export function createEditorStore(newId: () => string): EditorStore {
       showDialog: (dialog) => set({ dialog }),
       showPanel: (panel) => set(({ design }) => ({ panel: keepPanel(panel, design) })),
       setSwitch: (name, isOn) => set(({ switches }) => ({ switches: { ...switches, [name]: isOn } })),
-      say: (text, tone = 'info') =>
-        set(({ notice }) => ({ notice: { id: (notice?.id ?? 0) + 1, tone, text } })),
+      say: (text, tone = 'info', action) =>
+        set(({ notice }) => ({ notice: { id: (notice?.id ?? 0) + 1, tone, text, action } })),
       setOpening: (opening) => set({ opening }),
     };
   });

@@ -98,6 +98,15 @@ describe('changing the design', () => {
     expect(now().notice?.id).not.toBe(first?.id);
   });
 
+  test('a message can offer something, and the next one doesn’t offer it again', () => {
+    const { now } = editor();
+    const action = { label: 'Join them', run: () => {} };
+    now().say('Two edges are not joined.', 'info', action);
+    expect(now().notice?.action).toBe(action);
+    now().say('Saved.');
+    expect(now().notice?.action).toBeUndefined();
+  });
+
   test('a command that changes nothing is no step', () => {
     const { now } = editor();
     now().run({ kind: 'setMotifs', motifs: [{ def: SQUARE.id, motif: SQUARE.motif }] });

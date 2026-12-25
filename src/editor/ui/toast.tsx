@@ -1,25 +1,40 @@
 import { Toast as Base } from '@base-ui/react/toast';
 import { CircleAlert, X } from 'lucide-react';
 import { useEffect } from 'react';
+import { Button } from './button.tsx';
 import { IconButton } from './icon-button.tsx';
 
 const manager = Base.createToastManager();
+/** There is only one at a time. */
+const ID = 'notice';
 
 interface ToastsProps {
   /** The last thing to say. Another object says it again. */
-  readonly notice: { readonly tone: 'info' | 'error'; readonly text: string };
+  readonly notice: {
+    readonly tone: 'info' | 'error';
+    readonly text: string;
+    readonly action?: { readonly label: string; readonly run: () => void } | undefined;
+  };
 }
 
-/** Short messages below the top bar. Errors stay until someone closes them or something else is said. */
+/** Short messages below the top bar. Errors and offers stay until someone closes them or something else is said. */
 export function Toasts({ notice }: ToastsProps) {
   useEffect(() => {
-    const isError = notice.tone === 'error';
+    const { tone, text, action } = notice;
+    const isError = tone === 'error';
     manager.add({
-      id: 'notice',
-      type: notice.tone,
-      description: notice.text,
-      timeout: isError ? 0 : 5000,
+      id: ID,
+      type: tone,
+      description: text,
+      timeout: isError || action ? 0 : 5000,
       priority: isError ? 'high' : 'low',
+      actionProps: action && {
+        children: action.label,
+        onClick: () => {
+          manager.close(ID);
+          action.run();
+        },
+      },
     });
   }, [notice]);
   return (
@@ -45,6 +60,7 @@ const ToastList = () =>
           <CircleAlert className="mt-2 size-icon shrink-0 text-danger" aria-hidden />
         )}
         <Base.Description className="flex-1 self-center py-1 select-text" />
+        <Base.Action render={<Button look="plain" />} />
         <Base.Close render={<IconButton icon={X} label="Close message" />} />
       </Base.Content>
     </Base.Root>

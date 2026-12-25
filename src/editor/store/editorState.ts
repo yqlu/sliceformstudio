@@ -34,9 +34,17 @@ export interface Switches {
 export interface Notice {
   /** Different for each notice, so that the same words can be said twice. */
   readonly id: number;
-  /** An error stays until someone closes it. */
+  /** An error stays until someone closes it, and so does an offer. */
   readonly tone: 'info' | 'error';
   readonly text: string;
+  /** A button next to the text, for something that the editor offers to do. */
+  readonly action?: NoticeAction | undefined;
+}
+
+export interface NoticeAction {
+  /** Says what happens, such as "Join them". */
+  readonly label: string;
+  readonly run: () => void;
 }
 
 /** Never saved. */
@@ -77,7 +85,7 @@ export interface EditorActions {
   readonly showDialog: (dialog: Dialog | null) => void;
   readonly showPanel: (panel: Panel | null) => void;
   readonly setSwitch: (name: keyof Switches, isOn: boolean) => void;
-  readonly say: (text: string, tone?: Notice['tone']) => void;
+  readonly say: (text: string, tone?: Notice['tone'], action?: NoticeAction) => void;
   readonly setOpening: (name: string | null) => void;
 }
 

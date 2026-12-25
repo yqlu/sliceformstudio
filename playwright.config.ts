@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const PORT = 4321;
+/** Set PORT to run the tests of two checkouts at the same time. */
+const PORT = Number(process.env.PORT ?? 4321);
 
 export default defineConfig({
   testDir: './tests/e2e',

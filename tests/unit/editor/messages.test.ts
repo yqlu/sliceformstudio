@@ -37,7 +37,7 @@ test.each<[CommandError['kind'], RegExp]>([
   ['alreadyConnected', /same group/],
   ['notJoined', /nothing to break/],
   ['noCropArea', /three corners/],
-  ['croppedAndLinked', /not both/],
+  ['croppedAndLinked', /Take the crop off/],
 ])('a command refused with %s is explained', (kind, words) => {
   expectPlain(commandMessage({ kind }));
   expect(commandMessage({ kind })).toMatch(words);

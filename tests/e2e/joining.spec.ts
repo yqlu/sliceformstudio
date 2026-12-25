@@ -1,3 +1,4 @@
+import { edgeIndex, groupId, tileId } from '../../src/core/brand.ts';
 import { DECAGON, designText, place, RECTANGLE, SQUARE, TRIANGLE } from './support/designs.ts';
 import type { EditorPage } from './support/editorPage.ts';
 import { expect, test } from './support/test.ts';
@@ -241,6 +242,43 @@ test('a refused join says why, and the edge goes on waiting', async ({ editor, p
   expect(await sizes(editor)).toEqual([1, 2]);
 });
 
+/** Two joined squares, and a third one apart from them that is cropped to a triangle. */
+const ONE_CROPPED = designText(
+  [SQUARE],
+  place(SQUARE, 0, 0),
+  {
+    kind: 'joinEdges',
+    fixed: { tile: tileId('made0'), edge: edgeIndex(0, 4) },
+    moving: { def: SQUARE.id, edge: edgeIndex(2, 4) },
+  },
+  place(SQUARE, 200, 0),
+  {
+    kind: 'setCrop',
+    group: groupId('made5'),
+    crop: {
+      corners: [
+        { x: -60, y: -60 },
+        { x: -60, y: 60 },
+        { x: 60, y: 0 },
+      ],
+      isOn: true,
+    },
+  },
+);
+
+test('joining a cropped group to a larger one says that its crop is gone', async ({ editor, page }) => {
+  await editor.openText(ONE_CROPPED);
+  const [pair = [], single = []] = await editor.groups();
+  // The free edges that face each other.
+  const right = pair.flatMap(({ edges }) => edges).sort((a, b) => b.x - a.x);
+  const left = at(single, 0).edges.toSorted((a, b) => a.x - b.x);
+  for (const { x, y } of [at(right, 0), at(left, 0)]) await page.mouse.click(x, y);
+  await expect(editor.notice).toContainText('The smaller group had a crop. It is gone');
+  expect(await sizes(editor)).toEqual([3]);
+  await editor.button('Undo').click();
+  expect(await sizes(editor)).toEqual([2, 1]);
+});
+
 test('an edge is told when nothing fits it', async ({ editor, page }) => {
   await editor.openText(designText([RECTANGLE, SQUARE], place(RECTANGLE, 0, 0), place(SQUARE, 150, 0)));
   const edge = at((await editor.tile(0)).edges, 0);
@@ -336,6 +374,21 @@ test.describe('joining edges without moving tiles', () => {
       '',
     ]);
     expect(await middles()).toEqual(after);
+  });
+
+  test('isn’t possible for a cropped group, and that is said', async ({ editor, page }) => {
+    await editor.openText(ONE_CROPPED);
+    await flip(editor);
+    await page.keyboard.press('Escape');
+    const [pair = [], single = []] = await editor.groups();
+    const cropped = at(at(single, 0).edges, 0);
+    await page.mouse.click(cropped.x, cropped.y);
+    await expect(bar(editor)).toContainText('In a cropped group, edges can’t be joined without moving tiles');
+    const [other] = pair.flatMap(({ edges }) => edges).sort((a, b) => a.x - b.x);
+    if (!other) throw new Error('No edge');
+    await page.mouse.click(other.x, other.y);
+    await expect(editor.notice).toContainText('Take the crop off');
+    await expect(editor.button('Undo')).toBeDisabled();
   });
 
   test('a linked group moves alone, and its copy takes the other along', async ({ editor, page }) => {

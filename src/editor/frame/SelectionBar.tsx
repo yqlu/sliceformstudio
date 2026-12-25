@@ -1,5 +1,6 @@
 import { Copy, Pencil, RotateCw, SquarePlus, Trash2, Unlink, X } from 'lucide-react';
 import { assertNever } from '../../core/brand.ts';
+import { cropOf } from '../../core/crop/crop.ts';
 import type { DesignIndex } from '../../core/model/designIndex.ts';
 import type { TileDef } from '../../core/model/tile.ts';
 import { ActionButton } from '../actions/ActionButton.tsx';
@@ -45,10 +46,13 @@ export function SelectionBar() {
 }
 
 function labelFor(selection: Selection, index: DesignIndex, linking: boolean): string | null {
-  const nextStep = (picked: PickedEdge) =>
-    joinableEdges(index, picked, linking).length > 0
-      ? 'Pick one of the marked edges'
+  const nextStep = (picked: PickedEdge) => {
+    if (joinableEdges(index, picked, linking).length > 0) return 'Pick one of the marked edges';
+    const isCropped = 'tile' in picked && cropOf(index.tile(picked.tile).group) !== null;
+    return linking && isCropped
+      ? 'In a cropped group, edges can’t be joined without moving tiles'
       : 'No edge on the canvas fits this one';
+  };
   switch (selection.kind) {
     case 'none':
       return null;

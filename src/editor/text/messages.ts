@@ -23,7 +23,7 @@ export function commandMessage(error: CommandError): string {
     case 'noCropArea':
       return 'A crop needs three corners that aren’t on one line.';
     case 'croppedAndLinked':
-      return 'A group can be cropped or have linked edges, but not both. Take the crop off or break the links first.';
+      return 'A group can’t be cropped and also have edges that are joined without moving tiles. Take the crop off, or break those edges first.';
     default:
       return assertNever(error.kind);
   }
@@ -31,7 +31,7 @@ export function commandMessage(error: CommandError): string {
 
 /** What to say when two groups were joined that both had a crop, or only the smaller one. */
 export const LOST_CROP =
-  'The smaller group was cropped. That crop is gone, because the larger group decides for both. Undo brings it back.';
+  'The smaller group had a crop. It is gone, because the larger group decides for both. Undo brings it back.';
 
 /** Why inferred motifs can't be turned off. */
 export const INFERRED_IN_USE = 'This design has tiles with an inferred motif. Give them another motif first.';

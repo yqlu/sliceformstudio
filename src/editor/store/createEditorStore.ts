@@ -32,6 +32,14 @@ function firstBrushFor(design: Design): HexColor {
   return apart.colors.find(({ id }) => !hidden.has(id))?.color ?? FIRST_BRUSH;
 }
 
+const plainDesigns = new WeakMap<Design, Design>();
+/** The same one each time, because the first command for a design has to look at all of its tiles. */
+function withoutColors(design: Design): Design {
+  const plain = plainDesigns.get(design) ?? { ...design, colors: [] };
+  plainDesigns.set(design, plain);
+  return plain;
+}
+
 export const UNTITLED = 'untitled';
 
 export type EditorStore = StoreApi<EditorState>;
@@ -50,7 +58,7 @@ export function createEditorStore(newId: () => string): EditorStore {
 
     /** null if there is nothing to see besides the design. Without colors, because only tiles show it, at each step of a slider. */
     const withDraft = (design: Design, draft: Draft | null = get().draft): Design | null => {
-      const plain = { ...design, colors: [] };
+      const plain = withoutColors(design);
       const result = change(plain, draft?.commands ?? []);
       return result.ok && result.value !== plain ? result.value : null;
     };

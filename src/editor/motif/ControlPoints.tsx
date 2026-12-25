@@ -1,6 +1,6 @@
-import { type KeyboardEvent, type PointerEvent, useId, useRef } from 'react';
+import { type KeyboardEvent, type PointerEvent, useEffect, useId, useRef } from 'react';
 import { type Affine, apply, invert, type Point } from '../../core/geometry/space.ts';
-import { add, subtract } from '../../core/geometry/vector.ts';
+import { add, distance, subtract } from '../../core/geometry/vector.ts';
 import type { CustomTemplate, TileShape } from '../../core/model/tile.ts';
 import { segmentsPath } from '../drawing/paths.ts';
 import { type DrawingSize, keptInView } from './drawingFrame.ts';
@@ -84,6 +84,14 @@ function ControlPoint(props: ControlPointProps) {
     /** From the pointer to the middle of the control point, which stays the same during a drag. */
     readonly grip: Point<'screen'>;
   } | null>(null);
+  const element = useRef<SVGGElement>(null);
+  useEffect(() => {
+    const point = element.current;
+    // Otherwise a finger scrolls the panel. The CSS property for that doesn't work for parts of an SVG.
+    const keepFromScrolling = (event: TouchEvent) => event.preventDefault();
+    point?.addEventListener('touchstart', keepFromScrolling, { passive: false });
+    return () => point?.removeEventListener('touchstart', keepFromScrolling);
+  }, []);
   const press = (event: PointerEvent<SVGGElement>) => {
     if (event.button !== 0) return;
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -91,7 +99,10 @@ function ControlPoint(props: ControlPointProps) {
     onHold(true);
   };
   const drag = (event: PointerEvent<SVGGElement>) => {
-    if (held.current) onMove(keptInView(add(pointerAt(event), held.current.grip), size));
+    if (!held.current) return;
+    const to = keptInView(add(pointerAt(event), held.current.grip), size);
+    // A click is no change, even if the mouse trembles.
+    if (distance(to, at) >= 0.5) onMove(to);
   };
   const release = () => {
     if (!held.current) return;
@@ -114,6 +125,7 @@ function ControlPoint(props: ControlPointProps) {
   const across = position.x.toFixed(2);
   return (
     <g
+      ref={element}
       role="slider"
       tabIndex={0}
       aria-label={label}
@@ -126,7 +138,7 @@ function ControlPoint(props: ControlPointProps) {
       onPointerUp={release}
       onLostPointerCapture={release}
       onKeyDown={onKeyDown}
-      className="group cursor-move touch-none outline-none"
+      className="group cursor-move outline-none"
     >
       <circle className="fill-transparent [r:14px] pointer-coarse:[r:22px]" />
       <circle r={10} className="stroke-2 stroke-transparent group-focus-visible:stroke-accent" />

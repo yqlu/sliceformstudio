@@ -1,5 +1,5 @@
 import { CircleAlert } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useState } from 'react';
 import { useStore } from 'zustand/react';
 import type { TileDefId } from '../../core/brand.ts';
 import { generateStrands } from '../../core/pattern/generate.ts';
@@ -22,7 +22,13 @@ const drafts = new MotifDrafts(editorStore);
 
 /** Edits the motif of a tile. All copies on the canvas follow, but only Apply changes the design. */
 export function MotifPanel({ def }: { readonly def: TileDefId }) {
-  const [draft] = useState(() => drafts.open(def));
+  const [draft, setDraft] = useState<MotifDraft | null>(null);
+  // Before anything is painted.
+  useLayoutEffect(() => {
+    const opened = drafts.open(def);
+    setDraft(opened);
+    return opened?.follow();
+  }, [def]);
   return draft && <MotifEditor draft={draft} />;
 }
 
@@ -30,7 +36,6 @@ export function MotifPanel({ def }: { readonly def: TileDefId }) {
 let lastOpenSections: readonly Section[] = [];
 
 function MotifEditor({ draft }: { readonly draft: MotifDraft }) {
-  useEffect(() => draft.follow(), [draft]);
   const state = useStore(draft.state);
   const { def, motif, selected, tried } = state;
   const [openSections, setOpenSections] = useState(lastOpenSections);
@@ -84,7 +89,7 @@ function MotifEditor({ draft }: { readonly draft: MotifDraft }) {
     >
       <div className="flex flex-col gap-4">
         <MotifChoice draft={draft} state={state} />
-        {/* It stays in view while the settings below are scrolled. On a phone, sliders come first and points after it. */}
+        {/* It stays in view while its settings are scrolled. On a phone, sliders come first, as the canvas is close by. */}
         <div
           className={`sticky -top-4 z-1 -mx-4 bg-table px-4 py-2 ${motif.kind === 'custom' ? '' : 'max-column:order-last'}`}
         >

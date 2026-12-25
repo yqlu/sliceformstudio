@@ -70,7 +70,7 @@ export function SliderField({
               <Slider.Thumb
                 aria-label={label}
                 {...(isMixed ? { 'aria-valuetext': 'Mixed' } : {})}
-                className={`size-4 rounded-full border-2 bg-popup has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent has-[:focus-visible]:outline-offset-2 data-disabled:border-ink-disabled pointer-coarse:size-6 ${isMixed ? 'border-field-line border-dashed' : 'border-accent'}`}
+                className={`size-4 rounded-full border-2 bg-popup has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent has-[:focus-visible]:outline-offset-2 data-disabled:border-ink-disabled pointer-coarse:size-6 ${isMixed ? 'border-field-line' : 'border-accent'}`}
               />
             </Slider.Track>
           </Slider.Control>

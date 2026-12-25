@@ -30,7 +30,7 @@ export function PatternList({ templates, selected, sides, onSelect, onAdd, onDel
           <Plus className="size-icon" aria-hidden />
           Add
         </Button>
-        <Button look="quiet" onClick={onDelete} disabled={templates.length === 0}>
+        <Button look="quiet" onClick={onDelete} disabled={templates.length === 0} focusableWhenDisabled>
           <Trash2 className="size-icon" aria-hidden />
           Delete
         </Button>

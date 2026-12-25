@@ -6,55 +6,45 @@ import { sameData } from '../../core/model/sameData.ts';
 import type { Motif, TileDef } from '../../core/model/tile.ts';
 import { defaultMotif, openingMotif } from '../../core/pattern/parameters.ts';
 import type { EditorStore } from '../store/createEditorStore.ts';
-import { sameContent } from '../store/editorState.ts';
 import { commandMessage } from '../text/messages.ts';
 import { draftMessage } from './messages.ts';
 import { problemOf } from './problem.ts';
+import {
+  type Edited,
+  isRedoNext,
+  isUndoNext,
+  NO_STEPS,
+  type Steps,
+  stepBack,
+  stepOn,
+  withStep,
+} from './steps.ts';
 
 export type MotifKind = Motif['kind'];
 
-export interface DraftState {
+export interface DraftState extends Edited {
   /** The tile as the design has it. */
   readonly def: TileDef;
-  /** What Apply makes of it. */
-  readonly motif: Motif;
-  /** The patterns of a Custom motif that the settings are for, by their place in the list. */
-  readonly selected: readonly number[];
-  /** Shown instead while someone points at it in the choice of motifs. */
+  /** Shown instead of the motif while someone points at it in the choice of motifs. */
   readonly tried: Motif | null;
 }
 
-type Changed = Pick<DraftState, 'motif' | 'selected'>;
-
-/** One step for undo or redo. */
-interface Step {
-  /** What the step goes back or on to. */
-  readonly to: Changed;
-  /** The design at the time of the change. If it is another one by now, that was changed later. */
-  readonly on: Design;
-  /** Changes of the same setting right after each other are one step. */
-  readonly setting: string | null;
-  readonly at: number;
+/** All that is needed to go on with a draft that was left. */
+interface Work {
+  readonly edited: Edited;
+  readonly steps: Steps;
 }
-
-interface Work extends Changed {
-  readonly past: readonly Step[];
-  readonly future: readonly Step[];
-}
-
-/** ms between two changes of the same setting that still count as one. */
-const SAME_STEP = 1000;
-const MAX_STEPS = 200;
 
 type NextFrame = (run: () => void) => void;
 
-/** Everything about motifs that has to outlive a panel. */
+/** Opens drafts, and keeps what has to outlive them. */
 export class MotifDrafts {
   readonly #store: EditorStore;
   readonly #nextFrame: NextFrame;
   readonly #lastValues = new Map<TileDefId, Map<MotifKind, Motif>>();
-  /** Work that a message offered to bring back, for the panel that is about to open. */
-  #broughtBack: { readonly def: TileDefId; readonly work: Work } | null = null;
+  #current: MotifDraft | null = null;
+  /** For the panel that is about to open. */
+  #broughtBack: Work | null = null;
 
   constructor(store: EditorStore, nextFrame: NextFrame = (run) => requestAnimationFrame(run)) {
     this.#store = store;
@@ -67,18 +57,27 @@ export class MotifDrafts {
     if (!def) return null;
     const lastValues = this.#lastValues.get(id) ?? new Map<MotifKind, Motif>();
     this.#lastValues.set(id, lastValues);
-    const work = this.#broughtBack?.def === id ? this.#broughtBack.work : freshWork(def);
-    return new MotifDraft(this.#store, def, work, {
+    const work = this.#broughtBack ?? { edited: firstEdited(def), steps: NO_STEPS };
+    this.#broughtBack = null;
+    this.#current = new MotifDraft(this.#store, def, work, {
       nextFrame: this.#nextFrame,
       lastValues,
-      onFollow: () => {
-        this.#broughtBack = null;
-      },
-      bringBack: (left) => {
-        this.#broughtBack = { def: id, work: left };
-        this.#store.getState().showPanel({ kind: 'motif', def: id });
-      },
+      bringBack: (left) => this.#bringBack(id, left),
     });
+    return this.#current;
+  }
+
+  #bringBack(id: TileDefId, work: Work): void {
+    const { design, panel, say, showPanel } = this.#store.getState();
+    if (!defIn(design, id)) {
+      say(commandMessage({ kind: 'notFound' }), 'error');
+    } else if (panel?.def === id) {
+      // Whoever has opened the tile again can still go back to what was done there since.
+      this.#current?.change(work.edited.motif, null, work.edited.selected);
+    } else {
+      this.#broughtBack = work;
+      showPanel({ kind: 'motif', def: id });
+    }
   }
 }
 
@@ -86,7 +85,6 @@ interface DraftOptions {
   readonly nextFrame: NextFrame;
   /** The last motif of each kind that this tile had, so that it comes back when the kind is chosen again. */
   readonly lastValues: Map<MotifKind, Motif>;
-  readonly onFollow: () => void;
   readonly bringBack: (work: Work) => void;
 }
 
@@ -99,22 +97,16 @@ export class MotifDraft {
   readonly #store: EditorStore;
   readonly #options: DraftOptions;
   readonly #state: StoreApi<DraftState>;
-  #past: readonly Step[];
-  #future: readonly Step[];
+  #steps: Steps;
   #isFollowing = false;
   #isWaiting = false;
 
-  constructor(
-    store: EditorStore,
-    def: TileDef,
-    { motif, selected, past, future }: Work,
-    options: DraftOptions,
-  ) {
+  constructor(store: EditorStore, def: TileDef, { edited, steps }: Work, options: DraftOptions) {
     this.#store = store;
     this.#options = options;
-    this.#state = createStore<DraftState>()(() => ({ def, motif, selected, tried: null }));
-    [this.#past, this.#future] = [past, future];
-    options.lastValues.set(motif.kind, motif);
+    this.#state = createStore<DraftState>()(() => ({ def, ...edited, tried: null }));
+    this.#steps = steps;
+    options.lastValues.set(edited.motif.kind, edited.motif);
   }
 
   get state(): Pick<StoreApi<DraftState>, 'getState' | 'getInitialState' | 'subscribe'> {
@@ -123,14 +115,13 @@ export class MotifDraft {
 
   /** Shows the draft for as long as the panel is open. Returns a function that ends that. */
   follow(): () => void {
-    this.#options.onFollow();
     this.#isFollowing = true;
     this.#publish();
     const unsubscribe = this.#store.subscribe((state, before) => {
       if (!this.#isFollowing) return;
       if (state.opened !== before.opened) this.#end();
       else if (state.panel?.def !== this.#def.id) this.#left();
-      else if (!sameContent(state.design, before.design)) this.#designChanged(state.design);
+      else if (state.design !== before.design) this.#designChanged(state.design);
     });
     return () => {
       unsubscribe();
@@ -160,18 +151,9 @@ export class MotifDraft {
     else this.change(this.motifOf(kind), null);
   }
 
-  /** `setting` is what the change is about. null always makes a step of its own. */
+  /** `setting` is what the change is about. Without one, it is always a step of its own. */
   change(motif: Motif, setting: string | null, selected: readonly number[] = firstOf(motif)): void {
-    const { design } = this.#store.getState();
-    const [last, at] = [this.#past.at(-1), Date.now()];
-    const isSameStep =
-      setting !== null &&
-      last?.setting === setting &&
-      at - last.at < SAME_STEP &&
-      sameContent(last.on, design);
-    const step: Step = isSameStep ? { ...last, at } : { to: this.#changed, on: design, setting, at };
-    this.#past = [...(isSameStep ? this.#past.slice(0, -1) : this.#past), step].slice(-MAX_STEPS);
-    this.#future = [];
+    this.#steps = withStep(this.#steps, this.#edited, this.#store.getState().design, setting);
     this.#goTo({ motif, selected });
   }
 
@@ -188,42 +170,41 @@ export class MotifDraft {
 
   /** Makes the draft part of the design, as one step for undo. False if a strand leaves the tile. */
   apply(): boolean {
-    if (this.#problem?.kind === 'leavesTile') {
-      this.#store.getState().say(draftMessage('cannotApply', this.#def.shape), 'error');
+    const { run, say } = this.#store.getState();
+    if (this.#leavesTile) {
+      say(draftMessage('cannotApply', this.#def.shape), 'error');
       return false;
     }
-    [this.#past, this.#future] = [[], []];
-    this.#store.getState().run(this.#commandsFor(this.#changed.motif));
+    this.#steps = NO_STEPS;
+    run(this.#commandsFor(this.#edited.motif));
     this.#publish();
     return true;
   }
 
   /** Forgets the changes. */
   cancel(): void {
-    [this.#past, this.#future] = [[], []];
-    this.#goTo(freshWork(this.#def));
+    this.#steps = NO_STEPS;
+    this.#goTo(firstEdited(this.#def));
   }
 
   get #def(): TileDef {
     return this.#state.getState().def;
   }
-  get #changed(): Changed {
+  get #edited(): Edited {
     const { motif, selected } = this.#state.getState();
     return { motif, selected };
   }
-  get #problem() {
-    const { def, motif } = this.#state.getState();
-    return problemOf({ ...def, motif });
+  get #leavesTile(): boolean {
+    return problemOf({ ...this.#def, motif: this.#edited.motif })?.kind === 'leavesTile';
   }
   /** Whether there is something here that someone did and that would be lost. */
   get #isUnsaved(): boolean {
-    const { def, motif } = this.#state.getState();
-    return this.#past.length > 0 && !sameData(def.motif, motif);
+    return this.#steps.past.length > 0 && !sameData(this.#def.motif, this.#edited.motif);
   }
 
-  #goTo(changed: Changed): void {
-    this.#options.lastValues.set(changed.motif.kind, changed.motif);
-    this.#state.setState({ ...changed, tried: null });
+  #goTo(edited: Edited): void {
+    this.#options.lastValues.set(edited.motif.kind, edited.motif);
+    this.#state.setState({ ...edited, tried: null });
     this.#publishSoon();
   }
 
@@ -231,40 +212,39 @@ export class MotifDraft {
   #designChanged(design: Design): void {
     const def = defined(defIn(design, this.#def.id), 'tile of an open panel');
     if (def !== this.#def) {
-      const { motif, selected } = freshWork(def);
+      this.#state.setState({ def });
       // Whoever has done nothing yet sees what the design has now.
-      const changed = this.#past.length === 0 && !sameData(motif, this.#changed.motif);
-      this.#state.setState({ def, ...(changed ? { motif, selected } : {}) });
+      if (this.#steps.past.length === 0) this.#state.setState(firstEdited(def));
     }
     this.#publish();
   }
 
   /** Another tile was opened, or the panel was closed. The panel also closes if its tile was deleted. */
   #left(): void {
-    const { design, panel, say } = this.#store.getState();
-    const def = this.#def;
-    const work: Work = { ...this.#changed, past: this.#past, future: this.#future };
     this.#end();
     if (!this.#isUnsaved) return;
-    if (!defIn(design, def.id)) {
-      say(draftMessage('deleted', def.shape), 'info', {
-        label: 'Bring it back',
-        run: () => this.#store.getState().run({ kind: 'addTileDef', def: { ...def, motif: work.motif } }),
-      });
+    const { design, panel, run, say } = this.#store.getState();
+    const { id, shape } = this.#def;
+    const work: Work = { edited: this.#edited, steps: this.#steps };
+    if (!defIn(design, id)) {
+      const def = { ...this.#def, motif: work.edited.motif };
+      const bringBack = () => {
+        // The tile can be there again, because someone has undone that.
+        const isThere = defIn(this.#store.getState().design, id) !== undefined;
+        run(isThere ? this.#commandsFor(def.motif) : { kind: 'addTileDef', def });
+      };
+      say(draftMessage('deleted', shape), 'info', { label: 'Bring it back', run: bringBack });
       return;
     }
-    const isForOtherTile = panel !== null;
-    if (isForOtherTile && this.#problem?.kind !== 'leavesTile') {
-      this.#store.getState().run(this.#commandsFor(work.motif));
-      say(draftMessage('applied', def.shape));
+    if (panel && !this.#leavesTile) {
+      run(this.#commandsFor(work.edited.motif));
+      say(draftMessage('applied', shape));
       return;
     }
-    say(draftMessage(isForOtherTile ? 'leavesTile' : 'closed', def.shape), 'info', {
+    const bringBack = () => this.#options.bringBack(work);
+    say(draftMessage(panel ? 'leavesTile' : 'closed', shape), 'info', {
       label: 'Bring it back',
-      run: () => {
-        if (defIn(this.#store.getState().design, def.id)) this.#options.bringBack(work);
-        else this.#store.getState().say(commandMessage({ kind: 'notFound' }), 'error');
-      },
+      run: bringBack,
     });
   }
 
@@ -296,31 +276,21 @@ export class MotifDraft {
   #publish(): void {
     const { motif, tried } = this.#state.getState();
     const { design, past, future, setDraft } = this.#store.getState();
-    const isLatest = (step: Step | undefined, others: number) =>
-      step !== undefined && (others === 0 || sameContent(step.on, design));
     setDraft({
       commands: this.#commandsFor(tried ?? motif),
       isUnsaved: this.#isUnsaved,
-      undo: isLatest(this.#past.at(-1), past.length) ? () => this.#undo() : null,
-      redo: isLatest(this.#future[0], future.length) ? () => this.#redo() : null,
+      undo: isUndoNext(this.#steps, design, past.length) ? () => this.#move(stepBack) : null,
+      redo: isRedoNext(this.#steps, design, future.length) ? () => this.#move(stepOn) : null,
       apply: () => this.#isUnsaved && this.apply(),
     });
   }
 
-  // There can be no step any more if the key is pressed twice within a frame.
-  #undo(): void {
-    const step = this.#past.at(-1);
-    if (!step) return;
-    this.#past = this.#past.slice(0, -1);
-    this.#future = [{ ...step, to: this.#changed }, ...this.#future];
-    this.#goTo(step.to);
-  }
-  #redo(): void {
-    const [step, ...later] = this.#future;
-    if (!step) return;
-    this.#future = later;
-    this.#past = [...this.#past, { ...step, to: this.#changed }];
-    this.#goTo(step.to);
+  #move(by: typeof stepBack | typeof stepOn): void {
+    const moved = by(this.#steps, this.#edited);
+    // The key can come twice within a frame, and then there may be no step left.
+    if (!moved) return;
+    this.#steps = moved.steps;
+    this.#goTo(moved.to);
   }
 }
 
@@ -328,9 +298,9 @@ const defIn = ({ palette }: Design, id: TileDefId): TileDef | undefined =>
   palette.find((def) => def.id === id);
 
 /** A tile without a motif starts with one that suits it. */
-function freshWork({ shape, motif }: TileDef): Work {
+function firstEdited({ shape, motif }: TileDef): Edited {
   const first = motif.kind === 'none' ? defaultMotif(openingMotif(shape), shape) : motif;
-  return { motif: first, selected: firstOf(first), past: [], future: [] };
+  return { motif: first, selected: firstOf(first) };
 }
 
 const firstOf = (motif: Motif): readonly number[] =>

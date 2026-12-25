@@ -272,6 +272,30 @@ describe('leaving a draft', () => {
     expect(saved()).toEqual(star(60));
   });
 
+  test('bringing back a tile that is there again only changes its motif', () => {
+    const { now, panel, saved } = editor();
+    panel(DECAGON.id).change(star(60), 'angle');
+    now().run({ kind: 'deleteTileDef', def: DECAGON.id });
+    const { action } = defined(now().notice, 'notice');
+    now().undo();
+    expect(saved()).toEqual(star(50));
+    action?.run();
+    expect(saved()).toEqual(star(60));
+    expect(now().design.palette).toHaveLength(2);
+  });
+
+  test('what was done in the meantime is one step back when a draft is brought back', () => {
+    const { now, panel, close, shown } = editor();
+    panel(DECAGON.id).change(star(60), 'angle');
+    close();
+    const { action } = defined(now().notice, 'notice');
+    panel(DECAGON.id).change(star(80), 'angle');
+    action?.run();
+    expect(shown()).toEqual(star(60));
+    now().undo();
+    expect(shown()).toEqual(star(80));
+  });
+
   test('opening another design drops it', () => {
     const { now, panel } = editor();
     panel(DECAGON.id).change(star(60), 'angle');

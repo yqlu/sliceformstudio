@@ -1,5 +1,5 @@
 import { assertNever, defined, edgeIndex } from '../brand.ts';
-import { type Affine, apply, invert, type Point } from '../geometry/space.ts';
+import { type Affine, apply, invert } from '../geometry/space.ts';
 import { add, alongEdge, scale } from '../geometry/vector.ts';
 import { shapeEdges } from '../model/shape.ts';
 import type { CustomTemplate, EdgePair, TileShape } from '../model/tile.ts';
@@ -42,27 +42,6 @@ export function templateFrame(
   const start = edges.kind === 'every' ? edges.start : (edges.pairs[0]?.start ?? 0);
   const line = defined(lines[edgeIndex(Number.isInteger(start) ? start : 0, lines.length)], 'start edge');
   return edgeFrame(line, alongEdge(line, 0.5 + startOffset));
-}
-
-/** The template a Custom motif begins with. */
-export const firstTemplate = (shape: TileShape): CustomTemplate =>
-  withPointOnTile(shape, { kind: 'every', interval: 1, start: 0, span: 1 }, { x: -20, y: 10 });
-
-/** The template that "Add new pattern" adds. */
-export const addedTemplate = (shape: TileShape): CustomTemplate => {
-  const sides = shapeEdges(shape).length;
-  const pair = { start: edgeIndex(0, sides), end: edgeIndex(1, sides), flipped: false };
-  return withPointOnTile(shape, { kind: 'manual', pairs: [pair] }, { x: -20, y: 20 });
-};
-
-function withPointOnTile(
-  shape: TileShape,
-  edges: CustomTemplate['edges'],
-  at: Point<'tile'>,
-): CustomTemplate {
-  const placement = { edges, startOffset: 0 };
-  const controlPoints = [apply(invert(templateFrame(shape, placement)), at)];
-  return { ...placement, endOffset: 0, symmetry: 'mirrorExtend', controlPoints };
 }
 
 /** Moves the start of a template's strands. The control points stay where they are on the tile. */

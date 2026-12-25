@@ -83,7 +83,7 @@ export class MotifDrafts {
 
 interface DraftOptions {
   readonly nextFrame: NextFrame;
-  /** The last motif of each kind that this tile had, so that it comes back when the kind is chosen again. */
+  /** The last motif of each kind that this tile had or was offered, so that it comes back when the kind is chosen. */
   readonly lastValues: Map<MotifKind, Motif>;
   readonly bringBack: (work: Work) => void;
 }
@@ -135,7 +135,11 @@ export class MotifDraft {
   motifOf(kind: MotifKind): Motif {
     const { def, motif } = this.#state.getState();
     if (kind === motif.kind) return motif;
-    return this.#options.lastValues.get(kind) ?? defaultMotif(kind, def.shape);
+    const { lastValues } = this.#options;
+    const last = lastValues.get(kind) ?? defaultMotif(kind, def.shape);
+    // The choice of motifs asks for all of them each time it is drawn.
+    lastValues.set(kind, last);
+    return last;
   }
 
   /** Shows what choosing this kind would give, or the draft again for null. */

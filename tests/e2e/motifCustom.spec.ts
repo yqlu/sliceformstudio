@@ -7,6 +7,7 @@ import { expect, test } from './support/test.ts';
 const KALEIDOSCOPE_DODECAGON = 3;
 const BRIMSTONE_TRIANGLE = 2;
 const STRATA_DODECAGON = 2;
+const GIRIH_RHOMBUS = 2;
 
 const middleOf = async (locator: Locator): Promise<Place> => {
   const box = await locator.boundingBox();
@@ -127,6 +128,19 @@ test('symmetry decides how a strand goes on after its control points', async ({ 
   await expect.poll(corners).toBe(6);
   await panel.region.getByRole('radio', { name: 'Not mirrored' }).click();
   await expect.poll(corners).toBe(4);
+});
+
+test('Custom and a pattern that is added start inside a tile that isn’t regular too', async ({ editor }) => {
+  await editor.open('girih_ii');
+  const panel = new MotifPanel(editor);
+  await panel.open(GIRIH_RHOMBUS);
+  await panel.motif('Custom').click();
+  await expect.poll(async () => (await panel.strands(GIRIH_RHOMBUS)).length).toBe(4);
+  await expect(panel.apply).toBeEnabled();
+  await panel.region.getByRole('button', { name: 'Add' }).click();
+  await expect.poll(async () => (await panel.strands(GIRIH_RHOMBUS)).length).toBe(5);
+  await expect(panel.apply).toBeEnabled();
+  await expect(panel.region).not.toContainText('red strands');
 });
 
 test.describe('several patterns', () => {

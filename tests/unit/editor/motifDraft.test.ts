@@ -180,6 +180,13 @@ describe('a draft', () => {
 });
 
 describe('choosing a motif', () => {
+  test('what is offered for a kind is worked out once', () => {
+    const { panel, close } = editor();
+    const offered = panel(DECAGON.id).motifOf('custom');
+    close();
+    expect(panel(DECAGON.id).motifOf('custom')).toBe(offered);
+  });
+
   test('pointing at one shows it and leaves no trace', () => {
     const { panel, shown } = editor();
     const draft = panel(DECAGON.id);

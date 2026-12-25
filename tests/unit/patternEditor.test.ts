@@ -6,7 +6,6 @@ import { type ParameterRange, snapToRange } from '../../src/core/model/parameter
 import { edgeLengthOf, shapeEdges } from '../../src/core/model/shape.ts';
 import type { CustomTemplate, Motif, TileDef, TileShape } from '../../src/core/model/tile.ts';
 import {
-  addedTemplate,
   edgePairs,
   moveTemplateStart,
   templateFrame,
@@ -14,6 +13,7 @@ import {
 } from '../../src/core/pattern/customTemplate.ts';
 import { generateStrands } from '../../src/core/pattern/generate.ts';
 import { strandsInside } from '../../src/core/pattern/inside.ts';
+import { addedTemplate } from '../../src/core/pattern/newTemplate.ts';
 import {
   defaultMotif,
   MOTIF_PARAMETERS,

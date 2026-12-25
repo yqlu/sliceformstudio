@@ -1,10 +1,7 @@
 import { shapeEdges } from '../../core/model/shape.ts';
 import type { CustomTemplate, Motif, TemplateSymmetry, TileShape } from '../../core/model/tile.ts';
-import {
-  addedTemplate,
-  moveTemplateStart,
-  withControlPointCount,
-} from '../../core/pattern/customTemplate.ts';
+import { moveTemplateStart, withControlPointCount } from '../../core/pattern/customTemplate.ts';
+import { addedTemplate } from '../../core/pattern/newTemplate.ts';
 import { TEMPLATE_PARAMETERS } from '../../core/pattern/parameters.ts';
 import { Disclosure } from '../ui/disclosure.tsx';
 import { RadioGroup } from '../ui/radio-group.tsx';

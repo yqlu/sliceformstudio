@@ -2,7 +2,7 @@ import { assertNever, degrees } from '../brand.ts';
 import { type ParameterRange, snapToRange } from '../model/parameterRange.ts';
 import { isRegular, shapeEdges } from '../model/shape.ts';
 import type { Motif, TileShape } from '../model/tile.ts';
-import { firstTemplate } from './customTemplate.ts';
+import { firstTemplate } from './newTemplate.ts';
 
 /** Ranges for a tile with this many sides. Angles are in degrees, depths in edges, offsets in edge lengths. */
 export const MOTIF_PARAMETERS = {

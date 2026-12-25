@@ -277,12 +277,16 @@ describe('a group gets exact positions', () => {
   });
 
   test('if only the far ends of a large one move', () => {
-    const design = chessboard(1.002);
-    const recognized = recognizeDesign(design).design;
-    expect(recognized.groups[0]?.kind).toBe('exact');
-    expect(joinNames(recognized)).toEqual(joinNames(design));
-    // 0.2% of the 283 px from the middle to the square in the corner.
-    expect(farthestApart(design, recognized)).toBeCloseTo(0.566, 3);
+    // 0.2% too large and 0.3% too small. From the middle to the square in the corner it is 283 px.
+    for (const [design, by] of [
+      [chessboard(1.002), 0.566],
+      [chessboard(0.997), 0.849],
+    ] as const) {
+      const recognized = recognizeDesign(design).design;
+      expect(recognized.groups[0]?.kind).toBe('exact');
+      expect(joinNames(recognized)).toEqual(joinNames(design));
+      expect(farthestApart(design, recognized)).toBeCloseTo(by, 3);
+    }
   });
 
   test('with the lengths that move it less, if any fit', () => {
@@ -353,10 +357,10 @@ describe('a group stays measured, and nothing about it changes,', () => {
   });
 
   test('if the correction of its size adds up to too much', () => {
-    // 1% too large and 0.5% too small.
+    // 1% too large and 0.4% too small.
     for (const [squares, by] of [
       [chessboard(1.01), 2.83],
-      [chessboard(0.995), 1.41],
+      [chessboard(0.996), 1.13],
     ] as const) {
       const reason = reasonOf(squares);
       expect(reason?.kind === 'moved' && reason.by).toBeCloseTo(by, 1);
@@ -378,16 +382,19 @@ describe('a group stays measured, and nothing about it changes,', () => {
   test('if strips would go on in other strands', () => {
     // At 72 degrees, a strand of each kite has its last corner 0.001 px in front of an edge. With φ for 1.618 it is on the
     // edge, and the strand ends there in the direction that it had before the corner.
-    const twoKites = (angle: number): Design => {
-      const kites = join(typedPalette(['[1,1.618,1.618,1]', '[72,72,72,144]']), { to: [0, 1], add: [0, 2] });
+    const kite = typedPalette(['[1,1.618,1.618,1]', '[72,72,72,144]']);
+    const twoKites = join(kite, { to: [0, 1], add: [0, 2] });
+    const hankin = (kites: Design, angle: number): Design => {
       const motif = { kind: 'hankin' as const, angle: degrees(angle), offset: 0 };
       return { ...kites, palette: kites.palette.map((def) => ({ ...def, motif })) };
     };
-    const design = twoKites(72);
-    const [kite] = design.palette;
-    expect(reasonOf(design)).toEqual({ kind: 'unknownShape', tiles: [{ def: kite?.id, problem: 'motif' }] });
+    const design = hankin(twoKites, 72);
+    const def = kite.palette[0]?.id;
+    expect(reasonOf(design)).toEqual({ kind: 'unknownShape', tiles: [{ def, problem: 'motif' }] });
     expect(recognizeDesign(design).design).toEqual(design);
-    expect(reasonOf(twoKites(71))).toBeUndefined();
+    expect(reasonOf(hankin(twoKites, 71))).toBeUndefined();
+    // On a single kite, no strip goes on anywhere.
+    expect(reasonOf(hankin(kite, 72))).toBeUndefined();
   });
 
   test('if it would take too many numbers', () => {
@@ -447,7 +454,7 @@ describe('a group stays measured, and nothing about it changes,', () => {
           i === 3 ? { ...tile, toGroup: compose(translation<'group'>(by, 0), tile.toGroup) } : tile,
         ),
       });
-    expect(reasonOf(shifted(0.1))).toBeUndefined();
+    expect(reasonOf(shifted(0.3))).toBeUndefined();
     const reason = reasonOf(shifted(0.6));
     expect(reason).toMatchObject({ kind: 'moved' });
     // The others give way a little.

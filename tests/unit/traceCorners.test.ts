@@ -154,6 +154,17 @@ test('strands that cross right before the edge where they end', () => {
   ]);
 });
 
+test('strands that start at one place of an edge cross only there, also if they bend right after it', () => {
+  // Some designs have corners less than 0.001 px from the edge.
+  const mirrored = (line: Polyline): Polyline => line.map(([x, y]) => [100 - x, y]);
+  const line: Polyline = [
+    [50, 0],
+    [49.9993, 0.0005],
+    [20, 100],
+  ];
+  expect(slitCounts(line, mirrored(line))).toEqual([1, 1]);
+});
+
 /** Whether two strands lie on top of each other for a stretch. Where they cross is anyone's guess then. */
 const runTogether = (one: Strand, other: Strand): boolean =>
   segmentsOf(one.vertices).some((a) =>

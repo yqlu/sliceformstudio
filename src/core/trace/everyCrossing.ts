@@ -21,9 +21,10 @@ export function withEveryCrossing(strands: readonly Strand[]): readonly Strand[]
   const crossings = findCrossings(
     strands.map(({ vertices }) => vertices),
     ({ meeting, own, other }) => {
-      const [here, there] = [spotOn(strands, own, meeting.t), spotOn(strands, other, meeting.u)];
-      if (!isOn(meeting.point, here.segments[0]) || !isOn(meeting.point, there.segments[0])) return false;
-      if (meetAtEnds(meeting.point, here.end, there.end)) return false;
+      const { point, t, u } = meeting;
+      const [here, there] = [spotOn(strands, own, t, point), spotOn(strands, other, u, point)];
+      if (!isOn(point, here.segments[0]) || !isOn(point, there.segments[0])) return false;
+      if (here.ends.some((one) => there.ends.some((end) => meetAtEnds(point, one, end)))) return false;
       if (!passThrough(here, there)) return isWorthCrossing(here, there);
       // Rounding can put a crossing in a corner on both sides of it.
       const place = `${own.strand}/${here.name} ${other.strand}/${there.name}`;
@@ -44,29 +45,33 @@ interface Spot {
   readonly name: string;
   /** The one that meets the other strand, and at a corner also the one on its other side. */
   readonly segments: readonly [Line<'tile'>, ...Line<'tile'>[]];
-  /** The end of the strand, if that is what is near. */
-  readonly end: StrandEnd | null;
+  /** The ends of the strand that are near. */
+  readonly ends: readonly StrandEnd[];
   /** Where the strand goes on from here, back to its start and ahead to its end. */
   readonly ways: readonly [Point<'tile'>, Point<'tile'>];
 }
 
-function spotOn(strands: readonly Strand[], { strand, segment }: SegmentRef, t: number): Spot {
+function spotOn(
+  strands: readonly Strand[],
+  { strand, segment }: SegmentRef,
+  t: number,
+  at: Point<'tile'>,
+): Spot {
   const { vertices, start, end } = defined(strands[strand], 'strand');
   const segments = segmentsOf(vertices);
   const line = defined(segments[segment], 'segment');
   const vertex = t < 0.01 ? segment : t > 0.99 ? segment + 1 : null;
+  // A strand can also have a corner right at its end. Files have some that are 0.001 px from it.
+  const ends = [start, end].filter(
+    ({ point }, i) => vertex === (i === 0 ? 0 : segments.length) || distance(point, at) < ON_LINE,
+  );
   const [before, after] = vertex === null ? [] : [segments[vertex - 1], segments[vertex]];
   if (before && after) {
     const ways = [subtract(before[0], before[1]), subtract(after[1], after[0])] as const;
-    return { name: `corner ${vertex}`, segments: [line, line === before ? after : before], end: null, ways };
+    return { name: `corner ${vertex}`, segments: [line, line === before ? after : before], ends, ways };
   }
   const ahead = subtract(line[1], line[0]);
-  return {
-    name: `segment ${segment}`,
-    segments: [line],
-    end: vertex === null ? null : vertex === 0 ? start : end,
-    ways: [scale(ahead, -1), ahead],
-  };
+  return { name: `segment ${segment}`, segments: [line], ends, ways: [scale(ahead, -1), ahead] };
 }
 
 /**
@@ -111,8 +116,7 @@ function isWorthCrossing(here: Spot, there: Spot): boolean {
 }
 
 /** Whether two strands meet where both of them end, so that the ends say whether they cross. */
-function meetAtEnds(at: Point<'tile'>, one: StrandEnd | null, other: StrandEnd | null): boolean {
-  if (one === null || other === null) return false;
+function meetAtEnds(at: Point<'tile'>, one: StrandEnd, other: StrandEnd): boolean {
   const areHere = [one, other].every((end) => distance(end.point, at) < ON_LINE);
   if (one.edge === null && other.edge === null) return areHere && one.crosses && other.crosses;
   return areHere || isSamePlace(one, other);

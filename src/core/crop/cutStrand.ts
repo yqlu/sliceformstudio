@@ -14,6 +14,7 @@ import {
 } from '../geometry/vector.ts';
 import type { StrandPart } from '../model/design.ts';
 import { type PathEnd, pathEnd, type Strand, type StrandPath, segmentsOf } from '../pattern/strand.ts';
+import { APART, SAME } from '../tolerances.ts';
 
 interface Piece extends Pick<StrandPath, 'start' | 'corners' | 'end'> {
   /** Which stretch of the strand it is. Left out if that is all of it. */
@@ -28,21 +29,18 @@ export interface TileCrop {
   readonly firstLine: number;
 }
 
-/**
- * px. A point this close to a crop line is on it and counts as inside. Strands often start, bend or run along
- * a crop line, because crop points are corners, midpoints and centres of tiles, and files are up to 0.0002 px
- * off.
- */
-const ON_LINE = 0.01;
-
 /** px inside a crop line, negative outside. */
 function depthBehind(line: Line<'tile'>, point: Point<'tile'>): number {
   const along = direction(line);
   return cross(subtract(point, line[0]), along) / norm(along);
 }
 
+/**
+ * Points on a crop line count as inside. Strands often start, bend or run along one, because crop points are corners,
+ * midpoints and centres of tiles.
+ */
 export const isInside = (lines: readonly Line<'tile'>[], point: Point<'tile'>): boolean =>
-  lines.every((line) => depthBehind(line, point) >= -ON_LINE);
+  lines.every((line) => depthBehind(line, point) >= -SAME.place);
 
 /**
  * The pieces of an uncropped strand that are inside the crop region, from its start to its end. A cut within
@@ -73,7 +71,7 @@ function partInside([a, b]: Line<'tile'>, lines: readonly Line<'tile'>[]): Omit<
   let [from, to] = [0, 1];
   for (const line of lines) {
     const [start, end] = [depthBehind(line, a), depthBehind(line, b)];
-    const runsAlong = Math.abs(start) <= ON_LINE && Math.abs(end) <= ON_LINE;
+    const runsAlong = Math.abs(start) <= SAME.place && Math.abs(end) <= SAME.place;
     if (runsAlong || (start >= 0 && end >= 0)) continue;
     if (start <= 0 && end <= 0) return null;
     const cut = start / (start - end);
@@ -90,18 +88,18 @@ function pieceOf({ vertices, ...own }: Strand, run: readonly Part[], crop: TileC
     alongEdge([defined(vertices[segment], 'vertex'), defined(vertices[segment + 1], 'vertex')], 1 - t);
   const [from, to] = [pointAt(first.segment, first.from), pointAt(last.segment, last.to)];
 
-  const keepsStart = first.segment === 0 && samePlace(from, own.start.point);
-  const keepsEnd = last.segment === vertices.length - 2 && samePlace(to, own.end.point);
+  const keepsStart = first.segment === 0 && samePlace(from, own.start.point, APART);
+  const keepsEnd = last.segment === vertices.length - 2 && samePlace(to, own.end.point, APART);
   const start = keepsStart ? pathEnd(own.start) : cutAt(from, crop);
   const end = keepsEnd ? pathEnd(own.end) : cutAt(to, crop);
 
   const corners = vertices.slice(first.segment + 1, last.segment + 1);
-  if (!keepsStart && corners[0] && samePlace(corners[0], from)) corners.shift();
+  if (!keepsStart && corners[0] && samePlace(corners[0], from, APART)) corners.shift();
   const lastCorner = corners.at(-1);
-  if (!keepsEnd && lastCorner && samePlace(lastCorner, to)) corners.pop();
+  if (!keepsEnd && lastCorner && samePlace(lastCorner, to, APART)) corners.pop();
 
   if (keepsStart && keepsEnd) return { start, corners, end };
-  if (corners.length === 0 && samePlace(from, to)) return null;
+  if (corners.length === 0 && samePlace(from, to, APART)) return null;
   const part: StrandPart = [
     keepsStart ? 0 : positionOn(vertices, first.segment, first.from),
     keepsEnd ? 1 : positionOn(vertices, last.segment, last.to),
@@ -122,7 +120,7 @@ const sum = (a: number, b: number): number => a + b;
 function cutAt(point: Point<'tile'>, { lines, firstLine }: TileCrop): PathEnd {
   const distances = lines.map((line) => distanceToSegment(point, line));
   const least = Math.min(...distances);
-  const i = distances.findIndex((distance) => distance <= least + ON_LINE);
+  const i = distances.findIndex((distance) => distance <= least + SAME.place);
   const line = defined(lines[i], 'crop line');
   const along = direction(line);
   const proportion = 1 - dot(subtract(point, line[0]), along) / dot(along, along);

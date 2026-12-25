@@ -12,6 +12,7 @@ import {
 } from '../../src/core/model/design.ts';
 import type { TileDef } from '../../src/core/model/tile.ts';
 import { finishStrands, type PathEnd, type Strand } from '../../src/core/pattern/strand.ts';
+import { APART } from '../../src/core/tolerances.ts';
 import type { StrandTable } from '../../src/core/trace/traceGroup.ts';
 import type { XY } from './recordings.ts';
 
@@ -83,7 +84,7 @@ export function drawDesign(
   const planarJoins = edges.flatMap((one, i): readonly Join[] => {
     const other = edges
       .slice(i + 1)
-      .find(({ from, to }) => samePlace(from, one.to) && samePlace(to, one.from));
+      .find(({ from, to }) => samePlace(from, one.to, APART) && samePlace(to, one.from, APART));
     return other && joined(one.ref, other.ref) ? [{ a: one.ref, b: other.ref }] : [];
   });
   return {

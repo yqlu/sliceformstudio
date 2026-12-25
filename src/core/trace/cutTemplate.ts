@@ -1,6 +1,6 @@
 import type { StripSettings } from '../model/design.ts';
+import { SAME } from '../tolerances.ts';
 import type { CutLine, StripLengths } from './strip.ts';
-import { ONE_PLACE } from './stripTotals.ts';
 
 /** px between the strips and the top and left of the sheet. */
 const MARGIN = 5;
@@ -94,4 +94,6 @@ export function stripsOffSheet(
  * at each end that is a crossing.
  */
 export const slitsAtEnds = ({ left, right, lines }: StripOnSheet): readonly CutLine[] =>
-  lines.filter(({ kind, from: { x } }) => kind === 'slit' && (x - left < ONE_PLACE || right - x < ONE_PLACE));
+  lines.filter(
+    ({ kind, from: { x } }) => kind === 'slit' && (x - left < SAME.place || right - x < SAME.place),
+  );

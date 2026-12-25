@@ -1,7 +1,8 @@
 import { defined } from '../brand.ts';
-import { near, TOLERANCE } from '../geometry/numeric.ts';
+import { near } from '../geometry/numeric.ts';
 import type { EdgeRef, Join } from '../model/design.ts';
 import { type EdgeEnd, hasAngle } from '../pattern/strand.ts';
+import { SAME } from '../tolerances.ts';
 import { type Step, turnedRound } from './path.ts';
 import type { TileStrands } from './tileStrands.ts';
 
@@ -65,7 +66,7 @@ const pairsAcross = (here: readonly TileEnd[], there: readonly TileEnd[]): reado
 function nearestAngle(ends: readonly TileEnd[], across: TileEnd): TileEnd | null {
   let best: TileEnd | null = null;
   for (const end of ends) {
-    if (!near(end.proportion, 1 - across.proportion, TOLERANCE.proportion)) continue;
+    if (!near(end.proportion, 1 - across.proportion, SAME.proportion)) continue;
     if (!best || Math.abs(end.angle - across.angle) < Math.abs(best.angle - across.angle)) best = end;
   }
   return best;
@@ -77,7 +78,7 @@ function bounces(ends: readonly TileEnd[]): readonly Pair[] {
   const left = [...ends];
   for (let end = left.shift(); end; end = left.shift()) {
     const { proportion } = end;
-    const partner = left.findIndex((other) => near(other.proportion, proportion, TOLERANCE.proportion));
+    const partner = left.findIndex((other) => near(other.proportion, proportion, SAME.proportion));
     const [other] = partner < 0 ? [] : left.splice(partner, 1);
     if (other) pairs.push([end, other]);
   }

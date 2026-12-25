@@ -5,6 +5,7 @@ import { EDGE_UNIT, round6 } from '../geometry/numeric.ts';
 import { type Polygon, polygonEdges, vertexMean } from '../geometry/polygon.ts';
 import { apply, type Point, rotation } from '../geometry/space.ts';
 import { direction, distance, type Line, samePlace, subtract } from '../geometry/vector.ts';
+import { APART } from '../tolerances.ts';
 import type { TileShape } from './tile.ts';
 
 const verticesOf = new WeakMap<TileShape, Polygon<'tile'>>();
@@ -87,6 +88,6 @@ export function isRegular(shape: TileShape): boolean {
   return shapeEdges(shape)
     .slice(0, n - 1)
     .every((edge, i) =>
-      samePlace(last, apply(rotation<'tile'>((-2 * Math.PI * (i + 1)) / n), direction(edge))),
+      samePlace(last, apply(rotation<'tile'>((-2 * Math.PI * (i + 1)) / n), direction(edge)), APART),
     );
 }

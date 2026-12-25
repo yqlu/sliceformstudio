@@ -3,11 +3,12 @@ import { type ExpressionMistake, parseList, type TypedNumber } from '../exact/ex
 import { UNIT } from '../exact/length.ts';
 import { asAngle, asLength } from '../exact/number.ts';
 import { type ExactLength, type PiFraction, piFraction } from '../exact/ring.ts';
-import { near, TOLERANCE, toRadians } from '../geometry/numeric.ts';
+import { near, toRadians } from '../geometry/numeric.ts';
 import { distance, samePlace } from '../geometry/vector.ts';
 import { isPolygon } from '../model/exactShape.ts';
 import { centered, walkPolygon } from '../model/shape.ts';
 import type { ExactShape, TileDef, TileShape } from '../model/tile.ts';
+import { LEAST_CREASE, TYPED_GAP } from '../tolerances.ts';
 
 export const REGULAR_SIDES = { min: 3, max: 18 } as const;
 
@@ -74,7 +75,7 @@ export function readOutline(typed: TypedTile): Result<TypedOutline, TypedTileErr
 
   const sum = angles.reduce((total, angle) => total + angle.degrees, 0);
   const expected = 180 * (angles.length - 2);
-  if (!near(toRadians(sum), toRadians(expected), TOLERANCE.angle)) {
+  if (!near(toRadians(sum), toRadians(expected), LEAST_CREASE)) {
     return err({ kind: 'wrongAngleSum', sum, expected });
   }
   const corners = angles.map((_, vertex) => defined(angles.at(vertex - 1), 'angle'));
@@ -85,7 +86,7 @@ export function readOutline(typed: TypedTile): Result<TypedOutline, TypedTileErr
   const start = defined(outline[0], 'first vertex');
   const end = defined(outline.at(-1), 'end of the outline');
   const gap = distance(start, end);
-  if (!samePlace(start, end, TOLERANCE.closing)) return err({ kind: 'doesNotClose', gap });
+  if (!samePlace(start, end, TYPED_GAP)) return err({ kind: 'doesNotClose', gap });
   const exact: ExactShape = {
     kind: 'exact',
     angles: corners.flatMap(({ exact }) => exact ?? []),

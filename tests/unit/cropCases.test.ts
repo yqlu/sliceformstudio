@@ -18,6 +18,7 @@ import type { TileShape } from '../../src/core/model/tile.ts';
 import { validateDesign } from '../../src/core/model/validate.ts';
 import { placeStrands } from '../../src/core/pattern/place.ts';
 import type { Strand } from '../../src/core/pattern/strand.ts';
+import { APART } from '../../src/core/tolerances.ts';
 import { openCorpus } from '../support/compare.ts';
 import { expectCut, toCropPoint } from '../support/crop.ts';
 import {
@@ -432,12 +433,12 @@ describe('places to pick crop points', () => {
       expect(new Set(points.map((point) => JSON.stringify(point))).size, name).toBe(wanted);
       expect(points, name).toHaveLength(wanted);
       for (const { at, points } of spots) {
-        expect(points.every((point) => samePlace(cropPointPosition(index, point), at))).toBe(true);
+        expect(points.every((point) => samePlace(cropPointPosition(index, point), at, APART))).toBe(true);
       }
       const byX = [...spots].sort((a, b) => a.at.x - b.at.x);
       byX.forEach((spot, i) => {
         for (let j = i + 1; (byX[j]?.at.x ?? Infinity) < spot.at.x + 1; j++) {
-          expect(samePlace(spot.at, defined(byX[j], 'spot').at), name).toBe(false);
+          expect(samePlace(spot.at, defined(byX[j], 'spot').at, APART), name).toBe(false);
         }
       });
       expect(validateDesign(withPoints(design, points)), name).toEqual([]);

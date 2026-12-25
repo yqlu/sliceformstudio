@@ -34,5 +34,4 @@ export function vertexMean<S extends Space>(vertices: Polygon<S>): Point<S> {
   return { x: sum.x / vertices.length, y: sum.y / vertices.length };
 }
 
-export const polygonArea = <S extends Space>(vertices: Polygon<S>): number =>
-  Math.abs(polygonEdges(vertices).reduce((sum, [from, to]) => sum + cross(from, to), 0)) / 2;
+export const polygonArea = <S extends Space>(vertices: Polygon<S>): number => Math.abs(signedArea(vertices));

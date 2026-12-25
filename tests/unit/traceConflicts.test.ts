@@ -7,6 +7,7 @@ import type { CropPoint, Design, MeasuredGroup } from '../../src/core/model/desi
 import { indexDesign } from '../../src/core/model/designIndex.ts';
 import { shapeEdges } from '../../src/core/model/shape.ts';
 import { edgeEnds } from '../../src/core/pattern/strand.ts';
+import { APART } from '../../src/core/tolerances.ts';
 import { Crossings } from '../../src/core/trace/crossings.ts';
 import { pathOf } from '../../src/core/trace/path.ts';
 import { sectionsOfPath } from '../../src/core/trace/sections.ts';
@@ -96,9 +97,10 @@ test('in random designs, all places where two strips cross on the same level', a
     fc.property(randomDesign, ({ design, strands }) => {
       for (const traced of traceAll(design, strands)) {
         const passages = passagesOf(design, traced);
-        const isConflict = (at: Point<'group'>) => traced.conflicts.some((other) => samePlace(other, at));
+        const isConflict = (at: Point<'group'>) =>
+          traced.conflicts.some((other) => samePlace(other, at, APART));
         for (const one of passages) {
-          const [other, ...more] = passages.filter((p) => p !== one && samePlace(p.at, one.at));
+          const [other, ...more] = passages.filter((p) => p !== one && samePlace(p.at, one.at, APART));
           // Several crossings can be so close to each other that this check can't tell them apart.
           if (!other || more.length > 0) continue;
           const isOnSameLevel = (one.over && other.over) || (one.under && other.under);
@@ -106,8 +108,8 @@ test('in random designs, all places where two strips cross on the same level', a
           found += Number(isOnSameLevel);
         }
         for (const [i, at] of traced.conflicts.entries()) {
-          expect(passages.filter((p) => samePlace(p.at, at)).length).toBeGreaterThan(1);
-          expect(traced.conflicts.slice(i + 1).some((other) => samePlace(other, at))).toBe(false);
+          expect(passages.filter((p) => samePlace(p.at, at, APART)).length).toBeGreaterThan(1);
+          expect(traced.conflicts.slice(i + 1).some((other) => samePlace(other, at, APART))).toBe(false);
         }
       }
     }),

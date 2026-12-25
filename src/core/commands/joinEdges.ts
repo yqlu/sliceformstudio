@@ -1,11 +1,12 @@
 import { defined, err, ok, type Result } from '../brand.ts';
-import { near, TOLERANCE } from '../geometry/numeric.ts';
+import { near } from '../geometry/numeric.ts';
 import { lieOnEachOther, placeLine } from '../geometry/segment.ts';
 import { type Affine, compose, invert } from '../geometry/space.ts';
 import { cross, direction, dot, type Line, midpoint, norm } from '../geometry/vector.ts';
 import type { Design, EdgeRef, Group, Join, MeasuredGroup } from '../model/design.ts';
 import { type DesignIndex, edgeInGroup, edgeOf, indexDesign } from '../model/designIndex.ts';
 import { edgeLengthOf, shapeEdges } from '../model/shape.ts';
+import { APART } from '../tolerances.ts';
 import { measuredGroup, replaceGroup } from './changeGroup.ts';
 import type { Command, CommandError } from './command.ts';
 import { defHasEdge, freeEdges, hasEdge, type PlacedEdge, sameEdge } from './edges.ts';
@@ -38,7 +39,7 @@ export function joinProblem(
 }
 
 const areEquallyLong = (a: Line<'tile'>, b: Line<'tile'>): boolean =>
-  near(edgeLengthOf(a), edgeLengthOf(b), TOLERANCE.position);
+  near(edgeLengthOf(a), edgeLengthOf(b), APART);
 
 /**
  * Merges the moving edge's group into the fixed edge's. In planar mode it moves until the edges lie on each

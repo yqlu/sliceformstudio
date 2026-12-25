@@ -7,11 +7,20 @@ import {
   type StrandIndex,
   strandIndex,
 } from '../brand.ts';
-import { near, round6, sortedBy, TOLERANCE } from '../geometry/numeric.ts';
+import { near, round6, sortedBy } from '../geometry/numeric.ts';
 import { intersect, type Meeting } from '../geometry/segment.ts';
 import type { Point, Space } from '../geometry/space.ts';
-import { angleBetween, direction, distance, type Line, samePlace, subtract } from '../geometry/vector.ts';
+import {
+  angleBetween,
+  direction,
+  distance,
+  type Line,
+  norm,
+  samePlace,
+  subtract,
+} from '../geometry/vector.ts';
 import type { StrandPart } from '../model/design.ts';
+import { APART, SAME } from '../tolerances.ts';
 
 export interface StrandEnd {
   /** null: ends on a crop line. */
@@ -82,12 +91,6 @@ export interface PathEnd {
   readonly heading?: Point<'tile'>;
 }
 
-/**
- * px. If the first or last corner of a strand is this close to the edge there, only rounding errors are between them, and
- * the strand counts as bending right at the edge. Tiles with simple angles have many of those.
- */
-export const AT_EDGE = 1e-4;
-
 /** The end of a strand that isn't cropped yet, to be given to finishStrands again. */
 export const pathEnd = ({ edge, proportion, point, bend }: StrandEnd): PathEnd => ({
   line: defined(edge, 'edge of an uncropped strand'),
@@ -146,14 +149,17 @@ export function finishStrands(
   );
   onLine.forEach((ends, line) => {
     const uncropped = before?.[line];
+    // Crop lines can be as long as the design, so a fraction of one could be any distance.
+    const within =
+      line < edgeCount ? SAME.proportion : SAME.end / norm(direction(defined(lines[line], 'line')));
     ends.forEach((end, i) => {
       // Matched by strand and not by angle, which changes if the strand is cut close to its first corner.
       const source = paths[end.strand]?.source;
       const crosses = uncropped
         ? uncropped.some(
-            (o, j) => o.strand === source && o.atStart === end.atStart && crossesAt(uncropped, j),
+            (o, j) => o.strand === source && o.atStart === end.atStart && crossesAt(uncropped, j, within),
           )
-        : crossesAt(ends, i);
+        : crossesAt(ends, i, within);
       (end.atStart ? crossesStart : crossesEnd)[end.strand] = crosses;
     });
   });
@@ -214,14 +220,14 @@ function endsByLine(
 export const hasAngle = (end: Pick<EdgeEnd, 'angle'>): boolean => !Number.isNaN(end.angle);
 
 /** An end crosses when the next or previous end on the same line is at the same position. */
-function crossesAt(ends: readonly EdgeEnd[], i: number): boolean {
+function crossesAt(ends: readonly EdgeEnd[], i: number, within: number): boolean {
   const here = defined(ends[i], 'edge end');
   return [ends[i - 1], ends[i + 1]].some(
     (other) =>
       other !== undefined &&
       hasAngle(here) &&
       hasAngle(other) &&
-      near(other.proportion, here.proportion, TOLERANCE.proportion),
+      near(other.proportion, here.proportion, within),
   );
 }
 
@@ -291,7 +297,7 @@ export function stopsOf(strand: Strand): readonly Stop[] {
   const stops: { readonly first: Stop; readonly others: number[] }[] = [];
   all.forEach((stop, i) => {
     const before = all[i - 1];
-    if (before && samePlace(stop.point, before.point)) stops.at(-1)?.others.push(...stop.others);
+    if (before && samePlace(stop.point, before.point, APART)) stops.at(-1)?.others.push(...stop.others);
     else stops.push({ first: stop, others: [...stop.others] });
   });
   return stops.map(({ first: { point, crossing }, others }) => ({
@@ -334,4 +340,4 @@ export function matchStrands(
 }
 
 const sameVertices = (a: readonly Point<'tile'>[], b: readonly Point<'tile'>[]): boolean =>
-  a.every((p, i) => samePlace(p, defined(b[i], 'vertex'), 0.05));
+  a.every((p, i) => samePlace(p, defined(b[i], 'vertex')));

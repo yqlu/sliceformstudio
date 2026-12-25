@@ -4,7 +4,8 @@ import { ringOf } from '../exact/cyclotomicRing.ts';
 import { lengthValue, lengthVector, sizeOfLength } from '../exact/length.ts';
 import { commonSize, type ExactLength, type RingSize } from '../exact/ring.ts';
 import { near } from '../geometry/numeric.ts';
-import { type Guess, LENGTH_TOLERANCE, MAX_DOUBT, NO_DOUBT, REST_TOLERANCE } from './guess.ts';
+import { RECOGNIZE } from '../tolerances.ts';
+import { type Guess, MAX_DOUBT, NO_DOUBT } from './guess.ts';
 
 /** An outline as far as it is known: its angles are exact, its sides are measured. */
 export interface Outline {
@@ -168,7 +169,7 @@ function closeOutline(
   const lacksOnlyRest = ({ missing: [side, ...more] }: Choice) => side === outline.rest && more.length === 0;
   const proven = [...choices.filter(isComplete), ...choices.filter(lacksOnlyRest)]
     .filter((choice) => seemsClosed(choice, outline))
-    .flatMap((choice) => withMissingSides(choice, outline, REST_TOLERANCE) ?? []);
+    .flatMap((choice) => withMissingSides(choice, outline, RECOGNIZE.lastSide) ?? []);
   const isNew = (choice: Choice, i: number) => !proven.slice(0, i).some((other) => isSame(choice, other));
   if (proven.length > 0) return proven.filter(isNew).slice(0, MAX_CLOSED);
   const others = choices.filter(
@@ -201,7 +202,7 @@ function bestClosed(choices: readonly Choice[], outline: Outline): Choice | null
   let best: Choice | null = null;
   for (const choice of choices) {
     if (best && best.doubt <= choice.doubt) break;
-    const closed = withMissingSides(choice, outline, LENGTH_TOLERANCE);
+    const closed = withMissingSides(choice, outline, RECOGNIZE.side);
     if (closed && (!best || closed.doubt < best.doubt)) best = closed;
   }
   return best;

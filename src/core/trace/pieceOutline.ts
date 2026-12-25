@@ -1,6 +1,7 @@
 import { defined } from '../brand.ts';
 import { contains } from '../geometry/polygon.ts';
 import { add, subtract as difference, distance, norm, samePlace, scale } from '../geometry/vector.ts';
+import { APART } from '../tolerances.ts';
 import { intersect, type Polyline, type Region, subtract, union, widen } from './clipper.ts';
 
 /** Everything the outline of one visible piece of a strip depends on, besides its width. */
@@ -60,7 +61,9 @@ export function pieceOutliner(halfWidth: number): PieceOutliner {
 
 /** The ends of the cover that are on the piece, other than at its start. The cover isn't above the piece there. */
 function endsNotAbove(cover: Polyline, line: Polyline): readonly Polyline[] {
-  return [cover, cover.toReversed()].filter(([end]) => end && line.slice(1).some((p) => samePlace(p, end)));
+  return [cover, cover.toReversed()].filter(
+    ([end]) => end && line.slice(1).some((p) => samePlace(p, end, APART)),
+  );
 }
 
 /**

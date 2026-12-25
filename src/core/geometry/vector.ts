@@ -1,4 +1,5 @@
-import { near, TOLERANCE } from './numeric.ts';
+import { SAME } from '../tolerances.ts';
+import { near } from './numeric.ts';
 import type { Point, Space } from './space.ts';
 
 export type Line<S extends Space> = readonly [Point<S>, Point<S>];
@@ -19,7 +20,7 @@ export const direction = <S extends Space>(line: Line<S>): Point<S> => subtract(
 export const samePlace = <S extends Space>(
   a: Point<S>,
   b: Point<S>,
-  tolerance: number = TOLERANCE.position,
+  tolerance: number = SAME.place,
 ): boolean => near(a.x, b.x, tolerance) && near(a.y, b.y, tolerance);
 
 /** proportion 1 is the FIRST end of the line and 0 is the second. */

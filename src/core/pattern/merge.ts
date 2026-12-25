@@ -4,6 +4,7 @@ import type { Point } from '../geometry/space.ts';
 import { cross, direction, dot, scale } from '../geometry/vector.ts';
 import { shapeEdges } from '../model/shape.ts';
 import type { TileShape } from '../model/tile.ts';
+import { NEARLY_STRAIGHT } from '../tolerances.ts';
 import {
   finishStrands,
   type PathEnd,
@@ -13,9 +14,6 @@ import {
   type StrandPath,
   segmentsOf,
 } from './strand.ts';
-
-/** Radians. A hair over 4 degrees, because starter/18filler has creases of exactly 4 degrees that have to go. */
-const NEARLY_STRAIGHT = (4.0001 * Math.PI) / 180;
 
 /**
  * Removes creases that are too slight to fold. Runs on a tile's uncropped strands, just before tracing: the

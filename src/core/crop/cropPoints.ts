@@ -4,6 +4,7 @@ import { midpoint, samePlace } from '../geometry/vector.ts';
 import type { CropPoint } from '../model/design.ts';
 import { allTiles, type DesignIndex, type PlacedTile } from '../model/designIndex.ts';
 import { shapeEdges, shapeVertices } from '../model/shape.ts';
+import { APART } from '../tolerances.ts';
 
 export function cropPointPosition(index: DesignIndex, point: CropPoint): Point<'canvas'> {
   const tile = index.tile(point.kind === 'edgeMidpoint' ? point.edge.tile : point.tile);
@@ -62,7 +63,7 @@ export function cropSpots(index: DesignIndex): readonly CropSpot[] {
     const [column, row] = [Math.floor(at.x), Math.floor(at.y)];
     const known = [-1, 0, 1]
       .flatMap((dx) => [-1, 0, 1].flatMap((dy) => byPixel.get(`${column + dx},${row + dy}`) ?? []))
-      .find((spot) => samePlace(spot.at, at));
+      .find((spot) => samePlace(spot.at, at, APART));
     if (known) {
       known.points.push(point);
       continue;

@@ -1,8 +1,9 @@
+import { APART, TOUCHING } from '../tolerances.ts';
 import { type Affine, apply, type Point, type Space } from './space.ts';
 import { add, distance, dot, type Line, samePlace, scale, subtract } from './vector.ts';
 
 export interface Meeting<S extends Space> {
-  /** 'touching' is within 1% of an end of either segment, on it or just past it. Strands don't cross there. */
+  /** 'touching' is close to an end of either segment, on it or just past it. Strands don't cross there. */
   readonly kind: 'crossing' | 'touching';
   readonly point: Point<S>;
   /** Position along the first segment, 0 at its start and 1 at its end. */
@@ -11,8 +12,8 @@ export interface Meeting<S extends Space> {
   readonly u: number;
 }
 
-const inside = (x: number): boolean => 0.01 < x && x < 0.99;
-const reaches = (x: number): boolean => -0.01 < x && x < 1.01;
+const inside = (x: number): boolean => TOUCHING < x && x < 1 - TOUCHING;
+const reaches = (x: number): boolean => -TOUCHING < x && x < 1 + TOUCHING;
 
 /** null when the segments are parallel or don't reach each other. */
 export function intersect<S extends Space>(first: Line<S>, second: Line<S>): Meeting<S> | null {
@@ -50,4 +51,4 @@ export const placeLine = <A extends Space, B extends Space>(
 
 /** Whether two edges are in the same place, within a pixel, with their tiles on opposite sides. */
 export const lieOnEachOther = <S extends Space>(a: Line<S>, b: Line<S>): boolean =>
-  samePlace(a[0], b[1]) && samePlace(a[1], b[0]);
+  samePlace(a[0], b[1], APART) && samePlace(a[1], b[0], APART);

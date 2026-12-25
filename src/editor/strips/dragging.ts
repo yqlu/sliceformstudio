@@ -6,7 +6,7 @@ import type { ColorOfStrips, ShownStrip, StripKey } from '../tracing/stripView.t
 import { announce } from '../ui/announcements.tsx';
 import { allPlaces, isSamePlace, placeIn, placeOf } from './places.ts';
 import type { Pointed } from './pointing.ts';
-import type { RowDrag } from './rowDrag.tsx';
+import type { RowDrag, RowDragEnd } from './rowDrag.tsx';
 import { LIFTED_HELP, movedMessage, notMovedMessage, placeName, stripName } from './texts.ts';
 
 interface DraggingOptions {
@@ -68,18 +68,18 @@ export function useDragging({ list, cards, opened, pointAt }: DraggingOptions) {
       change({ ...now, to: next });
       announce(describe(now.strip, next));
     },
-    onEnd: (isCanceled: boolean): void => {
+    onEnd: (how: RowDragEnd): void => {
       const now = latest.current;
       change(null);
       const shown = now && find(now.strip);
       if (!shown) return;
       const { strip, to, by } = now;
-      const isDropped = !isCanceled && to !== null;
+      const isDropped = how === 'dropped' && to !== null;
       if (isDropped) paint(shown, to);
       // So that the canvas looks the same until the mouse goes somewhere else.
       if (isDropped && by === 'mouse') pointAt({ kind: 'strip', strip, color: to.color });
       if (by !== 'keyboard') return;
-      focusOn.current = strip;
+      if (how !== 'left') focusOn.current = strip;
       const name = stripName(shown.number);
       announce(isDropped ? movedMessage(name, describe(strip, to)) : notMovedMessage(name));
     },

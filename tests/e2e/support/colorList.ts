@@ -49,6 +49,9 @@ export class ColorList {
   pencil(color: string): Locator {
     return this.region.getByRole('button', { name: `Change ${color}`, exact: true });
   }
+  scissors(color: string): Locator {
+    return this.region.getByRole('button', { name: `Cutting template: ${color}`, exact: true });
+  }
   row(strip: number): Locator {
     return this.region.getByRole('button', { name: new RegExp(`^Strip ${strip} `) });
   }

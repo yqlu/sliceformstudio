@@ -23,6 +23,8 @@ export function stripsPointedAt(
 export function usePointing() {
   const [underMouse, setUnderMouse] = useState<Pointed | null>(null);
   const [focused, setFocused] = useState<Pointed | null>(null);
+  /** Someone goes through the list with the keyboard. */
+  const isGoing = useRef(false);
   return {
     pointed: underMouse ?? focused,
     pointAt: setUnderMouse,
@@ -34,9 +36,16 @@ export function usePointing() {
         setUnderMouse((now) => (JSON.stringify(now) === JSON.stringify(next) ? now : next));
       },
       onPointerLeave: () => setUnderMouse(null),
-      onFocus: ({ target }: FocusEvent) =>
-        setFocused(target.matches(':focus-visible') ? pointedIn(target) : null),
-      onBlur: () => setFocused(null),
+      onFocus: ({ target, relatedTarget }: FocusEvent) => {
+        // The keyboard can also be brought back, from a picker or a dialog that is gone. That points at nothing, so that
+        // someone sees what they have done there.
+        isGoing.current = target.matches(':focus-visible') && (relatedTarget !== null || isGoing.current);
+        setFocused(isGoing.current ? pointedIn(target) : null);
+      },
+      onBlur: ({ currentTarget, relatedTarget }: FocusEvent) => {
+        if (relatedTarget && !currentTarget.contains(relatedTarget)) isGoing.current = false;
+        setFocused(null);
+      },
     },
   };
 }

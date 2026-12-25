@@ -21,6 +21,7 @@ import {
   type EditorState,
   hasUnsavedChanges,
   isAtStart,
+  type StepName,
   selectionOf,
   shownDesign,
 } from '../../../src/editor/store/editorState.ts';
@@ -464,7 +465,7 @@ describe('a step with a name', () => {
   const { now } = editor();
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
-  const move = (x: number, step?: string) =>
+  const move = (x: number, step?: StepName) =>
     now().run(
       { kind: 'transformGroup', group: group(now().design, 0).id, toCanvas: translation(x, 0) },
       undefined,
@@ -525,6 +526,19 @@ describe('a step with a name', () => {
     vi.advanceTimersByTime(1000);
     move(60, 'move');
     expect(now().past).toHaveLength(steps + 2);
+  });
+
+  test('goes on for as long as it takes if a symbol names it, but not after another change', () => {
+    const steps = now().past.length;
+    const occasion = Symbol('occasion');
+    for (const x of [70, 71, 72]) {
+      move(x, occasion);
+      vi.advanceTimersByTime(60_000);
+    }
+    expect(now().past).toHaveLength(steps + 1);
+    move(73, Symbol('occasion'));
+    move(74, occasion);
+    expect(now().past).toHaveLength(steps + 3);
   });
 
   test('ends when the design is saved, so that undo leads back to what the file has', () => {

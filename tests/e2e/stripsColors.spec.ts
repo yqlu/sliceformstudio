@@ -129,6 +129,51 @@ test.describe('pointing', () => {
     await expect.poll(() => list.pointedOut()).toEqual([]);
   });
 
+  test('begins with the next key if a picker or a dialog has brought the keyboard back', async ({
+    editor,
+    page,
+  }) => {
+    const list = new ColorList(editor);
+    await openStrips(editor, PAINTED);
+    await list.pencil('Red').click();
+    await list.swatch('Teal').click();
+    await list.moveAway();
+    await page.keyboard.press('Escape');
+    await expect(list.pencil('Teal')).toBeFocused();
+    await expect.poll(() => list.pointedOut()).toEqual([]);
+    expect((await stripsOf(editor)).map(({ color }) => color)).not.toContain(UNPAINTED);
+    await page.keyboard.press('Tab');
+    await expect(list.scissors('Teal')).toBeFocused();
+    await expect.poll(async () => (await list.pointedOut()).length).toBe(8);
+
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(list.scissors('Teal')).toBeFocused();
+    await expect.poll(() => list.pointedOut()).toEqual([]);
+    await page.keyboard.press('Shift+Tab');
+    await expect.poll(async () => (await list.pointedOut()).length).toBe(8);
+  });
+
+  test('stays at the strip that the keyboard moves or takes a color off', async ({ editor, page }) => {
+    const list = new ColorList(editor);
+    await openStrips(editor, PAINTED);
+    await list.caret('Red').focus();
+    await page.keyboard.press('Enter');
+    for (let i = 0; i < 3; i++) await page.keyboard.press('Tab');
+    await expect(list.row(30)).toBeFocused();
+    await page.keyboard.press('Space');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Space');
+    await expect.poll(async () => (await list.listed())[0]?.slice(0, 3)).toEqual(['Red', 29, 30]);
+    await expect(list.row(30)).toBeFocused();
+    await expect.poll(() => list.pointedOut()).toEqual([30]);
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    await expect(list.cross(31)).toBeFocused();
+    await expect.poll(() => list.pointedOut()).toEqual([31]);
+  });
+
   test('at a strip on the canvas marks the card of its color', async ({ editor, page }) => {
     const list = new ColorList(editor);
     await openStrips(editor, PAINTED);
@@ -389,6 +434,61 @@ test.describe('dragging a row', () => {
       'Yellow, 17 strips',
     ]);
   });
+
+  test('with the keyboard ends as soon as someone goes on elsewhere', async ({ editor, page }) => {
+    const list = new ColorList(editor);
+    await openStrips(editor, PAINTED);
+    await list.caret('Red').click();
+    const before = await list.listed();
+    const width = list.region.getByRole('textbox', { name: 'Strip width' });
+    const { x, y } = await editor.canvasBox();
+    const hold = async () => {
+      await list.row(30).focus();
+      await page.keyboard.press('Space');
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('ArrowDown');
+      await expect.poll(async () => at(await list.listed(), 0).slice(0, 4)).toEqual(['Red', 29, 31, 0]);
+    };
+    for (const goOn of [
+      () => width.click(),
+      () => page.mouse.click(x + 20, y + 20),
+      () => list.brush('Yellow').click(),
+      // As a screen reader does it.
+      () => width.focus(),
+    ]) {
+      await hold();
+      await goOn();
+      await expect(list.landing).toHaveCount(0);
+      expect(await list.listed()).toEqual(before);
+      await expect(list.row(30)).not.toBeFocused();
+    }
+    await expect(list.brush('Yellow')).toHaveAttribute('aria-pressed', 'true');
+    await expect(width).toBeFocused();
+    await page.keyboard.press('Control+a');
+    await page.keyboard.type('8');
+    await page.keyboard.press('Enter');
+    await expect(width).toHaveValue('8');
+    expect(await list.listed()).toEqual(before);
+    await editor.button('Undo').click();
+    await expect(editor.button('Undo')).toBeDisabled();
+  });
+
+  test('takes a space bar that is held for one press', async ({ editor, page }) => {
+    const list = new ColorList(editor);
+    await openStrips(editor, PAINTED);
+    await list.caret('Red').click();
+    const holdSpace = async () => {
+      for (let i = 0; i < 4; i++) await page.keyboard.down('Space');
+      await page.keyboard.up('Space');
+    };
+    await list.row(30).focus();
+    await holdSpace();
+    await expect(list.landing).toHaveCount(1);
+    await page.keyboard.press('ArrowDown');
+    await holdSpace();
+    await expect(list.landing).toHaveCount(0);
+    expect((await list.listed())[0]).toEqual(['Red', 29, 30, 31, 28, 7, 8, 5, 16]);
+  });
 });
 
 test.describe('the color of a card', () => {
@@ -398,7 +498,7 @@ test.describe('the color of a card', () => {
   }) => {
     const list = new ColorList(editor);
     await openStrips(editor, PAINTED);
-    const before = await stripsOf(editor);
+    const [before, counts] = [await stripsOf(editor), await list.counts()];
     const red = before.flatMap(({ color }, i) => (color === RED ? [i + 1] : []));
     await list.pencil('Red').click();
     await expect(list.swatch('Red')).toHaveAttribute('aria-checked', 'true');
@@ -421,8 +521,12 @@ test.describe('the color of a card', () => {
     await expect(list.picker).toHaveCount(0);
     await expect(list.pencil('Teal')).toBeFocused();
     await editor.button('Undo').click();
-    await expect.poll(async () => (await list.counts())[0]).toBe('Red, 8 strips');
+    // The brush too, or there would be a card for a color that nobody wants.
+    await expect.poll(() => list.counts()).toEqual(counts);
+    await expect(list.brush('Red')).toHaveAttribute('aria-pressed', 'true');
     await expect(editor.button('Undo')).toBeDisabled();
+    await editor.button('Redo').click();
+    await expect(list.brush('Teal')).toHaveAttribute('aria-pressed', 'true');
   });
 
   test('can be one that other strips have, and the next choice is still about the same strips', async ({
@@ -482,6 +586,68 @@ test.describe('the color of a card', () => {
     await expect(list.swatch(chosen)).toHaveAttribute('aria-checked', 'true');
     await editor.button('Undo').click();
     await expect.poll(async () => (await list.counts())[0]).toBe('Red, 8 strips');
+    await expect(editor.button('Undo')).toBeDisabled();
+  });
+
+  test('is shown among the others once a drag in the square has ended beside it', async ({
+    editor,
+    page,
+  }) => {
+    const list = new ColorList(editor);
+    await openStrips(editor, PAINTED);
+    await list.pencil('Red').click();
+    const box = await list.picker.getByRole('slider', { name: 'Color' }).boundingBox();
+    if (!box) throw new Error('There is no square');
+    const canvas = await editor.canvasBox();
+    for (const [x, y] of [
+      [box.x + box.width + 30, box.y + 40],
+      [canvas.x + canvas.width - 20, canvas.y + 20],
+    ] as const) {
+      await page.mouse.move(box.x + 60, box.y + 60);
+      await page.mouse.down();
+      await page.mouse.move(x, y, { steps: 5 });
+      await expect.poll(async () => (await list.pointedOut()).length).toBe(8);
+      await page.mouse.up();
+      await expect.poll(() => list.pointedOut()).toEqual([]);
+      await expect(list.picker).toBeVisible();
+    }
+  });
+
+  test('changes with the arrow keys in the square, and all of them are one choice', async ({
+    editor,
+    page,
+  }) => {
+    const list = new ColorList(editor);
+    await openStrips(editor, PAINTED);
+    const recent = list.picker.getByRole('radiogroup', { name: 'Recent colors' }).getByRole('radio');
+    const square = list.picker.getByRole('slider', { name: 'Color' });
+    await list.pencil('Red').click();
+    await list.field.fill('#123456');
+    await list.field.press('Enter');
+    await square.focus();
+    for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowLeft');
+    // Longer than keys that follow each other may take.
+    await page.waitForTimeout(1100);
+    await page.keyboard.press('ArrowUp');
+    // The other bar is part of it.
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('ArrowRight');
+    const chosen = await list.field.inputValue();
+    await expect.poll(async () => (await list.counts())[0]).toBe(`${chosen}, 8 strips`);
+    await expect.poll(async () => (await list.pointedOut()).length).toBe(8);
+    await expect(recent).toHaveCount(2);
+    await expect(recent.first()).toHaveAccessibleName(chosen);
+    await expect(recent.last()).toHaveAccessibleName('#123456');
+    // Another visit is another choice.
+    await list.field.focus();
+    await square.focus();
+    await page.keyboard.press('ArrowLeft');
+    await expect(recent).toHaveCount(3);
+    await page.keyboard.press('Escape');
+    for (const color of [chosen, '#123456', 'Red']) {
+      await editor.button('Undo').click();
+      await expect.poll(async () => (await list.counts())[0]).toBe(`${color}, 8 strips`);
+    }
     await expect(editor.button('Undo')).toBeDisabled();
   });
 
@@ -601,6 +767,59 @@ test.describe('the picker', () => {
     expect(await colors()).not.toContain('rgb(33, 150, 243)');
   });
 
+  /** Without Enter. */
+  const typeFor = async (list: ColorList, card: string, color: string) => {
+    await list.pencil(card).click();
+    await list.field.fill(color);
+    await expect.poll(async () => (await list.pointedOut()).length).toBe(16);
+  };
+
+  test('what was typed counts when someone goes on elsewhere', async ({ editor, page }) => {
+    const list = new ColorList(editor);
+    await openStrips(editor, PAINTED);
+    const { x, y, width } = await editor.canvasBox();
+    for (const [goOn, brush] of [
+      // There is nothing further in the picker, so this leaves it.
+      [() => page.keyboard.press('Tab'), 'Red'],
+      [() => page.mouse.click(x + width - 20, y + 20), 'Red'],
+      [() => list.brush('Orange').click(), 'Orange'],
+      // The click is for a button that isn't there any more.
+      [() => list.pencil('Yellow').click(), 'Red'],
+    ] as const) {
+      await typeFor(list, 'Yellow', '#123456');
+      await goOn();
+      await expect(list.picker).toHaveCount(0);
+      await expect.poll(async () => (await list.counts())[2]).toBe('#123456, 16 strips');
+      await expect(list.brush(brush)).toHaveAttribute('aria-pressed', 'true');
+      await editor.button('Undo').click();
+      await expect.poll(async () => (await list.counts())[2]).toBe('Yellow, 16 strips');
+      await expect(editor.button('Undo')).toBeDisabled();
+      await list.brush('Red').click();
+    }
+    await typeFor(list, 'Yellow', '#123456');
+    const strips = await stripsOf(editor);
+    const beside = strips.findIndex(({ on, color }) => on.x > 900 && color !== RED) + 1;
+    await list.paint(beside);
+    await expect(list.picker).toHaveCount(0);
+    await expect.poll(() => list.colorOf(beside)).toBe(RED);
+    expect((await list.counts())[2]).toMatch(/^#123456, /);
+  });
+
+  test('a click does the same if what was typed moves its card away', async ({ editor }) => {
+    const list = new ColorList(editor);
+    await openStrips(editor, PAINTED);
+    const after = ['Red, 24 strips', 'Purple, 10 strips', 'Orange, 16 strips', 'Not painted, no strips'];
+    await typeFor(list, 'Yellow', 'red');
+    await list.brush('Orange').click();
+    await expect.poll(() => list.counts()).toEqual(after);
+    await expect(list.brush('Orange')).toHaveAttribute('aria-pressed', 'true');
+    await editor.button('Undo').click();
+    await typeFor(list, 'Yellow', 'red');
+    await list.pencil('Orange').click();
+    await expect(list.swatch('Orange')).toHaveAttribute('aria-checked', 'true');
+    expect(await list.counts()).toEqual(after);
+  });
+
   test('remembers the last other colors for the next time', async ({ editor, page }) => {
     const list = new ColorList(editor);
     await openStrips(editor, PAINTED);
@@ -612,6 +831,12 @@ test.describe('the picker', () => {
     await recent.last().click();
     await expect.poll(async () => (await list.counts())[3]).toBe('#123456, 16 strips');
     await expect(recent.first()).toHaveAccessibleName('#123456');
+    await page.keyboard.press('Escape');
+    await list.otherColor.click();
+    await list.field.fill('#abcdef');
+    await list.brush('Red').click();
+    await list.otherColor.click();
+    await expect(recent.first()).toHaveAccessibleName('#ABCDEF');
     await page.reload();
     await list.otherColor.click();
     await expect(recent).toHaveCount(0);
@@ -642,8 +867,13 @@ test.describe('the picker', () => {
     await list.pencil('Red').click();
     await expect(list.picker).toHaveCount(0);
     await list.pencil('Red').click();
+    // The card is made anew, and so is its button.
+    await list.swatch('Teal').click();
+    await list.pencil('Teal').click();
+    await expect(list.picker).toHaveCount(0);
+    await list.pencil('Teal').click();
     await list.pencil('Orange').click();
     await expect(list.swatch('Orange')).toHaveAttribute('aria-checked', 'true');
-    await expect(list.pencil('Red')).toHaveAttribute('aria-expanded', 'false');
+    await expect(list.pencil('Teal')).toHaveAttribute('aria-expanded', 'false');
   });
 });

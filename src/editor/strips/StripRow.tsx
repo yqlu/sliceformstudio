@@ -43,7 +43,7 @@ export const StripRow = memo(function StripRow(props: StripRowProps) {
     >
       {isUnderPointer && <Mark />}
       <button
-        ref={handle}
+        {...handle}
         type="button"
         aria-describedby={ROW_HELP}
         onClick={() => bringIntoView(strip)}

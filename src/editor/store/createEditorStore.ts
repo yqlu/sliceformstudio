@@ -1,5 +1,5 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
-import { assertNever, defined, hexColor, type Result } from '../../core/brand.ts';
+import { assertNever, defined, type HexColor, hexColor, type Result } from '../../core/brand.ts';
 import type { Command, CommandError } from '../../core/commands/command.ts';
 import { executeAll } from '../../core/commands/execute.ts';
 import { identity } from '../../core/geometry/space.ts';
@@ -19,7 +19,7 @@ import { sameStrips } from './sameStrips.ts';
 
 /** Steps share what didn't change, but each join in a large design makes new lists of all its tiles. */
 const MAX_UNDO_STEPS = 200;
-/** ms between two changes with the same name that still count as one step. */
+/** ms between two changes with the same name that still count as one step. See StepName. */
 const SAME_STEP = 1000;
 
 /** Red, as in the legacy app. */
@@ -28,6 +28,12 @@ const FIRST_BRUSH = defined(hexColor('#F44336'), 'color');
 export const UNTITLED = 'untitled';
 
 export type EditorStore = StoreApi<EditorState>;
+
+/** What a step did to the brush. */
+interface BrushChange {
+  readonly before: HexColor | null;
+  readonly after: HexColor | null;
+}
 
 /** `newId` must return a different string each time. */
 export function createEditorStore(newId: () => string): EditorStore {
@@ -39,6 +45,16 @@ export function createEditorStore(newId: () => string): EditorStore {
     const withDraft = (design: Design, draft: Draft | null = get().draft): Design | null => {
       const result = change(design, draft?.commands ?? []);
       return result.ok && result.value !== design ? result.value : null;
+    };
+
+    /** By the design that a step has led to. Most steps have nothing to do with the brush. */
+    const brushChanges = new WeakMap<Design, BrushChange>();
+    /** The brush once the step to `made` is undone, or done again. It stays if someone has taken another one since. */
+    const brushWith = (made: Design, isUndo: boolean): HexColor | null => {
+      const { brush } = get();
+      const { before, after } = brushChanges.get(made) ?? { before: brush, after: brush };
+      const [from, to] = isUndo ? [after, before] : [before, after];
+      return brush === from ? to : brush;
     };
 
     /** What has to follow whenever another design takes the place of this one. */
@@ -86,8 +102,8 @@ export function createEditorStore(newId: () => string): EditorStore {
       notice: null,
       opening: null,
 
-      run: (commands, select, name) => {
-        const { design, past, lastStep } = get();
+      run: (commands, select, name, brush) => {
+        const { design, past, lastStep, brush: before } = get();
         const result = change(design, commands);
         if (!result.ok) {
           get().refuse(commandMessage(result.error));
@@ -100,9 +116,17 @@ export function createEditorStore(newId: () => string): EditorStore {
           return result;
         }
         const at = Date.now();
-        const isSameStep = lastStep !== null && lastStep.name === name && at - lastStep.at < SAME_STEP;
+        const isSameStep =
+          lastStep !== null &&
+          lastStep.name === name &&
+          (typeof name === 'symbol' || at - lastStep.at < SAME_STEP);
+        if (brush) {
+          const first = isSameStep ? brushChanges.get(design) : undefined;
+          brushChanges.set(changed, { before: first ? first.before : before, after: brush });
+        }
         set({
           ...next,
+          brush: brush ?? before,
           past: isSameStep ? past : [...past, design].slice(-MAX_UNDO_STEPS),
           future: [],
           lastStep: name === undefined ? null : { name, at },
@@ -121,9 +145,11 @@ export function createEditorStore(newId: () => string): EditorStore {
       raise: (group) =>
         set(({ design }) => {
           const raised = change(design, { kind: 'bringToFront', group });
-          return raised.ok && raised.value !== design
-            ? { design: raised.value, preview: withDraft(raised.value) }
-            : {};
+          if (!raised.ok || raised.value === design) return {};
+          // The last step is still the same.
+          const brushChange = brushChanges.get(design);
+          if (brushChange) brushChanges.set(raised.value, brushChange);
+          return { design: raised.value, preview: withDraft(raised.value) };
         }),
 
       setView: (view) => set({ view }),
@@ -133,14 +159,16 @@ export function createEditorStore(newId: () => string): EditorStore {
         if (draft?.undo) return draft.undo();
         const previous = past.at(-1);
         if (!previous) return;
-        set({ past: past.slice(0, -1), future: [design, ...future], ...goTo(previous) });
+        const brush = brushWith(design, true);
+        set({ past: past.slice(0, -1), future: [design, ...future], ...goTo(previous), brush });
       },
       redo: () => {
         const { past, design, future, draft } = get();
         if (draft?.redo) return draft.redo();
         const [next, ...later] = future;
         if (!next) return;
-        set({ past: [...past, design], future: later, ...goTo(next) });
+        const brush = brushWith(next, false);
+        set({ past: [...past, design], future: later, ...goTo(next), brush });
       },
 
       open: (design, fileName, { keptAs = null, isSaved = true, template = null, mode = 'tiles' } = {}) =>

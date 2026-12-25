@@ -8,6 +8,7 @@ import { shapeEdges } from '../model/shape.ts';
 import { changeJoins, changeTiles, measuredGroup, replaceGroup, shifted } from './changeGroup.ts';
 import type { CommandError } from './command.ts';
 import { hasEdge, sameEdge } from './edges.ts';
+import { exactIfPossible } from './exactGroups.ts';
 
 /** How far each half moves away from the other, as a part of the edge's length. */
 const BREAK_SHIFT = 0.2;
@@ -40,8 +41,8 @@ export function breakEdge(design: Design, edge: EdgeRef, newId: () => string): R
     { ...part(group, (tile) => reached.has(tile)), id: groupId(newId()) },
     clickedStays ? scale(away, -1) : away,
   );
-  const split = replaceGroup(design, group.id, [stays]);
-  return ok({ ...split, groups: [...split.groups, leaves] });
+  const split = replaceGroup(design, group.id, [exactIfPossible(stays, design.palette)]);
+  return ok({ ...split, groups: [...split.groups, exactIfPossible(leaves, design.palette)] });
 }
 
 interface Cut {

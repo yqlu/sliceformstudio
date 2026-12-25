@@ -3,7 +3,7 @@ import type { ExactLength, PiFraction } from '../exact/ring.ts';
 import type { Point } from '../geometry/space.ts';
 
 /**
- * Tile frame: origin = mean of the vertices (not the area centroid), vertices in file order.
+ * Tile frame: origin = mean of the vertices (not the area centroid). Vertices go round clockwise, as y points down.
  * Edge i runs from vertex i to vertex i+1. Edge 0 points along -x for 'regular' and +x for 'exact'.
  * If a recognized shape sits differently in a legacy file, the difference goes into the rotation of placed tiles and
  * into the definition's `turn`.
@@ -59,7 +59,10 @@ export interface EdgePair {
   readonly flipped: boolean;
 }
 
-/** A strand by where it starts and ends and how it runs, before it is placed on the edges of a tile. */
+/**
+ * A strand by where it starts and ends and how it runs, before it is placed on the edges of a tile. `proportion` is 1 at
+ * the first vertex of the edge and 0 at the second.
+ */
 export interface StrandSpec {
   readonly start: { readonly edge: EdgeIndex; readonly proportion: number };
   readonly end: { readonly edge: EdgeIndex; readonly proportion: number };

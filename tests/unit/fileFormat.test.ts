@@ -14,6 +14,7 @@ import { type Design, EMPTY_DESIGN } from '../../src/core/model/design.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
 import type { Motif } from '../../src/core/model/tile.ts';
 import { validateDesign } from '../../src/core/model/validate.ts';
+import { generateStrands } from '../../src/core/pattern/generate.ts';
 import { importSlfm } from '../../src/core/slfm/importSlfm.ts';
 import { recolorStrips } from '../../src/core/trace/recolor.ts';
 import { groupAt, mustRun, tileAt } from '../support/commands.ts';
@@ -57,6 +58,24 @@ describe('a file of version 1', () => {
       ['measured', 3],
     ]);
     expect(saveDesign(design)).toBe(VERSION_1);
+  });
+
+  test('paints the same strands, because motifs still list theirs in the same order', () => {
+    const strands = openSaved(VERSION_1).palette.map((def) => [
+      def.motif.kind,
+      generateStrands(def)
+        .map(({ start, end }) => `${start.edge}-${end.edge}`)
+        .join(' '),
+    ]);
+    expect(strands).toEqual([
+      ['star', '0-1 1-2 2-3 3-0'],
+      ['hankin', '0-3 2-3 1-2 0-1'],
+      ['infer', ''],
+      ['custom', '0-1 2-3 4-5 1-4 2-5'],
+      ['rosette', '0-3 1-4 2-5 3-6 4-7 5-8 6-9 7-0 8-1 9-2'],
+      ['extendedRosette', '0-4 1-5 2-6 3-7 4-8 5-9 6-10 7-11 8-0 9-1 10-2 11-3'],
+      ['none', ''],
+    ]);
   });
 
   test('has all fields and variants. New ones need a new version, see docs/file-format.md', () => {

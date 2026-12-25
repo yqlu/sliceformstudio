@@ -1,0 +1,1601 @@
+{
+ "settings": {
+  "thickness": 3,
+  "extension": 0.3,
+  "outline": true,
+  "stripHeight": 15,
+  "widthFactor": 1.2,
+  "interSpacing": 15,
+  "printWidth": 2880,
+  "printHeight": 1620
+ },
+ "switches": {"infer":false,"nonPlanar":false,"cropping":false},
+ "canvasTransform": [1.314961,0,0,1.314961,-64.409598,-55.9186],
+ "palette": [
+  {
+   "polygonID": 4,
+   "infer": false,
+   "motif": {"name":"Star","param1":78.8,"param2":1,"templates":null},
+   "vertices": [[25,25,1.570796],[-25,25,1.570796],[-25,-25,1.570796],[25,-25,1.570796]],
+   "edgeLengths": [50,50,50,50],
+   "stored": [
+    {
+     "start": {"edge":0,"proportion":0.5,"angle":1.375558,"point":[0,25],"crosses":true},
+     "end": {"edge":1,"proportion":0.5,"angle":1.766034,"point":[-25,0],"crosses":true},
+     "corners": [[-4.131976,4.131976]],
+     "crossings": [],
+     "stops": [[0,25,1],[-4.131976,4.131976,0],[-25,0,1]],
+     "lengths": [[21.273167],[21.273167]],
+     "template": null
+    },
+    {
+     "start": {"edge":1,"proportion":0.5,"angle":1.375558,"point":[-25,0],"crosses":true},
+     "end": {"edge":2,"proportion":0.5,"angle":1.766034,"point":[0,-25],"crosses":true},
+     "corners": [[-4.131976,-4.131976]],
+     "crossings": [],
+     "stops": [[-25,0,1],[-4.131976,-4.131976,0],[0,-25,1]],
+     "lengths": [[21.273167],[21.273167]],
+     "template": null
+    },
+    {
+     "start": {"edge":2,"proportion":0.5,"angle":1.375558,"point":[0,-25],"crosses":true},
+     "end": {"edge":3,"proportion":0.5,"angle":1.766034,"point":[25,0],"crosses":true},
+     "corners": [[4.131976,-4.131976]],
+     "crossings": [],
+     "stops": [[0,-25,1],[4.131976,-4.131976,0],[25,0,1]],
+     "lengths": [[21.273167],[21.273167]],
+     "template": null
+    },
+    {
+     "start": {"edge":3,"proportion":0.5,"angle":1.375558,"point":[25,0],"crosses":true},
+     "end": {"edge":0,"proportion":0.5,"angle":1.766034,"point":[0,25],"crosses":true},
+     "corners": [[4.131976,4.131976]],
+     "crossings": [],
+     "stops": [[25,0,1],[4.131976,4.131976,0],[0,25,1]],
+     "lengths": [[21.273167],[21.273167]],
+     "template": null
+    }
+   ],
+   "storedInterface": [
+    [
+     {"strand":0,"proportion":0.5,"angle":1.375558,"atStart":true,"crosses":true},
+     {"strand":3,"proportion":0.5,"angle":1.766034,"atStart":false,"crosses":true}
+    ],
+    [
+     {"strand":1,"proportion":0.5,"angle":1.375558,"atStart":true,"crosses":true},
+     {"strand":0,"proportion":0.5,"angle":1.766034,"atStart":false,"crosses":true}
+    ],
+    [
+     {"strand":2,"proportion":0.5,"angle":1.375558,"atStart":true,"crosses":true},
+     {"strand":1,"proportion":0.5,"angle":1.766034,"atStart":false,"crosses":true}
+    ],
+    [
+     {"strand":3,"proportion":0.5,"angle":1.375558,"atStart":true,"crosses":true},
+     {"strand":2,"proportion":0.5,"angle":1.766034,"atStart":false,"crosses":true}
+    ]
+   ],
+   "regenerated": [
+    {
+     "start": {"edge":0,"proportion":0.5,"angle":1.375558,"point":[0,25],"crosses":true},
+     "end": {"edge":1,"proportion":0.5,"angle":1.766034,"point":[-25,0],"crosses":true},
+     "corners": [[-4.131976,4.131976]],
+     "crossings": [],
+     "stops": [[0,25,1],[-4.131976,4.131976,0],[-25,0,1]],
+     "lengths": [[21.273167],[21.273167]],
+     "template": null
+    },
+    {
+     "start": {"edge":1,"proportion":0.5,"angle":1.375558,"point":[-25,0],"crosses":true},
+     "end": {"edge":2,"proportion":0.5,"angle":1.766034,"point":[0,-25],"crosses":true},
+     "corners": [[-4.131976,-4.131976]],
+     "crossings": [],
+     "stops": [[-25,0,1],[-4.131976,-4.131976,0],[0,-25,1]],
+     "lengths": [[21.273167],[21.273167]],
+     "template": null
+    },
+    {
+     "start": {"edge":2,"proportion":0.5,"angle":1.375558,"point":[0,-25],"crosses":true},
+     "end": {"edge":3,"proportion":0.5,"angle":1.766034,"point":[25,0],"crosses":true},
+     "corners": [[4.131976,-4.131976]],
+     "crossings": [],
+     "stops": [[0,-25,1],[4.131976,-4.131976,0],[25,0,1]],
+     "lengths": [[21.273167],[21.273167]],
+     "template": null
+    },
+    {
+     "start": {"edge":3,"proportion":0.5,"angle":1.375558,"point":[25,0],"crosses":true},
+     "end": {"edge":0,"proportion":0.5,"angle":1.766034,"point":[0,25],"crosses":true},
+     "corners": [[4.131976,4.131976]],
+     "crossings": [],
+     "stops": [[25,0,1],[4.131976,4.131976,0],[0,25,1]],
+     "lengths": [[21.273167],[21.273167]],
+     "template": null
+    }
+   ]
+  },
+  {
+   "polygonID": 5,
+   "infer": false,
+   "motif": {"name":"Star","param1":78.8,"param2":2,"templates":null},
+   "vertices": [
+    [25,60.355339,2.356194],
+    [-25,60.355339,2.356194],
+    [-60.355339,25,2.356194],
+    [-60.355339,-25,2.356194],
+    [-25,-60.355339,2.356194],
+    [25,-60.355339,2.356194],
+    [60.355339,-25,2.356194],
+    [60.355339,25,2.356194]
+   ],
+   "edgeLengths": [50,50,50,50,50,50,50,50],
+   "stored": [
+    {
+     "start": {"edge":0,"proportion":0.5,"angle":1.375558,"point":[0,60.355339],"crosses":true},
+     "end": {"edge":2,"proportion":0.5,"angle":1.766034,"point":[-60.355339,0],"crosses":true},
+     "corners": [[-9.975486,9.975486]],
+     "crossings": [
+      {"point":[-8.085565,19.520279],"segment":0,"t":0.810543,"other":7},
+      {"point":[-19.520279,8.085565],"segment":1,"t":0.189457,"other":1}
+     ],
+     "stops": [[0,60.355339,1],[-8.085565,19.520279,1],[-9.975486,9.975486,0],[-19.520279,8.085565,1],[-60.355339,0,1]],
+     "lengths": [[41.627857,9.730102],[9.730102,41.627857]],
+     "template": null
+    },
+    {
+     "start": {"edge":1,"proportion":0.5,"angle":1.375558,"point":[-42.677669,42.67767],"crosses":true},
+     "end": {"edge":3,"proportion":0.5,"angle":1.766034,"point":[-42.677669,-42.677669],"crosses":true},
+     "corners": [[-14.107467,0]],
+     "crossings": [
+      {"point":[-19.520279,8.085565],"segment":0,"t":0.810543,"other":0},
+      {"point":[-19.520279,-8.085565],"segment":1,"t":0.189457,"other":2}
+     ],
+     "stops": [
+      [-42.677669,42.67767,1],
+      [-19.520279,8.085565,1],
+      [-14.107467,0,0],
+      [-19.520279,-8.085565,1],
+      [-42.677669,-42.677669,1]
+     ],
+     "lengths": [[41.627856,9.730103],[9.730103,41.627856]],
+     "template": null
+    },
+    {
+     "start": {"edge":2,"proportion":0.5,"angle":1.375558,"point":[-60.355339,0],"crosses":true},
+     "end": {"edge":4,"proportion":0.5,"angle":1.766034,"point":[0,-60.355339],"crosses":true},
+     "corners": [[-9.975486,-9.975486]],
+     "crossings": [
+      {"point":[-19.520279,-8.085565],"segment":0,"t":0.810543,"other":1},
+      {"point":[-8.085565,-19.520279],"segment":1,"t":0.189457,"other":3}
+     ],
+     "stops": [
+      [-60.355339,0,1],
+      [-19.520279,-8.085565,1],
+      [-9.975486,-9.975486,0],
+      [-8.085565,-19.520279,1],
+      [0,-60.355339,1]
+     ],
+     "lengths": [[41.627857,9.730102],[9.730102,41.627857]],
+     "template": null
+    },
+    {
+     "start": {"edge":3,"proportion":0.5,"angle":1.375558,"point":[-42.677669,-42.677669],"crosses":true},
+     "end": {"edge":5,"proportion":0.5,"angle":1.766034,"point":[42.67767,-42.677669],"crosses":true},
+     "corners": [[0,-14.107467]],
+     "crossings": [
+      {"point":[-8.085565,-19.520279],"segment":0,"t":0.810543,"other":2},
+      {"point":[8.085565,-19.520279],"segment":1,"t":0.189457,"other":4}
+     ],
+     "stops": [
+      [-42.677669,-42.677669,1],
+      [-8.085565,-19.520279,1],
+      [0,-14.107467,0],
+      [8.085565,-19.520279,1],
+      [42.67767,-42.677669,1]
+     ],
+     "lengths": [[41.627856,9.730103],[9.730103,41.627856]],
+     "template": null
+    },
+    {
+     "start": {"edge":4,"proportion":0.5,"angle":1.375558,"point":[0,-60.355339],"crosses":true},
+     "end": {"edge":6,"proportion":0.5,"angle":1.766034,"point":[60.355339,0],"crosses":true},
+     "corners": [[9.975486,-9.975486]],
+     "crossings": [
+      {"point":[8.085565,-19.520279],"segment":0,"t":0.810543,"other":3},
+      {"point":[19.520279,-8.085565],"segment":1,"t":0.189457,"other":5}
+     ],
+     "stops": [[0,-60.355339,1],[8.085565,-19.520279,1],[9.975486,-9.975486,0],[19.520279,-8.085565,1],[60.355339,0,1]],
+     "lengths": [[41.627857,9.730102],[9.730102,41.627857]],
+     "template": null
+    },
+    {
+     "start": {"edge":5,"proportion":0.5,"angle":1.375558,"point":[42.67767,-42.677669],"crosses":true},
+     "end": {"edge":7,"proportion":0.5,"angle":1.766034,"point":[42.67767,42.67767],"crosses":true},
+     "corners": [[14.107467,0]],
+     "crossings": [
+      {"point":[19.520279,-8.085565],"segment":0,"t":0.810543,"other":4},
+      {"point":[19.520279,8.085565],"segment":1,"t":0.189457,"other":6}
+     ],
+     "stops": [
+      [42.67767,-42.677669,1],
+      [19.520279,-8.085565,1],
+      [14.107467,0,0],
+      [19.520279,8.085565,1],
+      [42.67767,42.67767,1]
+     ],
+     "lengths": [[41.627856,9.730103],[9.730103,41.627856]],
+     "template": null
+    },
+    {
+     "start": {"edge":6,"proportion":0.5,"angle":1.375558,"point":[60.355339,0],"crosses":true},
+     "end": {"edge":0,"proportion":0.5,"angle":1.766034,"point":[0,60.355339],"crosses":true},
+     "corners": [[9.975486,9.975486]],
+     "crossings": [
+      {"point":[19.520279,8.085565],"segment":0,"t":0.810543,"other":5},
+      {"point":[8.085565,19.520279],"segment":1,"t":0.189457,"other":7}
+     ],
+     "stops": [[60.355339,0,1],[19.520279,8.085565,1],[9.975486,9.975486,0],[8.085565,19.520279,1],[0,60.355339,1]],
+     "lengths": [[41.627857,9.730102],[9.730102,41.627857]],
+     "template": null
+    },
+    {
+     "start": {"edge":7,"proportion":0.5,"angle":1.375558,"point":[42.67767,42.67767],"crosses":true},
+     "end": {"edge":1,"proportion":0.5,"angle":1.766034,"point":[-42.677669,42.67767],"crosses":true},
+     "corners": [[0,14.107467]],
+     "crossings": [
+      {"point":[8.085565,19.520279],"segment":0,"t":0.810543,"other":6},
+      {"point":[-8.085565,19.520279],"segment":1,"t":0.189457,"other":0}
+     ],
+     "stops": [
+      [42.67767,42.67767,1],
+      [8.085565,19.520279,1],
+      [0,14.107467,0],
+      [-8.085565,19.520279,1],
+      [-42.677669,42.67767,1]
+     ],
+     "lengths": [[41.627856,9.730103],[9.730103,41.627856]],
+     "template": null
+    }
+   ],
+   "storedInterface": [
+    [
+     {"strand":0,"proportion":0.5,"angle":1.375558,"atStart":true,"crosses":true},
+     {"strand":6,"proportion":0.5,"angle":1.766034,"atStart":false,"crosses":true}
+    ],
+    [
+     {"strand":1,"proportion":0.5,"angle":1.375558,"atStart":true,"crosses":true},
+     {"strand":7,"proportion":0.5,"angle":1.766034,"atStart":false,"crosses":true}
+    ],
+    [
+     {"strand":2,"proportion":0.5,"angle":1.375558,"atStart":true,"crosses":true},
+     {"strand":0,"proportion":0.5,"angle":1.766034,"atStart":false,"crosses":true}
+    ],
+    [
+     {"strand":3,"proportion":0.5,"angle":1.375558,"atStart":true,"crosses":true},
+     {"strand":1,"proportion":0.5,"angle":1.766034,"atStart":false,"crosses":true}
+    ],
+    [
+     {"strand":4,"proportion":0.5,"angle":1.375558,"atStart":true,"crosses":true},
+     {"strand":2,"proportion":0.5,"angle":1.766034,"atStart":false,"crosses":true}
+    ],
+    [
+     {"strand":5,"proportion":0.5,"angle":1.375558,"atStart":true,"crosses":true},
+     {"strand":3,"proportion":0.5,"angle":1.766034,"atStart":false,"crosses":true}
+    ],
+    [
+     {"strand":6,"proportion":0.5,"angle":1.375558,"atStart":true,"crosses":true},
+     {"strand":4,"proportion":0.5,"angle":1.766034,"atStart":false,"crosses":true}
+    ],
+    [
+     {"strand":7,"proportion":0.5,"angle":1.375558,"atStart":true,"crosses":true},
+     {"strand":5,"proportion":0.5,"angle":1.766034,"atStart":false,"crosses":true}
+    ]
+   ],
+   "regenerated": [
+    {
+     "start": {"edge":0,"proportion":0.5,"angle":1.375558,"point":[0,60.355339],"crosses":true},
+     "end": {"edge":2,"proportion":0.5,"angle":1.766034,"point":[-60.355339,0],"crosses":true},
+     "corners": [[-9.975486,9.975486]],
+     "crossings": [
+      {"point":[-8.085565,19.520279],"segment":0,"t":0.810543,"other":7},
+      {"point":[-19.520279,8.085565],"segment":1,"t":0.189457,"other":1}
+     ],
+     "stops": [[0,60.355339,1],[-8.085565,19.520279,1],[-9.975486,9.975486,0],[-19.520279,8.085565,1],[-60.355339,0,1]],
+     "lengths": [[41.627857,9.730102],[9.730102,41.627857]],
+     "template": null
+    },
+    {
+     "start": {"edge":1,"proportion":0.5,"angle":1.375558,"point":[-42.677669,42.67767],"crosses":true},
+     "end": {"edge":3,"proportion":0.5,"angle":1.766034,"point":[-42.677669,-42.677669],"crosses":true},
+     "corners": [[-14.107467,0]],
+     "crossings": [
+      {"point":[-19.520279,8.085565],"segment":0,"t":0.810543,"other":0},
+      {"point":[-19.520279,-8.085565],"segment":1,"t":0.189457,"other":2}
+     ],
+     "stops": [
+      [-42.677669,42.67767,1],
+      [-19.520279,8.085565,1],
+      [-14.107467,0,0],
+      [-19.520279,-8.085565,1],
+      [-42.677669,-42.677669,1]
+     ],
+     "lengths": [[41.627856,9.730103],[9.730103,41.627856]],
+     "template": null
+    },
+    {
+     "start": {"edge":2,"proportion":0.5,"angle":1.375558,"point":[-60.355339,0],"crosses":true},
+     "end": {"edge":4,"proportion":0.5,"angle":1.766034,"point":[0,-60.355339],"crosses":true},
+     "corners": [[-9.975486,-9.975486]],
+     "crossings": [
+      {"point":[-19.520279,-8.085565],"segment":0,"t":0.810543,"other":1},
+      {"point":[-8.085565,-19.520279],"segment":1,"t":0.189457,"other":3}
+     ],
+     "stops": [
+      [-60.355339,0,1],
+      [-19.520279,-8.085565,1],
+      [-9.975486,-9.975486,0],
+      [-8.085565,-19.520279,1],
+      [0,-60.355339,1]
+     ],
+     "lengths": [[41.627857,9.730102],[9.730102,41.627857]],
+     "template": null
+    },
+    {
+     "start": {"edge":3,"proportion":0.5,"angle":1.375558,"point":[-42.677669,-42.677669],"crosses":true},
+     "end": {"edge":5,"proportion":0.5,"angle":1.766034,"point":[42.67767,-42.677669],"crosses":true},
+     "corners": [[0,-14.107467]],
+     "crossings": [
+      {"point":[-8.085565,-19.520279],"segment":0,"t":0.810543,"other":2},
+      {"point":[8.085565,-19.520279],"segment":1,"t":0.189457,"other":4}
+     ],
+     "stops": [
+      [-42.677669,-42.677669,1],
+      [-8.085565,-19.520279,1],
+      [0,-14.107467,0],
+      [8.085565,-19.520279,1],
+      [42.67767,-42.677669,1]
+     ],
+     "lengths": [[41.627856,9.730103],[9.730103,41.627856]],
+     "template": null
+    },
+    {
+     "start": {"edge":4,"proportion":0.5,"angle":1.375558,"point":[0,-60.355339],"crosses":true},
+     "end": {"edge":6,"proportion":0.5,"angle":1.766034,"point":[60.355339,0],"crosses":true},
+     "corners": [[9.975486,-9.975486]],
+     "crossings": [
+      {"point":[8.085565,-19.520279],"segment":0,"t":0.810543,"other":3},
+      {"point":[19.520279,-8.085565],"segment":1,"t":0.189457,"other":5}
+     ],
+     "stops": [[0,-60.355339,1],[8.085565,-19.520279,1],[9.975486,-9.975486,0],[19.520279,-8.085565,1],[60.355339,0,1]],
+     "lengths": [[41.627857,9.730102],[9.730102,41.627857]],
+     "template": null
+    },
+    {
+     "start": {"edge":5,"proportion":0.5,"angle":1.375558,"point":[42.67767,-42.677669],"crosses":true},
+     "end": {"edge":7,"proportion":0.5,"angle":1.766034,"point":[42.67767,42.67767],"crosses":true},
+     "corners": [[14.107467,0]],
+     "crossings": [
+      {"point":[19.520279,-8.085565],"segment":0,"t":0.810543,"other":4},
+      {"point":[19.520279,8.085565],"segment":1,"t":0.189457,"other":6}
+     ],
+     "stops": [
+      [42.67767,-42.677669,1],
+      [19.520279,-8.085565,1],
+      [14.107467,0,0],
+      [19.520279,8.085565,1],
+      [42.67767,42.67767,1]
+     ],
+     "lengths": [[41.627856,9.730103],[9.730103,41.627856]],
+     "template": null
+    },
+    {
+     "start": {"edge":6,"proportion":0.5,"angle":1.375558,"point":[60.355339,0],"crosses":true},
+     "end": {"edge":0,"proportion":0.5,"angle":1.766034,"point":[0,60.355339],"crosses":true},
+     "corners": [[9.975486,9.975486]],
+     "crossings": [
+      {"point":[19.520279,8.085565],"segment":0,"t":0.810543,"other":5},
+      {"point":[8.085565,19.520279],"segment":1,"t":0.189457,"other":7}
+     ],
+     "stops": [[60.355339,0,1],[19.520279,8.085565,1],[9.975486,9.975486,0],[8.085565,19.520279,1],[0,60.355339,1]],
+     "lengths": [[41.627857,9.730102],[9.730102,41.627857]],
+     "template": null
+    },
+    {
+     "start": {"edge":7,"proportion":0.5,"angle":1.375558,"point":[42.67767,42.67767],"crosses":true},
+     "end": {"edge":1,"proportion":0.5,"angle":1.766034,"point":[-42.677669,42.67767],"crosses":true},
+     "corners": [[0,14.107467]],
+     "crossings": [
+      {"point":[8.085565,19.520279],"segment":0,"t":0.810543,"other":6},
+      {"point":[-8.085565,19.520279],"segment":1,"t":0.189457,"other":0}
+     ],
+     "stops": [
+      [42.67767,42.67767,1],
+      [8.085565,19.520279,1],
+      [0,14.107467,0],
+      [-8.085565,19.520279,1],
+      [-42.677669,42.67767,1]
+     ],
+     "lengths": [[41.627856,9.730103],[9.730103,41.627856]],
+     "template": null
+    }
+   ]
+  }
+ ],
+ "groups": [
+  {
+   "transform": [-0.707108,0.707108,-0.707108,-0.707108,419.540427,232.644541],
+   "tiles": [
+    {"polygonID":5,"transform":[-0.707107,-0.707107,0.707107,-0.707107,-85.355286,-256.065912]},
+    {"polygonID":4,"transform":[0,-1,1,0,-85.355286,-170.710651]},
+    {"polygonID":5,"transform":[1,0,0,1,-170.710547,-170.710651]},
+    {"polygonID":4,"transform":[0,-1,1,0,-170.710546,-85.355365]},
+    {"polygonID":5,"transform":[1,0,0,1,-256.065833,-85.355365]},
+    {"polygonID":5,"transform":[-0.707107,-0.707107,0.707107,-0.707107,0,-170.710625]},
+    {"polygonID":4,"transform":[0,-1,1,0,0,-85.355365]},
+    {"polygonID":5,"transform":[1,0,0,1,-85.35526,-85.355365]},
+    {"polygonID":4,"transform":[0,-1,1,0,-85.35526,-0.000079]},
+    {"polygonID":5,"transform":[1,0,0,1,-170.710547,-0.000078]},
+    {"polygonID":5,"transform":[-0.707107,-0.707107,0.707107,-0.707107,85.355313,-85.355313]},
+    {"polygonID":5,"transform":[1,0,0,1,0,0]},
+    {"polygonID":5,"transform":[1,0,0,1,-85.355339,85.355339]}
+   ],
+   "joins": [
+    {"a":[0,2],"b":[5,6],"planar":true},
+    {"a":[0,3],"b":[1,3],"planar":true},
+    {"a":[0,4],"b":[2,5],"planar":true},
+    {"a":[1,0],"b":[5,5],"planar":true},
+    {"a":[1,1],"b":[7,4],"planar":true},
+    {"a":[1,2],"b":[2,6],"planar":true},
+    {"a":[2,0],"b":[3,3],"planar":true},
+    {"a":[2,1],"b":[4,5],"planar":true},
+    {"a":[2,7],"b":[7,3],"planar":true},
+    {"a":[3,0],"b":[7,2],"planar":true},
+    {"a":[3,1],"b":[9,4],"planar":true},
+    {"a":[3,2],"b":[4,6],"planar":true},
+    {"a":[4,7],"b":[9,3],"planar":true},
+    {"a":[5,2],"b":[10,6],"planar":true},
+    {"a":[5,3],"b":[6,3],"planar":true},
+    {"a":[5,4],"b":[7,5],"planar":true},
+    {"a":[6,0],"b":[10,5],"planar":true},
+    {"a":[6,1],"b":[11,4],"planar":true},
+    {"a":[6,2],"b":[7,6],"planar":true},
+    {"a":[7,0],"b":[8,3],"planar":true},
+    {"a":[7,1],"b":[9,5],"planar":true},
+    {"a":[7,7],"b":[11,3],"planar":true},
+    {"a":[8,0],"b":[11,2],"planar":true},
+    {"a":[8,1],"b":[12,4],"planar":true},
+    {"a":[8,2],"b":[9,6],"planar":true},
+    {"a":[9,7],"b":[12,3],"planar":true},
+    {"a":[10,4],"b":[11,5],"planar":true},
+    {"a":[11,1],"b":[12,5],"planar":true}
+   ]
+  }
+ ],
+ "crop": {"enabled":true,"points":[],"hull":[]},
+ "traced": {
+  "groups": [
+   [
+    {
+     "path": [
+      {"tile":0,"strand":0,"source":0,"reversed":false},
+      {"tile":5,"strand":4,"source":4,"reversed":true},
+      {"tile":7,"strand":5,"source":5,"reversed":false},
+      {"tile":11,"strand":1,"source":1,"reversed":true},
+      {"tile":12,"strand":5,"source":5,"reversed":false}
+     ],
+     "closed": false,
+     "direction": true,
+     "extendedStart": true,
+     "extendedEnd": true,
+     "lengths": [
+      [15,41.627857,9.730102],
+      [9.730102,41.627857,41.627857,9.730102],
+      [9.730102,41.627857,41.627856,9.730103],
+      [9.730103,41.627856,41.627856,9.730103],
+      [9.730103,41.627856,41.627856,9.730103],
+      [9.730103,41.627856,15]
+     ]
+    },
+    {
+     "path": [
+      {"tile":0,"strand":1,"source":1,"reversed":false},
+      {"tile":1,"strand":2,"source":2,"reversed":true},
+      {"tile":2,"strand":6,"source":6,"reversed":false},
+      {"tile":3,"strand":2,"source":2,"reversed":true},
+      {"tile":4,"strand":6,"source":6,"reversed":false}
+     ],
+     "closed": false,
+     "direction": true,
+     "extendedStart": true,
+     "extendedEnd": true,
+     "lengths": [
+      [15,41.627856,9.730103],
+      [9.730103,41.627856,21.273167],
+      [21.273167,41.627857,9.730102],
+      [9.730102,41.627857,21.273167],
+      [21.273167,41.627857,9.730102],
+      [9.730102,41.627857,15]
+     ]
+    },
+    {
+     "path": [
+      {"tile":5,"strand":6,"source":6,"reversed":true},
+      {"tile":0,"strand":2,"source":2,"reversed":false},
+      {"tile":2,"strand":3,"source":3,"reversed":true}
+     ],
+     "closed": false,
+     "direction": false,
+     "extendedStart": true,
+     "extendedEnd": true,
+     "lengths": [
+      [15,41.627857,9.730102],
+      [9.730102,41.627857,41.627857,9.730102],
+      [9.730102,41.627857,41.627856,9.730103],
+      [9.730103,41.627856,15]
+     ]
+    },
+    {
+     "path": [
+      {"tile":10,"strand":3,"source":3,"reversed":false},
+      {"tile":6,"strand":3,"source":3,"reversed":true},
+      {"tile":5,"strand":3,"source":3,"reversed":false},
+      {"tile":1,"strand":3,"source":3,"reversed":true},
+      {"tile":0,"strand":3,"source":3,"reversed":false}
+     ],
+     "closed": false,
+     "direction": true,
+     "extendedStart": true,
+     "extendedEnd": true,
+     "lengths": [
+      [15,41.627856,9.730103],
+      [9.730103,41.627856,21.273167],
+      [21.273167,41.627856,9.730103],
+      [9.730103,41.627856,21.273167],
+      [21.273167,41.627856,9.730103],
+      [9.730103,41.627856,15]
+     ]
+    },
+    {
+     "path": [
+      {"tile":12,"strand":1,"source":1,"reversed":false},
+      {"tile":9,"strand":5,"source":5,"reversed":true},
+      {"tile":7,"strand":1,"source":1,"reversed":false},
+      {"tile":2,"strand":5,"source":5,"reversed":true},
+      {"tile":0,"strand":4,"source":4,"reversed":false}
+     ],
+     "closed": false,
+     "direction": true,
+     "extendedStart": true,
+     "extendedEnd": true,
+     "lengths": [
+      [15,41.627856,9.730103],
+      [9.730103,41.627856,41.627856,9.730103],
+      [9.730103,41.627856,41.627856,9.730103],
+      [9.730103,41.627856,41.627856,9.730103],
+      [9.730103,41.627856,41.627857,9.730102],
+      [9.730102,41.627857,15]
+     ]
+    },
+    {
+     "path": [{"tile":0,"strand":5,"source":5,"reversed":false}],
+     "closed": false,
+     "direction": true,
+     "extendedStart": true,
+     "extendedEnd": true,
+     "lengths": [[15,41.627856,9.730103],[9.730103,41.627856,15]]
+    },
+    {
+     "path": [{"tile":0,"strand":6,"source":6,"reversed":false}],
+     "closed": false,
+     "direction": true,
+     "extendedStart": true,
+     "extendedEnd": true,
+     "lengths": [[15,41.627857,9.730102],[9.730102,41.627857,15]]
+    },
+    {
+     "path": [{"tile":0,"strand":7,"source":7,"reversed":false}],
+     "closed": false,
+     "direction": true,
+     "extendedStart": true,
+     "extendedEnd": true,
+     "lengths": [[15,41.627856,9.730103],[9.730103,41.627856,15]]
+    },
+    {
+     "path": [
+      {"tile":5,"strand":5,"source":5,"reversed":true},
+      {"tile":1,"strand":0,"source":0,"reversed":false},
+      {"tile":7,"strand":2,"source":2,"reversed":true},
+      {"tile":3,"strand":0,"source":0,"reversed":false},
+      {"tile":9,"strand":2,"source":2,"reversed":true}
+     ],
+     "closed": false,
+     "direction": false,
+     "extendedStart": true,
+     "extendedEnd": true,
+     "lengths": [
+      [15,41.627856,9.730103],
+      [9.730103,41.627856,21.273167],
+      [21.273167,41.627857,9.730102],
+      [9.730102,41.627857,21.273167],
+      [21.273167,41.627857,9.730102],
+      [9.730102,41.627857,15]
+     ]
+    },
+    {
+     "path": [
+      {"tile":11,"strand":4,"source":4,"reversed":true},
+      {"tile":6,"strand":1,"source":1,"reversed":false},
+      {"tile":7,"strand":4,"source":4,"reversed":true},
+      {"tile":1,"strand":1,"source":1,"reversed":false},
+      {"tile":2,"strand":4,"source":4,"reversed":true}
+     ],
+     "closed": false,
+     "direction": false,
+     "extendedStart": true,
+     "extendedEnd": true,
+     "lengths": [
+      [15,41.627857,9.730102],
+      [9.730102,41.627857,21.273167],
+      [21.273167,41.627857,9.730102],
+      [9.730102,41.627857,21.273167],
+      [21.273167,41.627857,9.730102],
+      [9.730102,41.627857,15]
+     ]
+    },
+    {
+     "path": [
+      {"tile":11,"strand":0,"source":0,"reversed":false},
+      {"tile":8,"strand":3,"source":3,"reversed":true},
+      {"tile":7,"strand":0,"source":0,"reversed":false},
+      {"tile":3,"strand":3,"source":3,"reversed":true},
+      {"tile":2,"strand":0,"source":0,"reversed":false}
+     ],
+     "closed": false,
+     "direction": true,
+     "extendedStart": true,
+     "extendedEnd": true,
+     "lengths": [
+      [15,41.627857,9.730102],
+      [9.730102,41.627857,21.273167],
+      [21.273167,41.627857,9.730102],
+      [9.730102,41.627857,21.273167],
+      [21.273167,41.627857,9.730102],
+      [9.730102,41.627857,15]
+     ]
+    },
+    {
+     "path": [
+      {"tile":9,"strand":1,"source":1,"reversed":false},
+      {"tile":4,"strand":5,"source":5,"reversed":true},
+      {"tile":2,"strand":1,"source":1,"reversed":false}
+     ],
+     "closed": false,
+     "direction": true,
+     "extendedStart": true,
+     "extendedEnd": true,
+     "lengths": [
+      [15,41.627856,9.730103],
+      [9.730103,41.627856,41.627856,9.730103],
+      [9.730103,41.627856,41.627856,9.730103],
+      [9.730103,41.627856,15]
+     ]
+    },
+    {
+     "path": [{"tile":2,"strand":2,"source":2,"reversed":false}],
+     "closed": false,
+     "direction": true,
+     "extendedStart": true,
+     "extendedEnd": true,
+     "lengths": [[15,41.627857,9.730102],[9.730102,41.627857,15]]
+    },
+    {
+     "path": [
+      {"tile":10,"strand":6,"source":6,"reversed":true},
+      {"tile":5,"strand":2,"source":2,"reversed":false},
+      {"tile":7,"strand":3,"source":3,"reversed":true},
+      {"tile":2,"strand":7,"source":7,"reversed":false},
+      {"tile":4,"strand":3,"source":3,"reversed":true}
+     ],
+     "closed": false,
+     "direction": false,
+     "extendedStart": true,
+     "extendedEnd": true,
+     "lengths": [
+      [15,41.627857,9.730102],
+      [9.730102,41.627857,41.627857,9.730102],
+      [9.730102,41.627857,41.627856,9.730103],
+      [9.730103,41.627856,41.627856,9.730103],
+      [9.730103,41.627856,41.627856,9.730103],
+      [9.730103,41.627856,15]
+     ]
+    },
+    {
+     "path": [
+      {"tile":12,"strand":4,"source":4,"reversed":true},
+      {"tile":8,"strand":1,"source":1,"reversed":false},
+      {"tile":9,"strand":4,"source":4,"reversed":true},
+      {"tile":3,"strand":1,"source":1,"reversed":false},
+      {"tile":4,"strand":4,"source":4,"reversed":true}
+     ],
+     "closed": false,
+     "direction": false,
+     "extendedStart": true,
+     "extendedEnd": true,
+     "lengths": [
+      [15,41.627857,9.730102],
+      [9.730102,41.627857,21.273167],
+      [21.273167,41.627857,9.730102],
+      [9.730102,41.627857,21.273167],
+      [21.273167,41.627857,9.730102],
+      [9.730102,41.627857,15]
+     ]
+    },
+    {
+     "path": [{"tile":4,"strand":0,"source":0,"reversed":false}],
+     "closed": false,
+     "direction": true,
+     "extendedStart": true,
+     "extendedEnd": true,
+     "lengths": [[15,41.627857,9.730102],[9.730102,41.627857,15]]
+    },
+    {
+     "path": [{"tile":4,"strand":1,"source":1,"reversed":false}],
+     "closed": false,
+     "direction": true,
+     "extendedStart": true,
+     "extendedEnd": true,
+     "lengths": [[15,41.627856,9.730103],[9.730103,41.627856,15]]
+    },
+    {
+     "path": [{"tile":4,"strand":2,"source":2,"reversed":false}],
+     "closed": false,
+     "direction": true,
+     "extendedStart": true,
+     "extendedEnd": true,
+     "lengths": [[15,41.627857,9.730102],[9.730102,41.627857,15]]
+    },
+    {
+     "path": [
+      {"tile":10,"strand":2,"source":2,"reversed":false},
+      {"tile":11,"strand":3,"source":3,"reversed":true},
+      {"tile":7,"strand":7,"source":7,"reversed":false},
+      {"tile":9,"strand":3,"source":3,"reversed":true},
+      {"tile":4,"strand":7,"source":7,"reversed":false}
+     ],
+     "closed": false,
+     "direction": true,
+     "extendedStart": true,
+     "extendedEnd": true,
+     "lengths": [
+      [15,41.627857,9.730102],
+      [9.730102,41.627857,41.627856,9.730103],
+      [9.730103,41.627856,41.627856,9.730103],
+      [9.730103,41.627856,41.627856,9.730103],
+      [9.730103,41.627856,41.627856,9.730103],
+      [9.730103,41.627856,15]
+     ]
+    },
+    {
+     "path": [
+      {"tile":5,"strand":0,"source":0,"reversed":false},
+      {"tile":10,"strand":4,"source":4,"reversed":true},
+      {"tile":11,"strand":5,"source":5,"reversed":false}
+     ],
+     "closed": false,
+     "direction": true,
+     "extendedStart": true,
+     "extendedEnd": true,
+     "lengths": [
+      [15,41.627857,9.730102],
+      [9.730102,41.627857,41.627857,9.730102],
+      [9.730102,41.627857,41.627856,9.730103],
+      [9.730103,41.627856,15]
+     ]
+    },
+    {
+     "path": [
+      {"tile":5,"strand":1,"source":1,"reversed":false},
+      {"tile":6,"strand":2,"source":2,"reversed":true},
+      {"tile":7,"strand":6,"source":6,"reversed":false},
+      {"tile":8,"strand":2,"source":2,"reversed":true},
+      {"tile":9,"strand":6,"source":6,"reversed":false}
+     ],
+     "closed": false,
+     "direction": true,
+     "extendedStart": true,
+     "extendedEnd": true,
+     "lengths": [
+      [15,41.627856,9.730103],
+      [9.730103,41.627856,21.273167],
+      [21.273167,41.627857,9.730102],
+      [9.730102,41.627857,21.273167],
+      [21.273167,41.627857,9.730102],
+      [9.730102,41.627857,15]
+     ]
+    },
+    {
+     "path": [{"tile":5,"strand":7,"source":7,"reversed":false}],
+     "closed": false,
+     "direction": true,
+     "extendedStart": true,
+     "extendedEnd": true,
+     "lengths": [[15,41.627856,9.730103],[9.730103,41.627856,15]]
+    },
+    {
+     "path": [
+      {"tile":10,"strand":5,"source":5,"reversed":true},
+      {"tile":6,"strand":0,"source":0,"reversed":false},
+      {"tile":11,"strand":2,"source":2,"reversed":true},
+      {"tile":8,"strand":0,"source":0,"reversed":false},
+      {"tile":12,"strand":2,"source":2,"reversed":true}
+     ],
+     "closed": false,
+     "direction": false,
+     "extendedStart": true,
+     "extendedEnd": true,
+     "lengths": [
+      [15,41.627856,9.730103],
+      [9.730103,41.627856,21.273167],
+      [21.273167,41.627857,9.730102],
+      [9.730102,41.627857,21.273167],
+      [21.273167,41.627857,9.730102],
+      [9.730102,41.627857,15]
+     ]
+    },
+    {
+     "path": [{"tile":9,"strand":0,"source":0,"reversed":false}],
+     "closed": false,
+     "direction": true,
+     "extendedStart": true,
+     "extendedEnd": true,
+     "lengths": [[15,41.627857,9.730102],[9.730102,41.627857,15]]
+    },
+    {
+     "path": [
+      {"tile":11,"strand":7,"source":7,"reversed":false},
+      {"tile":12,"strand":3,"source":3,"reversed":true},
+      {"tile":9,"strand":7,"source":7,"reversed":false}
+     ],
+     "closed": false,
+     "direction": true,
+     "extendedStart": true,
+     "extendedEnd": true,
+     "lengths": [
+      [15,41.627856,9.730103],
+      [9.730103,41.627856,41.627856,9.730103],
+      [9.730103,41.627856,41.627856,9.730103],
+      [9.730103,41.627856,15]
+     ]
+    },
+    {
+     "path": [{"tile":10,"strand":0,"source":0,"reversed":false}],
+     "closed": false,
+     "direction": true,
+     "extendedStart": true,
+     "extendedEnd": true,
+     "lengths": [[15,41.627857,9.730102],[9.730102,41.627857,15]]
+    },
+    {
+     "path": [{"tile":10,"strand":1,"source":1,"reversed":false}],
+     "closed": false,
+     "direction": true,
+     "extendedStart": true,
+     "extendedEnd": true,
+     "lengths": [[15,41.627856,9.730103],[9.730103,41.627856,15]]
+    },
+    {
+     "path": [{"tile":10,"strand":7,"source":7,"reversed":false}],
+     "closed": false,
+     "direction": true,
+     "extendedStart": true,
+     "extendedEnd": true,
+     "lengths": [[15,41.627856,9.730103],[9.730103,41.627856,15]]
+    },
+    {
+     "path": [{"tile":11,"strand":6,"source":6,"reversed":false}],
+     "closed": false,
+     "direction": true,
+     "extendedStart": true,
+     "extendedEnd": true,
+     "lengths": [[15,41.627857,9.730102],[9.730102,41.627857,15]]
+    },
+    {
+     "path": [{"tile":12,"strand":0,"source":0,"reversed":false}],
+     "closed": false,
+     "direction": true,
+     "extendedStart": true,
+     "extendedEnd": true,
+     "lengths": [[15,41.627857,9.730102],[9.730102,41.627857,15]]
+    },
+    {
+     "path": [{"tile":12,"strand":6,"source":6,"reversed":false}],
+     "closed": false,
+     "direction": true,
+     "extendedStart": true,
+     "extendedEnd": true,
+     "lengths": [[15,41.627857,9.730102],[9.730102,41.627857,15]]
+    },
+    {
+     "path": [{"tile":12,"strand":7,"source":7,"reversed":false}],
+     "closed": false,
+     "direction": true,
+     "extendedStart": true,
+     "extendedEnd": true,
+     "lengths": [[15,41.627856,9.730103],[9.730103,41.627856,15]]
+    }
+   ]
+  ],
+  "longestStrip": 543.57959,
+  "shortestSegment": 9.730102,
+  "merged": [
+   {
+    "polygonID": 5,
+    "strands": [
+     {
+      "start": {"edge":0,"proportion":0.5,"angle":1.375558,"point":[0,60.355339],"crosses":true},
+      "end": {"edge":2,"proportion":0.5,"angle":1.766034,"point":[-60.355339,0],"crosses":true},
+      "corners": [[-9.975486,9.975486]],
+      "crossings": [
+       {"point":[-8.085565,19.520279],"segment":0,"t":0.810543,"other":7},
+       {"point":[-19.520279,8.085565],"segment":1,"t":0.189457,"other":1}
+      ],
+      "stops": [
+       [0,60.355339,1],
+       [-8.085565,19.520279,1],
+       [-9.975486,9.975486,0],
+       [-19.520279,8.085565,1],
+       [-60.355339,0,1]
+      ],
+      "lengths": [[41.627857,9.730102],[9.730102,41.627857]],
+      "template": null
+     },
+     {
+      "start": {"edge":1,"proportion":0.5,"angle":1.375558,"point":[-42.677669,42.67767],"crosses":true},
+      "end": {"edge":3,"proportion":0.5,"angle":1.766034,"point":[-42.677669,-42.677669],"crosses":true},
+      "corners": [[-14.107467,0]],
+      "crossings": [
+       {"point":[-19.520279,8.085565],"segment":0,"t":0.810543,"other":0},
+       {"point":[-19.520279,-8.085565],"segment":1,"t":0.189457,"other":2}
+      ],
+      "stops": [
+       [-42.677669,42.67767,1],
+       [-19.520279,8.085565,1],
+       [-14.107467,0,0],
+       [-19.520279,-8.085565,1],
+       [-42.677669,-42.677669,1]
+      ],
+      "lengths": [[41.627856,9.730103],[9.730103,41.627856]],
+      "template": null
+     },
+     {
+      "start": {"edge":2,"proportion":0.5,"angle":1.375558,"point":[-60.355339,0],"crosses":true},
+      "end": {"edge":4,"proportion":0.5,"angle":1.766034,"point":[0,-60.355339],"crosses":true},
+      "corners": [[-9.975486,-9.975486]],
+      "crossings": [
+       {"point":[-19.520279,-8.085565],"segment":0,"t":0.810543,"other":1},
+       {"point":[-8.085565,-19.520279],"segment":1,"t":0.189457,"other":3}
+      ],
+      "stops": [
+       [-60.355339,0,1],
+       [-19.520279,-8.085565,1],
+       [-9.975486,-9.975486,0],
+       [-8.085565,-19.520279,1],
+       [0,-60.355339,1]
+      ],
+      "lengths": [[41.627857,9.730102],[9.730102,41.627857]],
+      "template": null
+     },
+     {
+      "start": {"edge":3,"proportion":0.5,"angle":1.375558,"point":[-42.677669,-42.677669],"crosses":true},
+      "end": {"edge":5,"proportion":0.5,"angle":1.766034,"point":[42.67767,-42.677669],"crosses":true},
+      "corners": [[0,-14.107467]],
+      "crossings": [
+       {"point":[-8.085565,-19.520279],"segment":0,"t":0.810543,"other":2},
+       {"point":[8.085565,-19.520279],"segment":1,"t":0.189457,"other":4}
+      ],
+      "stops": [
+       [-42.677669,-42.677669,1],
+       [-8.085565,-19.520279,1],
+       [0,-14.107467,0],
+       [8.085565,-19.520279,1],
+       [42.67767,-42.677669,1]
+      ],
+      "lengths": [[41.627856,9.730103],[9.730103,41.627856]],
+      "template": null
+     },
+     {
+      "start": {"edge":4,"proportion":0.5,"angle":1.375558,"point":[0,-60.355339],"crosses":true},
+      "end": {"edge":6,"proportion":0.5,"angle":1.766034,"point":[60.355339,0],"crosses":true},
+      "corners": [[9.975486,-9.975486]],
+      "crossings": [
+       {"point":[8.085565,-19.520279],"segment":0,"t":0.810543,"other":3},
+       {"point":[19.520279,-8.085565],"segment":1,"t":0.189457,"other":5}
+      ],
+      "stops": [
+       [0,-60.355339,1],
+       [8.085565,-19.520279,1],
+       [9.975486,-9.975486,0],
+       [19.520279,-8.085565,1],
+       [60.355339,0,1]
+      ],
+      "lengths": [[41.627857,9.730102],[9.730102,41.627857]],
+      "template": null
+     },
+     {
+      "start": {"edge":5,"proportion":0.5,"angle":1.375558,"point":[42.67767,-42.677669],"crosses":true},
+      "end": {"edge":7,"proportion":0.5,"angle":1.766034,"point":[42.67767,42.67767],"crosses":true},
+      "corners": [[14.107467,0]],
+      "crossings": [
+       {"point":[19.520279,-8.085565],"segment":0,"t":0.810543,"other":4},
+       {"point":[19.520279,8.085565],"segment":1,"t":0.189457,"other":6}
+      ],
+      "stops": [
+       [42.67767,-42.677669,1],
+       [19.520279,-8.085565,1],
+       [14.107467,0,0],
+       [19.520279,8.085565,1],
+       [42.67767,42.67767,1]
+      ],
+      "lengths": [[41.627856,9.730103],[9.730103,41.627856]],
+      "template": null
+     },
+     {
+      "start": {"edge":6,"proportion":0.5,"angle":1.375558,"point":[60.355339,0],"crosses":true},
+      "end": {"edge":0,"proportion":0.5,"angle":1.766034,"point":[0,60.355339],"crosses":true},
+      "corners": [[9.975486,9.975486]],
+      "crossings": [
+       {"point":[19.520279,8.085565],"segment":0,"t":0.810543,"other":5},
+       {"point":[8.085565,19.520279],"segment":1,"t":0.189457,"other":7}
+      ],
+      "stops": [[60.355339,0,1],[19.520279,8.085565,1],[9.975486,9.975486,0],[8.085565,19.520279,1],[0,60.355339,1]],
+      "lengths": [[41.627857,9.730102],[9.730102,41.627857]],
+      "template": null
+     },
+     {
+      "start": {"edge":7,"proportion":0.5,"angle":1.375558,"point":[42.67767,42.67767],"crosses":true},
+      "end": {"edge":1,"proportion":0.5,"angle":1.766034,"point":[-42.677669,42.67767],"crosses":true},
+      "corners": [[0,14.107467]],
+      "crossings": [
+       {"point":[8.085565,19.520279],"segment":0,"t":0.810543,"other":6},
+       {"point":[-8.085565,19.520279],"segment":1,"t":0.189457,"other":0}
+      ],
+      "stops": [
+       [42.67767,42.67767,1],
+       [8.085565,19.520279,1],
+       [0,14.107467,0],
+       [-8.085565,19.520279,1],
+       [-42.677669,42.67767,1]
+      ],
+      "lengths": [[41.627856,9.730103],[9.730103,41.627856]],
+      "template": null
+     }
+    ]
+   },
+   {
+    "polygonID": 4,
+    "strands": [
+     {
+      "start": {"edge":0,"proportion":0.5,"angle":1.375558,"point":[0,25],"crosses":true},
+      "end": {"edge":1,"proportion":0.5,"angle":1.766034,"point":[-25,0],"crosses":true},
+      "corners": [[-4.131976,4.131976]],
+      "crossings": [],
+      "stops": [[0,25,1],[-4.131976,4.131976,0],[-25,0,1]],
+      "lengths": [[21.273167],[21.273167]],
+      "template": null
+     },
+     {
+      "start": {"edge":1,"proportion":0.5,"angle":1.375558,"point":[-25,0],"crosses":true},
+      "end": {"edge":2,"proportion":0.5,"angle":1.766034,"point":[0,-25],"crosses":true},
+      "corners": [[-4.131976,-4.131976]],
+      "crossings": [],
+      "stops": [[-25,0,1],[-4.131976,-4.131976,0],[0,-25,1]],
+      "lengths": [[21.273167],[21.273167]],
+      "template": null
+     },
+     {
+      "start": {"edge":2,"proportion":0.5,"angle":1.375558,"point":[0,-25],"crosses":true},
+      "end": {"edge":3,"proportion":0.5,"angle":1.766034,"point":[25,0],"crosses":true},
+      "corners": [[4.131976,-4.131976]],
+      "crossings": [],
+      "stops": [[0,-25,1],[4.131976,-4.131976,0],[25,0,1]],
+      "lengths": [[21.273167],[21.273167]],
+      "template": null
+     },
+     {
+      "start": {"edge":3,"proportion":0.5,"angle":1.375558,"point":[25,0],"crosses":true},
+      "end": {"edge":0,"proportion":0.5,"angle":1.766034,"point":[0,25],"crosses":true},
+      "corners": [[4.131976,4.131976]],
+      "crossings": [],
+      "stops": [[25,0,1],[4.131976,4.131976,0],[0,25,1]],
+      "lengths": [[21.273167],[21.273167]],
+      "template": null
+     }
+    ]
+   }
+  ],
+  "cut": null,
+  "colors": [],
+  "cutTemplate": [
+   ["slit",23,12.5,23,20],
+   ["slit",72.953428,5,72.953428,12.5],
+   ["crease",84.629551,5,84.629551,20],
+   ["slit",96.305673,12.5,96.305673,20],
+   ["slit",146.259102,5,146.259102,12.5],
+   ["slit",196.21253,12.5,196.21253,20],
+   ["crease",207.888652,5,207.888652,20],
+   ["slit",219.564775,5,219.564775,12.5],
+   ["slit",269.518203,12.5,269.518203,20],
+   ["slit",319.47163,5,319.47163,12.5],
+   ["crease",331.147754,5,331.147754,20],
+   ["slit",342.823878,12.5,342.823878,20],
+   ["slit",392.777305,5,392.777305,12.5],
+   ["slit",442.730732,12.5,442.730732,20],
+   ["crease",454.406856,5,454.406856,20],
+   ["slit",466.082979,5,466.082979,12.5],
+   ["slit",516.036406,12.5,516.036406,20],
+   ["slit",565.989834,5,565.989834,12.5],
+   ["crease",577.665957,5,577.665957,20],
+   ["slit",589.342081,12.5,589.342081,20],
+   ["slit",639.295508,5,639.295508,12.5],
+   ["outline",5,5,657.295508,5],
+   ["outline",5,20,657.295508,20],
+   ["outline",5,6.875,5,20],
+   ["outline",657.295508,5,657.295508,18.125],
+   ["slit",23,42.5,23,50],
+   ["slit",72.953427,35,72.953427,42.5],
+   ["crease",84.629551,35,84.629551,50],
+   ["slit",96.305674,42.5,96.305674,50],
+   ["slit",146.259102,35,146.259102,42.5],
+   ["crease",171.786902,35,171.786902,50],
+   ["slit",197.314702,42.5,197.314702,50],
+   ["slit",247.268131,35,247.268131,42.5],
+   ["crease",258.944253,35,258.944253,50],
+   ["slit",270.620376,42.5,270.620376,50],
+   ["slit",320.573804,35,320.573804,42.5],
+   ["crease",346.101604,35,346.101604,50],
+   ["slit",371.629405,42.5,371.629405,50],
+   ["slit",421.582833,35,421.582833,42.5],
+   ["crease",433.258956,35,433.258956,50],
+   ["slit",444.935078,42.5,444.935078,50],
+   ["slit",494.888506,35,494.888506,42.5],
+   ["outline",5,35,512.888506,35],
+   ["outline",5,50,512.888506,50],
+   ["outline",5,36.875,5,50],
+   ["outline",512.888506,35,512.888506,48.125],
+   ["slit",23,72.5,23,80],
+   ["slit",72.953428,65,72.953428,72.5],
+   ["crease",84.629551,65,84.629551,80],
+   ["slit",96.305673,72.5,96.305673,80],
+   ["slit",146.259102,65,146.259102,72.5],
+   ["slit",196.21253,72.5,196.21253,80],
+   ["crease",207.888652,65,207.888652,80],
+   ["slit",219.564775,65,219.564775,72.5],
+   ["slit",269.518203,72.5,269.518203,80],
+   ["slit",319.47163,65,319.47163,72.5],
+   ["crease",331.147754,65,331.147754,80],
+   ["slit",342.823878,72.5,342.823878,80],
+   ["slit",392.777305,65,392.777305,72.5],
+   ["outline",5,65,410.777305,65],
+   ["outline",5,80,410.777305,80],
+   ["outline",5,66.875,5,80],
+   ["outline",410.777305,65,410.777305,78.125],
+   ["slit",23,102.5,23,110],
+   ["slit",72.953427,95,72.953427,102.5],
+   ["crease",84.629551,95,84.629551,110],
+   ["slit",96.305674,102.5,96.305674,110],
+   ["slit",146.259102,95,146.259102,102.5],
+   ["crease",171.786902,95,171.786902,110],
+   ["slit",197.314702,102.5,197.314702,110],
+   ["slit",247.26813,95,247.26813,102.5],
+   ["crease",258.944253,95,258.944253,110],
+   ["slit",270.620377,102.5,270.620377,110],
+   ["slit",320.573804,95,320.573804,102.5],
+   ["crease",346.101604,95,346.101604,110],
+   ["slit",371.629405,102.5,371.629405,110],
+   ["slit",421.582832,95,421.582832,102.5],
+   ["crease",433.258956,95,433.258956,110],
+   ["slit",444.935079,102.5,444.935079,110],
+   ["slit",494.888506,95,494.888506,102.5],
+   ["outline",5,95,512.888506,95],
+   ["outline",5,110,512.888506,110],
+   ["outline",5,96.875,5,110],
+   ["outline",512.888506,95,512.888506,108.125],
+   ["slit",23,132.5,23,140],
+   ["slit",72.953427,125,72.953427,132.5],
+   ["crease",84.629551,125,84.629551,140],
+   ["slit",96.305674,132.5,96.305674,140],
+   ["slit",146.259102,125,146.259102,132.5],
+   ["slit",196.212529,132.5,196.212529,140],
+   ["crease",207.888652,125,207.888652,140],
+   ["slit",219.564776,125,219.564776,132.5],
+   ["slit",269.518203,132.5,269.518203,140],
+   ["slit",319.47163,125,319.47163,132.5],
+   ["crease",331.147754,125,331.147754,140],
+   ["slit",342.823878,132.5,342.823878,140],
+   ["slit",392.777305,125,392.777305,132.5],
+   ["slit",442.730732,132.5,442.730732,140],
+   ["crease",454.406856,125,454.406856,140],
+   ["slit",466.082979,125,466.082979,132.5],
+   ["slit",516.036406,132.5,516.036406,140],
+   ["slit",565.989835,125,565.989835,132.5],
+   ["crease",577.665957,125,577.665957,140],
+   ["slit",589.34208,132.5,589.34208,140],
+   ["slit",639.295508,125,639.295508,132.5],
+   ["outline",5,125,657.295508,125],
+   ["outline",5,140,657.295508,140],
+   ["outline",5,126.875,5,140],
+   ["outline",657.295508,125,657.295508,138.125],
+   ["slit",23,162.5,23,170],
+   ["slit",72.953427,155,72.953427,162.5],
+   ["crease",84.629551,155,84.629551,170],
+   ["slit",96.305674,162.5,96.305674,170],
+   ["slit",146.259102,155,146.259102,162.5],
+   ["outline",5,155,164.259102,155],
+   ["outline",5,170,164.259102,170],
+   ["outline",5,156.875,5,170],
+   ["outline",164.259102,155,164.259102,168.125],
+   ["slit",23,192.5,23,200],
+   ["slit",72.953428,185,72.953428,192.5],
+   ["crease",84.629551,185,84.629551,200],
+   ["slit",96.305673,192.5,96.305673,200],
+   ["slit",146.259102,185,146.259102,192.5],
+   ["outline",5,185,164.259102,185],
+   ["outline",5,200,164.259102,200],
+   ["outline",5,186.875,5,200],
+   ["outline",164.259102,185,164.259102,198.125],
+   ["slit",23,222.5,23,230],
+   ["slit",72.953427,215,72.953427,222.5],
+   ["crease",84.629551,215,84.629551,230],
+   ["slit",96.305674,222.5,96.305674,230],
+   ["slit",146.259102,215,146.259102,222.5],
+   ["outline",5,215,164.259102,215],
+   ["outline",5,230,164.259102,230],
+   ["outline",5,216.875,5,230],
+   ["outline",164.259102,215,164.259102,228.125],
+   ["slit",23,252.5,23,260],
+   ["slit",72.953427,245,72.953427,252.5],
+   ["crease",84.629551,245,84.629551,260],
+   ["slit",96.305674,252.5,96.305674,260],
+   ["slit",146.259102,245,146.259102,252.5],
+   ["crease",171.786902,245,171.786902,260],
+   ["slit",197.314702,252.5,197.314702,260],
+   ["slit",247.268131,245,247.268131,252.5],
+   ["crease",258.944253,245,258.944253,260],
+   ["slit",270.620376,252.5,270.620376,260],
+   ["slit",320.573804,245,320.573804,252.5],
+   ["crease",346.101604,245,346.101604,260],
+   ["slit",371.629405,252.5,371.629405,260],
+   ["slit",421.582833,245,421.582833,252.5],
+   ["crease",433.258956,245,433.258956,260],
+   ["slit",444.935078,252.5,444.935078,260],
+   ["slit",494.888506,245,494.888506,252.5],
+   ["outline",5,245,512.888506,245],
+   ["outline",5,260,512.888506,260],
+   ["outline",5,246.875,5,260],
+   ["outline",512.888506,245,512.888506,258.125],
+   ["slit",23,282.5,23,290],
+   ["slit",72.953428,275,72.953428,282.5],
+   ["crease",84.629551,275,84.629551,290],
+   ["slit",96.305673,282.5,96.305673,290],
+   ["slit",146.259102,275,146.259102,282.5],
+   ["crease",171.786902,275,171.786902,290],
+   ["slit",197.314702,282.5,197.314702,290],
+   ["slit",247.268131,275,247.268131,282.5],
+   ["crease",258.944253,275,258.944253,290],
+   ["slit",270.620376,282.5,270.620376,290],
+   ["slit",320.573804,275,320.573804,282.5],
+   ["crease",346.101604,275,346.101604,290],
+   ["slit",371.629405,282.5,371.629405,290],
+   ["slit",421.582833,275,421.582833,282.5],
+   ["crease",433.258956,275,433.258956,290],
+   ["slit",444.935078,282.5,444.935078,290],
+   ["slit",494.888506,275,494.888506,282.5],
+   ["outline",5,275,512.888506,275],
+   ["outline",5,290,512.888506,290],
+   ["outline",5,276.875,5,290],
+   ["outline",512.888506,275,512.888506,288.125],
+   ["slit",23,312.5,23,320],
+   ["slit",72.953428,305,72.953428,312.5],
+   ["crease",84.629551,305,84.629551,320],
+   ["slit",96.305673,312.5,96.305673,320],
+   ["slit",146.259102,305,146.259102,312.5],
+   ["crease",171.786902,305,171.786902,320],
+   ["slit",197.314702,312.5,197.314702,320],
+   ["slit",247.268131,305,247.268131,312.5],
+   ["crease",258.944253,305,258.944253,320],
+   ["slit",270.620376,312.5,270.620376,320],
+   ["slit",320.573804,305,320.573804,312.5],
+   ["crease",346.101604,305,346.101604,320],
+   ["slit",371.629405,312.5,371.629405,320],
+   ["slit",421.582833,305,421.582833,312.5],
+   ["crease",433.258956,305,433.258956,320],
+   ["slit",444.935078,312.5,444.935078,320],
+   ["slit",494.888506,305,494.888506,312.5],
+   ["outline",5,305,512.888506,305],
+   ["outline",5,320,512.888506,320],
+   ["outline",5,306.875,5,320],
+   ["outline",512.888506,305,512.888506,318.125],
+   ["slit",23,342.5,23,350],
+   ["slit",72.953427,335,72.953427,342.5],
+   ["crease",84.629551,335,84.629551,350],
+   ["slit",96.305674,342.5,96.305674,350],
+   ["slit",146.259102,335,146.259102,342.5],
+   ["slit",196.212529,342.5,196.212529,350],
+   ["crease",207.888652,335,207.888652,350],
+   ["slit",219.564776,335,219.564776,342.5],
+   ["slit",269.518203,342.5,269.518203,350],
+   ["slit",319.47163,335,319.47163,342.5],
+   ["crease",331.147754,335,331.147754,350],
+   ["slit",342.823878,342.5,342.823878,350],
+   ["slit",392.777305,335,392.777305,342.5],
+   ["outline",5,335,410.777305,335],
+   ["outline",5,350,410.777305,350],
+   ["outline",5,336.875,5,350],
+   ["outline",410.777305,335,410.777305,348.125],
+   ["slit",23,372.5,23,380],
+   ["slit",72.953428,365,72.953428,372.5],
+   ["crease",84.629551,365,84.629551,380],
+   ["slit",96.305673,372.5,96.305673,380],
+   ["slit",146.259102,365,146.259102,372.5],
+   ["outline",5,365,164.259102,365],
+   ["outline",5,380,164.259102,380],
+   ["outline",5,366.875,5,380],
+   ["outline",164.259102,365,164.259102,378.125],
+   ["slit",23,402.5,23,410],
+   ["slit",72.953428,395,72.953428,402.5],
+   ["crease",84.629551,395,84.629551,410],
+   ["slit",96.305673,402.5,96.305673,410],
+   ["slit",146.259102,395,146.259102,402.5],
+   ["slit",196.21253,402.5,196.21253,410],
+   ["crease",207.888652,395,207.888652,410],
+   ["slit",219.564775,395,219.564775,402.5],
+   ["slit",269.518203,402.5,269.518203,410],
+   ["slit",319.47163,395,319.47163,402.5],
+   ["crease",331.147754,395,331.147754,410],
+   ["slit",342.823878,402.5,342.823878,410],
+   ["slit",392.777305,395,392.777305,402.5],
+   ["slit",442.730732,402.5,442.730732,410],
+   ["crease",454.406856,395,454.406856,410],
+   ["slit",466.082979,395,466.082979,402.5],
+   ["slit",516.036406,402.5,516.036406,410],
+   ["slit",565.989834,395,565.989834,402.5],
+   ["crease",577.665957,395,577.665957,410],
+   ["slit",589.342081,402.5,589.342081,410],
+   ["slit",639.295508,395,639.295508,402.5],
+   ["outline",5,395,657.295508,395],
+   ["outline",5,410,657.295508,410],
+   ["outline",5,396.875,5,410],
+   ["outline",657.295508,395,657.295508,408.125],
+   ["slit",23,432.5,23,440],
+   ["slit",72.953428,425,72.953428,432.5],
+   ["crease",84.629551,425,84.629551,440],
+   ["slit",96.305673,432.5,96.305673,440],
+   ["slit",146.259102,425,146.259102,432.5],
+   ["crease",171.786902,425,171.786902,440],
+   ["slit",197.314702,432.5,197.314702,440],
+   ["slit",247.268131,425,247.268131,432.5],
+   ["crease",258.944253,425,258.944253,440],
+   ["slit",270.620376,432.5,270.620376,440],
+   ["slit",320.573804,425,320.573804,432.5],
+   ["crease",346.101604,425,346.101604,440],
+   ["slit",371.629405,432.5,371.629405,440],
+   ["slit",421.582833,425,421.582833,432.5],
+   ["crease",433.258956,425,433.258956,440],
+   ["slit",444.935078,432.5,444.935078,440],
+   ["slit",494.888506,425,494.888506,432.5],
+   ["outline",5,425,512.888506,425],
+   ["outline",5,440,512.888506,440],
+   ["outline",5,426.875,5,440],
+   ["outline",512.888506,425,512.888506,438.125],
+   ["slit",23,462.5,23,470],
+   ["slit",72.953428,455,72.953428,462.5],
+   ["crease",84.629551,455,84.629551,470],
+   ["slit",96.305673,462.5,96.305673,470],
+   ["slit",146.259102,455,146.259102,462.5],
+   ["outline",5,455,164.259102,455],
+   ["outline",5,470,164.259102,470],
+   ["outline",5,456.875,5,470],
+   ["outline",164.259102,455,164.259102,468.125],
+   ["slit",23,492.5,23,500],
+   ["slit",72.953427,485,72.953427,492.5],
+   ["crease",84.629551,485,84.629551,500],
+   ["slit",96.305674,492.5,96.305674,500],
+   ["slit",146.259102,485,146.259102,492.5],
+   ["outline",5,485,164.259102,485],
+   ["outline",5,500,164.259102,500],
+   ["outline",5,486.875,5,500],
+   ["outline",164.259102,485,164.259102,498.125],
+   ["slit",23,522.5,23,530],
+   ["slit",72.953428,515,72.953428,522.5],
+   ["crease",84.629551,515,84.629551,530],
+   ["slit",96.305673,522.5,96.305673,530],
+   ["slit",146.259102,515,146.259102,522.5],
+   ["outline",5,515,164.259102,515],
+   ["outline",5,530,164.259102,530],
+   ["outline",5,516.875,5,530],
+   ["outline",164.259102,515,164.259102,528.125],
+   ["slit",23,552.5,23,560],
+   ["slit",72.953428,545,72.953428,552.5],
+   ["crease",84.629551,545,84.629551,560],
+   ["slit",96.305673,552.5,96.305673,560],
+   ["slit",146.259102,545,146.259102,552.5],
+   ["slit",196.212529,552.5,196.212529,560],
+   ["crease",207.888652,545,207.888652,560],
+   ["slit",219.564776,545,219.564776,552.5],
+   ["slit",269.518203,552.5,269.518203,560],
+   ["slit",319.47163,545,319.47163,552.5],
+   ["crease",331.147754,545,331.147754,560],
+   ["slit",342.823878,552.5,342.823878,560],
+   ["slit",392.777305,545,392.777305,552.5],
+   ["slit",442.730732,552.5,442.730732,560],
+   ["crease",454.406856,545,454.406856,560],
+   ["slit",466.082979,545,466.082979,552.5],
+   ["slit",516.036406,552.5,516.036406,560],
+   ["slit",565.989834,545,565.989834,552.5],
+   ["crease",577.665957,545,577.665957,560],
+   ["slit",589.342081,552.5,589.342081,560],
+   ["slit",639.295508,545,639.295508,552.5],
+   ["outline",5,545,657.295508,545],
+   ["outline",5,560,657.295508,560],
+   ["outline",5,546.875,5,560],
+   ["outline",657.295508,545,657.295508,558.125],
+   ["slit",23,582.5,23,590],
+   ["slit",72.953428,575,72.953428,582.5],
+   ["crease",84.629551,575,84.629551,590],
+   ["slit",96.305673,582.5,96.305673,590],
+   ["slit",146.259102,575,146.259102,582.5],
+   ["slit",196.21253,582.5,196.21253,590],
+   ["crease",207.888652,575,207.888652,590],
+   ["slit",219.564775,575,219.564775,582.5],
+   ["slit",269.518203,582.5,269.518203,590],
+   ["slit",319.47163,575,319.47163,582.5],
+   ["crease",331.147754,575,331.147754,590],
+   ["slit",342.823878,582.5,342.823878,590],
+   ["slit",392.777305,575,392.777305,582.5],
+   ["outline",5,575,410.777305,575],
+   ["outline",5,590,410.777305,590],
+   ["outline",5,576.875,5,590],
+   ["outline",410.777305,575,410.777305,588.125],
+   ["slit",23,612.5,23,620],
+   ["slit",72.953427,605,72.953427,612.5],
+   ["crease",84.629551,605,84.629551,620],
+   ["slit",96.305674,612.5,96.305674,620],
+   ["slit",146.259102,605,146.259102,612.5],
+   ["crease",171.786902,605,171.786902,620],
+   ["slit",197.314702,612.5,197.314702,620],
+   ["slit",247.268131,605,247.268131,612.5],
+   ["crease",258.944253,605,258.944253,620],
+   ["slit",270.620376,612.5,270.620376,620],
+   ["slit",320.573804,605,320.573804,612.5],
+   ["crease",346.101604,605,346.101604,620],
+   ["slit",371.629405,612.5,371.629405,620],
+   ["slit",421.582833,605,421.582833,612.5],
+   ["crease",433.258956,605,433.258956,620],
+   ["slit",444.935078,612.5,444.935078,620],
+   ["slit",494.888506,605,494.888506,612.5],
+   ["outline",5,605,512.888506,605],
+   ["outline",5,620,512.888506,620],
+   ["outline",5,606.875,5,620],
+   ["outline",512.888506,605,512.888506,618.125],
+   ["slit",23,642.5,23,650],
+   ["slit",72.953427,635,72.953427,642.5],
+   ["crease",84.629551,635,84.629551,650],
+   ["slit",96.305674,642.5,96.305674,650],
+   ["slit",146.259102,635,146.259102,642.5],
+   ["outline",5,635,164.259102,635],
+   ["outline",5,650,164.259102,650],
+   ["outline",5,636.875,5,650],
+   ["outline",164.259102,635,164.259102,648.125],
+   ["slit",23,672.5,23,680],
+   ["slit",72.953427,665,72.953427,672.5],
+   ["crease",84.629551,665,84.629551,680],
+   ["slit",96.305674,672.5,96.305674,680],
+   ["slit",146.259102,665,146.259102,672.5],
+   ["crease",171.786902,665,171.786902,680],
+   ["slit",197.314702,672.5,197.314702,680],
+   ["slit",247.268131,665,247.268131,672.5],
+   ["crease",258.944253,665,258.944253,680],
+   ["slit",270.620376,672.5,270.620376,680],
+   ["slit",320.573804,665,320.573804,672.5],
+   ["crease",346.101604,665,346.101604,680],
+   ["slit",371.629405,672.5,371.629405,680],
+   ["slit",421.582833,665,421.582833,672.5],
+   ["crease",433.258956,665,433.258956,680],
+   ["slit",444.935078,672.5,444.935078,680],
+   ["slit",494.888506,665,494.888506,672.5],
+   ["outline",5,665,512.888506,665],
+   ["outline",5,680,512.888506,680],
+   ["outline",5,666.875,5,680],
+   ["outline",512.888506,665,512.888506,678.125],
+   ["slit",23,702.5,23,710],
+   ["slit",72.953428,695,72.953428,702.5],
+   ["crease",84.629551,695,84.629551,710],
+   ["slit",96.305673,702.5,96.305673,710],
+   ["slit",146.259102,695,146.259102,702.5],
+   ["outline",5,695,164.259102,695],
+   ["outline",5,710,164.259102,710],
+   ["outline",5,696.875,5,710],
+   ["outline",164.259102,695,164.259102,708.125],
+   ["slit",23,732.5,23,740],
+   ["slit",72.953427,725,72.953427,732.5],
+   ["crease",84.629551,725,84.629551,740],
+   ["slit",96.305674,732.5,96.305674,740],
+   ["slit",146.259102,725,146.259102,732.5],
+   ["slit",196.212529,732.5,196.212529,740],
+   ["crease",207.888652,725,207.888652,740],
+   ["slit",219.564776,725,219.564776,732.5],
+   ["slit",269.518203,732.5,269.518203,740],
+   ["slit",319.47163,725,319.47163,732.5],
+   ["crease",331.147754,725,331.147754,740],
+   ["slit",342.823878,732.5,342.823878,740],
+   ["slit",392.777305,725,392.777305,732.5],
+   ["outline",5,725,410.777305,725],
+   ["outline",5,740,410.777305,740],
+   ["outline",5,726.875,5,740],
+   ["outline",410.777305,725,410.777305,738.125],
+   ["slit",23,762.5,23,770],
+   ["slit",72.953428,755,72.953428,762.5],
+   ["crease",84.629551,755,84.629551,770],
+   ["slit",96.305673,762.5,96.305673,770],
+   ["slit",146.259102,755,146.259102,762.5],
+   ["outline",5,755,164.259102,755],
+   ["outline",5,770,164.259102,770],
+   ["outline",5,756.875,5,770],
+   ["outline",164.259102,755,164.259102,768.125],
+   ["slit",23,792.5,23,800],
+   ["slit",72.953427,785,72.953427,792.5],
+   ["crease",84.629551,785,84.629551,800],
+   ["slit",96.305674,792.5,96.305674,800],
+   ["slit",146.259102,785,146.259102,792.5],
+   ["outline",5,785,164.259102,785],
+   ["outline",5,800,164.259102,800],
+   ["outline",5,786.875,5,800],
+   ["outline",164.259102,785,164.259102,798.125],
+   ["slit",23,822.5,23,830],
+   ["slit",72.953427,815,72.953427,822.5],
+   ["crease",84.629551,815,84.629551,830],
+   ["slit",96.305674,822.5,96.305674,830],
+   ["slit",146.259102,815,146.259102,822.5],
+   ["outline",5,815,164.259102,815],
+   ["outline",5,830,164.259102,830],
+   ["outline",5,816.875,5,830],
+   ["outline",164.259102,815,164.259102,828.125],
+   ["slit",23,852.5,23,860],
+   ["slit",72.953428,845,72.953428,852.5],
+   ["crease",84.629551,845,84.629551,860],
+   ["slit",96.305673,852.5,96.305673,860],
+   ["slit",146.259102,845,146.259102,852.5],
+   ["outline",5,845,164.259102,845],
+   ["outline",5,860,164.259102,860],
+   ["outline",5,846.875,5,860],
+   ["outline",164.259102,845,164.259102,858.125],
+   ["slit",23,882.5,23,890],
+   ["slit",72.953428,875,72.953428,882.5],
+   ["crease",84.629551,875,84.629551,890],
+   ["slit",96.305673,882.5,96.305673,890],
+   ["slit",146.259102,875,146.259102,882.5],
+   ["outline",5,875,164.259102,875],
+   ["outline",5,890,164.259102,890],
+   ["outline",5,876.875,5,890],
+   ["outline",164.259102,875,164.259102,888.125],
+   ["slit",23,912.5,23,920],
+   ["slit",72.953428,905,72.953428,912.5],
+   ["crease",84.629551,905,84.629551,920],
+   ["slit",96.305673,912.5,96.305673,920],
+   ["slit",146.259102,905,146.259102,912.5],
+   ["outline",5,905,164.259102,905],
+   ["outline",5,920,164.259102,920],
+   ["outline",5,906.875,5,920],
+   ["outline",164.259102,905,164.259102,918.125],
+   ["slit",23,942.5,23,950],
+   ["slit",72.953427,935,72.953427,942.5],
+   ["crease",84.629551,935,84.629551,950],
+   ["slit",96.305674,942.5,96.305674,950],
+   ["slit",146.259102,935,146.259102,942.5],
+   ["outline",5,935,164.259102,935],
+   ["outline",5,950,164.259102,950],
+   ["outline",5,936.875,5,950],
+   ["outline",164.259102,935,164.259102,948.125]
+  ]
+ },
+ "console": {"warning":0,"error":0,"assert":0}
+}

@@ -278,6 +278,26 @@ test.describe('with the keyboard', () => {
     await undoIsPossible(editor, false);
   });
 
+  test('that line is as thick beside the outline of the strip at every zoom', async ({ editor, page }) => {
+    await openStrips(editor, 'festival_colored');
+    await editor.canvas.focus();
+    await page.keyboard.press('g');
+    /** px on the screen on each side. */
+    const beside = () =>
+      editor.canvas.locator('path.stroke-accent').evaluate((line) => {
+        const copy = line.parentElement?.nextElementSibling?.getAttribute('href') ?? '';
+        const strip = document.getElementById(copy.slice(1));
+        if (!strip || !(line instanceof SVGPathElement)) throw new Error('No strip is picked');
+        const width = (path: Element) => Number.parseFloat(getComputedStyle(path).strokeWidth);
+        const { a, b } = line.getScreenCTM() ?? new DOMMatrix();
+        return ((width(line) - width(strip)) / 2) * Math.hypot(a, b);
+      });
+    expect(await beside()).toBeCloseTo(3, 1);
+    for (let i = 0; i < 12; i++) await page.keyboard.press('+');
+    await expect.poll(() => editor.zoom()).toBe(2000);
+    expect(await beside()).toBeCloseTo(3, 1);
+  });
+
   test('works before anything has the keyboard, and after a click on the canvas', async ({
     editor,
     page,

@@ -37,10 +37,6 @@ const paintOf = (design: Design, traced: readonly TracedGroup[]): Paint =>
     ),
   );
 
-/** A crop line that only touches the end of a strand can leave a strip of length 0 there. */
-const isVisible = (strip: Strip, group: TracedGroup): boolean =>
-  strandsOf(strip, group).some(({ part: [from, to] = [0, 1] }) => to - from > 0.001);
-
 /** Paints strips with the colors at the given numbers in HEXES, or not at all for other numbers. */
 function painted(design: Design, traced: readonly TracedGroup[], choices: readonly number[]) {
   const all = traced.flatMap((group) => group.strips.map((strip) => ({ group, strip })));
@@ -48,7 +44,7 @@ function painted(design: Design, traced: readonly TracedGroup[], choices: readon
   const strips = HEXES.map((): (readonly PaintedStrand[])[] => []);
   all.forEach(({ group, strip }, i) => {
     const choice = defined(choices[i % choices.length], 'choice');
-    if (choice >= HEXES.length || !isVisible(strip, group)) return;
+    if (choice >= HEXES.length) return;
     strips[choice]?.push(strandsOf(strip, group));
     paint.set(nameOf(group.group, strip.index), defined(HEXES[choice], 'color'));
   });
@@ -208,7 +204,7 @@ describe('cropping a painted design', () => {
           for (const strip of group.strips) {
             const { tile, strand } = defined(strandsOf(strip, group)[0], 'strand');
             const color = paint.get(defined(strips.get(`${tile}/${strand}`), 'strip'));
-            if (color && isVisible(strip, group)) wanted.set(nameOf(group.group, strip.index), color);
+            if (color) wanted.set(nameOf(group.group, strip.index), color);
           }
         }
         expect(paintOf(after, pieces)).toEqual(wanted);

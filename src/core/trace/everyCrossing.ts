@@ -2,9 +2,10 @@ import { defined } from '../brand.ts';
 import { near, TOLERANCE } from '../geometry/numeric.ts';
 import { intersect, type Meeting } from '../geometry/segment.ts';
 import type { Point } from '../geometry/space.ts';
-import { cross, distance, dot, type Line, scale, subtract } from '../geometry/vector.ts';
+import { cross, distance, dot, type Line, samePlace, scale, subtract } from '../geometry/vector.ts';
 import {
   findCrossings,
+  hasAngle,
   type SegmentRef,
   type Strand,
   type StrandEnd,
@@ -28,7 +29,12 @@ export function withEveryCrossing(strands: readonly Strand[]): readonly Strand[]
       return atCorners.size < atCorners.add(place).size;
     },
   );
-  return strands.map((strand, i) => ({ ...strand, crossings: defined(crossings[i], 'crossings') }));
+  const complete = strands.map((strand, i) => ({ ...strand, crossings: defined(crossings[i], 'crossings') }));
+  return complete.map((strand, i) => ({
+    ...strand,
+    start: endOf(complete, i, true),
+    end: endOf(complete, i, false),
+  }));
 }
 
 /** A strand near one of its vertices, or near a vertex of the strand that it meets. */
@@ -105,6 +111,41 @@ function meetAtEnds(at: Point<'tile'>, one: StrandEnd | null, other: StrandEnd |
   if (one === null || other === null) return false;
   const areHere = [one, other].every((end) => distance(end.point, at) < AT_END);
   if (one.edge === null && other.edge === null) return areHere && one.crosses && other.crosses;
-  const isSameEdge = one.edge === other.edge;
-  return areHere || (isSameEdge && near(one.proportion, other.proportion, TOLERANCE.proportion));
+  return areHere || isSamePlace(one, other);
 }
+
+/**
+ * px. Ends that are further apart are not at one place of a crop line. Strands count as crossing there within
+ * 0.001 of the line, which is this much if the line is 10000 px long.
+ */
+const CROP_LINE_REACH = 10;
+
+/** Whether two ends of strands in one tile are at the same place of an edge or crop line. */
+export const isSamePlace = (one: StrandEnd, other: StrandEnd): boolean =>
+  one.edge === other.edge &&
+  near(one.proportion, other.proportion, TOLERANCE.proportion) &&
+  samePlace(one.point, other.point, CROP_LINE_REACH);
+
+/**
+ * Strands that cross right before a crop line can end so close to each other that their ends count as crossing as
+ * well. They cross only once, so then those are plain ends.
+ */
+function endOf(strands: readonly Strand[], strand: number, atStart: boolean): StrandEnd {
+  const own = defined(strands[strand], 'strand');
+  const end = atStart ? own.start : own.end;
+  if (end.edge !== null || !end.crosses) return end;
+  const crosses = strands.some((other, i) =>
+    [other.start, other.end].some(
+      (otherEnd, j) =>
+        otherEnd !== end &&
+        hasAngle(otherEnd) &&
+        isSamePlace(end, otherEnd) &&
+        !(lastSegmentCrosses(own, atStart, i) && lastSegmentCrosses(other, j === 0, strand)),
+    ),
+  );
+  return { ...end, crosses };
+}
+
+/** Whether the segment that leads to an end of a strand crosses another strand. */
+const lastSegmentCrosses = ({ vertices, crossings }: Strand, atStart: boolean, other: number): boolean =>
+  crossings.some((c) => c.other === other && c.segment === (atStart ? 0 : vertices.length - 2));

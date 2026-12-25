@@ -594,6 +594,26 @@ describe('strips that end less than a pixel behind a crossing', () => {
     });
   });
 
+  test('with one slit, also if the crop line is so long that the ends count as crossing as well', () => {
+    // Both strips cross 0.3 px before the crop line and end 0.24 px from each other, on a line of 1500 px.
+    const shifted = crossingAt(49.7, 100).map((line) => line.map(([x, y]): XY => [x + 700, y]));
+    const { strips } = trace(
+      cropped(
+        [
+          { corners: box(0, 0, 1500, 100), strands: shifted },
+          { corners: box(0, -100, 1500, 0), strands: [] },
+        ],
+        TOP_HALF,
+      ),
+    );
+    const length = Math.hypot(20, 49.7);
+    for (const { extended, lengths } of strips) {
+      expect(extended).toEqual({ start: false, end: true });
+      expect(lengths).toEqual([[Number(length.toFixed(3)), Number(((length * 0.3) / 49.7 + 15).toFixed(3))]]);
+    }
+    expect(strips).toHaveLength(2);
+  });
+
   test('from either end, and only there', () => {
     const [one, other] = crossingAt(49.2, 100);
     const drawn = croppedInTheMiddle(

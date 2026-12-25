@@ -1,9 +1,11 @@
 import type { GroupId, TileDefId, TileId } from '../brand.ts';
-import { defined } from '../brand.ts';
+import { assertNever, defined } from '../brand.ts';
 import { placeLine } from '../geometry/segment.ts';
 import { type Affine, compose } from '../geometry/space.ts';
 import type { Line } from '../geometry/vector.ts';
 import type { Design, EdgeRef, ExactTile, Group, Join, MeasuredTile } from './design.ts';
+import { matchGroup, toGroupOf } from './exactGroup.ts';
+import { knownShapeOf } from './exactShape.ts';
 import { shapeEdges } from './shape.ts';
 import type { TileDef } from './tile.ts';
 
@@ -44,7 +46,7 @@ export class DesignIndex {
       const tiles = placeTiles(group, this.#defs);
       this.#tilesByGroup.set(group.id, tiles);
       for (const tile of tiles) this.#tiles.set(tile.id, tile);
-      const joins = resolveJoins(group);
+      const joins = resolveJoins(group, this.#defs);
       this.#joinsByGroup.set(group.id, joins);
       for (const { a, b, planar } of joins) {
         this.#partners.set(edgeKey(a), { edge: b, planar });
@@ -113,22 +115,48 @@ export const edgeInGroup = (index: DesignIndex, edge: EdgeRef): Line<'group'> =>
 export const edgeKey = (edge: EdgeRef): string => `${edge.tile}/${edge.edge}`;
 
 function placeTiles(group: Group, defs: ReadonlyMap<TileDefId, TileDef>): readonly PlacedTile[] {
-  // Phase 3 adds exact groups here.
-  if (group.kind === 'exact') throw new Error('Exact groups are not supported yet');
-  return group.tiles.map((tile, position) => ({
-    id: tile.id,
-    tile,
-    def: defined(defs.get(tile.def), `tile definition ${tile.def}`),
-    group,
-    position,
-    toGroup: tile.toGroup,
-  }));
+  const defOf = (tile: TileDefId) => defined(defs.get(tile), `tile definition ${tile}`);
+  switch (group.kind) {
+    case 'measured':
+      return group.tiles.map((tile, position) => ({
+        id: tile.id,
+        tile,
+        def: defOf(tile.def),
+        group,
+        position,
+        toGroup: tile.toGroup,
+      }));
+    case 'exact':
+      return group.tiles.map((tile, position) => {
+        const def = defOf(tile.def);
+        return {
+          id: tile.id,
+          tile,
+          def,
+          group,
+          position,
+          toGroup: toGroupOf(tile, knownShapeOf(def), group.ring),
+        };
+      });
+    default:
+      return assertNever(group);
+  }
 }
 
-function resolveJoins(group: Group): readonly ResolvedJoin[] {
-  if (group.kind === 'exact') throw new Error('Exact groups are not supported yet');
+function resolveJoins(group: Group, defs: ReadonlyMap<TileDefId, TileDef>): readonly ResolvedJoin[] {
   return [
-    ...group.planarJoins.map((join) => ({ ...join, planar: true })),
+    ...planarJoinsOf(group, defs).map((join) => ({ ...join, planar: true })),
     ...group.nonPlanarJoins.map((join) => ({ ...join, planar: false })),
   ];
+}
+
+function planarJoinsOf(group: Group, defs: ReadonlyMap<TileDefId, TileDef>): readonly Join[] {
+  switch (group.kind) {
+    case 'measured':
+      return group.planarJoins;
+    case 'exact':
+      return matchGroup(group, (id) => defined(defs.get(id), `tile definition ${id}`)).joins;
+    default:
+      return assertNever(group);
+  }
 }

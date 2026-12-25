@@ -10,58 +10,41 @@ import {
   tileId,
 } from '../brand.ts';
 import { lieOnEachOther } from '../geometry/segment.ts';
-import { type Affine, apply, compose, type Point, rotation, translation } from '../geometry/space.ts';
+import { type Affine, apply, compose, type Point, rotation } from '../geometry/space.ts';
 import { add, samePlace, scale } from '../geometry/vector.ts';
-import type { Design, Group, Join, MeasuredGroup } from '../model/design.ts';
+import type { Design, Group, Join } from '../model/design.ts';
 import {
   allTiles,
   type DesignIndex,
   edgeInGroup,
   indexDesign,
   type PlacedTile,
-  type ResolvedJoin,
 } from '../model/designIndex.ts';
 import type { TileDef } from '../model/tile.ts';
+import { changeJoins, changeTiles, measuredGroup, replaceGroup, shifted } from './changeGroup.ts';
 import type { CommandError } from './command.ts';
+import { exactSingle } from './exactGroups.ts';
 import { forgetTiles } from './references.ts';
 
-/** A group with its positions and joins written out, however the design stores them. */
-export function measuredGroup(index: DesignIndex, id: GroupId): MeasuredGroup {
-  const joins = index.joins(id);
-  const plain = ({ a, b }: ResolvedJoin): Join => ({ a, b });
-  return {
+/** See the command placeTile. */
+export function singleTile(
+  def: TileDef,
+  at: Affine<'group', 'canvas'>,
+  newId: () => string,
+): { readonly tile: TileId; readonly group: Group } {
+  const tile = tileId(newId());
+  const id = groupId(newId());
+  const toGroup = rotation<'tile', 'group'>(def.turn ?? radians(0));
+  const measured: Group = {
     kind: 'measured',
     id,
-    toCanvas: index.group(id).toCanvas,
-    tiles: index.tiles(id).map(({ tile, toGroup }) => ({
-      id: tile.id,
-      def: tile.def,
-      ...(tile.ownStrands ? { ownStrands: tile.ownStrands } : {}),
-      toGroup,
-    })),
-    planarJoins: joins.filter((join) => join.planar).map(plain),
-    nonPlanarJoins: joins.filter((join) => !join.planar).map(plain),
+    toCanvas: at,
+    tiles: [{ id: tile, def: def.id, toGroup }],
+    planarJoins: [],
+    nonPlanarJoins: [],
   };
+  return { tile, group: exactSingle(def, { group: id, tile }, compose(at, toGroup)) ?? measured };
 }
-
-export const singleTile = (
-  { id: def, turn = radians(0) }: TileDef,
-  toCanvas: Affine<'group', 'canvas'>,
-  newId: () => string,
-): { readonly tile: TileId; readonly group: MeasuredGroup } => {
-  const tile = tileId(newId());
-  return {
-    tile,
-    group: {
-      kind: 'measured',
-      id: groupId(newId()),
-      toCanvas,
-      tiles: [{ id: tile, def, toGroup: rotation(turn) }],
-      planarJoins: [],
-      nonPlanarJoins: [],
-    },
-  };
-};
 
 export function placeTile(
   design: Design,
@@ -97,23 +80,36 @@ const COPY_STEP: Point<'canvas'> = { x: 10, y: 25 };
 export function copyGroup(design: Design, id: GroupId, newId: () => string): Result<Design, CommandError> {
   const index = indexDesign(design);
   if (!index.hasGroup(id)) return err({ kind: 'notFound' });
-  const original = measuredGroup(index, id);
-  const ids = new Map(original.tiles.map((tile) => [tile.id, tileId(newId())]));
-  const renamed = (tile: TileId): TileId => ids.get(tile) ?? tile;
-  const copyJoin = ({ a, b }: Join): Join => ({
-    a: { ...a, tile: renamed(a.tile) },
-    b: { ...b, tile: renamed(b.tile) },
+  const ids = new Map(index.tiles(id).map((tile) => [tile.id, tileId(newId())]));
+  const renamed = <T extends { readonly id: TileId }>(tile: T): T => ({
+    ...tile,
+    id: ids.get(tile.id) ?? tile.id,
   });
-  // Edges that touch can be joined with planar mode off. In a copy such a join counts as planar again.
+  const copyJoin = ({ a, b }: Join): Join => ({
+    a: { ...a, tile: ids.get(a.tile) ?? a.tile },
+    b: { ...b, tile: ids.get(b.tile) ?? b.tile },
+  });
+  const original = shifted(withTouchingPlanar(index, index.group(id)), freeSpotFor(index, id));
+  const copy = changeJoins(
+    changeTiles(original, (tiles) => tiles.map(renamed)),
+    (joins) => joins.map(copyJoin),
+  );
+  return ok({ ...design, groups: [...design.groups, { ...copy, id: groupId(newId()) }] });
+}
+
+/**
+ * Edges that touch can be joined with planar mode off. In a copy such a join counts as planar again. In an exact group
+ * only edges in exactly the same place do, so a copy with others gets measured positions.
+ */
+function withTouchingPlanar(index: DesignIndex, group: Group): Group {
   const touches = ({ a, b }: Join) => lieOnEachOther(edgeInGroup(index, a), edgeInGroup(index, b));
-  const copy: MeasuredGroup = {
-    ...shifted(original, freeSpotFor(index, id)),
-    id: groupId(newId()),
-    tiles: original.tiles.map((tile) => ({ ...tile, id: renamed(tile.id) })),
-    planarJoins: [...original.planarJoins, ...original.nonPlanarJoins.filter(touches)].map(copyJoin),
-    nonPlanarJoins: original.nonPlanarJoins.filter((join) => !touches(join)).map(copyJoin),
+  if (!group.nonPlanarJoins.some(touches)) return group;
+  const { planarJoins, nonPlanarJoins, ...measured } = measuredGroup(index, group.id);
+  return {
+    ...measured,
+    planarJoins: [...planarJoins, ...nonPlanarJoins.filter(touches)],
+    nonPlanarJoins: nonPlanarJoins.filter((join) => !touches(join)),
   };
-  return ok({ ...design, groups: [...design.groups, copy] });
 }
 
 export function deleteGroup(design: Design, id: GroupId): Result<Design, CommandError> {
@@ -129,17 +125,6 @@ export const clearCanvas = (design: Design): Design => ({
   groups: [],
   crop: { ...design.crop, points: [] },
   colors: [],
-});
-
-/** Puts any number of groups in the place of one. */
-export const replaceGroup = (design: Design, id: GroupId, replacement: readonly Group[]): Design => ({
-  ...design,
-  groups: design.groups.flatMap((group) => (group.id === id ? replacement : [group])),
-});
-
-export const shifted = (group: MeasuredGroup, by: Point<'canvas'>): MeasuredGroup => ({
-  ...group,
-  toCanvas: compose(translation<'canvas'>(by.x, by.y), group.toCanvas),
 });
 
 /** How far to move a copy of a group. */

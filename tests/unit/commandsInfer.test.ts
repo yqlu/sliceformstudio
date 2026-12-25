@@ -481,7 +481,7 @@ describe('strands from an earlier time', () => {
       [right, along(1, 0)],
     ]);
     const group = defined(design.groups[0], 'group');
-    if (group.kind !== 'measured') throw new Error('Expected a measured group');
+    if (group.kind !== 'exact') throw new Error('Expected an exact group');
     const tiles = group.tiles.map((tile, t) => ({ ...tile, ownStrands: [defined(own.get(t), 'strand')] }));
     return { design: { ...design, groups: [{ ...group, tiles }] }, middle: 1, right };
   }

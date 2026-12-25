@@ -1,5 +1,5 @@
 import type { ColorGroupId, EdgeIndex, GroupId, HexColor, StrandIndex, TileDefId, TileId } from '../brand.ts';
-import type { RingOrder, RingVector, RotationStep } from '../exact/ring.ts';
+import type { RingSize, RingVector, RotationStep } from '../exact/ring.ts';
 import type { Affine } from '../geometry/space.ts';
 import type { StrandSpec, TileDef } from './tile.ts';
 
@@ -19,8 +19,11 @@ export interface MeasuredGroup extends GroupBase {
 }
 export interface ExactGroup extends GroupBase {
   readonly kind: 'exact';
-  readonly ring: RingOrder;
-  /** Planar joins are derived: shared edges are equal, not close. */
+  readonly ring: RingSize;
+  /**
+   * Planar joins are derived: two edges are joined if one ends where the other starts and the other way round. So
+   * no two edges may run from the same place to the same place, as they would where tiles are stacked.
+   */
   readonly tiles: readonly ExactTile[];
 }
 interface TileBase {
@@ -35,9 +38,10 @@ interface TileBase {
 export interface MeasuredTile extends TileBase {
   readonly toGroup: Affine<'tile', 'group'>;
 }
-/** rotation = direction of edge 0 in the group, in steps of 180°/Q. */
 export interface ExactTile extends TileBase {
+  /** The direction of edge 0 in the group, in steps of 180°/Q. */
   readonly rotation: RotationStep;
+  /** In units of 1/D of an edge. */
   readonly vertex0: RingVector;
 }
 

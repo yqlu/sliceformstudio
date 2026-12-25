@@ -10,7 +10,12 @@ export type Command =
       readonly kind: 'setMotifs';
       readonly motifs: readonly { readonly def: TileDefId; readonly motif: Motif }[];
     }
+  /** The middle of the tile goes to the origin of `at`, turned like its definition. */
   | { readonly kind: 'placeTile'; readonly def: TileDefId; readonly at: Affine<'group', 'canvas'> }
+  /**
+   * Go from where the group is now, because its origin can be anywhere: that of a new exact group is a corner of its
+   * first tile.
+   */
   | { readonly kind: 'transformGroup'; readonly group: GroupId; readonly toCanvas: Affine<'group', 'canvas'> }
   | { readonly kind: 'copyGroup' | 'deleteGroup'; readonly group: GroupId }
   | {

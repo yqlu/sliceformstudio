@@ -2,12 +2,12 @@ import { edgeIndex, err, groupId, ok, type Result, type TileId } from '../brand.
 import { placeLine } from '../geometry/segment.ts';
 import type { Point } from '../geometry/space.ts';
 import { direction, scale } from '../geometry/vector.ts';
-import type { Design, EdgeRef, Join, MeasuredGroup } from '../model/design.ts';
+import type { Design, EdgeRef, Group } from '../model/design.ts';
 import { type DesignIndex, edgeOf, indexDesign } from '../model/designIndex.ts';
 import { shapeEdges } from '../model/shape.ts';
+import { changeJoins, changeTiles, measuredGroup, replaceGroup, shifted } from './changeGroup.ts';
 import type { CommandError } from './command.ts';
-import { hasEdge, withoutJoinOf } from './edges.ts';
-import { measuredGroup, replaceGroup, shifted } from './groups.ts';
+import { hasEdge, sameEdge } from './edges.ts';
 
 /** How far each half moves away from the other, as a part of the edge's length. */
 const BREAK_SHIFT = 0.2;
@@ -19,11 +19,15 @@ const BREAK_SHIFT = 0.2;
 export function breakEdge(design: Design, edge: EdgeRef, newId: () => string): Result<Design, CommandError> {
   const index = indexDesign(design);
   if (!hasEdge(index, edge)) return err({ kind: 'notFound' });
-  const partner = index.partner(edge)?.edge;
-  if (!partner) return err({ kind: 'notJoined' });
-  const group = measuredGroup(index, index.tile(edge.tile).group.id);
-  // A tile joined to itself can't be split.
-  if (partner.tile === edge.tile) return ok(replaceGroup(design, group.id, [withoutJoinOf(group, edge)]));
+  const joined = index.partner(edge);
+  if (!joined) return err({ kind: 'notJoined' });
+  const { edge: partner, planar } = joined;
+  const { group } = index.tile(edge.tile);
+  // A tile joined to itself can't be split. In an exact group, its two edges would still count as joined.
+  if (partner.tile === edge.tile) {
+    const alone = withoutJoinOf(planar ? measuredGroup(index, group.id) : group, edge);
+    return ok(replaceGroup(design, group.id, [alone]));
+  }
 
   const { reached } = chooseCut(cutAt(index, edge.tile, partner.tile), cutAt(index, partner.tile, edge.tile));
   const away = awayFromPartner(index, edge);
@@ -71,15 +75,14 @@ function chooseCut(atClicked: Cut, atPartner: Cut): Cut {
   return atClicked.joins < atPartner.joins ? atClicked : atPartner;
 }
 
-function part(group: MeasuredGroup, includes: (tile: TileId) => boolean): MeasuredGroup {
-  const inside = ({ a, b }: Join) => includes(a.tile) && includes(b.tile);
-  return {
-    ...group,
-    tiles: group.tiles.filter((tile) => includes(tile.id)),
-    planarJoins: group.planarJoins.filter(inside),
-    nonPlanarJoins: group.nonPlanarJoins.filter(inside),
-  };
-}
+const part = (group: Group, includes: (tile: TileId) => boolean): Group =>
+  changeJoins(
+    changeTiles(group, (tiles) => tiles.filter(({ id }) => includes(id))),
+    (joins) => joins.filter(({ a, b }) => includes(a.tile) && includes(b.tile)),
+  );
+
+const withoutJoinOf = (group: Group, edge: EdgeRef): Group =>
+  changeJoins(group, (joins) => joins.filter(({ a, b }) => !sameEdge(edge, a) && !sameEdge(edge, b)));
 
 /** Square to the edge, towards the inside of its tile: all tiles list their vertices the same way round. */
 function awayFromPartner(index: DesignIndex, edge: EdgeRef): Point<'canvas'> {

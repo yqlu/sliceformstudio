@@ -12,7 +12,7 @@ import {
 } from '../../src/core/brand.ts';
 import type { Command } from '../../src/core/commands/command.ts';
 import { regularTileDef, typedTileDef } from '../../src/core/commands/newTileDef.ts';
-import { identity, scaling, translation } from '../../src/core/geometry/space.ts';
+import { compose, identity, scaling, translation } from '../../src/core/geometry/space.ts';
 import {
   type ColorGroup,
   type Crop,
@@ -299,10 +299,11 @@ describe('a copy', () => {
   });
 
   test('never has a tile that lies exactly on another tile', () => {
-    // The hexagon is three steps from the square.
+    // The hexagon goes from (600, 0) to three steps from the square, which is at (400, 0).
     let design = twoTiles();
-    const toCanvas = translation<'group', 'canvas'>(400 + 3 * 10, 3 * 25);
-    design = mustRun(design, { kind: 'transformGroup', group: groupAt(design, 1), toCanvas }, newId);
+    const hexagon = defined(design.groups[1], 'group');
+    const toCanvas = compose(translation<'canvas'>(-200 + 3 * 10, 3 * 25), hexagon.toCanvas);
+    design = mustRun(design, { kind: 'transformGroup', group: hexagon.id, toCanvas }, newId);
     for (let i = 0; i < 4; i++) design = copyOf(design, 0);
     [1, 2, 4, 5].forEach((steps, i) => {
       expectCopySteps(design, 0, i + 2, steps, `copy ${i + 1}`);

@@ -5,7 +5,7 @@ import { type RecordedOutlines, recordedOutlines, type XY } from './recordings.t
 import { outlineDistance } from './trace.ts';
 
 /** Strips that are drawn differently from the recording on purpose, as [group, strip]. */
-const REDRAWN: Readonly<Record<string, readonly XY[]>> = {
+export const REDRAWN: Readonly<Record<string, readonly XY[]>> = {
   // In the recording, these loops have the point at their seam twice, which draws spikes of up to 2.6 px.
   'gallery/estuary': [
     [0, 6],

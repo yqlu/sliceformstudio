@@ -1,8 +1,9 @@
 import { expect } from 'vitest';
 import { defined } from '../../src/core/brand.ts';
 import type { Affine, Space } from '../../src/core/geometry/space.ts';
+import type { Design } from '../../src/core/model/design.ts';
 import { type Strand, stopsOf, strandLengths } from '../../src/core/pattern/strand.ts';
-import { type ImportedDesign, importSlfm } from '../../src/core/slfm/importSlfm.ts';
+import { importMeasured, importSlfm, type MeasuredImport } from '../../src/core/slfm/importSlfm.ts';
 import type { StripLengths } from '../../src/core/trace/strip.ts';
 import {
   corpusText,
@@ -20,12 +21,21 @@ export function idSource(prefix = 'id'): () => string {
   return () => `${prefix}${next++}`;
 }
 
-export function openText(text: string): ImportedDesign {
+/** Opens a file with the positions and strands that it contains, which is what recordings are compared with. */
+export function openText(text: string): MeasuredImport {
+  const opened = importMeasured(text, idSource());
+  if (!opened.ok) throw new Error(`Could not open the file: ${JSON.stringify(opened.error)}`);
+  return opened.value;
+}
+export const openCorpus = (name: string): MeasuredImport => openText(corpusText(name));
+
+/** Opens a file as the app does, with exact positions where that is possible. */
+export function openExactText(text: string): Design {
   const opened = importSlfm(text, idSource());
   if (!opened.ok) throw new Error(`Could not open the file: ${JSON.stringify(opened.error)}`);
   return opened.value;
 }
-export const openCorpus = (name: string): ImportedDesign => openText(corpusText(name));
+export const openExact = (name: string): Design => openExactText(corpusText(name));
 
 /** Fails with `where` in the message, which matters when a test loops over thousands of values. */
 export function expectNear(actual: number, wanted: number, tolerance: number, where: string): void {

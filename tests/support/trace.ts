@@ -17,7 +17,7 @@ import { indexDesign } from '../../src/core/model/designIndex.ts';
 import { shapeEdges } from '../../src/core/model/shape.ts';
 import type { StrandSpec } from '../../src/core/model/tile.ts';
 import { generateStrands } from '../../src/core/pattern/generate.ts';
-import type { ImportedDesign } from '../../src/core/slfm/importSlfm.ts';
+import type { MeasuredImport } from '../../src/core/slfm/importSlfm.ts';
 import { findPaintedPieces } from '../../src/core/slfm/paintedPieces.ts';
 import type { CutLine, Strip, StripOutline, TracedGroup } from '../../src/core/trace/strip.ts';
 import { type StrandTable, traceGroup } from '../../src/core/trace/traceGroup.ts';
@@ -41,7 +41,7 @@ interface SavedColors {
  * Opens a file with the strands and colors exactly as it stored them. The importer renumbers the strands in
  * saved colors for generated strands, so this reads the colors itself.
  */
-export function openStored(text: string): ImportedDesign {
+export function openStored(text: string): MeasuredImport {
   const { colorMap, ...file } = JSON.parse(text) as { colorMap?: readonly SavedColors[] };
   const opened = openText(JSON.stringify(file));
   const { groups } = opened.design;

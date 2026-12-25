@@ -1,4 +1,5 @@
-import type { HexColor } from '../brand.ts';
+import type { HexColor, StrandIndex } from '../brand.ts';
+import { round6 } from '../geometry/numeric.ts';
 import type { ColorGroup, PaintedStrand, StrandPart } from './design.ts';
 
 export const isPart = ([from, to]: StrandPart): boolean => 0 <= from && from <= to && to <= 1;
@@ -23,3 +24,20 @@ export const changeStrips = (
   colors
     .map((color) => ({ ...color, strips: color.strips.map(change).filter((strip) => strip.length > 0) }))
     .filter(({ strips }) => strips.length > 0);
+
+/** The strand that takes the place of another one when a tile changes. */
+export interface Successor {
+  readonly strand: StrandIndex;
+  /** It runs the other way. */
+  readonly reversed: boolean;
+}
+
+/** What is painted when a strand has another one in its place. */
+export const succeededBy = (
+  { tile, part }: PaintedStrand,
+  { strand, reversed }: Successor,
+): PaintedStrand => ({
+  tile,
+  strand,
+  ...(part ? { part: reversed ? [round6(1 - part[1]), round6(1 - part[0])] : part } : {}),
+});

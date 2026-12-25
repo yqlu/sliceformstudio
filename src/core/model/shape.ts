@@ -1,5 +1,6 @@
 import { defined } from '../brand.ts';
-import type { ExactLength, PiFraction } from '../exact/ring.ts';
+import { lengthValue } from '../exact/length.ts';
+import { fractionRadians } from '../exact/ring.ts';
 import { EDGE_UNIT, round6 } from '../geometry/numeric.ts';
 import { type Polygon, polygonEdges, vertexMean } from '../geometry/polygon.ts';
 import { apply, type Point, rotation } from '../geometry/space.ts';
@@ -73,15 +74,6 @@ export function centered(vertices: Polygon<'tile'>): Polygon<'tile'> {
   const mean = vertexMean(scaled);
   return scaled.map((v) => ({ x: round6(v.x - mean.x), y: round6(v.y - mean.y) }));
 }
-
-const fractionRadians = (fraction: PiFraction): number => (Math.PI * fraction.num) / fraction.den;
-
-/** In edge units. */
-const lengthValue = (length: ExactLength): number =>
-  length.cosines.reduce(
-    (sum, { coeff, angle }) => sum + coeff * 2 * Math.cos(fractionRadians(angle)),
-    length.integer,
-  );
 
 /**
  * Judged by geometry, within a pixel, so nearly regular tiles count too. Decides whether Star, Rosette and

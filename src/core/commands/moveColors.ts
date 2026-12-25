@@ -1,6 +1,6 @@
 import { type StrandIndex, strandIndex, type TileId } from '../brand.ts';
-import { round6, sortedBy } from '../geometry/numeric.ts';
-import { changeStrips } from '../model/colors.ts';
+import { sortedBy } from '../geometry/numeric.ts';
+import { changeStrips, type Successor, succeededBy } from '../model/colors.ts';
 import type { Design, PaintedStrand } from '../model/design.ts';
 import { indexDesign, type PlacedTile } from '../model/designIndex.ts';
 import type { StrandSpec } from '../model/tile.ts';
@@ -25,10 +25,7 @@ export function moveColors(before: Design, after: Design, tiles: ReadonlySet<Til
   const moved = (painted: PaintedStrand): readonly PaintedStrand[] => {
     if (!tiles.has(painted.tile)) return [painted];
     const next = successorsOn(painted.tile).get(painted.strand);
-    if (!next) return [];
-    const { part } = painted;
-    const turned = part && next.reversed ? ([round6(1 - part[1]), round6(1 - part[0])] as const) : part;
-    return [{ tile: painted.tile, strand: next.strand, ...(turned ? { part: turned } : {}) }];
+    return next ? [succeededBy(painted, next)] : [];
   };
   return { ...after, colors: changeStrips(after.colors, (strip) => strip.flatMap(moved)) };
 }
@@ -36,11 +33,6 @@ export function moveColors(before: Design, after: Design, tiles: ReadonlySet<Til
 const strandsOn = ({ tile, def }: PlacedTile): readonly StrandEnds[] =>
   tile.ownStrands ?? generateStrands(def);
 
-interface Successor {
-  readonly strand: StrandIndex;
-  /** It runs the other way. */
-  readonly reversed: boolean;
-}
 type Successors = ReadonlyMap<StrandIndex, Successor>;
 
 /**

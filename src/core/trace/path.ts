@@ -1,7 +1,7 @@
 import type { TileId } from '../brand.ts';
 import { defined } from '../brand.ts';
-import { TOLERANCE } from '../geometry/numeric.ts';
 import { type Strand, type StrandEnd, strandLengths } from '../pattern/strand.ts';
+import { APART } from '../tolerances.ts';
 import type { Strip, StripLengths } from './strip.ts';
 import type { TileStrands } from './tileStrands.ts';
 
@@ -80,7 +80,7 @@ function startsBehindCrossing(step: Step): boolean {
   let away = 0;
   for (const [length = 0, ...rest] of lengthsOfStep(step)) {
     away += length;
-    if (away >= TOLERANCE.position) return false;
+    if (away >= APART) return false;
     // Only slits divide a segment. There can be a crease before the first one.
     if (rest.length > 0) return true;
   }

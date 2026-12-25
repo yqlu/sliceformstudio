@@ -4,9 +4,7 @@ import { type Affine, apply, type Point } from '../geometry/space.ts';
 import { distance } from '../geometry/vector.ts';
 import type { Successor } from '../model/colors.ts';
 import { type Strand, segmentsOf } from '../pattern/strand.ts';
-
-/** px. A strand may move this far when its tile gets an exact shape. Its corners can move more than those of the tile. */
-const STRAND_TOLERANCE = 0.5;
+import { RECOGNIZE } from '../tolerances.ts';
 
 /**
  * For each strand of a tile, the one that runs in the same place since the tile has an exact shape. null if they
@@ -29,7 +27,7 @@ export function findSuccessors(
           reversed,
           apart: farthestApart(vertices, reversed ? line.toReversed() : line),
         }))
-        .filter(({ apart }) => apart < STRAND_TOLERANCE),
+        .filter(({ apart }) => apart < RECOGNIZE.strand),
     ),
   );
   const successors = new Map<number, Successor>();
@@ -54,7 +52,7 @@ function farthestApart(a: Polyline, b: Polyline): number {
   const [otherFrom, otherTo] = [b[0], b.at(-1)];
   if (!from || !to || !otherFrom || !otherTo) return Number.POSITIVE_INFINITY;
   const ends = Math.max(distance(from, otherFrom), distance(to, otherTo));
-  return ends < STRAND_TOLERANCE ? Math.max(ends, farthestFrom(a, b), farthestFrom(b, a)) : ends;
+  return ends < RECOGNIZE.strand ? Math.max(ends, farthestFrom(a, b), farthestFrom(b, a)) : ends;
 }
 
 const farthestFrom = (line: Polyline, vertices: Polyline): number =>

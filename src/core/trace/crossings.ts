@@ -1,9 +1,10 @@
 import type { TileId } from '../brand.ts';
 import { defined } from '../brand.ts';
-import { near, round6, sortedBy, TOLERANCE } from '../geometry/numeric.ts';
+import { near, round6, sortedBy } from '../geometry/numeric.ts';
 import { distance } from '../geometry/vector.ts';
 import type { DesignIndex } from '../model/designIndex.ts';
 import type { EdgeEnd, StrandEnd } from '../pattern/strand.ts';
+import { SAME } from '../tolerances.ts';
 import { isSamePlace } from './everyCrossing.ts';
 import { crossesAtEnds, crossesBetween, strandOf } from './path.ts';
 import type { StripPoint, StripSections } from './sections.ts';
@@ -123,7 +124,7 @@ function otherSide({
 
 function onEdge(tile: TileStrands, ends: readonly EdgeEnd[] = [], proportion: number): readonly string[] {
   const away = (end: EdgeEnd) => Math.abs(end.proportion - proportion);
-  const here = ends.filter((end) => near(end.proportion, proportion, TOLERANCE.proportion));
+  const here = ends.filter((end) => near(end.proportion, proportion, SAME.proportion));
   return sortedBy(here, (end) => round6(away(end))).map(({ strand, atStart }) =>
     endKey(tile, strand, atStart),
   );

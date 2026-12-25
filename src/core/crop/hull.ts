@@ -2,9 +2,7 @@ import { defined } from '../brand.ts';
 import { distanceToSegment } from '../geometry/segment.ts';
 import type { Point, Space } from '../geometry/space.ts';
 import { cross, subtract } from '../geometry/vector.ts';
-
-/** px. Vertices are rounded to 6 decimals, so points on one line can be nearly this far from it. */
-const FLAT = 1e-5;
+import { ROUNDING } from '../tolerances.ts';
 
 /**
  * Corners of the convex hull. On the screen, the hull is to the left of the way from one corner to the next.
@@ -44,7 +42,7 @@ function withoutFlatCorners<S extends Space>(hull: readonly Point<S>[]): readonl
       return distanceToSegment(corner, [defined(before, 'corner'), defined(after, 'corner')]);
     });
     const least = Math.min(...heights);
-    if (least >= FLAT) return left;
+    if (least >= ROUNDING) return left;
     left = left.toSpliced(heights.indexOf(least), 1);
   }
   return [];

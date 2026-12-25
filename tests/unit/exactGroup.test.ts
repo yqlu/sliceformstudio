@@ -20,6 +20,7 @@ import { headingsOf, isPolygon, type KnownShape, sizeOfShape } from '../../src/c
 import { shapeEdges, shapeVertices } from '../../src/core/model/shape.ts';
 import type { TileShape } from '../../src/core/model/tile.ts';
 import { validateDesign } from '../../src/core/model/validate.ts';
+import { APART } from '../../src/core/tolerances.ts';
 import { edgeAt, groupAt } from '../support/commands.ts';
 import { sizeOf } from '../support/exact.ts';
 
@@ -151,7 +152,9 @@ describe('tiles in an exact group', () => {
         const runsAlong = edges.some((one, i) =>
           edges
             .slice(i + 1)
-            .some(({ line }) => samePlace(line[0], one.line[0]) && samePlace(line[1], one.line[1])),
+            .some(
+              ({ line }) => samePlace(line[0], one.line[0], APART) && samePlace(line[1], one.line[1], APART),
+            ),
         );
         expect(problems.length > 0).toBe(runsAlong);
         if (runsAlong) return;
@@ -159,7 +162,7 @@ describe('tiles in an exact group', () => {
         for (const { a, b } of asked) expect(index.partner(a)).toEqual({ edge: b, planar: true });
         for (const one of edges) {
           const other = edges.find(
-            ({ line }) => samePlace(line[0], one.line[1]) && samePlace(line[1], one.line[0]),
+            ({ line }) => samePlace(line[0], one.line[1], APART) && samePlace(line[1], one.line[0], APART),
           );
           expect(index.partner(one.ref)?.edge).toEqual(other?.ref);
         }

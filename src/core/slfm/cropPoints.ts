@@ -1,8 +1,8 @@
 import { allCropPoints, cropPointPosition } from '../crop/crop.ts';
-import { TOLERANCE } from '../geometry/numeric.ts';
 import { distance } from '../geometry/vector.ts';
 import type { CropPoint, Design } from '../model/design.ts';
 import { indexDesign } from '../model/designIndex.ts';
+import { APART } from '../tolerances.ts';
 
 /** Files store crop points as canvas coordinates, so find the tile feature that is there. */
 export function importCropPoints(
@@ -15,7 +15,7 @@ export function importCropPoints(
   const chosen = new Set<CropPoint>();
   for (const target of saved) {
     let best: CropPoint | null = null;
-    let bestDistance: number = TOLERANCE.position;
+    let bestDistance: number = APART;
     for (const { point, at } of candidates) {
       // Neighbouring tiles have a corner in the same place only up to a few 1e-4 px, and cut strands have to
       // be more exact than that. So take the nearest one, and the first if several are equally near.

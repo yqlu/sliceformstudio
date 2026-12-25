@@ -16,14 +16,9 @@ import { cross, direction, dot, type Line, norm } from '../geometry/vector.ts';
 import { headingsOf, isPolygon, isUnitRegular, type KnownShape } from '../model/exactShape.ts';
 import { shapeVertices } from '../model/shape.ts';
 import type { ExactShape } from '../model/tile.ts';
+import { RECOGNIZE, ROUNDING } from '../tolerances.ts';
 import { guessAngle, guessAnglePair, guessLength } from './guess.ts';
 import { findSides } from './sides.ts';
-
-/**
- * px. How far a vertex may move when a shape is recognized. That is 0.07 mm on paper. A rectangle that someone typed with
- * 1.41 for √2 needs 0.11.
- */
-const SHAPE_TOLERANCE = 0.25;
 
 /** An exact shape that a measured one can stand for. */
 export interface Reading {
@@ -36,11 +31,8 @@ export interface Reading {
   readonly moved: number;
 }
 
-/** px. Vertices that move less than this only lose rounding errors. */
-const SAME_SHAPE = 1e-5;
-
 /** Whether the exact shape is really another one. */
-export const isCorrected = ({ moved }: Reading): boolean => moved > SAME_SHAPE;
+export const isCorrected = ({ moved }: Reading): boolean => moved > ROUNDING;
 
 export interface ShapeReadings {
   /**
@@ -121,5 +113,5 @@ function readAs(measured: Polygon<'tile'>, exact: ExactShape): Reading | null {
   const shape: KnownShape = isUnitRegular(exact) ? { kind: 'regular', sides: exact.angles.length } : exact;
   if (!isPolygon(shape)) return null;
   const { place, farthest } = bestFit(shapeVertices(shape), measured);
-  return farthest > SHAPE_TOLERANCE ? null : { measured, shape, toMeasured: place, moved: farthest };
+  return farthest > RECOGNIZE.move ? null : { measured, shape, toMeasured: place, moved: farthest };
 }

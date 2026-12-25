@@ -2,6 +2,7 @@ import { exactLength, lengthValue } from '../exact/length.ts';
 import { type ExactLength, type PiFraction, piFraction } from '../exact/ring.ts';
 import { simpleLengths } from '../exact/simpleLengths.ts';
 import { near, roundTo } from '../geometry/numeric.ts';
+import { RECOGNIZE } from '../tolerances.ts';
 
 /** An exact value that could be meant by a measured one. */
 export interface Guess<T> {
@@ -44,9 +45,6 @@ export function guessAngle(degrees: number): PiFraction | null {
 
 type Pair<T> = readonly [T, T];
 
-/** Half turns, which is 0.6 degrees. A side of 1 turns by that much if its ends move by 0.25 px in opposite directions. */
-const PAIR_TOLERANCE = 0.6 / 180;
-
 /** What two angles are if their sum is known. They can be much farther off than one alone, but need proof then. */
 export function guessAnglePair(degrees: Pair<number>, sum: PiFraction): Guess<Pair<PiFraction>> | null {
   const offFrom = (measured: number, { num, den }: PiFraction) => Math.abs(measured / 180 - num / den);
@@ -56,7 +54,7 @@ export function guessAnglePair(degrees: Pair<number>, sum: PiFraction): Guess<Pa
     const angle = piFraction(Math.round((first / 180) * den), den);
     const other = piFraction(sum.num * den - angle.num * (den / angle.den) * sum.den, sum.den * den);
     const [off, otherOff] = [offFrom(first, angle), offFrom(second, other)];
-    if (Math.max(off, otherOff) > PAIR_TOLERANCE || angle.num <= 0 || other.num <= 0) continue;
+    if (Math.max(off, otherOff) * Math.PI > RECOGNIZE.angle || angle.num <= 0 || other.num <= 0) continue;
     const doubts = [(off + ROUNDING) * angle.den ** 2, (otherOff + ROUNDING) * other.den ** 2] as const;
     const doubt = doubts[0] + doubts[1];
     if (best && best.doubt <= doubt) continue;
@@ -71,14 +69,11 @@ interface Limits {
   readonly off: number;
   readonly doubt: number;
 }
-/** 0.2 px. A side can change by that much if both of its ends move by 0.1 px. */
-export const LENGTH_TOLERANCE = 0.004;
-const MEASURED: Limits = { off: LENGTH_TOLERANCE, doubt: MAX_DOUBT };
+const MEASURED: Limits = { off: RECOGNIZE.side, doubt: MAX_DOUBT };
 /** For numbers with 2 decimals. Someone may have rounded them. */
 const ROUNDED: Limits = { off: 0.005 + 1e-6, doubt: MAX_WITH_PROOF };
 /** For the last side of a tile, which takes up what all others are off. */
-export const REST_TOLERANCE = 0.01;
-const REST: Limits = { off: REST_TOLERANCE, doubt: MAX_WITH_PROOF };
+const REST: Limits = { off: RECOGNIZE.lastSide, doubt: MAX_WITH_PROOF };
 
 /** What is known about the tile and the design that a side is from. */
 export interface SideContext {

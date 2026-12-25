@@ -1,6 +1,7 @@
 import { defined } from '../brand.ts';
 import type { Point } from '../geometry/space.ts';
 import { samePlace } from '../geometry/vector.ts';
+import { APART } from '../tolerances.ts';
 import type { Crossings, Stop } from './crossings.ts';
 import { crossesBetween, entryOf, type Path, strandOf } from './path.ts';
 
@@ -106,7 +107,7 @@ export function findConflicts(
       return !done.has(other) && ((levels.over && over) || (levels.under && under));
     });
     const [place] = stop.points;
-    if (clashes && place && !conflicts.some((at) => samePlace(at, place.at))) conflicts.push(place.at);
+    if (clashes && place && !conflicts.some((at) => samePlace(at, place.at, APART))) conflicts.push(place.at);
   }
   return conflicts;
 }

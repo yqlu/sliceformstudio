@@ -114,9 +114,9 @@ describe('what covers the end of a strip', () => {
     expect(outlineDistance(defined(outlines[1], 'outline'), over)).toBeLessThan(0.002);
   });
 
-  test('on a long crop line, the nearest strand and not the first one within 0.001 of its length', () => {
-    // Two strands cross at x = 701 on the crop line. Another one leaves the region 1.2 px to the left of them. The
-    // legacy app only looks at that one, which doesn't come within a pixel, and cuts nothing out of the other two.
+  test('on a long crop line, not a strand that ends 1.2 px beside', () => {
+    // Two strands cross at x = 701 on the crop line. Another one leaves the region 1.2 px to the left of them, which is within
+    // 0.001 of the length of the line. The legacy app takes that for one place, and then cuts nothing out of the other two.
     const wide = (top: number, strands: Polylines): DrawnTile => ({
       corners: [
         [0, top],
@@ -142,13 +142,13 @@ describe('what covers the end of a strip', () => {
     ];
     const outlinesOf = (...strands: Polylines) => {
       const { strips, outlines } = trace(cropped([wide(0, strands), wide(-100, [])], TOP_HALF));
-      expect(strips.every(({ extended }) => extended.end)).toBe(true);
+      expect(strips.slice(-2).every(({ extended }) => extended.end)).toBe(true);
+      expect(strips.slice(0, -2).some(({ extended }) => extended.end)).toBe(false);
       return outlines;
     };
     // Without the third strand, the first one of the two goes under, and is cut in two.
     expect(outlinesOf(...pair).map((outline) => outline.length)).toEqual([2, 1]);
-    const [under, over] = outlinesOf(...pair.toReversed());
-    expect(outlinesOf(beside, ...pair).slice(1)).toEqual([over, under]);
+    expect(outlinesOf(beside, ...pair).slice(1)).toEqual(outlinesOf(...pair));
   });
 
   test('nothing, if every strand that it crossed at an edge was cropped away', () => {

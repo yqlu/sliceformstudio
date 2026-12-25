@@ -1,6 +1,6 @@
 import type { TileId } from '../brand.ts';
 import { defined } from '../brand.ts';
-import { signedArea } from '../geometry/polygon.ts';
+import { polygonArea } from '../geometry/polygon.ts';
 import type { Point } from '../geometry/space.ts';
 import { samePlace } from '../geometry/vector.ts';
 import type { Design, StripSettings } from '../model/design.ts';
@@ -75,7 +75,7 @@ export function outlinePieces(
     for (const { side, region } of gains) changesOf(defined(pieces[side], 'piece')).gains.push(region);
     for (const { side, region } of losses) changesOf(defined(pieces[side], 'piece')).losses.push(region);
   }
-  const isVisible = (polygon: Polyline) => Math.abs(signedArea(polygon)) > SMALLEST;
+  const isVisible = (polygon: Polyline) => polygonArea(polygon) > SMALLEST;
   return regions.map((pieces, strip) =>
     pieces.flatMap((region, piece) => {
       const { gains = [], losses = [] } = changed.get(`${strip}/${piece}`) ?? {};

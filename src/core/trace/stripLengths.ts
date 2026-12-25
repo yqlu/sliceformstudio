@@ -1,6 +1,7 @@
 import { defined } from '../brand.ts';
-import { near, TOLERANCE } from '../geometry/numeric.ts';
+import { near } from '../geometry/numeric.ts';
 import type { StrandEnd } from '../pattern/strand.ts';
+import { LEAST_CREASE, SAME } from '../tolerances.ts';
 import {
   bouncesBetween,
   crossesAtEnds,
@@ -31,9 +32,6 @@ export function lengthsOfPath(path: Path, extension: number): StripLengths {
   return extended.end ? join(fromStart, jointAt('end'), [[extension]]) : fromStart;
 }
 
-/** px. Rounding errors are smaller. */
-const SAME_PLACE = 1e-5;
-
 function lengthsWithoutExtensions({ steps, closed }: Path): StripLengths {
   const [first, ...others] = steps;
   let before = defined(first, 'first strand');
@@ -50,7 +48,7 @@ function jointOf(from: Step, to: Step): Joint {
   if (bouncesBetween(from, to)) return 'crease';
   const [exit, entry] = [exitOf(from), entryOf(to)];
   const crosses = crossesBetween(from, to);
-  const turns = !near(pieceAngle(exit), pieceAngle(entry), TOLERANCE.angle);
+  const turns = !near(pieceAngle(exit), pieceAngle(entry), LEAST_CREASE);
   // A strip that crosses another one at an edge has no crease there, unless one of its own strands bends.
   return jointWith(crosses, turns && (!crosses || Boolean(exit.bend ?? entry.bend)));
 }
@@ -91,11 +89,11 @@ function closeLoop(lengths: StripLengths, seam: Joint): StripLengths {
     return closeLoop(join(others, 'straight', [[length]]), 'crease');
   }
   // If there is a slit right on the crease, whichever is listed first, the loop starts behind both.
-  if (length < SAME_PLACE && (rest.length > 0 ? seam === 'crease' : seam === 'slit' && others.length > 0)) {
+  if (length < SAME.place && (rest.length > 0 ? seam === 'crease' : seam === 'slit' && others.length > 0)) {
     return closeLoop(rest.length > 0 ? [rest, ...others] : others, 'creasedSlit');
   }
   // A slit right at the end of the paper would have nothing to hold on to.
-  const upToCrease = defined(first.at(-1), 'last length') < SAME_PLACE ? first.slice(0, -1) : first;
+  const upToCrease = defined(first.at(-1), 'last length') < SAME.place ? first.slice(0, -1) : first;
   const tab = others.length > 0 ? upToCrease : [length];
   return join(lengths, seam === 'straight' ? 'crease' : seam, [tab]);
 }

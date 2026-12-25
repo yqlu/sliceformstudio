@@ -17,20 +17,9 @@ import {
   pointInGroup,
 } from '../model/exactGroup.ts';
 import { type KnownShape, sideLength, sizeOfShape } from '../model/exactShape.ts';
+import { RECOGNIZE } from '../tolerances.ts';
 import type { Reading } from './shape.ts';
 import type { TileProblem, TileReading, TileReadings } from './tile.ts';
-
-/** px. How far any vertex may move when a group gets exact positions, which is 0.07 mm on paper. */
-const GROUP_TOLERANCE = 0.25;
-/**
- * How much farther a vertex may move for every px that it is away from the middle of its group.
- *
- * Corrections of shapes add up: 1.62 for φ makes such sides 0.12% too long, and tiles that were joined one by one are
- * off by about as much again. Designs like that are what exact positions are for. Nothing but the size of the whole
- * changes a little, because each tile keeps its shape within SHAPE_TOLERANCE and the joins stay the same. If there is a
- * crop, recognizeDesign also checks what it cuts off.
- */
-const TOLERANCE_PER_PX = 0.0025;
 
 type Readings = ReadonlyMap<TileDefId, TileReading>;
 
@@ -59,7 +48,7 @@ export interface RebuiltGroup {
   readonly readings: ReadonlyMap<TileDefId, TileReading>;
   /** Other shapes would fit together as well. */
   readonly hasOtherChoice: boolean;
-  /** Some vertex moves by more than GROUP_TOLERANCE. */
+  /** Some vertex moves by more than RECOGNIZE.move. */
   readonly isStretched: boolean;
 }
 
@@ -67,7 +56,7 @@ const MAX_TRIES = 50;
 
 /**
  * Gives a group exact positions, with the most likely shapes that fit together. Shapes that are `certain` stay as they
- * are. If no choice fits, the result is about the first one. A choice that moves vertices by more than GROUP_TOLERANCE
+ * are. If no choice fits, the result is about the first one. A choice that moves vertices by more than RECOGNIZE.move
  * only counts if all others do as well, and only if the group `mayStretch`.
  */
 export function rebuildGroup(
@@ -99,7 +88,7 @@ export function rebuildGroup(
   }
   const attempt = (readings: Readings): Attempt => ({
     readings,
-    found: putTogether(group, readings, mayStretch ? TOLERANCE_PER_PX : 0),
+    found: putTogether(group, readings, mayStretch ? RECOGNIZE.movePerPx : 0),
   });
   let best = attempt(first);
   let hasOtherChoice = false;
@@ -125,7 +114,7 @@ interface Assembled {
   readonly moved: number;
 }
 
-const hardlyMoves = ({ found }: Attempt): boolean => found.ok && found.value.moved <= GROUP_TOLERANCE;
+const hardlyMoves = ({ found }: Attempt): boolean => found.ok && found.value.moved <= RECOGNIZE.move;
 
 /**
  * Tells whether joined sides are equally long in a choice, which may not have all tiles yet. Otherwise there would soon
@@ -192,7 +181,7 @@ export function putTogether(
   const middle = vertexMean(saved);
   const tooFar = saved
     .map((vertex, i) => ({ vertex, by: distance(vertex, apply(place, defined(exact[i], 'vertex'))) }))
-    .filter(({ vertex, by }) => by > GROUP_TOLERANCE + tolerancePerPx * distance(vertex, middle));
+    .filter(({ vertex, by }) => by > RECOGNIZE.move + tolerancePerPx * distance(vertex, middle));
   if (tooFar.length > 0)
     return err({ kind: 'moved', by: tooFar.reduce((most, { by }) => Math.max(most, by), 0) });
   const group: ExactGroup = {

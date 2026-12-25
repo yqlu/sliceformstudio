@@ -13,7 +13,7 @@ import {
   subtract,
 } from '../geometry/vector.ts';
 import type { SpecEnd, StrandSpec } from '../model/tile.ts';
-import { AT_EDGE } from './strand.ts';
+import { PRESET } from '../tolerances.ts';
 
 /** Half a strand: it enters the tile at an edge and goes on until it meets another ray. */
 export interface Ray {
@@ -50,9 +50,6 @@ interface Pair {
   readonly angle: number;
 }
 
-/** Below this, a cross product of unit vectors counts as 0. */
-const PARALLEL = 1e-6;
-
 /**
  * px. The angles of strands at an edge are rounded, by some 0.0005 radians. So parallel rays from a neighbour's
  * strands seem to meet after all, but always farther away than this.
@@ -69,7 +66,10 @@ const TOO_FAR = 10_000;
  * In tiles with simple angles, a ray often leads exactly to where another one starts, for example at 36 degrees in a
  * triangle with angles of 72, 72 and 36. `rounding` is how many px it can miss by then.
  */
-export function pairRays(rays: readonly Ray[], rounding: number = AT_EDGE): readonly StrandSpec[] | null {
+export function pairRays(
+  rays: readonly Ray[],
+  rounding: number = PRESET.place,
+): readonly StrandSpec[] | null {
   // A pair has one ray that leans to each side, so without as many of both it can't work out. Finding that out by
   // trying took half a minute for an 18-sided tile.
   const leaning = (side: 1 | -1) => rays.filter(({ turn }) => turn * side > 0).length;
@@ -111,11 +111,11 @@ function joinRays(first: Ray, second: Ray, rounding: number): Pair | null {
     angleBetween(subtract(first.to, first.from), subtract(second.to, second.from)).toFixed(1),
   );
   const det = cross(first.heading, second.heading);
-  if (Math.abs(det) <= PARALLEL) {
+  if (Math.abs(det) <= PRESET.sine) {
     // On one line, in whichever direction they point.
     const apart = cross(first.heading, subtract(second.to, first.from));
     // Written so that NaN is refused as well.
-    if (!(Math.abs(apart) < PARALLEL)) return null;
+    if (!(Math.abs(apart) < PRESET.sine)) return null;
     return { rays, corners: [], length: Math.round(distance(first.from, second.from)), angle };
   }
   const between = subtract(first.from, second.from);

@@ -22,6 +22,7 @@ import {
 } from '../model/designIndex.ts';
 import { changeJoins, changeTiles } from '../model/group.ts';
 import type { TileDef } from '../model/tile.ts';
+import { APART } from '../tolerances.ts';
 import { measuredGroup, replaceGroup, shifted } from './changeGroup.ts';
 import type { CommandError } from './command.ts';
 import { exactSingle } from './exactGroups.ts';
@@ -144,7 +145,7 @@ function freeSpotFor(index: DesignIndex, id: GroupId): Point<'canvas'> {
     const by = scale(COPY_STEP, steps);
     const isFree = copied.every((at) => {
       const moved = add(at, by);
-      return !taken.some((other) => samePlace(other, moved));
+      return !taken.some((other) => samePlace(other, moved, APART));
     });
     if (isFree) return by;
   }

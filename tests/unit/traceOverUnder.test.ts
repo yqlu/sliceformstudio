@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { samePlace } from '../../src/core/geometry/vector.ts';
+import { APART } from '../../src/core/tolerances.ts';
 import { type Decision, decideLevel } from '../../src/core/trace/overUnder.ts';
 import { recordedScenario, type XY } from '../support/recordings.ts';
 
@@ -40,7 +41,7 @@ describe('decideLevel', () => {
   );
   const levelsAt = ({ over, under }: UnitCase, stops: readonly (readonly XY[])[]) => {
     const touches = (points: readonly XY[]) =>
-      points.some(([x, y]) => stops.flat().some((at) => samePlace({ x, y }, { x: at[0], y: at[1] })));
+      points.some(([x, y]) => stops.flat().some((at) => samePlace({ x, y }, { x: at[0], y: at[1] }, APART)));
     return { over: touches(over), under: touches(under) };
   };
   const decide = (unit: UnitCase) => {

@@ -3,6 +3,7 @@ import { EDGE_UNIT } from '../geometry/numeric.ts';
 import { apply, type Point } from '../geometry/space.ts';
 import { add, norm, samePlace, scale, subtract } from '../geometry/vector.ts';
 import type { StrandEnd } from '../pattern/strand.ts';
+import { APART } from '../tolerances.ts';
 import { crossesBetween, type Path, type Step, strandOf } from './path.ts';
 import type { TileStrands } from './tileStrands.ts';
 
@@ -92,7 +93,7 @@ function joinSteps(steps: readonly Step[]): readonly Section[] {
 /** The point where they meet is there once, unless the strip jumps at a non-planar join. */
 function goOn(section: Section, next: Section): Section {
   const [end, start] = [defined(section.at(-1), 'end'), defined(next[0], 'start')];
-  return [...section, ...(samePlace(end.at, start.at) ? next.slice(1) : next)];
+  return [...section, ...(samePlace(end.at, start.at, APART) ? next.slice(1) : next)];
 }
 
 /**

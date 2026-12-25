@@ -1,5 +1,5 @@
 import { defined } from '../brand.ts';
-import { near, TOLERANCE } from '../geometry/numeric.ts';
+import { near } from '../geometry/numeric.ts';
 import { distanceToSegment, intersect } from '../geometry/segment.ts';
 import type { Point } from '../geometry/space.ts';
 import { cross, distance, dot, type Line, samePlace, scale, subtract } from '../geometry/vector.ts';
@@ -10,6 +10,7 @@ import {
   type StrandEnd,
   segmentsOf,
 } from '../pattern/strand.ts';
+import { SAME, TOUCHING } from '../tolerances.ts';
 
 /**
  * Adds the crossings within 1% of a corner or an end of a strand. Motifs leave them out, and cropping can bring an
@@ -61,10 +62,10 @@ function spotOn(
   const { vertices, start, end } = defined(strands[strand], 'strand');
   const segments = segmentsOf(vertices);
   const line = defined(segments[segment], 'segment');
-  const vertex = t < 0.01 ? segment : t > 0.99 ? segment + 1 : null;
+  const vertex = t < TOUCHING ? segment : t > 1 - TOUCHING ? segment + 1 : null;
   // A strand can also have a corner right at its end. Files have some that are 0.001 px from it.
   const ends = [start, end].filter(
-    ({ point }, i) => vertex === (i === 0 ? 0 : segments.length) || distance(point, at) < ON_LINE,
+    ({ point }, i) => vertex === (i === 0 ? 0 : segments.length) || distance(point, at) < SAME.place,
   );
   const [before, after] = vertex === null ? [] : [segments[vertex - 1], segments[vertex]];
   if (before && after) {
@@ -75,14 +76,9 @@ function spotOn(
   return { name: `segment ${segment}`, segments: [line], ends, ways: [scale(ahead, -1), ahead] };
 }
 
-/**
- * px. A strand can run along a crop line at this distance, and then a strand that is cut there ends just beside it.
- * Rounding does the same in corners.
- */
-const ON_LINE = 0.02;
-
 /** Segments that are parallel but for rounding meet anywhere, so look at both when they are said to meet. */
-const isOn = (point: Point<'tile'>, line: Line<'tile'>): boolean => distanceToSegment(point, line) < ON_LINE;
+const isOn = (point: Point<'tile'>, line: Line<'tile'>): boolean =>
+  distanceToSegment(point, line) < SAME.place;
 
 type Side = 'left' | 'right' | null;
 
@@ -95,7 +91,7 @@ function sidesOf(here: Spot, there: Spot): readonly [Side, Side] {
   const turn = angleFrom(back, ahead);
   const sideOf = (way: Point<'tile'>): Side => {
     const angle = angleFrom(back, way);
-    if (Math.min(angle, Math.abs(angle - turn), 2 * Math.PI - angle) < 1e-3) return null;
+    if (Math.min(angle, Math.abs(angle - turn), 2 * Math.PI - angle) < SAME.sine) return null;
     return angle < turn ? 'left' : 'right';
   };
   return [sideOf(there.ways[0]), sideOf(there.ways[1])];
@@ -123,20 +119,15 @@ function isWorthCrossing(here: Spot, there: Spot): boolean {
 
 /** Whether two strands meet where both of them end, so that the ends say whether they cross. */
 const meetAtEnds = (at: Point<'tile'>, one: StrandEnd, other: StrandEnd): boolean =>
-  [one, other].every((end) => distance(end.point, at) < ON_LINE) ||
+  [one, other].every((end) => distance(end.point, at) < SAME.place) ||
   (one.edge !== null && isSamePlace(one, other));
-
-/**
- * px. Ends that are further apart are not at one place of a crop line. Strands count as crossing there within
- * 0.001 of the line, which is this much if the line is 10000 px long.
- */
-const CROP_LINE_REACH = 10;
 
 /** Whether two ends of strands in one tile are at the same place of an edge or crop line. */
 export const isSamePlace = (one: StrandEnd, other: StrandEnd): boolean =>
   one.edge === other.edge &&
-  near(one.proportion, other.proportion, TOLERANCE.proportion) &&
-  samePlace(one.point, other.point, CROP_LINE_REACH);
+  (one.edge === null
+    ? samePlace(one.point, other.point, SAME.end)
+    : near(one.proportion, other.proportion, SAME.proportion));
 
 /**
  * Strands that cross right before a crop line can end so close to each other that their ends count as crossing as

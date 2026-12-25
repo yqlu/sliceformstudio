@@ -10,6 +10,8 @@ export default defineConfig({
   outDir: './dist',
   // Keep the legacy URLs: /gallery.html, /app.html?template=...
   build: { format: 'file' },
+  // It covers the bottom of the canvas.
+  devToolbar: { enabled: false },
   integrations: [react()],
   vite: { plugins: [tailwindcss()] },
 });

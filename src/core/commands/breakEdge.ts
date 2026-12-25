@@ -5,7 +5,7 @@ import type { Design, EdgeRef, Join, MeasuredGroup } from '../model/design.ts';
 import { type DesignIndex, indexDesign } from '../model/designIndex.ts';
 import { shapeEdges } from '../model/shape.ts';
 import type { CommandError } from './command.ts';
-import { edgeOf, hasEdge, withoutJoinsOf } from './edges.ts';
+import { edgeOf, hasEdge, withoutJoinOf } from './edges.ts';
 import { measuredGroup, replaceGroup, shifted } from './groups.ts';
 
 /** How far each half moves away from the other, as a part of the edge's length. */
@@ -17,13 +17,12 @@ const BREAK_SHIFT = 0.2;
  */
 export function breakEdge(design: Design, edge: EdgeRef, newId: () => string): Result<Design, CommandError> {
   const index = indexDesign(design);
-  const partner = hasEdge(index, edge) ? index.partner(edge)?.edge : undefined;
-  if (!partner) return err({ kind: 'notFound' });
+  if (!hasEdge(index, edge)) return err({ kind: 'notFound' });
+  const partner = index.partner(edge)?.edge;
+  if (!partner) return err({ kind: 'notJoined' });
   const group = measuredGroup(index, index.tile(edge.tile).group.id);
-  if (partner.tile === edge.tile) {
-    // A tile joined to itself can't be split. The legacy app fails halfway here.
-    return ok(replaceGroup(design, group.id, [withoutJoinsOf(group, [edge])]));
-  }
+  // A tile joined to itself can't be split.
+  if (partner.tile === edge.tile) return ok(replaceGroup(design, group.id, [withoutJoinOf(group, edge)]));
 
   const { reached } = chooseCut(cutAt(index, edge.tile, partner.tile), cutAt(index, partner.tile, edge.tile));
   const away = awayFromPartner(index, edge);

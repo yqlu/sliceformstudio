@@ -50,9 +50,9 @@ export const freeEdges = (index: DesignIndex, tiles: readonly PlacedTile[]): rea
 export const lieOnEachOther = (a: Line<'group'>, b: Line<'group'>): boolean =>
   samePlace(a[0], b[1]) && samePlace(a[1], b[0]);
 
-/** The group without the joins of these edges. */
-export function withoutJoinsOf(group: MeasuredGroup, edges: readonly EdgeRef[]): MeasuredGroup {
-  const stays = ({ a, b }: Join) => !edges.some((edge) => sameEdge(edge, a) || sameEdge(edge, b));
+/** The group without the join of this edge. */
+export function withoutJoinOf(group: MeasuredGroup, edge: EdgeRef): MeasuredGroup {
+  const stays = ({ a, b }: Join) => !sameEdge(edge, a) && !sameEdge(edge, b);
   return {
     ...group,
     planarJoins: group.planarJoins.filter(stays),

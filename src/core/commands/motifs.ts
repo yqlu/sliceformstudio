@@ -33,7 +33,7 @@ export function setMotifs(
 export function inferMotifs(design: Design): Result<Design, CommandError> {
   const index = indexDesign(design);
   const tiles = allTiles(index).filter(({ def }) => def.motif.kind === 'infer');
-  if (tiles.length === 0) return err({ kind: 'notFound' });
+  if (tiles.length === 0) return err({ kind: 'nothingToInfer' });
   const inferred = new Map<TileId, readonly StrandSpec[]>();
   for (const { id, def } of tiles) {
     const lines = shapeEdges(def.shape);

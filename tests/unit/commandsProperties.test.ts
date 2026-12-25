@@ -386,6 +386,8 @@ test('any sequence of commands keeps the design valid, never throws and changes 
     'joinEdges edgeAlreadyJoined',
     'joinEdges edgeLengthMismatch',
     'joinEdges notFound',
+    'breakEdge notJoined',
+    'inferMotifs nothingToInfer',
     'deleteTileDef tileDefInUse',
   ]) {
     expect(done.get(refusal) ?? 0, refusal).toBeGreaterThan(5);

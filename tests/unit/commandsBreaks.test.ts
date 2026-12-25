@@ -65,7 +65,7 @@ test('an edge that is not joined cannot be broken', () => {
   const index = indexDesign(design);
   const free = [0, 1, 2, 3].map((e) => edgeAt(design, [0, 0, e])).find((edge) => !index.partner(edge));
   const command = { kind: 'breakEdge', edge: defined(free, 'free edge') } as const;
-  expect(() => mustRun(design, command, idSource('new'))).toThrow('notFound');
+  expect(() => mustRun(design, command, idSource('new'))).toThrow('notJoined');
 });
 
 test('tiles keep their ids, so crop points and colors stay on them', () => {

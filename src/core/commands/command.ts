@@ -36,5 +36,9 @@ export type CommandError = {
     /** One of the two edges has a partner. An edge has at most one. */
     | 'edgeAlreadyJoined'
     /** Both edges are in one group, so none of them can move to the other. Planar mode has to be off for that. */
-    | 'alreadyConnected';
+    | 'alreadyConnected'
+    /** The edge to break has no partner. */
+    | 'notJoined'
+    /** No tile on the canvas has an inferred motif. */
+    | 'nothingToInfer';
 };

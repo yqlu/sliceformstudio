@@ -163,7 +163,7 @@ test('a tile whose strands cannot be paired does not stop the others', () => {
 
 test('says so when no tile has an inferred motif', () => {
   const canvas = new Canvas(recorded.unevenEdges.input);
-  expect(() => canvas.play({ actions: [{ do: 'infer' }] })).toThrow('notFound');
+  expect(() => canvas.play({ actions: [{ do: 'infer' }] })).toThrow('nothingToInfer');
 });
 
 describe('strands from an earlier time', () => {

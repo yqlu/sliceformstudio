@@ -1,0 +1,48 @@
+import type { CutStrandIndex, GroupId, StripIndex, TileId } from '../brand.ts';
+import type { Point } from '../geometry/space.ts';
+import type { Strand } from '../pattern/strand.ts';
+
+/**
+ * Outer array: split at creases. Inner array: split at slits. Also the JSON strip input format.
+ * Closed strips repeat their first segment at the end, as a tab to glue the loop shut.
+ */
+export type StripLengths = readonly (readonly number[])[];
+
+export interface CutStrandRef {
+  readonly tile: TileId;
+  readonly strand: CutStrandIndex;
+}
+
+/** A chain of strands across joined tiles, which is one piece of paper. */
+export interface Strip {
+  /** Restarts at 0 in each group. */
+  readonly index: StripIndex;
+  readonly path: readonly { readonly strand: CutStrandRef; readonly reversed: boolean }[];
+  readonly closed: boolean;
+  /** At the first real crossing. Not the same as the legacy res.direction. */
+  readonly startsOver: boolean;
+  readonly extended: { readonly start: boolean; readonly end: boolean };
+  readonly lengths: StripLengths;
+}
+
+export interface TracedGroup {
+  readonly group: GroupId;
+  readonly strips: readonly Strip[];
+  /** What strip paths refer to: each tile's strands after merging nearly parallel segments and cropping. */
+  readonly strands: ReadonlyMap<TileId, readonly Strand[]>;
+}
+
+/** The visible parts of a strip as closed polygons, with the strips that pass over it cut out. */
+export type StripOutline = readonly (readonly Point<'group'>[])[];
+
+export interface CutLine {
+  readonly kind: 'slit' | 'crease' | 'outline';
+  readonly from: Point<'sheet'>;
+  readonly to: Point<'sheet'>;
+}
+
+export type TraceError = {
+  readonly kind: 'inconsistentOverUnder';
+  readonly group: GroupId;
+  readonly at: Point<'group'>;
+};

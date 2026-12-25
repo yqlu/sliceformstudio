@@ -1,0 +1,65 @@
+import type { Degrees, EdgeIndex, TileDefId } from '../brand.ts';
+import type { ExactLength, PiFraction } from '../exact/ring.ts';
+import type { Point } from '../geometry/space.ts';
+
+/**
+ * Tile frame: origin = mean of the vertices (not the area centroid), vertices in file order.
+ * Edge i runs from vertex i to vertex i+1. Edge 0 points along -x for 'regular' and +x for 'exact'.
+ * If a recognized shape sits differently in a legacy file, the difference goes into the placed tile's rotation.
+ */
+export type TileShape = RegularShape | ExactShape | MeasuredShape;
+export interface RegularShape {
+  readonly kind: 'regular';
+  readonly sides: number;
+}
+export interface ExactShape {
+  readonly kind: 'exact';
+  /** Interior angles. angles[i] is the corner at vertex i. */
+  readonly angles: readonly PiFraction[];
+  /** lengths[i] is edge i. */
+  readonly lengths: readonly ExactLength[];
+}
+export interface MeasuredShape {
+  readonly kind: 'measured';
+  readonly vertices: readonly Point<'tile'>[];
+}
+
+/** The recipe for a tile's strands. */
+export type Motif =
+  | { readonly kind: 'none' }
+  | { readonly kind: 'star'; readonly angle: Degrees; readonly depth: number }
+  | { readonly kind: 'rosette'; readonly angle: Degrees; readonly depth: number }
+  | { readonly kind: 'extendedRosette'; readonly angle: Degrees; readonly depth: number }
+  | { readonly kind: 'hankin'; readonly angle: Degrees; readonly offset: number }
+  | { readonly kind: 'infer' }
+  /** A tile whose templates were all deleted is valid and has no strands. */
+  | { readonly kind: 'custom'; readonly templates: readonly CustomTemplate[] };
+
+/**
+ * mirrorExtend: both halves are extended until they meet. mirrorTruncate: both halves stop at their last
+ * control point. The legacy app calls these mirrorCrop and mirrorNoCrop.
+ */
+export type TemplateSymmetry = 'mirrorExtend' | 'mirrorTruncate' | 'none';
+
+export interface CustomTemplate {
+  /** 'every' = edges i in 0..n-1 with (i - start) % interval === 0, each paired with (i + span) mod n. */
+  readonly edges:
+    | { readonly kind: 'every'; readonly interval: number; readonly start: number; readonly span: number }
+    | { readonly kind: 'manual'; readonly pairs: readonly EdgePair[] };
+  /** -0.5 … 0.5, from the middle of the edge towards its first vertex. */
+  readonly startOffset: number;
+  readonly endOffset: number;
+  readonly symmetry: TemplateSymmetry;
+  readonly controlPoints: readonly Point<'edge'>[];
+}
+export interface EdgePair {
+  readonly start: EdgeIndex;
+  readonly end: EdgeIndex;
+  readonly flipped: boolean;
+}
+
+export interface TileDef {
+  readonly id: TileDefId;
+  readonly shape: TileShape;
+  readonly motif: Motif;
+}

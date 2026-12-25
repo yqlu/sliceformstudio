@@ -1,0 +1,33 @@
+import type { EdgeIndex, GroupId, TileDefId } from '../brand.ts';
+import type { Affine } from '../geometry/space.ts';
+import type { ColorGroup, Crop, Design, EdgeRef, StripSettings } from '../model/design.ts';
+import type { Motif, TileDef } from '../model/tile.ts';
+
+export type Command =
+  | { readonly kind: 'addTileDef'; readonly def: TileDef }
+  | { readonly kind: 'duplicateTileDef' | 'deleteTileDef'; readonly def: TileDefId }
+  | {
+      readonly kind: 'setMotifs';
+      readonly motifs: readonly { readonly def: TileDefId; readonly motif: Motif }[];
+    }
+  | { readonly kind: 'placeTile'; readonly def: TileDefId; readonly at: Affine<'group', 'canvas'> }
+  | { readonly kind: 'transformGroup'; readonly group: GroupId; readonly toCanvas: Affine<'group', 'canvas'> }
+  | { readonly kind: 'copyGroup' | 'deleteGroup'; readonly group: GroupId }
+  | {
+      readonly kind: 'joinEdges';
+      readonly fixed: EdgeRef;
+      readonly planar: boolean;
+      /** From the palette: add a copy, already joined. */
+      readonly moving: EdgeRef | { readonly def: TileDefId; readonly edge: EdgeIndex };
+    }
+  | { readonly kind: 'breakEdge'; readonly edge: EdgeRef }
+  | { readonly kind: 'inferMotifs' | 'clearCanvas' }
+  | { readonly kind: 'setCrop'; readonly crop: Crop }
+  | { readonly kind: 'setColors'; readonly colors: readonly ColorGroup[] }
+  | { readonly kind: 'setSettings'; readonly settings: Partial<StripSettings> }
+  /** Not an undo step. Undo keeps the current view. */
+  | { readonly kind: 'setView'; readonly view: Design['view'] };
+
+export type CommandError = {
+  readonly kind: 'edgeLengthMismatch' | 'alreadyConnected' | 'tileDefInUse' | 'notFound';
+};

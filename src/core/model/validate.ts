@@ -1,0 +1,101 @@
+import type { Design, EdgeRef } from './design.ts';
+import { shapeVertices } from './shape.ts';
+
+/** Problems that the types can't rule out. An empty list means the design is sound. */
+export function validateDesign(design: Design): readonly string[] {
+  const problems: string[] = [];
+  const unique = (what: string, ids: readonly string[]) => {
+    const seen = new Set<string>();
+    for (const id of ids) {
+      if (seen.has(id)) problems.push(`${what} id ${id} is used twice`);
+      seen.add(id);
+    }
+    return seen;
+  };
+
+  const defs = new Map(design.palette.map((def) => [def.id, def]));
+  unique(
+    'Tile definition',
+    design.palette.map((def) => def.id),
+  );
+  unique(
+    'Group',
+    design.groups.map((group) => group.id),
+  );
+  unique(
+    'Color',
+    design.colors.map((color) => color.id),
+  );
+  unique(
+    'Tile',
+    design.groups.flatMap((group) => group.tiles.map((tile) => tile.id)),
+  );
+
+  const sides = new Map<string, number>();
+  const groupOf = new Map<string, string>();
+  for (const group of design.groups) {
+    if (group.tiles.length === 0) problems.push(`Group ${group.id} has no tiles`);
+    for (const tile of group.tiles) {
+      const def = defs.get(tile.def);
+      if (!def) problems.push(`Tile ${tile.id} uses missing definition ${tile.def}`);
+      else sides.set(tile.id, shapeVertices(def.shape).length);
+      groupOf.set(tile.id, group.id);
+      if (def && group.kind === 'exact' && def.shape.kind === 'measured') {
+        problems.push(`Tile ${tile.id} is in an exact group but has a measured shape`);
+      }
+      for (const strand of tile.ownStrands ?? []) {
+        for (const end of [strand.start, strand.end]) {
+          if (end.edge < 0 || end.edge >= (sides.get(tile.id) ?? 0)) {
+            problems.push(`A strand of tile ${tile.id} ends on missing edge ${end.edge}`);
+          }
+        }
+      }
+    }
+  }
+
+  const checkEdge = (where: string, edge: EdgeRef) => {
+    const count = sides.get(edge.tile);
+    if (count === undefined) problems.push(`${where} refers to missing tile ${edge.tile}`);
+    else if (!Number.isInteger(edge.edge) || edge.edge < 0 || edge.edge >= count) {
+      problems.push(`${where} refers to missing edge ${edge.edge} of tile ${edge.tile}`);
+    }
+  };
+
+  for (const group of design.groups) {
+    const joins = [...(group.kind === 'measured' ? group.planarJoins : []), ...group.nonPlanarJoins];
+    const joined = new Set<string>();
+    for (const { a, b } of joins) {
+      for (const edge of [a, b]) {
+        checkEdge(`A join in group ${group.id}`, edge);
+        if (sides.has(edge.tile) && groupOf.get(edge.tile) !== group.id) {
+          problems.push(`A join in group ${group.id} refers to tile ${edge.tile} of another group`);
+        }
+        const key = `${edge.tile}/${edge.edge}`;
+        if (joined.has(key)) problems.push(`Edge ${key} is joined twice`);
+        joined.add(key);
+      }
+    }
+  }
+
+  for (const point of design.crop.points) {
+    if (point.kind === 'edgeMidpoint') {
+      checkEdge('A crop point', point.edge);
+      continue;
+    }
+    const count = sides.get(point.tile);
+    if (count === undefined) problems.push(`A crop point refers to missing tile ${point.tile}`);
+    else if (point.kind === 'vertex' && !(point.vertex >= 0 && point.vertex < count)) {
+      problems.push(`A crop point refers to missing vertex ${point.vertex} of tile ${point.tile}`);
+    }
+  }
+
+  for (const color of design.colors) {
+    for (const ref of color.strips.flat()) {
+      if (!groupOf.has(ref.tile)) problems.push(`Color ${color.name} refers to missing tile ${ref.tile}`);
+      else if (!Number.isInteger(ref.strand) || ref.strand < 0) {
+        problems.push(`Color ${color.name} refers to impossible strand ${ref.strand}`);
+      }
+    }
+  }
+  return problems;
+}

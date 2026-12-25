@@ -1,0 +1,270 @@
+import type { EdgeIndex, Radians, StrandIndex } from '../brand.ts';
+import { defined, radians, strandIndex } from '../brand.ts';
+import { near, round6, sortedBy, TOLERANCE } from '../geometry/numeric.ts';
+import { intersect } from '../geometry/segment.ts';
+import type { Point } from '../geometry/space.ts';
+import { angleBetween, direction, distance, type Line, samePlace, subtract } from '../geometry/vector.ts';
+import type { TemplateSymmetry } from '../model/tile.ts';
+
+/** What a motif generator emits, before it is placed on real edges. */
+export interface StrandSpec {
+  readonly start: { readonly edge: EdgeIndex; readonly proportion: number };
+  readonly end: { readonly edge: EdgeIndex; readonly proportion: number };
+  readonly path:
+    | {
+        readonly kind: 'edgeRelative';
+        readonly points: readonly Point<'edge'>[];
+        readonly symmetry: TemplateSymmetry;
+      }
+    /** Corners between the two ends. */
+    | { readonly kind: 'absolute'; readonly points: readonly Point<'tile'>[] };
+  /** Index into a custom motif's templates, for the optimizer. */
+  readonly template?: number;
+}
+
+export interface StrandEnd {
+  /** null: ends on a crop line. */
+  readonly edge: EdgeIndex | null;
+  /** 1 is the first end of the edge or crop line, 0 the second. */
+  readonly proportion: number;
+  /** Between the strand and the edge or crop line. */
+  readonly angle: Radians;
+  readonly point: Point<'tile'>;
+  /** Another strand of this tile ends at the same place. On a tile edge, this is judged before cropping. */
+  readonly crosses: boolean;
+}
+
+export interface Crossing {
+  readonly point: Point<'tile'>;
+  /** The straight piece it is on, counted from the start. */
+  readonly segment: number;
+  /** Position along that piece, 0 to 1. */
+  readonly t: number;
+  /** The strand it crosses, which can be this one. Position in the same list as this strand. */
+  readonly other: number;
+}
+
+/** One polyline crossing a tile from edge to edge. */
+export interface Strand {
+  readonly start: StrandEnd;
+  readonly end: StrandEnd;
+  /** Including both ends. */
+  readonly vertices: readonly Point<'tile'>[];
+  /** In order from start to end. */
+  readonly crossings: readonly Crossing[];
+  /** Position in the uncropped list. Two pieces of a cropped strand share it. */
+  readonly source: StrandIndex;
+  readonly template?: number;
+}
+
+/** A strand whose shape is known but whose angles and crossings are not. */
+export interface StrandPath {
+  readonly start: PathEnd;
+  readonly end: PathEnd;
+  readonly corners: readonly Point<'tile'>[];
+  readonly source: StrandIndex;
+  readonly template?: number;
+}
+export interface PathEnd {
+  /** Index into the list of lines given to finishStrands. */
+  readonly line: number;
+  readonly proportion: number;
+  readonly point: Point<'tile'>;
+}
+
+/** One strand end as seen from the line it sits on. */
+export interface EdgeEnd {
+  readonly strand: number;
+  readonly atStart: boolean;
+  readonly proportion: number;
+  readonly angle: number;
+}
+
+/**
+ * Works out angles and crossings.
+ *
+ * `lines` holds the tile's edges, followed by any crop lines. `edgeCount` says where the crop lines start.
+ * `before` is given after cropping: for each tile edge, the ends that were on it before. They decide whether
+ * an end crosses, because its neighbour may have been cropped away.
+ */
+export function finishStrands(
+  paths: readonly StrandPath[],
+  lines: readonly Line<'tile'>[],
+  edgeCount: number = lines.length,
+  before?: readonly (readonly EdgeEnd[])[],
+): readonly Strand[] {
+  const vertices = paths.map((path) => [path.start.point, ...path.corners, path.end.point]);
+  const angles = paths.map((path, i) => {
+    const own = defined(vertices[i], 'strand vertices');
+    const angleAt = (end: PathEnd, neighbour: Point<'tile'> | undefined) =>
+      radians(
+        round6(
+          angleBetween(
+            subtract(defined(neighbour, 'neighbouring vertex'), end.point),
+            direction(defined(lines[end.line], 'line')),
+          ),
+        ),
+      );
+    return { start: angleAt(path.start, own[1]), end: angleAt(path.end, own[own.length - 2]) };
+  });
+
+  const crossesStart = paths.map(() => false);
+  const crossesEnd = paths.map(() => false);
+  const onLine = endsByLine(paths, angles, lines.length);
+  onLine.forEach((ends, line) => {
+    for (const { end, crosses } of judgeCrossing(ends, before?.[line])) {
+      (end.atStart ? crossesStart : crossesEnd)[end.strand] = crosses;
+    }
+  });
+
+  const crossings = findCrossings(vertices);
+  const finish = (end: PathEnd, angle: Radians, crosses: boolean): StrandEnd => ({
+    edge: end.line < edgeCount ? (end.line as EdgeIndex) : null,
+    proportion: end.proportion,
+    angle,
+    point: end.point,
+    crosses,
+  });
+  return paths.map((path, i) => ({
+    start: finish(path.start, defined(angles[i], 'angles').start, defined(crossesStart[i], 'start')),
+    end: finish(path.end, defined(angles[i], 'angles').end, defined(crossesEnd[i], 'end')),
+    vertices: defined(vertices[i], 'strand vertices'),
+    crossings: defined(crossings[i], 'crossings'),
+    source: path.source,
+    ...(path.template === undefined ? {} : { template: path.template }),
+  }));
+}
+
+/** For each tile edge, the strand ends on it, by proportion and then angle. Tracing depends on this order. */
+export function edgeEnds(strands: readonly Strand[], edgeCount: number): readonly (readonly EdgeEnd[])[] {
+  const ends: EdgeEnd[][] = Array.from({ length: edgeCount }, () => []);
+  strands.forEach((strand, i) => {
+    // A strand that returns to the edge it started from is only listed once, by its start.
+    const { start, end } = strand;
+    if (start.edge !== null) {
+      ends[start.edge]?.push({ strand: i, atStart: true, proportion: start.proportion, angle: start.angle });
+    }
+    if (end.edge !== null && end.edge !== start.edge) {
+      ends[end.edge]?.push({ strand: i, atStart: false, proportion: end.proportion, angle: end.angle });
+    }
+  });
+  return ends.map(byPosition);
+}
+
+const byPosition = (ends: readonly EdgeEnd[]): EdgeEnd[] =>
+  sortedBy(
+    sortedBy(ends, (end) => end.angle),
+    (end) => end.proportion,
+  );
+
+function endsByLine(
+  paths: readonly StrandPath[],
+  angles: readonly { readonly start: Radians; readonly end: Radians }[],
+  lineCount: number,
+): readonly (readonly EdgeEnd[])[] {
+  const ends: EdgeEnd[][] = Array.from({ length: lineCount }, () => []);
+  paths.forEach(({ start, end }, i) => {
+    const angle = defined(angles[i], 'angles');
+    ends[start.line]?.push({ strand: i, atStart: true, proportion: start.proportion, angle: angle.start });
+    if (end.line !== start.line) {
+      ends[end.line]?.push({ strand: i, atStart: false, proportion: end.proportion, angle: angle.end });
+    }
+  });
+  return ends.map(byPosition);
+}
+
+/** An end crosses when the next or previous end on the same line is at the same position. */
+function judgeCrossing(ends: readonly EdgeEnd[], before: readonly EdgeEnd[] = ends) {
+  const crossesAt = (i: number) => {
+    const here = defined(before[i], 'edge end').proportion;
+    return [before[i - 1], before[i + 1]].some(
+      (other) => other !== undefined && near(other.proportion, here, TOLERANCE.proportion),
+    );
+  };
+  return before.flatMap((original, i) => {
+    const end = before === ends ? original : ends.find((candidate) => sameEnd(candidate, original));
+    return end ? [{ end, crosses: crossesAt(i) }] : [];
+  });
+}
+
+export const sameEnd = (
+  a: Pick<EdgeEnd, 'angle' | 'proportion'>,
+  b: Pick<EdgeEnd, 'angle' | 'proportion'>,
+): boolean =>
+  near(a.angle, b.angle, TOLERANCE.angle) && near(a.proportion, b.proportion, TOLERANCE.proportion);
+
+function findCrossings(polylines: readonly (readonly Point<'tile'>[])[]): readonly (readonly Crossing[])[] {
+  const pieces = polylines.map(segmentsOf);
+  return pieces.map((own) =>
+    own.flatMap((piece, segment) => {
+      const found = pieces.flatMap((others, other) =>
+        others.flatMap((otherPiece): Crossing[] => {
+          const meeting = intersect(piece, otherPiece);
+          return meeting?.kind === 'crossing' ? [{ point: meeting.point, segment, t: meeting.t, other }] : [];
+        }),
+      );
+      return sortedBy(found, (crossing) => crossing.t);
+    }),
+  );
+}
+
+export const segmentsOf = (vertices: readonly Point<'tile'>[]): readonly Line<'tile'>[] =>
+  vertices.slice(1).map((vertex, i) => [defined(vertices[i], 'vertex'), vertex]);
+
+export interface Stop {
+  readonly point: Point<'tile'>;
+  readonly crossing: boolean;
+}
+
+/**
+ * Both ends, corners and crossings in order, without neighbours that are within a pixel of each other.
+ * The optimizer counts segments along this list.
+ */
+export function stopsOf(strand: Strand): readonly Stop[] {
+  const last = strand.vertices.length - 1;
+  const all = strand.vertices.flatMap((vertex, i): Stop[] => {
+    const crossing = i === 0 ? strand.start.crosses : i === last ? strand.end.crosses : false;
+    const between = strand.crossings
+      .filter((c) => c.segment === i)
+      .map((c) => ({ point: c.point, crossing: true }));
+    return [{ point: vertex, crossing }, ...between];
+  });
+  return all
+    .filter((stop, i) => i === 0 || !samePlace(stop.point, defined(all[i - 1], 'stop').point))
+    .map(({ point, crossing }) => ({ point: { x: round6(point.x), y: round6(point.y) }, crossing }));
+}
+
+/** Outer list: split at creases. Inner list: split at slits. */
+export function strandLengths(strand: Strand): readonly (readonly number[])[] {
+  return segmentsOf(strand.vertices).map(([a, b], segment) => {
+    const length = round6(distance(a, b));
+    const cuts = [0, ...strand.crossings.filter((c) => c.segment === segment).map((c) => c.t), 1];
+    return cuts.slice(1).map((t, i) => round6((t - defined(cuts[i], 'cut')) * length));
+  });
+}
+
+/**
+ * For each strand of `from`, the one in `to` with the same shape, whichever way round it runs.
+ * Files list strands in a different order than the generators do.
+ */
+export function matchStrands(
+  from: readonly Strand[],
+  to: readonly Strand[],
+): readonly (StrandIndex | null)[] {
+  const taken = new Set<number>();
+  return from.map((strand) => {
+    const match = to.findIndex(
+      (candidate, i) =>
+        !taken.has(i) &&
+        candidate.vertices.length === strand.vertices.length &&
+        (sameVertices(strand.vertices, candidate.vertices) ||
+          sameVertices(strand.vertices, candidate.vertices.toReversed())),
+    );
+    if (match < 0) return null;
+    taken.add(match);
+    return strandIndex(match);
+  });
+}
+
+const sameVertices = (a: readonly Point<'tile'>[], b: readonly Point<'tile'>[]): boolean =>
+  a.every((p, i) => samePlace(p, defined(b[i], 'vertex'), 0.05));

@@ -20,6 +20,10 @@ Everything in these tables is fixed, one commit each, with a test that names the
 | **New.** Over and under are decided by place, within 1 px, and plain ends count as crossings. If a crop line passes just behind a crossing, or tiles overlap, strips clash that don't have to. | Go by the strips that really cross. | `traceModel.js:1061` |
 | **New.** Where a strip goes over an edge and another one ends there, only one of the two tiles knows that they cross. Whether there is a slit depends on the order of the tiles. | A crossing counts if either tile sees it. | `traceModel.js:88`, `over-under` |
 | **New.** If a crop line cuts a strand close to its first corner, its angle changes, and the strip ends at the edge of the tile instead of going on. | Match strands as they are before cropping. | `patternModel.js:33` |
+| **New.** Crossings within 1% of a corner or an end of a strand get no slits, so the strips can't be put together there. | Count every crossing when tracing. A corner that only touches a strand still gets none. Motifs and the optimizer keep the old rule, because strands that bend at the same place are no crossing for them. | `2D.js:123` |
+| **New.** If a crop line passes less than 1 px behind a crossing, the slit is at the very end of the paper. On a long crop line, the same crossing can also give two slits. | Extend the strip like at any other crossing, with one slit. | `crop-clicks` |
+| **New.** A strip that bounces into a strand at the same angle folds back on itself, but gets no crease there. | Every bounce is a crease. | `traceModel.js:88` |
+| **New.** If a strip bends within 1 px of the crossing where it goes under, both strips are drawn on top of each other. | Leave the usual gap. | commit `1e067db` |
 | **New.** In the drawing, a strip that jumps at a non-planar join got a line across the design, and a loop that crosses one strip twice went over both times. | Draw them as they are. | commits `4434887`, `ec381ae` |
 | **New.** A strand that starts and ends on the same edge is listed there only once, by its start. Its other end is left hanging and the neighbour's crossing is missed. | List both ends, and match ends instead of strands. | `patternModel.js:9` |
 | A loop made of one strand with no crossing at the seam stops strip view from opening. | Trace it like any other loop. | `traceModel.js:876` |
@@ -109,7 +113,7 @@ The new design removes many of them by itself: strips are always computed from t
 
 **Strips and export**
 - A reopened painted design can't be saved until strip view has been opened (`serializeModel.js:191`).
-- Where two strips cross twice in a row close together, the end of the lower one is cut out of the upper one, up to its middle. It shows in 30 places of `starter/18filler`, only in the drawing. Look at it in phase 5 and decide: a fix changes how that starter looks.
+- Where two strips cross twice in a row close together, the end of the lower one is cut out of the upper one, up to its middle. It shows in 36 places of `starter/18filler` and 20 of `starter/pentagonrhomb`, only in the drawing. The fix is small: halfway between the two crossings, the strips change places. It waits for the author's decision, because it changes how those two starters look.
 - The outline switch is ignored after a trace (`traceModel.js:1133`).
 - The sizes in the cutting dialog are out of date after moving the extension slider, and cover all strips instead of the color being downloaded.
 - Mistakes in typed JSON strips give no message, and negative lengths are accepted.
@@ -117,7 +121,17 @@ The new design removes many of them by itself: strips are always computed from t
 **Opening files**
 - After opening a file with an empty palette, every new tile gets the same id (`serializeModel.js:156`). From reading only.
 
+- If a strip crosses another one exactly in its own corner, its lengths contain a 0. The shortest segment in the cutting dialog must not say 0 then.
+- Where cropping removes every other strand at a tile edge, a strip can end with a slit that nothing goes into. Harmless. About half of all random crops have one, no saved design does.
+- Outlines of 1,160 tiles take 0.4 s. A smaller unit for Clipper would help with small designs, not with large ones.
+
+**Inferred motifs**
+- Inferred strands can leave their tile. Mark those tiles, `strandsInside` tells which.
+- After a join or a break next to an inferred tile, its strands are out of date until Infer is pressed again. Show that, or infer again. After a motif change that already happens by itself.
+- `unpairedTiles` lists the inferred tiles whose neighbours' strands can't be paired. Say so in the interface.
+
 **Optimizer**
+- About 1.5% of random runs end with a strand up to 2 px outside its tile. Say so, because the pattern editor would refuse such a motif.
 - All constraints of one type share one target value (`optimizeModel.js:213`).
 - A constraint that fails while being added stays in the list.
 - Picking a straight Star or Hankin strand throws (`optimizeModel.js:117`).

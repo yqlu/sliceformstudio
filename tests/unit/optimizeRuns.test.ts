@@ -14,6 +14,7 @@ import { expectNear, expectPoint, expectSame } from '../support/compare.ts';
 import { designAt, LEGACY_REFUSED, legacyTotal } from '../support/legacyOptimizer.ts';
 import {
   defOf,
+  farthestOutside,
   LegacyDesign,
   optimized,
   type RecordedRun,
@@ -167,8 +168,12 @@ describe('the search tries the same motifs as the legacy one', () => {
 /** The search ends when a round gains less than this, so smaller differences are chance. */
 const ROUNDING = 0.001;
 
-/** Optimizes the picked segments. No constraint may end further off than in the recording. */
-function expectAsGood(design: Design, { constraints: recorded, after }: Run, legacy: LegacyDesign): Design {
+/**
+ * Optimizes the picked segments. No constraint may end further off than in the recording, and no strand further
+ * outside its tile.
+ */
+function expectAsGood(design: Design, run: Run, legacy: LegacyDesign): Design {
+  const { constraints: recorded, after, outcome } = run;
   const picked = recorded.map((constraint) => legacy.constraint(constraint, 'picked'));
   const result = optimized(design, picked);
   valuesOf(result.design, result.constraints).forEach((value, i) => {
@@ -176,6 +181,12 @@ function expectAsGood(design: Design, { constraints: recorded, after }: Run, leg
     if (typeof wanted === 'string') throw new Error(`Recorded ${wanted}`);
     if (!(value <= wanted + ROUNDING)) expect.fail(`constraint ${i} ends at ${value}, recorded ${wanted}`);
   });
+  const variables = outcome.variables.map((variable) => legacy.variable(variable));
+  const recordedDesign = designAt(design, variables, outcome.applied);
+  for (const { def } of variables) {
+    const [outside, limit] = [result.design, recordedDesign].map((d) => farthestOutside(defOf(d, def)));
+    expect(outside).toBeLessThan(defined(limit, 'recorded distance') + ROUNDING);
+  }
   return result.design;
 }
 
@@ -189,6 +200,22 @@ describe('every constraint ends at least as well as in the legacy app', () => {
     const legacy = new LegacyDesign(corpusText(video.design));
     let { design } = legacy;
     for (const run of video.runs) design = expectAsGood(design, run, legacy);
+  });
+});
+
+describe('goes on where the legacy app gives up', () => {
+  test.each([
+    'collinear with a segment that has nothing varied',
+    'equal length, varying a rosette angle and a Hankin angle',
+    'two lengths',
+  ])('%s', (name) => {
+    const run = find(name);
+    const recorded = run.after?.each.map(Number) ?? [];
+    expect(Math.max(...recorded)).toBeGreaterThan(0.9);
+    const legacy = open(run);
+    const constraints = run.constraints.map((constraint) => legacy.constraint(constraint, 'picked'));
+    const result = optimized(legacy.design, constraints);
+    expect(Math.max(...valuesOf(result.design, result.constraints))).toBeLessThan(ROUNDING);
   });
 });
 
@@ -308,9 +335,8 @@ describe('a run', () => {
 
   test('pauses after every try and can be given up', () => {
     const progress = [...optimizeSteps(legacy.design, constraints)];
-    expect(progress.map(({ tried }) => tried)).toEqual(
-      Array.from({ length: run.outcome.evaluations }, (_, i) => i + 1),
-    );
+    expect(progress.length).toBeGreaterThan(run.outcome.evaluations);
+    expect(progress.map(({ tried }) => tried)).toEqual(progress.map((_, i) => i + 1));
     const best = progress.map((p) => p.best);
     expect(best).toEqual([...best].sort((a, b) => b - a));
 

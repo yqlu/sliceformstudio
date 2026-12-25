@@ -34,15 +34,21 @@ export function* optimizeSteps(
   const before = scoreAt(start);
   let best: { readonly at: Vector | null; readonly total: number } = { at: null, total: before.total };
   let tried = 0;
-  const search = powell(start, PRECISION);
-  let step = search.next();
-  while (!step.done) {
-    const { misfit, total } = scoreAt(step.value);
-    if (misfit < before.misfit - NOISE && total < best.total) best = { at: step.value, total };
-    tried += 1;
-    yield { tried, best: best.total };
-    step = search.next(total);
-  }
+  let previous: number;
+  // A search can get stuck because its directions have become too much alike. Starting again from the best
+  // motifs, with fresh directions, then goes on, and otherwise it takes only a few more tries.
+  do {
+    previous = best.total;
+    const search = powell(best.at ?? start, PRECISION);
+    let step = search.next();
+    while (!step.done) {
+      const { misfit, total } = scoreAt(step.value);
+      if (misfit < before.misfit - NOISE && total < best.total) best = { at: step.value, total };
+      tried += 1;
+      yield { tried, best: best.total };
+      step = search.next(total);
+    }
+  } while (best.total < previous - PRECISION);
   return ok((best.at && resultAt(best.at)) ?? { motifs: [], constraints });
 }
 

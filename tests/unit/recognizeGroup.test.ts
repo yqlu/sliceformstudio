@@ -18,7 +18,7 @@ import { type Design, EMPTY_DESIGN, type MeasuredGroup } from '../../src/core/mo
 import { indexDesign } from '../../src/core/model/designIndex.ts';
 import { isKnown } from '../../src/core/model/exactShape.ts';
 import { shapeVertices } from '../../src/core/model/shape.ts';
-import type { Motif } from '../../src/core/model/tile.ts';
+import type { MeasuredShape, Motif } from '../../src/core/model/tile.ts';
 import { validateDesign } from '../../src/core/model/validate.ts';
 import { generateStrands } from '../../src/core/pattern/generate.ts';
 import { recognizeDesign } from '../../src/core/recognize/design.ts';
@@ -30,13 +30,14 @@ const rectangle = (length: number) => [`[${length},1,${length},1]`, ''] as const
 /** With this angle at vertices 1 and 3. */
 const rhombus = (angle: number) => ['', `[${angle},${180 - angle},${angle},${180 - angle}]`] as const;
 
-/** Tiles as someone types them, and the first one on the canvas. */
+/** Tiles as the legacy app saves them after someone types them, and the first one on the canvas. */
 function typedPalette(...tiles: readonly (readonly [lengths: string, angles: string])[]): Design {
   const newId = idSource('def');
   const palette = tiles.map(([lengths, angles]) => {
     const def = typedTileDef({ lengths, angles }, newId);
     if (!def.ok) throw new Error(JSON.stringify(def.error));
-    return def.value;
+    const shape: MeasuredShape = { kind: 'measured', vertices: shapeVertices(def.value.shape) };
+    return { ...def.value, shape };
   });
   const design = { ...EMPTY_DESIGN, palette };
   return mustRun(design, { kind: 'placeTile', def: defined(palette[0], 'tile').id, at: identity() }, newId);

@@ -343,6 +343,37 @@ test.describe('dragging a row', () => {
     expect((await list.listed())[2]?.at(-1)).toBe(30);
   });
 
+  test('scrolls a long list also from above the name of its color', async ({ editor, page }) => {
+    await page.setViewportSize({ width: 1366, height: 650 });
+    const list = new ColorList(editor);
+    await openStrips(editor, 'strata_colored');
+    await list.caret('Red').click();
+    const scrolled = () => list.region.evaluate(({ scrollTop }) => scrollTop);
+    const box = await list.region.boundingBox();
+    if (!box) throw new Error('There is no list');
+    const [x, top] = [box.x + 100, box.y + 30];
+    // From the canvas and from the top bar, so that it never was above a row there.
+    for (const from of [
+      { x: box.x + box.width + 200, y: top },
+      { x, y: box.y - 20 },
+    ]) {
+      await page.mouse.move(x, box.y + 250);
+      await page.mouse.down();
+      await page.mouse.move(x, box.y + 260, { steps: 4 });
+      await expect(list.landing).toHaveCount(1);
+      await page.mouse.move(from.x, from.y, { steps: 4 });
+      await list.region.evaluate((region) => region.scrollTo(0, 900));
+      await page.mouse.move(x, top, { steps: 10 });
+      await expect.poll(scrolled).toBeLessThan(600);
+      await page.keyboard.press('Escape');
+      await page.mouse.up();
+      await expect(list.landing).toHaveCount(0);
+    }
+    // Its name is a button again.
+    await list.brush('Red').click();
+    await expect(list.brush('Red')).toHaveAttribute('aria-pressed', 'true');
+  });
+
   test('Escape puts everything back, and so does letting go beside the list', async ({ editor, page }) => {
     const list = new ColorList(editor);
     await openStrips(editor, PAINTED);

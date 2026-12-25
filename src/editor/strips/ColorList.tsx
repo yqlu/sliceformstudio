@@ -67,7 +67,7 @@ export function ColorList({ view }: { readonly view: StripView }) {
           )
         }
       >
-        <ul ref={list} {...handlers}>
+        <ul ref={list} data-dragging={(drag && drag.by !== 'keyboard') || undefined} {...handlers}>
           {cards.map((card) => {
             const { color, strips } = card;
             const isOpen = opened.has(color) && strips.length > 0;

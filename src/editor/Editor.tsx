@@ -1,4 +1,4 @@
-import './theme.css';
+import './editor.css';
 import { useEffect } from 'react';
 import { ACTIONS } from './actions/all.ts';
 import { listenToKeyboard } from './actions/keyboard.ts';

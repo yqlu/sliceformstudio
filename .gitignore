@@ -14,3 +14,4 @@ dist
 .astro
 test-results
 playwright-report
+static/photos

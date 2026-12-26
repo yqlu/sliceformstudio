@@ -1,0 +1,41 @@
+---
+import { type PhotoName, photo } from './photos.ts';
+
+/** One of the owner's photos, or its place if the photos aren't there. */
+interface Props {
+  name: PhotoName;
+  /** What it shows. */
+  alt: string;
+  /** How wide it is on the page, as in the attribute with that name. */
+  sizes: string;
+  /** For what is in view when the page opens. */
+  eager?: boolean;
+  class?: string;
+}
+
+const { name, alt, sizes, eager = false, class: className } = Astro.props;
+const { width, height, files } = photo(name);
+---
+
+{
+  files ? (
+    <img
+      {...files}
+      {sizes}
+      {width}
+      {height}
+      {alt}
+      loading={eager ? 'eager' : 'lazy'}
+      fetchpriority={eager ? 'high' : undefined}
+      decoding="async"
+      class:list={['block h-auto w-full bg-table', className]}
+    />
+  ) : (
+    <div
+      role="img"
+      aria-label={alt}
+      style={`aspect-ratio: ${width} / ${height}`}
+      class:list={['w-full border border-line bg-table', className]}
+    />
+  )
+}

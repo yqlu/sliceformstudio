@@ -1,0 +1,14 @@
+---
+/** A heading in running text that links can lead to, and that is a link to itself. */
+interface Props {
+  level: 2 | 3 | 4;
+  id: string;
+  /** Older names of the same place, so that links to them still work. */
+  also?: readonly string[];
+}
+
+const { level, id, also = [] } = Astro.props;
+const Tag = `h${level}` as const;
+---
+
+<Tag id={id}>{also.map((name) => <span id={name} />)}<a href={`#${id}`}><slot /></a></Tag>

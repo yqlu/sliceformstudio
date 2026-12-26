@@ -30,6 +30,8 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "record": "node tests/recorder/record.ts",
+    "photos": "node tools/photos/make.ts",
+    "pictures": "node tools/pictures/take.ts",
     "legacy:start": "node build/serve.js --dev",
     "legacy:build": "node build/build.js",
     "legacy:serve": "node build/serve.js"

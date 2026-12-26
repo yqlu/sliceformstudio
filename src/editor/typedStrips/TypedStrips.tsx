@@ -1,4 +1,4 @@
-import '../theme.css';
+import '../editor.css';
 import { Field } from '@base-ui/react/field';
 import { Scissors } from 'lucide-react';
 import { type FormEvent, useMemo, useState } from 'react';

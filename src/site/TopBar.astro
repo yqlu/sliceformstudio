@@ -1,0 +1,52 @@
+---
+import { Menu } from 'lucide-react';
+import { Logo } from '../editor/frame/Logo.tsx';
+import { buttonStyle } from '../editor/ui/button.tsx';
+import { SITE_PAGES } from './pages.ts';
+
+interface Props {
+  /** Of the open page. */
+  address: string | null;
+}
+
+const { address } = Astro.props;
+---
+
+<header class="sticky top-0 z-10 border-line border-b bg-table">
+  <div class="flex h-bar items-center justify-between px-1 column:px-2">
+    <a href="/" class={buttonStyle({ look: 'quiet', className: 'font-semibold' })}>
+      <Logo />
+      Sliceform Studio
+    </a>
+    <button
+      type="button"
+      popovertarget="pages"
+      aria-label="Pages"
+      class={buttonStyle({ look: 'icon', className: 'column:hidden' })}
+    >
+      <Menu className="size-5" aria-hidden />
+    </button>
+    {/* A menu on phones. Browsers open and close it, also with Escape or a tap next to it. */}
+    <nav
+      id="pages"
+      popover
+      aria-label="Pages"
+      class="inset-x-0 top-bar bottom-auto m-0 w-full border-0 border-line border-b bg-table p-1 text-ink shadow-popup column:static column:flex column:w-auto column:border-0 column:p-0 column:shadow-none"
+    >
+      {
+        SITE_PAGES.map(({ name, href }) => (
+          <a
+            href={href}
+            aria-current={href === address ? 'page' : undefined}
+            class={buttonStyle({
+              look: 'quiet',
+              className: 'aria-[current=page]:bg-pressed max-column:w-full max-column:justify-start',
+            })}
+          >
+            {name}
+          </a>
+        ))
+      }
+    </nav>
+  </div>
+</header>

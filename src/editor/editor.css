@@ -1,0 +1,14 @@
+/* The styles of the editor and of typed strips. Only what these two use, so that the other pages don't make them larger. */
+@import "tailwindcss" source("./");
+@import "./theme.css";
+@source "../pages/app.astro";
+@source "../pages/strips.astro";
+
+@layer base {
+  /* It fills the window, and is there to be used and not to be read. */
+  body {
+    overflow: hidden;
+    overscroll-behavior: none;
+    user-select: none;
+  }
+}

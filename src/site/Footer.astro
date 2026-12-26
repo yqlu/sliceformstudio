@@ -1,0 +1,64 @@
+---
+import { buttonStyle } from '../editor/ui/button.tsx';
+import { fieldBox } from '../editor/ui/field.ts';
+
+const FOLLOW = [
+  { name: 'GitHub', href: 'https://github.com/yqlu/sliceformstudio' },
+  { name: 'Facebook', href: 'https://www.facebook.com/sliceformstudio' },
+  { name: 'Instagram', href: 'https://www.instagram.com/sliceformstudio' },
+];
+const link = 'text-accent underline underline-offset-4 hover:text-accent-hover';
+// A field that people don't see, but programs that fill in forms do.
+const TRAP = 'b_f8bb95640de1a1574e2dfb079_0c1e80d3f6';
+---
+
+<footer class="mt-24 border-line border-t bg-table text-caption">
+  <div class="mx-auto grid max-w-page gap-8 px-4 py-10 column:grid-cols-3 column:px-6">
+    <form
+      action="https://sliceformstudio.us12.list-manage.com/subscribe/post?u=f8bb95640de1a1574e2dfb079&id=0c1e80d3f6"
+      method="post"
+      target="_blank"
+      novalidate
+    >
+      <label for="email" class="block">Subscribe to the mailing list:</label>
+      <div class="mt-2 flex max-w-80 gap-2">
+        <input
+          id="email"
+          type="email"
+          name="EMAIL"
+          placeholder="email address"
+          autocomplete="email"
+          required
+          class={fieldBox({ className: 'min-w-0 flex-1' })}
+        />
+        <button name="subscribe" value="Subscribe" class={buttonStyle({ look: 'plain' })}>Subscribe</button>
+      </div>
+      <div class="absolute -left-[5000px]" aria-hidden="true">
+        <input type="text" name={TRAP} tabindex="-1" value="" />
+      </div>
+    </form>
+    <div>
+      <h2>Get In Touch</h2>
+      <p class="mt-2">
+        <a href="mailto:info@sliceformstudio.com" class={link}>info -at- sliceformstudio -dot- com</a>
+      </p>
+    </div>
+    <div>
+      <h2>Follow</h2>
+      <ul class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+        {
+          FOLLOW.map(({ name, href }) => (
+            <li>
+              <a href={href} class={link}>
+                {name}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+    <p class="text-ink-muted column:col-span-3">
+      ©2015-{new Date().getFullYear()} Sliceform Studio.
+    </p>
+  </div>
+</footer>

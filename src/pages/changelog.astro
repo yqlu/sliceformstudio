@@ -1,0 +1,24 @@
+---
+import { Content as Changes } from '../../CHANGELOG.md';
+import Layout from '../site/Layout.astro';
+---
+
+<Layout
+  title="Changelog"
+  description="The changes and improvements that Sliceform Studio has gotten since its initial release."
+  address="/changelog.html"
+>
+  <div class="prose mx-auto px-4 pt-10 column:px-6 column:pt-14">
+    <h1>Changelog</h1>
+    <p>
+      Sliceform Studio is still undergoing active development (albeit at a slow rate, since I have a full-time job
+      now). Below is a list of the changes and improvements Sliceform Studio have gotten since its initial release.
+    </p>
+    <p>
+      If you want to receive these updates regularly (every couple months), subscribe to the newsletter at the bottom
+      of the page. And of course, if you would like to report bugs or request new features, create a github issue or
+      email me directly!
+    </p>
+    <Changes />
+  </div>
+</Layout>

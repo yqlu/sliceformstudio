@@ -1,0 +1,69 @@
+---
+import './site.css';
+import Footer from './Footer.astro';
+import { PREVIEW } from './photos.ts';
+import TopBar from './TopBar.astro';
+
+/** What all pages around the app have in common. */
+interface Props {
+  /** null on the home page, which is called like the site. */
+  title: string | null;
+  /** One sentence for search engines and for links on other sites. */
+  description: string;
+  /** The address from the root, as in the list of pages. null if nobody should find or pass on this page. */
+  address: string | null;
+}
+
+const { title, description, address } = Astro.props;
+const name = title === null ? 'Sliceform Studio' : `${title} – Sliceform Studio`;
+const onSite = (path: string) => new URL(path, Astro.site).href;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{name}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#f3f5f8" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    {
+      address === null ? (
+        <meta name="robots" content="noindex" />
+      ) : (
+        <>
+          <link rel="canonical" href={onSite(address)} />
+          <meta property="og:type" content="website" />
+          <meta property="og:site_name" content="Sliceform Studio" />
+          <meta property="og:title" content={title ?? name} />
+          <meta property="og:description" content={description} />
+          <meta property="og:url" content={onSite(address)} />
+          {PREVIEW && (
+            <>
+              <meta property="og:image" content={onSite(PREVIEW.src)} />
+              <meta property="og:image:width" content={String(PREVIEW.width)} />
+              <meta property="og:image:height" content={String(PREVIEW.height)} />
+              <meta property="og:image:alt" content={PREVIEW.alt} />
+              <meta name="twitter:card" content="summary_large_image" />
+            </>
+          )}
+        </>
+      )
+    }
+    <slot name="head" />
+  </head>
+  <body class="flex min-h-dvh flex-col">
+    <a
+      href="#content"
+      class="sr-only rounded-control bg-accent px-3 py-2 text-on-accent focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-20"
+    >
+      Skip to the content
+    </a>
+    <TopBar address={address} />
+    <main id="content" class="flex-1">
+      <slot />
+    </main>
+    <Footer />
+  </body>
+</html>

@@ -1,5 +1,4 @@
-/* Everything that decides how the editor looks. Components only use what is named here. */
-@import "tailwindcss" source("..");
+/* Everything that decides how the editor and the other pages look. Components only use what is named here. */
 
 /* In a panel that can show a large drawing and still has room for what is below it. */
 @custom-variant roomy (@container (height >= 18rem));
@@ -131,9 +130,6 @@
     color: var(--color-ink);
     font-size: var(--text-body);
     line-height: var(--text-body--line-height);
-    overflow: hidden;
-    overscroll-behavior: none;
-    user-select: none;
     -webkit-text-size-adjust: 100%;
   }
   /* All that a click does something to. What is disabled keeps the arrow. */

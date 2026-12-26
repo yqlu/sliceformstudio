@@ -1,0 +1,48 @@
+---
+import { clip, picture } from './pictures.ts';
+
+/**
+ * A short clip of the app without sound. It plays once when it comes into view, but not for people who have asked their
+ * system for less motion. Everybody can start and stop it.
+ */
+interface Props {
+  /** Of its scene in tools/pictures, for example "docs/joining". */
+  name: string;
+  /** What happens in it. */
+  alt: string;
+  class?: string;
+}
+
+const { name, alt, class: className } = Astro.props;
+const { src, width, height } = picture(name);
+---
+
+<video
+  data-clip
+  src={clip(name)}
+  poster={src}
+  width={width / 2}
+  height={height / 2}
+  aria-label={alt}
+  controls
+  muted
+  playsinline
+  preload="none"
+  class:list={['mx-auto block h-auto max-w-full', className]}></video>
+
+<script>
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const inView = new IntersectionObserver(
+      (entries) => {
+        for (const { isIntersecting, target } of entries) {
+          if (!isIntersecting || !(target instanceof HTMLVideoElement)) continue;
+          inView.unobserve(target);
+          // A browser may refuse, and then people can still start it.
+          target.play().catch(() => {});
+        }
+      },
+      { threshold: 0.75 },
+    );
+    for (const clip of document.querySelectorAll('[data-clip]')) inView.observe(clip);
+  }
+</script>

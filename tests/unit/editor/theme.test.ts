@@ -1,12 +1,14 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, test } from 'vitest';
+import { expect, test } from 'vitest';
 import { defined } from '../../../src/core/brand.ts';
 
 const css = readFileSync('src/editor/theme.css', 'utf8');
-const [normal = '', aboutMotif = ''] = css.split('@utility about-motif');
-const colorIn = (text: string, name: string): string =>
-  defined(new RegExp(`--color-${name}: (#[0-9a-f]{6});`).exec(text)?.[1], `color ${name}`);
-const color = (name: string): string => colorIn(normal, name);
+/** The only one with that name, so that nothing can look different in some places. */
+const color = (name: string): string => {
+  const [found, ...others] = css.matchAll(new RegExp(`--color-${name}: (#[0-9a-f]{6});`, 'g'));
+  expect(others).toEqual([]);
+  return defined(found?.[1], `color ${name}`);
+};
 
 /** As WCAG defines it. */
 function contrast(one: string, other: string): number {
@@ -39,25 +41,16 @@ test.each([
   ['edge-free', 'tile'],
   ['edge-joined', 'canvas'],
   ['edge-break', 'canvas'],
+  // On the canvas and in the palette.
+  ['strand', 'tile'],
+  ['strand', 'table'],
 ])('%s can be told from %s', (line, ground) => {
   expect(contrast(color(line), color(ground))).toBeGreaterThan(3);
 });
 
-describe('the edges of tiles and the strands on them', () => {
-  const onTile = (text: string, line: string) => contrast(colorIn(text, line), color('tile'));
-
-  test('edges stand out, because the drawing is about how tiles fit together', () => {
-    for (const edge of ['edge-free', 'edge-joined']) {
-      expect(onTile(normal, edge)).toBeGreaterThan(2 * onTile(normal, 'strand'));
-    }
-    // They can still be seen well.
-    expect(onTile(normal, 'strand')).toBeGreaterThan(2);
-  });
-
-  test('strands do while someone works on a motif', () => {
-    for (const edge of ['edge-free', 'edge-joined']) {
-      expect(onTile(aboutMotif, 'strand')).toBeGreaterThan(3 * onTile(aboutMotif, edge));
-      expect(onTile(aboutMotif, edge)).toBeGreaterThan(3);
-    }
-  });
+test('the edges of tiles stand out from the strands on them', () => {
+  const onTile = (line: string) => contrast(color(line), color('tile'));
+  expect(onTile('edge-free')).toBeGreaterThan(2 * onTile('strand'));
+  // Its color sets it apart too.
+  expect(onTile('edge-joined')).toBeGreaterThan(1.4 * onTile('strand'));
 });

@@ -27,16 +27,19 @@
   --color-ink-muted: #526074;
   --color-ink-disabled: #97a1b0;
 
-  /* Selection and main actions */
+  /* What is selected, what can be grabbed, and main actions */
   --color-accent: #1d5fd1;
   --color-accent-hover: #174ca8;
   --color-accent-soft: #e2ebfb;
   --color-on-accent: #ffffff;
   --color-danger: #b3261e;
 
-  /* The drawing. It is about how tiles fit together, so their edges stand out, and strands stay behind them. */
+  /*
+   * The drawing. A motif looks the same wherever it is drawn, also while someone changes it. Edges stand out, and strands are
+   * as light as they can be and still be seen well.
+   */
   --color-tile: #f8fafc;
-  --color-strand: #a3afc0;
+  --color-strand: #7f8ca0;
   --color-edge-free: #465369;
   --color-edge-joined: #1f8048;
   --color-edge-break: #d92d20;
@@ -88,13 +91,6 @@
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath stroke='white' stroke-width='5' d='M20 12a8 8 0 1 1-2.3-5.7L20 8.5M20 4v4.5h-4.5'/%3E%3Cpath stroke='%2318212f' stroke-width='2' d='M20 12a8 8 0 1 1-2.3-5.7L20 8.5M20 4v4.5h-4.5'/%3E%3C/svg%3E")
     12 12,
     crosshair;
-}
-
-/* While someone works on a motif, it is the other way round. */
-@utility about-motif {
-  --color-strand: #14233b;
-  --color-edge-free: #7d899b;
-  --color-edge-joined: #3c9a62;
 }
 
 /* For what lies in front of the canvas, while that has the keyboard and shows it. */

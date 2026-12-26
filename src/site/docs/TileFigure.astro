@@ -1,0 +1,110 @@
+---
+import { type Degrees, edgeIndex, tileDefId } from '../../core/brand.ts';
+import { toRadians } from '../../core/geometry/numeric.ts';
+import { apply, compose } from '../../core/geometry/space.ts';
+import { add, direction, type Line, midpoint, norm, scale } from '../../core/geometry/vector.ts';
+import { shapeEdges } from '../../core/model/shape.ts';
+import { isDrawn, type Motif, type TileShape } from '../../core/model/tile.ts';
+import { edgePairs } from '../../core/pattern/customTemplate.ts';
+import { generateStrands } from '../../core/pattern/generate.ts';
+import { rayFrom } from '../../core/pattern/rays.ts';
+import { matrix, outlinePath, segmentsPath, strandsPath } from '../../editor/drawing/paths.ts';
+import { drawingFrame } from '../../editor/motif/drawingFrame.ts';
+import { handleFrame } from '../../editor/motif/templates.ts';
+
+/**
+ * A tile with its motif, drawn by the code of the app when the site is built, so that it always shows what the app does. It
+ * looks as in the panel for motifs, where the first of several patterns is selected at the beginning.
+ */
+interface Props {
+  shape: TileShape;
+  motif?: Motif;
+  /** What it shows. */
+  alt: string;
+  /** Numbers the edges, and marks those that the pattern starts from. */
+  hasNumbers?: boolean;
+  /** The beginnings of the rays of a Hankin motif, before they are paired. */
+  rays?: { readonly angle: Degrees; readonly offset: number };
+}
+
+const { shape, motif = { kind: 'none' }, alt, hasNumbers = false, rays } = Astro.props;
+/** px on the page. Only numbers need all of the room around the tile. */
+const SIZE = { width: 200, height: 200 };
+const shown = hasNumbers ? 200 : 160;
+/** px on the tile, where an edge has 50. */
+const RAY = 9;
+/** px between an edge and its number. */
+const TO_NUMBER = 12;
+
+const def = { id: tileDefId('figure'), shape, motif };
+const edges = shapeEdges(shape);
+const templates = motif.kind === 'custom' ? motif.templates : [];
+const [selected] = templates;
+const frame = drawingFrame(def, [], SIZE);
+const strands = isDrawn(def) ? generateStrands(def) : [];
+const isBlue = (template: number | undefined) => templates.length > 1 && template === 0;
+
+const toHandles = selected && compose(frame, handleFrame(shape, selected));
+const handles = toHandles
+  ? [{ x: 0, y: 0 }, ...selected.controlPoints].map((at) => apply(toHandles, at))
+  : [];
+const starts = selected ? edgePairs(selected.edges, edges.length).map(({ start }) => start) : [];
+const numbers = edges.map((edge) => {
+  const line: Line<'screen'> = [apply(frame, edge[0]), apply(frame, edge[1])];
+  const along = direction(line);
+  // Vertices go round clockwise, so the outside is on the left.
+  return add(midpoint(line), scale({ x: along.y, y: -along.x }, TO_NUMBER / norm(along)));
+});
+
+const beginnings = rays
+  ? edges.flatMap((line, i) =>
+      [-1, 1].map((side): Line<'tile'> => {
+        const turn = -side * toRadians(90 - rays.angle);
+        const { from, heading } = rayFrom(line, edgeIndex(i, edges.length), turn, 0.5 + side * rays.offset);
+        return [from, add(from, scale(heading, RAY))];
+      }),
+    )
+  : [];
+---
+
+<svg
+  role="img"
+  aria-label={alt}
+  width={shown}
+  height={shown}
+  viewBox={`${-shown / 2} ${-shown / 2} ${shown} ${shown}`}
+  class="mx-auto block h-auto max-w-full fill-none [stroke-linecap:round] [stroke-linejoin:round]"
+>
+  <g transform={matrix(frame)} class="[&_path]:[vector-effect:non-scaling-stroke]">
+    <path d={outlinePath(shape)} class="fill-tile" />
+    <path
+      d={strandsPath(strands.filter(({ template }) => !isBlue(template)))}
+      class="stroke-strand stroke-[1.5px]"
+    />
+    <path d={strandsPath(strands.filter(({ template }) => isBlue(template)))} class="stroke-accent stroke-[1.5px]" />
+    <path d={segmentsPath(beginnings)} class="stroke-accent stroke-2" />
+    <path d={outlinePath(shape)} class="stroke-2 stroke-edge-free" />
+    {
+      hasNumbers && (
+        <path
+          d={segmentsPath(edges.filter((_, i) => starts.some((start) => start === i)))}
+          class="stroke-4 stroke-accent"
+        />
+      )
+    }
+  </g>
+  {
+    hasNumbers &&
+      numbers.map(({ x, y }, i) => (
+        <text
+          x={x}
+          y={y}
+          class="fill-ink-muted text-small [dominant-baseline:central] [text-anchor:middle]"
+        >
+          {i}
+        </text>
+      ))
+  }
+  <polyline points={handles.map(({ x, y }) => `${x},${y}`).join(' ')} class="stroke-3 stroke-accent" />
+  {handles.slice(1).map(({ x, y }) => <circle cx={x} cy={y} r="5" class="fill-popup stroke-2 stroke-accent" />)}
+</svg>

@@ -1,0 +1,15 @@
+---
+import type { LucideIcon } from 'lucide-react';
+
+/** The picture of a button in running text. Its name is next to it, or in `name` if the button shows none. */
+interface Props {
+  of: LucideIcon;
+  name?: string;
+}
+const { of: Drawing, name } = Astro.props;
+---
+
+<Drawing
+  className="inline size-[1.125em] align-[-0.1875em]"
+  {...name ? { role: 'img', 'aria-label': name } : { 'aria-hidden': true }}
+/>

@@ -1,0 +1,39 @@
+---
+import { DEFAULT_SETTINGS } from '../../core/model/design.ts';
+import { layOutStrips } from '../../core/trace/cutTemplate.ts';
+import { fromMm } from '../../core/trace/paper.ts';
+import { parseStripInput } from '../../core/trace/stripInput.ts';
+import { cutPaths } from '../../core/trace/templateSvg.ts';
+
+/** The cutting template of strips that someone types, with the lines and colors of the file. */
+interface Props {
+  text: string;
+}
+const read = parseStripInput(Astro.props.text);
+if (!read.ok) throw new Error('These are no strips');
+const strips = layOutStrips(
+  read.value.map((strip) => strip.map((part) => part.map(fromMm))),
+  // Higher than usual, so that slits and creases can be told apart on a phone.
+  { ...DEFAULT_SETTINGS, widthFactor: 1, stripHeight: 60, interSpacing: 30 },
+);
+const [right, bottom] = [
+  Math.max(...strips.map((strip) => strip.right)),
+  Math.max(...strips.map((strip) => strip.bottom)),
+];
+const size = { width: right + 5, height: bottom + 5 };
+---
+
+<svg
+  viewBox={`0 0 ${size.width} ${size.height}`}
+  width={Math.round(size.width)}
+  height={Math.round(size.height)}
+  role="img"
+  aria-label="Two long strips with a red crease in the middle of each. Black slits reach to the middle of the strip, in turns from below and from above."
+  class="mx-auto block h-auto max-w-full fill-none"
+>
+  {
+    cutPaths(strips).map(({ color, paths }) => (
+      <path d={paths.join('')} stroke={color} vector-effect="non-scaling-stroke" class="stroke-[1.5px]" />
+    ))
+  }
+</svg>

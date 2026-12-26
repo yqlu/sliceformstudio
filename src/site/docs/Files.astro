@@ -1,0 +1,45 @@
+---
+import { Download, FilePen, FilePlus, FolderOpen } from 'lucide-react';
+import Heading from '../Heading.astro';
+import Icon from './Icon.astro';
+---
+
+<Heading level={2} id="files">Files</Heading>
+
+<Heading level={3} id="loadSave">Load and save</Heading>
+<p>
+  You can save your in-progress Sliceform Studio design as a <code>.slfm</code> file by clicking
+  the <Icon of={Download} /> “Save” button in the top bar or pressing the hotkey <kbd>S</kbd>. The file has the name of the design, which you can click
+  and change in the top bar.
+</p>
+<p>
+  <Icon of={FilePen} /> “Save as” saves it under another name. In some browsers, such as Chrome and Edge, you can also choose a
+  folder, and from then on “Save” updates the file there. In all others, each file goes where your browser puts downloads.
+</p>
+<p>
+  Existing <code>.slfm</code> files can be loaded by clicking the <Icon of={FolderOpen} /> “Open” button in the top bar, or by
+  dropping them anywhere on the page.
+</p>
+<p>If you want to start a new design, click the <Icon of={FilePlus} /> “New” button in the top bar.</p>
+
+<Heading level={3} id="kept">Designs kept in this browser</Heading>
+<p>
+  While you work, the app keeps a copy of your design in the storage of your browser. If you close the page without saving,
+  you find it again under “Go on where you stopped” when the app starts up, or under “Open”. The last twelve designs that you
+  changed are there.
+</p>
+<p>
+  These copies never leave your computer, and they are gone if you delete the data of your browser. So save a design as a file
+  if you want to keep it for good. As long as there are changes that aren’t in a file, the top bar says “Kept in this browser”
+  next to the name.
+</p>
+
+<Heading level={3} id="oldFiles">Files of the old version</Heading>
+<p>
+  Files that were saved with the old version still open, also the oldest ones, which end in <code>.wlpr</code>. The other way
+  round it doesn’t work: the old version can’t open files that you save now.
+</p>
+<p>
+  In some of them, tiles lie edge to edge without being joined, so strips end there. The app tells you when you open such a
+  design, and joins them with one click.
+</p>

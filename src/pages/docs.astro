@@ -1,0 +1,39 @@
+---
+import AdjustingLines from '../site/docs/AdjustingLines.astro';
+import Cropping from '../site/docs/Cropping.astro';
+import Exporting from '../site/docs/Exporting.astro';
+import Files from '../site/docs/Files.astro';
+import KeyboardAndFingers from '../site/docs/KeyboardAndFingers.astro';
+import OldVersion from '../site/docs/OldVersion.astro';
+import PatternDesign from '../site/docs/PatternDesign.astro';
+import StripTracing from '../site/docs/StripTracing.astro';
+import TileAssembly from '../site/docs/TileAssembly.astro';
+import TileSelection from '../site/docs/TileSelection.astro';
+import WithContents from '../site/docs/WithContents.astro';
+import Layout from '../site/Layout.astro';
+---
+
+<Layout
+  title="Docs"
+  description="How everything in Sliceform Studio works: tiles, motifs, cropping, strips, cutting templates and files."
+  address="/docs.html"
+>
+  <WithContents>
+    <h1>Docs</h1>
+    <p>
+      This page explains all parts of <a href="/app.html">the app</a>, one after the other. If you would rather begin by
+      making something, start with <a href="/tutorial.html">the tutorial</a>. If you know the old version, there is a list
+      of <a href="#oldVersion">what has moved or has a new name</a>.
+    </p>
+    <TileSelection />
+    <TileAssembly />
+    <PatternDesign />
+    <Cropping />
+    <AdjustingLines />
+    <StripTracing />
+    <Exporting />
+    <Files />
+    <KeyboardAndFingers />
+    <OldVersion />
+  </WithContents>
+</Layout>

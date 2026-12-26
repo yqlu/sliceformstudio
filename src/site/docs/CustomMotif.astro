@@ -1,0 +1,242 @@
+---
+import type { CustomTemplate } from '../../core/model/tile.ts';
+import { edgePairs } from '../../core/pattern/customTemplate.ts';
+import Heading from '../Heading.astro';
+import Three from './Three.astro';
+import TileFigure from './TileFigure.astro';
+import { custom, every, list, regular, typed } from './tiles.ts';
+
+const DECAGON = regular(10);
+const DODECAGON = regular(12);
+/** The outer edges of this one have the numbers 1 and 4. */
+const BOWTIE = typed('1, 1, 1, 1, 1, 1', '72, 72, 216, 72, 72, 216');
+const KITE = typed('phi, 1, 1, phi', '72, 144, 72, 72');
+
+const POINTS = [
+  {
+    points: [[-0.1, 0.75]],
+    alt: 'A decagon with a star. A blue line leads from an edge to one control point.',
+  },
+  {
+    points: [
+      [-0.3, 0.35],
+      [-0.3, 0.95],
+    ],
+    alt: 'A decagon with rounder lines. The blue line has a corner at the first of two control points.',
+  },
+  {
+    points: [
+      [-0.35, 0.3],
+      [-0.4, 0.8],
+      [-0.1, 1.05],
+    ],
+    alt: 'A decagon with lines like petals. The blue line leads through three control points.',
+  },
+] as const;
+
+const RULES = [
+  { interval: 3, span: 2, alt: 'four strands' },
+  { interval: 2, span: 3, alt: 'six strands that cross each other' },
+  { interval: 1, span: 2, alt: 'twelve strands that form a star' },
+];
+/** As the app writes it. */
+const pairs = (interval: number, span: number) =>
+  JSON.stringify(edgePairs(every(interval, span), 12).map(({ start, end }) => [start, end]));
+
+const FLIPS = [
+  {
+    list: '[[0,1],[3,2,true]]',
+    shape: KITE,
+    points: [[-0.1, 0.4]],
+    alt: 'A kite with two strands that mirror each other',
+  },
+  {
+    list: '[[1,5],[4,0,true],[6,0],[9,5,true]]',
+    shape: DECAGON,
+    points: [
+      [0.4, 0.5],
+      [0.5, 1.2],
+    ],
+    alt: 'A decagon with four strands that mirror each other in two directions',
+  },
+  {
+    list: '[[0,1],[2,1,true],[3,4],[5,4,true]]',
+    shape: BOWTIE,
+    points: [[0.1, 0.3]],
+    alt: 'A bowtie with four strands that mirror each other in two directions',
+  },
+] as const;
+
+const SYMMETRIES: readonly { symmetry: CustomTemplate['symmetry']; name: string; alt: string }[] = [
+  {
+    symmetry: 'mirrorExtend',
+    name: 'Mirrored, rays extended',
+    alt: 'Four strands of two lines each, which meet beyond the control point',
+  },
+  {
+    symmetry: 'mirrorTruncate',
+    name: 'Mirrored, rays truncated',
+    alt: 'Four strands of three lines each. The one in the middle begins at the control point.',
+  },
+  {
+    symmetry: 'none',
+    name: 'Not mirrored',
+    alt: 'Four strands of two lines each. The second one leads from the control point to the other edge.',
+  },
+];
+---
+
+<Heading level={3} id="customPat">Custom motifs</Heading>
+<p>
+  The custom option allows you to design arbitrary patterns with very high specificity. This is done by dragging around
+  control points of the thick blue line (called the <i>template</i>) to determine the line segments that make up the
+  pattern.
+</p>
+
+<Heading level={4} id="customDof">Control points</Heading>
+<p>
+  The “Control points” slider allows you to control the number of control points in the template. When there are 0 control
+  points, the pattern becomes a single line segment connecting the incoming and outgoing edge.
+</p>
+<Three>
+  {
+    POINTS.map(({ points, alt }) => (
+      <figure>
+        <TileFigure shape={DECAGON} motif={custom({ edges: every(1, 3), points })} alt={alt} />
+        <figcaption>
+          {points.length} control {points.length === 1 ? 'point' : 'points'}
+        </figcaption>
+      </figure>
+    ))
+  }
+</Three>
+
+<Heading level={4} id="customEdgeMap">Edge mapping</Heading>
+<p>
+  When you drag around the control points, you determine a pattern template which is copied multiple times and pasted onto
+  different edges within the same polygon. This is very useful to impose certain symmetries onto the patterns within the
+  tile. The exact way that the template is copied and pasted is defined by an <i>edge mapping</i>. You find it under
+  “Edges”.
+</p>
+<p>
+  An edge mapping looks like a list of pairs of integers: <code>[[1,2],[4,5],[7,8]]</code>. In this example, the template
+  specified by the control points enters the tile via edge 1 and leaves via edge 2. Sliceform Studio then copies and pastes
+  two more copies of the pattern that enter from edges 4 and 7 and leave from edges 5 and 8 respectively.
+</p>
+<aside>
+  <p>
+    Each polygon has an implicit numbering of edges from 0 to <i>n</i>-1 counting clockwise. The drawing in the pattern editor
+    shows the numbers while “Edges” is open, and the edges where the pattern enters are blue.
+  </p>
+</aside>
+<p>
+  If your polygon has radial symmetry, you can choose “By a rule” and specify the edge mapping by the number of edges
+  spanned by the pattern (“Span”), the interval between consecutive patterns (“Interval”), and the starting edge (“First
+  edge”).
+</p>
+<div class="figures text-center">
+  {
+    RULES.map(({ interval, span, alt }) => (
+      <figure>
+        <TileFigure
+          shape={DODECAGON}
+          motif={custom({ edges: every(interval, span), points: [[0.1, 0.7]] })}
+          hasNumbers
+          alt={`A dodecagon with numbered edges and ${alt}`}
+        />
+        <figcaption>
+          Interval {interval}, span {span}. This gives the mapping <code>{pairs(interval, span)}</code>
+        </figcaption>
+      </figure>
+    ))
+  }
+</div>
+<p>
+  You can also choose “From a list” and manually type in the array. If Sliceform Studio can’t parse the text input into a
+  list of pairs of integers, it will alert you of the error.
+</p>
+<p>
+  Sometimes you might want to impose mirror symmetry instead of rotational symmetry on the system. The pairs of integers in
+  the edge mapping take a 3rd implicit boolean argument, true/false, that indicates whether to flip the pattern when
+  copying it to that pair of edges. If omitted, the default is false.
+</p>
+<div class="figures text-center">
+  {
+    FLIPS.map(({ list: text, shape, points, alt }) => (
+      <figure>
+        <TileFigure
+          shape={shape}
+          motif={custom({ edges: list(text, shape), points })}
+          hasNumbers
+          alt={alt}
+        />
+        <figcaption>
+          <code>{text}</code>
+        </figcaption>
+      </figure>
+    ))
+  }
+</div>
+
+<Heading level={4} id="customOffset">Offsets</Heading>
+<p>
+  The sliders “Start offset” and “End offset” work the same as “Offset” does in the Hankin option. Offsets range from -0.5
+  to 0.5, with 0 representing that the pattern enters / exits the edge from its midpoint. You find them under “Offsets”.
+</p>
+
+<Heading level={4} id="customSymmetry">Symmetry</Heading>
+<p>The three symmetry options determine how a template gets extended into a full pattern that spans two edges.</p>
+<ul>
+  <li>
+    The default is “Mirrored, rays extended”, where the template is built on both the start and end edge and joined in the
+    middle by extending the two terminal rays till they meet. A template with <i>n</i> control points creates a pattern
+    with <i>2n</i> line segments.
+  </li>
+  <li>
+    Under “Mirrored, rays truncated”, the template is also built on both the start and end edge. Instead of extending the two
+    terminal rays, Sliceform Studio builds an intermediate line segment to join the two terminal rays. A template with <i
+      >n</i
+    > control points creates a pattern with <i>2n+1</i> line segments.
+  </li>
+  <li>
+    Under “Not mirrored”, the template is only built on the start edge. A final line segment is built to join the final point
+    on the template and the point on the end edge at the appropriate offset. A template with <i>n</i> control points creates
+    a pattern with <i>n+1</i> line segments.
+  </li>
+</ul>
+<Three>
+  {
+    SYMMETRIES.map(({ symmetry, name, alt }) => (
+      <figure>
+        <TileFigure
+          shape={DODECAGON}
+          motif={custom({ edges: every(3, 2), points: [[0.12, 0.75]], symmetry })}
+          alt={`A dodecagon. ${alt}`}
+        />
+        <figcaption>{name}</figcaption>
+      </figure>
+    ))
+  }
+</Three>
+
+<Heading level={4} id="customMultiple">Multiple patterns</Heading>
+<p>
+  The “Patterns” list allows you to superimpose multiple distinct patterns on the same tile. The “Add” button creates a new
+  pattern; “Delete” deletes the currently selected pattern. The strands of the selected pattern are displayed in blue, and
+  only it has control points. When you select another pattern, in the list or with a click on one of its strands, all the
+  parameters (control points, the edge mapping, etc) automatically update to reflect that pattern. With the check boxes, you
+  can select several patterns and change them together.
+</p>
+<figure>
+  <TileFigure
+    shape={DODECAGON}
+    motif={custom(
+      { edges: every(3, 2, 1), points: [[0.1, 0.6]] },
+      { edges: every(3, 2), points: [[0, 0.8]], symmetry: 'mirrorTruncate' },
+    )}
+    alt="A dodecagon with four blue strands of two lines each and four gray ones of three lines each, which cross them"
+  />
+  <figcaption class="text-center">
+    Two patterns with different symmetries and edge mappings superimposed on the same tile
+  </figcaption>
+</figure>

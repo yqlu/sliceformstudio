@@ -1,0 +1,57 @@
+---
+/** Two joined edges, seen from the side of the edge, and which patterns of the tiles above and below are matched up. */
+const ABOVE = {
+  a: [66, 74, 182],
+  b: [243, 74, 286],
+  c: [309, 74, 286],
+  d: [451, 74, 409],
+  e: [609, 74, 521],
+  f: [706, 74, 749],
+  g: [796, 74, 749],
+} as const;
+const BELOW = {
+  v: [90, 434, 182],
+  w: [248, 434, 286],
+  x: [328, 434, 286],
+  y: [482, 434, 521],
+  z: [591, 434, 521],
+} as const;
+const PATTERNS = { ...ABOVE, ...BELOW };
+type Name = keyof typeof PATTERNS;
+/** Those that cross each other have another color. */
+const MATCHED: readonly (readonly [Name, Name, string])[] = [
+  ['a', 'v', 'stroke-accent/25'],
+  ['b', 'x', 'stroke-accent/25'],
+  ['c', 'w', 'stroke-pressed'],
+  ['e', 'y', 'stroke-accent/25'],
+  ['f', 'g', 'stroke-accent/25'],
+];
+const EDGE = 254;
+const end = (name: Name) => PATTERNS[name].slice(0, 2).join(' ');
+---
+
+<svg
+  viewBox="30 50 840 408"
+  width="688"
+  height="334"
+  role="img"
+  aria-label="A dashed line for the edge, with patterns a to g above it and v to z below. The ones that are matched up have a wide band around them."
+  class="mx-auto block h-auto max-w-full fill-none [stroke-linecap:round] [stroke-linejoin:round]"
+>
+  {
+    MATCHED.map(([one, other, color]) => (
+      <path d={`M${end(one)}L${PATTERNS[one][2]} ${EDGE}L${end(other)}`} stroke-width="24" class={color} />
+    ))
+  }
+  <path d={`M40 ${EDGE}H856`} stroke-width="3" stroke-dasharray="26 18" class="stroke-edge-joined" />
+  {
+    Object.entries(PATTERNS).map(([name, [x, y, foot]]) => (
+      <>
+        <path d={`M${x} ${y}L${foot} ${EDGE}`} stroke-width="4" class="stroke-edge-free" />
+        <text x={x + (foot < x ? 24 : -24)} y={y + (y < EDGE ? 14 : -4)} class="fill-ink text-[1.75rem] italic [text-anchor:middle]">
+          {name}
+        </text>
+      </>
+    ))
+  }
+</svg>

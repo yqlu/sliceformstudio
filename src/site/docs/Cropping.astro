@@ -1,0 +1,73 @@
+---
+import { Crop } from 'lucide-react';
+import Heading from '../Heading.astro';
+import Picture from '../Picture.astro';
+import Icon from './Icon.astro';
+---
+
+<Heading level={2} id="cropping">Cropping</Heading>
+<p>
+  Sometimes, it is desirable for the final design to show just a fraction of the original tiling – for instance, if you
+  want the result to be bounded by a rectangle. That is where the cropping feature comes in.
+</p>
+<div class="figures text-center grid-cols-2">
+  <figure>
+    <Picture
+      name="docs/crop-tiles"
+      alt="A tiling of dodecagons, octagons and bowties with a dashed square through the centers of the outermost tiles. Outside of the square, only the edges of the tiles are left."
+    />
+    <figcaption>12-gons, 8-gons and bowtie fillers with a square crop area. It is shown as a dashed line.</figcaption>
+  </figure>
+  <figure>
+    <Picture name="docs/crop-strips" alt="The strips of the same tiling, which end at the sides of a square" />
+    <figcaption>The cropped final result</figcaption>
+  </figure>
+</div>
+
+<Heading level={3} id="cropPick">Picking a crop area</Heading>
+<p>
+  Click on the <Icon of={Crop} /> “Crop” button below the palette. Often, one more click is enough: “Through the outer
+  centers” makes the largest crop that goes through the centers of tiles, such as the square above.
+</p>
+<p>
+  You can also click on points individually to select them. Every vertex, edge midpoint and polygon center of every tile can
+  be a corner of the crop: point at a tile for its center, at an edge for its middle, or at a vertex. The cropped area of
+  the final design will be defined as the convex hull of the selected points. A dashed line shows beforehand what a click
+  would make of it, and the column on the left shows how many strips there would be and how large the finished piece.
+</p>
+<p>
+  Click on a corner of the crop area to unselect it again, or drag it to another point. “Remove crop” unselects everything.
+  If fewer than 3 points are selected, the corresponding convex hull has no internal area and no cropping will be applied.
+</p>
+<figure>
+  <Picture
+    name="docs/crop-tool"
+    alt="The Crop tool. A blue triangle connects the centers of three corner tiles, and everything outside of it is pale. A dashed line leads through the center of the fourth corner tile. The column on the left says: 50 of 78 strips, finished piece 217.6 × 217.6 mm."
+    class="border border-line"
+  />
+  <figcaption>
+    Three corners of the square are selected, and the mouse is at the fourth. A click would crop as far as the dashed line.
+  </figcaption>
+</figure>
+<p>
+  “Done” leads back to the tiles. If there are several groups of tiles, each has a crop of its own. Groups with edges that
+  are <a href="#planar">joined without moving tiles</a> can’t be cropped.
+</p>
+
+<Heading level={3} id="cropStays">Changing tiles after cropping</Heading>
+<p>The crop area belongs to its group of tiles. It moves and turns with the group, but otherwise stays where it is:</p>
+<ul>
+  <li>
+    It doesn’t grow or shrink when you add or delete tiles. Tiles that you add outside of the dashed line only show their
+    edges.
+  </li>
+  <li>When you separate tiles, both parts keep it in the same place.</li>
+  <li>
+    When you join two groups, the crop of the larger group counts for all tiles. If another crop is lost by that, the app
+    tells you.
+  </li>
+</ul>
+<p>
+  While you go on building, you can turn the crop off with the switch at the bottom of the canvas. Turned on again, it is in
+  the same place as before. “Strips” has the same switch and says how many strips there are with and without the crop.
+</p>

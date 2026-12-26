@@ -1,0 +1,146 @@
+---
+import { Pencil } from 'lucide-react';
+import { degrees } from '../../core/brand.ts';
+import { defaultMotif } from '../../core/pattern/parameters.ts';
+import Heading from '../Heading.astro';
+import Picture from '../Picture.astro';
+import CustomMotif from './CustomMotif.astro';
+import Icon from './Icon.astro';
+import Three from './Three.astro';
+import TileFigure from './TileFigure.astro';
+import Tiling from './Tiling.astro';
+import { regular, typed } from './tiles.ts';
+
+const DECAGON = regular(10);
+/** The gap that four dodecagons leave. */
+const FILLER = typed('1, 1, 1, 1, 1, 1, 1, 1', '60, 210, 60, 210, 60, 210, 60, 210');
+const RAYS = { angle: degrees(70), offset: 0.3 };
+---
+
+<Heading level={2} id="patternDesign">Pattern design</Heading>
+<p>
+  Each tile in the palette has an associated <Icon of={Pencil} name="Edit motif" /> button beside it. Click on this to bring
+  up the pattern editor for that tile. A double-click on a tile on the canvas does the same.
+</p>
+<figure>
+  <Picture
+    name="docs/motif"
+    alt="The motif of a decagon is being edited beside a canvas with seven decagons. The panel shows the motifs Star, Rosette, Extended rosette, Hankin, Inferred, Custom and No motif as small drawings, a larger drawing of the star that is chosen, and the sliders Angle and Depth."
+    class="border border-line"
+  />
+  <figcaption>The motifs that a decagon can have. The canvas shows every change right away, in all copies of the tile.</figcaption>
+</figure>
+<p>
+  At the top are all motifs that the tile can have. If you point at one, the canvas shows what it would look like, and a
+  click chooses it. Beside each slider, you can also type an exact number. “Apply” keeps your changes, and “Cancel” drops
+  them.
+</p>
+<p>
+  The lines of a motif are called strands. Each one leads from one edge of the tile to another. If strands leave the tile,
+  they turn red, and the panel tells you what to change.
+</p>
+
+<Heading level={3} id="basicMotifs">Basic motifs</Heading>
+<p>
+  These are common motifs in Islamic geometry which have been parametrized by sliders. “Angle” controls the contact angle
+  between the motif and its incident edge while “Depth” controls the depth of the pattern. Sliceform Studio’s
+  implementation of these motifs is heavily based on <a
+    href="https://archive.bridgesmathart.org/2000/bridges2000-105.html"
+    >Craig Kaplan’s implementation of the same in the Java applet Taprats</a
+  >.
+</p>
+<Three>
+  <figure>
+    <TileFigure
+      shape={DECAGON}
+      motif={defaultMotif('star', DECAGON)}
+      alt="A decagon with a star of straight lines that has ten points"
+    />
+    <figcaption>Star</figcaption>
+  </figure>
+  <figure>
+    <TileFigure
+      shape={DECAGON}
+      motif={defaultMotif('rosette', DECAGON)}
+      alt="A decagon with a smaller star in the middle and ten petals around it"
+    />
+    <figcaption>Rosette</figcaption>
+  </figure>
+  <figure>
+    <TileFigure
+      shape={DECAGON}
+      motif={defaultMotif('extendedRosette', DECAGON)}
+      alt="A decagon with a rosette whose petals are connected by further lines along the rim"
+    />
+    <figcaption>Extended rosette</figcaption>
+  </figure>
+</Three>
+<p>Note that these motifs are only applicable to regular polygonal tiles.</p>
+
+<Heading level={3} id="hankin">Hankin motifs</Heading>
+<p>
+  The Hankin option is a convenient choice to inscribe a pattern within an irregular filler polygon that is consistent with
+  the other tiles in the set.
+</p>
+<p>
+  When you specify two parameters – contact angle (“Angle”) and edge offset (“Offset”) – Sliceform Studio applies the Hankin
+  inference algorithm to generate a minimal consistent pattern satisfying these two constraints.
+</p>
+<p>
+  For an <i>n</i>-sided polygon, Sliceform Studio constructs <i>2n</i> rays: two for each edge at the specified angles and
+  offsets. It then matches pairs of the rays up greedily to minimize total internal pattern length. For a more involved
+  discussion of this algorithm, refer to <a href="https://cs.uwaterloo.ca/~csk/publications/#kaplan_2005"
+    >Craig Kaplan’s paper on this technique</a
+  >.
+</p>
+<aside>
+  <p>
+    Note that for some polygons and some values of angles and offsets a matching of all <i>2n</i> rays is not possible. The
+    tile stays empty then, and the panel tells you which angle would work.
+  </p>
+</aside>
+<Three>
+  <figure>
+    <TileFigure
+      shape={FILLER}
+      rays={RAYS}
+      alt="A tile like a star with four points. Two short rays begin at each of its eight edges."
+    />
+    <figcaption>Rays emerging at offset = 0.3, angle = 70°.</figcaption>
+  </figure>
+  <figure>
+    <TileFigure
+      shape={FILLER}
+      motif={{ kind: 'hankin', ...RAYS }}
+      alt="The same tile, where every ray goes on until it meets the one that it was matched with"
+    />
+    <figcaption>Matched up rays under Hankin.</figcaption>
+  </figure>
+  <Tiling file="12filler">: the filler shape made compatible with surrounding tiles.</Tiling>
+</Three>
+
+<Heading level={3} id="infer">Inferred motifs</Heading>
+<p>
+  The “Inferred” option is similar to Hankin above, just that the boundary conditions are deduced from its neighbors, not
+  from user-defined parameters. This can be very powerful since a different pattern can be generated separately for each
+  tile on the canvas.
+</p>
+<p>
+  Inferred tiles always follow their neighbors. If you change a motif next to them, or join or separate tiles, their
+  patterns change as well. Only neighbors with a motif of their own count, so an inferred tile gets nothing from another one.
+</p>
+<figure>
+  <Picture
+    name="docs/inferred"
+    alt="Two rows of five octagons with stars that get sharper from left to right. In each of the four squares between them, the lines of the stars around it go on, so each square has another pattern."
+  />
+  <figcaption>
+    Example of patterns inferred from smoothly varying boundary conditions. All four squares are copies of the same tile.
+  </figcaption>
+</figure>
+<p>
+  As with Hankin, some experimentation is needed. Sliceform Studio may not be able to construct proper patterns for certain
+  polygons under certain boundary conditions. Such a copy stays empty, and the panel tells you how many there are and why.
+</p>
+
+<CustomMotif />

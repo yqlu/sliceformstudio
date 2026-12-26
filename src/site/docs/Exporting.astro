@@ -1,0 +1,70 @@
+---
+import { EllipsisVertical, ImageDown, Scissors } from 'lucide-react';
+import Heading from '../Heading.astro';
+import Picture from '../Picture.astro';
+import Icon from './Icon.astro';
+import TypedStrips from './TypedStrips.astro';
+
+const TYPED = '[[[10,20,30,40],[10,20,30,40]],[[15,25,35,45],[45,35,25,15]]]';
+---
+
+<Heading level={2} id="export">Exporting</Heading>
+
+<Heading level={3} id="exportImage">Export image</Heading>
+<p>
+  If you are creating a design just for the digital output and not physical reconstruction, you can export the final result
+  either as SVG (scalable vector graphics) or PNG (a more common rasterized format) via the <Icon of={ImageDown} /> “Save
+  picture” button below the settings for strips. PNG pictures come in four sizes. The picture can show the whole design or
+  just what is in view.
+</p>
+
+<Heading level={3} id="exportStrip">Export strips</Heading>
+<p>
+  The strips are categorized by the colors you assigned. You can click on the <Icon of={Scissors} name="Cutting template" /> button
+  beside each color to display the cutting template corresponding to the strips assigned that color. The strips that
+  aren’t painted have one too.
+</p>
+<p>
+  In this dialog, there is a set of sliders that you can use to adjust various parameters that affect the generation of the
+  cutting templates: the scale of the whole piece, the height of the strips and the space between them. Below them you pick
+  the size of the sheet. The “Download” button allows you to download the strips as an SVG file, which you can then feed into
+  a laser cutter or a vinyl cutter.
+</p>
+<figure>
+  <Picture
+    name="docs/template"
+    alt="The dialog “Cutting template: Red” with a preview of eight strips on the sheet, between rulers in mm. Below it: all 8 strips fit on the sheet, longest strip 319.3 mm, shortest distance between cuts 3.1 mm, finished piece 217.6 × 217.6 mm and 4.2 mm high. Then come Scale, Strip height, Space between strips, the size of the sheet, the file name and the button Download."
+    class="rounded-popup border border-line"
+  />
+  <figcaption>The cutting template of the red strips</figcaption>
+</figure>
+<p>
+  The numbers below the preview are the sizes on paper. If there is a problem, the dialog tells you there, for example if
+  strips don’t fit on the sheet, or if two slits are so close together that a strip would fall apart.
+</p>
+<p>
+  The generated SVG file features 3 colors – the slits in black, the creases in red and the outlines in blue. This is
+  optimized for laser cutters and die cutters, where you can pick an order to cut each color and have a different speed /
+  power setting for each color. The outlines should come last, because a strip can move once it is cut out. It stays
+  attached to the sheet at two corners. A strip that is a loop repeats its first part as a tab to glue.
+</p>
+
+<Heading level={3} id="jsonStripGen">Strips from typed lengths</Heading>
+<p>
+  Some users have requested the use of Sliceform Studio’s strip generation capabilities independent of the pattern
+  generation or tracing features. If you have a particular sliceform in mind which you have already calculated the dimensions
+  of each strip for, you can type them in on the page <a href="/strips.html">Strips from typed lengths</a> to generate the
+  corresponding strips. In the app, it is in the menu <Icon of={EllipsisVertical} name="More options" /> at the end of the top
+  bar.
+</p>
+<p>The input format is an array of strips, where:</p>
+<ul>
+  <li>each strip is an array of parts (separated by creases),</li>
+  <li>each part is an array of lengths (separated by slits),</li>
+  <li>each length is a number, where 1 is 1 mm on paper</li>
+</ul>
+<figure>
+  <TypedStrips text={TYPED} />
+  <figcaption>SVG corresponding to input: <code>{TYPED}</code></figcaption>
+</figure>
+<p>See <a href="/gallery.html">Sunflower in the gallery</a> for an example of an artwork that used this feature.</p>

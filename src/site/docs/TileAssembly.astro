@@ -1,0 +1,151 @@
+---
+import { Copy, EllipsisVertical, Maximize, Redo2, Trash2, Undo2 } from 'lucide-react';
+import Clip from '../Clip.astro';
+import Heading from '../Heading.astro';
+import Picture from '../Picture.astro';
+import Icon from './Icon.astro';
+
+const clip = 'rounded-popup border border-line';
+---
+
+<Heading level={2} id="tileAssembly">Tile assembly</Heading>
+
+<Heading level={3} id="canvasPop">Populating the canvas</Heading>
+<p>
+  If you pick one of the tilings, the canvas is prepopulated with it. You can grow it by adding more tiles from the
+  palette.
+</p>
+<p>
+  Drag tiles out from the palette on the left to the main canvas (the large white area). The palette keeps its tiles, so
+  you can take as many copies as you need. If you hold a tile by one of its edges and let go of it at an edge on the
+  canvas, the two are <a href="#joinSep">joined</a> right away. A double-click on a tile in the palette also adds a copy.
+</p>
+<figure>
+  <Clip
+    name="docs/adding"
+    alt="An octagon is dragged from the palette to the canvas. Then a square is dragged by its top edge to the right edge of the octagon, and is joined to it."
+    class={clip}
+  />
+  <figcaption>The square is held by one of its edges, so it is joined where it is let go.</figcaption>
+</figure>
+
+<Heading level={3} id="tileManip">Manipulating tiles</Heading>
+<p>
+  You can manipulate tiles on the canvas as you might expect. Drag a tile (or group of tiles) to move them. Drag a vertex
+  of a tile to rotate the tile (or group of tiles), and hold <kbd>Shift</kbd> if you want to turn it in steps of 15°. Drag
+  and scroll on the canvas to pan and zoom respectively.
+</p>
+<figure>
+  <Clip
+    name="docs/moving"
+    alt="A group of seven hexagons is dragged to the right, then turned by one of its corners. Then the empty canvas is dragged, which moves the view, and the mouse wheel makes everything larger and smaller again."
+    class={clip}
+  />
+</figure>
+
+<Heading level={3} id="joinSep">Joining and separating tiles</Heading>
+<p>There are two ways to join tiles together.</p>
+<p>
+  The first (and faster) way is to drag an edge of one tile onto an edge of another tile. When you are dragging a tile by
+  its edge, the edge is highlighted blue, and so are all edges that it can be joined to. Let go of it at one of them, and
+  the tiles snap together. If you now drag the tiles, they should move together as a common entity.
+</p>
+<p>
+  The second is to click successively on the two edges you want to join together. The first tile should snap to the second
+  tile; their common edge should turn green, indicating that they are joined together. One of the two edges can also be in
+  the palette. Then a new copy of that tile is added.
+</p>
+<p>A joined edge turns red when you hover on it. Clicking on it will separate the two tiles again.</p>
+<figure>
+  <Clip
+    name="docs/joining"
+    alt="An edge of a square and an edge of a hexagon are clicked, and the square snaps to the hexagon. A triangle is dragged by its edge to another edge of the hexagon and snaps to it. Then the edge between square and hexagon turns red under the mouse, and a click separates the two again."
+    class={clip}
+  />
+  <figcaption>Two clicks join the square, a drag joins the triangle, and another click separates the square again.</figcaption>
+</figure>
+<p>
+  When the tiles are joined in a cluster along multiple edges, sometimes it is necessary to detach multiple edges such that
+  the two tiles are separated. Sliceform Studio will infer the minimum number of edges required to separate tiles along that
+  edge, and turns all of them red.
+</p>
+<div class="figures text-center grid-cols-2">
+  <figure>
+    <Picture
+      name="docs/break-together"
+      alt="Seven hexagons that are joined to each other. The three edges between the lowest one and the others are red."
+    />
+    <figcaption>Separating two tiles joined on multiple edges.</figcaption>
+  </figure>
+  <figure>
+    <Picture name="docs/break-apart" alt="The lowest hexagon by itself, a little below the other six" />
+    <figcaption>Breaking the minimal number of edges to separate the two tiles.</figcaption>
+  </figure>
+</div>
+<p>Note that edge joining is forbidden if the two edges have different lengths.</p>
+
+<Heading level={4} id="planar">Joining edges without moving tiles</Heading>
+<aside>
+  <p>
+    This feature is experimental. To access it, turn on “Join edges without moving tiles” in the menu <Icon
+      of={EllipsisVertical}
+      name="More options"
+    /> at the end of the top bar.
+  </p>
+</aside>
+<p>
+  Under normal circumstances, Sliceform Studio will forbid you from joining two edges belonging to the same tile or to
+  tiles in the same group. You can disable this check with this switch. Now when you click on two edges in succession, the
+  two tiles will no longer snap together, but the edges will still turn green to indicate that they are now joined. They
+  are dashed, so that you can tell them from the others.
+</p>
+<p>
+  This is useful for creating non-planar configurations like cylinders, polyhedra and other configurations where edges are
+  identified in topologically interesting ways. Refer to <a href="/gallery.html">Rampart or Planetarium in the gallery</a> as
+  examples of this.
+</p>
+<p>
+  Tiles that are joined like this can still be moved on their own, and a click on such an edge breaks only that one join. A
+  copy of a group takes along the groups that are joined to it. A group that has such edges can’t be <a href="#cropping"
+    >cropped</a
+  >.
+</p>
+
+<Heading level={3} id="copyDel">Copy and delete</Heading>
+<p>
+  Select a tile or a group of joined tiles in the canvas by clicking it (they should turn blue). You can then copy your
+  selection by clicking the <Icon of={Copy} /> “Copy” button and delete your selection by clicking the{' '}
+  <Icon of={Trash2} /> “Delete” button in the bar at the bottom of the canvas. You can also use the hotkeys <kbd>D</kbd> (for duplicate)
+  and <kbd>Backspace</kbd> to do the same thing.
+</p>
+<p>
+  Copying a group of tiles can save you a lot of work when you are making a symmetric configuration of tiles.
+</p>
+<figure>
+  <Clip
+    name="docs/copying"
+    alt="A group of thirteen kites and darts is copied four times. Each copy is dragged by an edge to the one before, until all five of them form a round Penrose tiling."
+    class={clip}
+  />
+  <figcaption>Using the copy feature to rapidly assemble a large symmetric configuration.</figcaption>
+</figure>
+<p>
+  To remove all tiles from the canvas at once, use “Clear the canvas” in the menu <Icon
+    of={EllipsisVertical}
+    name="More options"
+  />. The palette stays as it is.
+</p>
+
+<Heading level={3} id="undo">Undo and redo</Heading>
+<p>
+  <Icon of={Undo2} /> “Undo” in the top bar takes back your last change, and <Icon of={Redo2} /> “Redo” brings it back. The
+  hotkeys are <kbd>Ctrl</kbd> + <kbd>Z</kbd> and <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd>. That works for everything
+  that belongs to the design: tiles, motifs, crops, colors and the settings of strips.
+</p>
+
+<Heading level={3} id="canvasControl">Canvas control</Heading>
+<p>
+  The buttons in the bottom left corner of the canvas are useful canvas control utilities. <Icon of={Maximize} /> “Zoom to
+  fit” automatically zooms to fit everything on the canvas, while a click on the percentage (“Zoom to 100%”) resets the
+  scale.
+</p>

@@ -1,0 +1,135 @@
+---
+import Heading from '../Heading.astro';
+
+/** Each key by itself. "+" is between those that are pressed together, and "/" between those that do the same. */
+type Keys = readonly (readonly string[])[];
+const TABLES: readonly { readonly title: string; readonly rows: readonly (readonly [Keys, string])[] }[] = [
+  {
+    title: 'Everywhere',
+    rows: [
+      [[['Ctrl', 'Z']], 'Undo'],
+      [
+        [
+          ['Ctrl', 'Shift', 'Z'],
+          ['Ctrl', 'Y'],
+        ],
+        'Redo',
+      ],
+      [[['S'], ['Ctrl', 'S']], 'Save'],
+      [[['Ctrl', 'Shift', 'S']], 'Save as'],
+      [[['Ctrl', 'O']], 'Open'],
+      [[['+'], ['-']], 'Zoom in and out'],
+      [[['0'], ['1']], 'Zoom to fit, and to 100%'],
+      [[['Arrow keys']], 'Move the view, if nothing is selected'],
+      [[['Space']], 'Hold it to pan with the mouse wherever it is'],
+    ],
+  },
+  {
+    title: 'Tiles',
+    rows: [
+      [[['G']], 'Select the next group'],
+      [[['Arrow keys']], 'Move the selected group'],
+      [[['R'], ['Shift', 'R']], 'Turn it to the right or to the left by 15°'],
+      [[['D']], 'Copy it'],
+      [[['Backspace'], ['Delete']], 'Delete it'],
+      [
+        [['E'], ['Shift', 'E']],
+        'Pick one of its free edges. Then the arrow keys go to the edges that it fits.',
+      ],
+      [[['Enter']], 'Join the two edges. In the palette, add a copy of the tile to the canvas.'],
+      [[['N']], 'Clear the canvas'],
+      [[['Esc']], 'Select nothing'],
+    ],
+  },
+  {
+    title: 'Strips',
+    rows: [
+      [[['G'], ['Shift', 'G']], 'Go to the next or the previous strip'],
+      [[['Enter']], 'Paint it'],
+      [[['Backspace'], ['Delete']], 'Take its color off'],
+    ],
+  },
+  {
+    title: 'Crop',
+    rows: [
+      [[['G'], ['Shift', 'G']], 'Go to the next or the previous point'],
+      [[['Arrow keys']], 'Go to the points around it'],
+      [[['Enter']], 'Crop as far as there'],
+      [[['Backspace'], ['Delete']], 'Take a corner of the crop away'],
+      [[['Esc']], 'Let go of the point, and then leave the tool'],
+    ],
+  },
+  {
+    title: 'Adjust lines',
+    rows: [
+      [[['G'], ['Shift', 'G']], 'Go to the next or the previous line'],
+      [[['Arrow keys']], 'Go to the lines around it'],
+      [[['Enter']], 'Pick the line'],
+      [
+        [['E'], ['Shift', 'E']],
+        'Go to the points and ends of the picked lines. Enter says whether a point may move, and the arrow keys move an end.',
+      ],
+    ],
+  },
+];
+---
+
+<Heading level={2} id="keyboard">Keyboard and fingers</Heading>
+
+<Heading level={3} id="hotkeys">Keyboard</Heading>
+<p>
+  You can also use the app with the keyboard alone. <kbd>Tab</kbd> goes from one part of the window to the
+  next. While the canvas has a blue frame, the keys are for what is on it, and a line at the bottom says which ones help next.
+  On a Mac, use <kbd>⌘</kbd> instead of <kbd>Ctrl</kbd>.
+</p>
+<table>
+  {
+    TABLES.map(({ title, rows }) => (
+      <tbody>
+        <tr>
+          <th scope="col" class="w-2/5 [tbody+tbody_&]:pt-6">
+            {title}
+          </th>
+          <th scope="col">
+            <span class="sr-only">What the keys do</span>
+          </th>
+        </tr>
+        {rows.map(([keys, does]) => (
+          <tr>
+            <td>
+              {keys.map((together, i) => (
+                <Fragment>
+                  {i > 0 && ' or '}
+                  <span class="whitespace-nowrap">
+                    {together.map((key, k) => (
+                      <Fragment>
+                        {k > 0 && ' + '}
+                        <kbd>{key}</kbd>
+                      </Fragment>
+                    ))}
+                  </span>
+                </Fragment>
+              ))}
+            </td>
+            <td>{does}</td>
+          </tr>
+        ))}
+      </tbody>
+    ))
+  }
+</table>
+<p>
+  In the pattern editor, the arrow keys also move a control point that you have reached with <kbd>Tab</kbd>. With <kbd
+    >Shift</kbd
+  >, the steps are larger.
+</p>
+
+<Heading level={3} id="touch">Fingers</Heading>
+<p>
+  On phones and tablets, one finger does what the mouse does: tap to select, drag tiles by their inside, a vertex or an edge,
+  and drag the empty canvas to pan. Two fingers zoom. On a small screen, the palette is at the bottom.
+</p>
+<p>
+  A tap on a joined edge doesn’t separate the tiles right away, because a finger can’t hover to see what would happen. The edges
+  that would break turn red first. Tap once more, or use the “Break this join” button at the bottom of the canvas.
+</p>

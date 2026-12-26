@@ -1,0 +1,139 @@
+---
+import { Pencil } from 'lucide-react';
+import Heading from '../Heading.astro';
+import Picture from '../Picture.astro';
+import Icon from './Icon.astro';
+import Matching from './Matching.astro';
+---
+
+<Heading level={2} id="stripTrace">Strip tracing</Heading>
+<p>
+  Select “Strips” at the top of the screen. Sliceform Studio automatically figures out how to trace patterns across the
+  joined edges at the boundary of tiles and match them up. Your tiles have been converted into interlaced strips weaving
+  through the design! With “Tiles” you go back, and the strips follow whatever you change there.
+</p>
+
+<Heading level={3} id="traceRules">Tracing rules</Heading>
+<aside>
+  <p>
+    This section explains how Sliceform Studio traces the patterns to form strips under the hood. You can skip this if you’re
+    not interested in the theory.
+  </p>
+</aside>
+<p>
+  When you specify a pattern, Sliceform Studio stores a record at each edge of the list of patterns incident at that edge. It
+  calculates the offset of the pattern on the edge (with 0 representing the midpoint and -0.5 and +0.5 representing the two
+  extremes) as well as the incident angle of the pattern on the edge.
+</p>
+<p>
+  When tracing is initiated, Sliceform Studio tries to match the pattern interfaces at a tile boundary, where two edges are
+  joined together.
+</p>
+<p>
+  For each pattern <i>p</i> incident on an edge, the algorithm filters out the patterns from the other corresponding edge to
+  those with edge offset compatible with <i>p</i>. If the filter is empty, the pattern is not matched across the edge.
+</p>
+<p>
+  Otherwise, the algorithm picks the one with incident angle closest to that of <i>p</i>. It also checks that this is mutual,
+  i.e. that <i>p</i> has incident angle closest to the other pattern as well. If this is true, the two patterns are matched;
+  otherwise, <i>p</i> is not matched across the edge.
+</p>
+<p>
+  If no corresponding pattern is found on the other edge but there is a second pattern in the same tile as <i>p</i> incident
+  on the edge at the same offset that has none either, Sliceform Studio matches both of them up such that the pattern “bounces”
+  off the edge like a reflection.
+</p>
+<figure>
+  <Matching />
+  <figcaption>
+    A summary of the matching procedure. Here two edges with incompatible pattern interfaces are being joined. Sliceform Studio
+    matches up (<i>a</i>, <i>v</i>), (<i>b</i>, <i>x</i>), (<i>c</i>, <i>w</i>), (<i>e</i>, <i>y</i>) and (<i>f</i>, <i>g</i>).
+    Patterns <i>d</i> and <i>z</i> are unmatched and their strips terminate at this edge.
+  </figcaption>
+</figure>
+<p>
+  Each strip then goes over and under the others in turns. If that doesn’t work out somewhere, a message at the bottom of the
+  canvas says at how many places two strips can’t be put together, and “Show” leads you there.
+</p>
+
+<Heading level={3} id="color">Color assignment</Heading>
+<p>
+  The strip canvas works similarly to the tile canvas – you can drag to pan and scroll to zoom. The same canvas control
+  buttons exist on the bottom left corner of the canvas.
+</p>
+<p>
+  What’s new is the list of colors beside the canvas. When you mouseover and click on a strip, it is assigned the color
+  currently marked in the list. Click on another color in the list to paint with that one, or on “Other color” to choose any
+  other. “Not painted” takes the color off a strip.
+</p>
+<p>
+  Colors serve two purposes. They can be entirely aesthetic and a way to create a visually appealing image for exporting. On
+  the other hand, if you would like to create paper strips, colors serve as categories for strips that should be generated in
+  the same SVG files. This allows you to group strips together to be printed or laser-cut or die-cut at one go.
+</p>
+<figure>
+  <Picture
+    name="docs/strips"
+    alt="A square design of red, purple, yellow and orange strips. The list beside it says how many strips each color has. Red is open and shows its eight strips, each 319 mm long."
+    class="border border-line"
+  />
+  <figcaption>The strips of each color. The list of the red ones is open.</figcaption>
+</figure>
+<p>
+  When you hover over a color in the list, the display highlights all strips of that color; all other strips fade
+  temporarily to the default grey. You can also click on the number of strips below a color to show a listing of all of them. Hovering over a
+  strip’s label will highlight that strip in the display; reminding you which strip it is.
+</p>
+<p>
+  The list is not just informational, but also provides an alternate way to edit the color assignments of strips. Click on
+  the × beside a strip label to unassign colors; the strip will fade back to neutral grey. You can also drag strip labels to
+  another color (equivalent to clicking on that strip to paint it another color), or drag to reorder strips within the same
+  color (no difference aesthetically, but this affects the order in the cutting template). With the <Icon of={Pencil}
+    name="Change"
+  /> button beside a color, you give all of its strips another one.
+</p>
+
+<Heading level={3} id="colorRules">How strips keep their color</Heading>
+<p>
+  Each strip is one piece of paper, so it has one color from end to end. You can still go back and change tiles and motifs
+  after painting. These rules decide which color a strip has then:
+</p>
+<ul>
+  <li>
+    If strips become one because tiles are joined, the new strip gets the color that is on most of its length. If two colors
+    are equally long, the one higher in the list wins.
+  </li>
+  <li>If a strip breaks into pieces, every piece keeps its color.</li>
+  <li>
+    Moving, turning and separating tiles changes no color. A copy is painted like its original, and a new tile gets the
+    colors of the strips that go on in it.
+  </li>
+  <li>
+    If you change a motif, a strand that connects the same two edges of the tile as one before keeps its color. All other
+    strands are new and not painted. The same goes for inferred tiles when their neighbors change.
+  </li>
+  <li>
+    A crop cuts strips like scissors, and each piece that you can see is a strip of its own. What is hidden keeps its color
+    and can’t be painted.
+  </li>
+</ul>
+<p>If you want something else, just paint those strips again.</p>
+
+<Heading level={3} id="displayParam">Display parameters</Heading>
+<p>
+  The settings below the list of colors allow you to specify various parameters about the display of your design.
+</p>
+<p>
+  The “Strip width” slider controls the width of each strip. This is only about the display, because in the real thing the
+  paper stands on its edge. Wide strips grow until they meet in the gaps between them, and where they have met, neither goes
+  any further. The loose ends around the design always have the full width, so there strips can lie on top of each other.
+</p>
+<p>
+  The “Outlines” switch is purely aesthetic and does exactly as it says.
+</p>
+<p>
+  The “Extension” slider controls the length of the line segment that is appended to the ends of strips, in percent of the side
+  of a regular tile. Note that this is only applicable to strips that terminate in an intersection; a non-zero extension is
+  required to generate paper strips so that they can properly slot into each other. If you are only generating the final image
+  digitally for aesthetic reasons, you can freely set the extension to 0.
+</p>

@@ -1,0 +1,26 @@
+---
+import { STARTER_CATEGORIES, starterUrl } from '../../editor/files/starters.ts';
+
+/** One of the tilings that a design can start with, called as in the app. More about its name can follow. */
+interface Props {
+  file: string;
+}
+const { file } = Astro.props;
+const tiling = STARTER_CATEGORIES.flatMap(({ starters }) => starters).find(
+  (starter) => starter.file === file,
+);
+if (!tiling) throw new Error(`There is no tiling ${file}`);
+---
+
+<figure>
+  <img
+    src={`/${starterUrl(tiling, 'svg')}`}
+    alt={`${tiling.name}, each with a motif`}
+    width="200"
+    height="150"
+    loading="lazy"
+    decoding="async"
+    class="mx-auto block aspect-4/3 h-auto w-50 max-w-full object-contain"
+  />
+  <figcaption>{tiling.name}<slot /></figcaption>
+</figure>

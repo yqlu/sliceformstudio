@@ -1,0 +1,139 @@
+---
+import { Copy, Trash2 } from 'lucide-react';
+import Heading from '../Heading.astro';
+import Picture from '../Picture.astro';
+import Icon from './Icon.astro';
+import Three from './Three.astro';
+import TileFigure from './TileFigure.astro';
+import Tiling from './Tiling.astro';
+import { typed } from './tiles.ts';
+
+const TYPED = [
+  { lengths: '1, 1, 1, 1, 1, 1', angles: '120, 120, 120, 60, 240, 60', alt: 'An arrow with six equal sides' },
+  { lengths: '1, 1, 1, 1, 1, 1', angles: '72, 216, 72, 72, 216, 72', alt: 'A bowtie with six equal sides' },
+  { lengths: 'phi, 1, 1, phi', angles: '72, 144, 72, 72', alt: 'A kite with two long and two short sides' },
+];
+---
+
+<Heading level={2} id="tileSelect">Tile selection</Heading>
+<p>
+  When the app first starts up, you are asked to “Start a design” by picking a tiling. Different sets of tiles fit
+  together differently and have different symmetries. “New” in the top bar shows the same tilings again.
+</p>
+
+<Heading level={3} id="regularPoly">Regular tiles</Heading>
+<p>
+  All of these options are made up of only regular polygons – triangles, squares, hexagons, octagons and 12-gons. Note
+  that the canvas is pre-populated with a basic tiling, but there are <a
+    href="https://en.wikipedia.org/wiki/Euclidean_tilings_by_convex_regular_polygons">many different ways</a
+  > to fit these tiles together!
+</p>
+<Three>
+  <Tiling file="hexagons" />
+  <Tiling file="848">, a 4.8.8 tiling</Tiling>
+  <Tiling file="4612">, a 4.6.12 tiling</Tiling>
+</Three>
+
+<Heading level={3} id="regularFiller">Regular tiles with fillers</Heading>
+<p>
+  All the options in this subsection feature regular polygons coupled with other shapes like bowties that enable the set
+  to fully tile the plane. Here are some examples:
+</p>
+<Three>
+  <Tiling file="10filler" />
+  <Tiling file="812filler" />
+  <Tiling file="912filler" />
+</Three>
+
+<Heading level={3} id="almostReg">Almost regular tiles</Heading>
+<p>
+  These are deceptive sets of polygons that look like they shouldn’t be able to tile the plane but do because they are
+  ever so slightly skewed.
+</p>
+<div class="figures text-center grid-cols-2">
+  <Tiling file="57" />
+  <Tiling file="altair" />
+</div>
+
+<Heading level={3} id="quasiperiodic">Tilings that never repeat</Heading>
+<p>These quasiperiodic tilings all have to do with 5-fold or 7-fold symmetry.</p>
+<Three>
+  <Tiling file="heptagonal" />
+  <Tiling file="kitesdarts" />
+  <Tiling file="girih" />
+</Three>
+<p>
+  You can learn more about these tilings by reading <a href="https://en.wikipedia.org/wiki/Penrose_tiling"
+    >Penrose tilings</a
+  > and <a href="https://en.wikipedia.org/wiki/Girih_tiles">Girih tiles</a>. These papers by <a
+    href="http://www.sciencemag.org/content/315/5815/1106">Lu and Steinhardt</a
+  > and <a href="https://archive.bridgesmathart.org/2012/bridges2012-141.html">Bonner and Pelletier</a> are also great
+  references for constructing 5-fold and 7-fold designs.
+</p>
+
+<Heading level={3} id="customPalette">Customizing your palette</Heading>
+<p>
+  The last option, “Empty canvas”, gives you a blank palette and canvas. This is convenient if you want to start from
+  scratch and specify every single tile. Note, however, that you can <b>always</b> customize your palette, even if you
+  picked one of the tilings!
+</p>
+
+<Heading level={4} id="addTile">Adding a new tile</Heading>
+<p>There are two ways to add a new tile to your palette; both are accessed via “Add tile” above the palette.</p>
+<p>
+  “Regular polygon” is the simpler option. You pick the number of sides with a slider, from 3 to 18. All sides have the
+  same length as those of the regular tiles above.
+</p>
+<p>
+  “Sides and angles” is the more advanced option. You can pick a new shape by specifying the side lengths and interior
+  angles in degrees. Side lengths default to all 1s if left empty; interior angles default to those of a regular polygon
+  if left empty. Note that the first interior angle you specify is between the first and the second side you specify.
+  Sliceform Studio tells you what is wrong if it is unable to read your input or get a closed polygon from it.
+</p>
+<figure>
+  <Picture
+    name="docs/new-tile"
+    alt="The dialog “Add tile” with the side lengths phi, 1, 1, phi and the angles 72, 144, 72, 72. Next to them is a drawing of the kite that they make, with the length of each side and the size of each angle."
+    class="rounded-popup border border-line"
+  />
+  <figcaption>
+    A kite from its sides and angles. The numbers below each field say how your input was read, and the first side is
+    blue in the drawing.
+  </figcaption>
+</figure>
+<p>
+  Instead of a decimal, you can also type a fraction such as <code>360/7</code>, or use <code>phi</code>,{' '}
+  <code>sqrt</code>, <code>cos</code>, <code>sin</code> and <code>tan</code>. That is worth it, because tiles with rounded sizes don’t fit
+  together exactly. If a number looks rounded, such as 1.62 for phi, the dialog offers you the exact one.
+</p>
+<div class="figures text-center">
+  {
+    TYPED.map(({ lengths, angles, alt }) => (
+      <figure>
+        <TileFigure shape={typed(lengths, angles)} alt={alt} />
+        <figcaption>
+          sides <code>{lengths}</code>
+          <br />
+          angles <code>{angles}</code>
+        </figcaption>
+      </figure>
+    ))
+  }
+</div>
+
+<Heading level={4} id="deleteTile">Deleting a tile</Heading>
+<p>
+  Click on the tile in the palette (it should turn blue) and click the <Icon of={Trash2} /> “Delete” button in the bar at
+  the bottom of the canvas.
+</p>
+<p>
+  Since the palette is effectively the template for everything in the canvas, you are not allowed to delete a tile in the
+  palette if there are instances of that tile on the canvas. The app then offers to show them to you.
+</p>
+
+<Heading level={4} id="copyTile">Copying a tile</Heading>
+<p>
+  On occasion you might want more than one instance of a tile (so that they can be inscribed with different patterns).
+  Click on the tile in the palette (it should turn blue) and click the <Icon of={Copy} /> “Copy” button in the bar at the
+  bottom of the canvas.
+</p>

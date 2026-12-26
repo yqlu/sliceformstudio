@@ -1,0 +1,115 @@
+---
+import { TableOfContents } from 'lucide-react';
+import { buttonStyle } from '../../editor/ui/button.tsx';
+
+/**
+ * A long text with its contents beside it, which stay in view and mark where one is. On small screens they are a menu, and its
+ * button stays in view.
+ */
+interface Chapter {
+  readonly id: string;
+  readonly name: string;
+  readonly sections: { readonly id: string; readonly name: string }[];
+}
+
+const text = await Astro.slots.render('default');
+const chapters: Chapter[] = [];
+// As Heading.astro writes them, so that nobody has to keep a list in step with the text.
+for (const [, level, id = '', name = ''] of text.matchAll(
+  /<h([23])\b[^>]*\bid="([^"]+)"[^>]*>.*?<a\b[^>]*>(.*?)<\/a>/gs,
+)) {
+  if (level === '2') chapters.push({ id, name: name.trim(), sections: [] });
+  else chapters.at(-1)?.sections.push({ id, name: name.trim() });
+}
+const link =
+  'block border-l-2 border-transparent py-1 pr-3 hover:text-accent aria-[current]:border-accent aria-[current]:text-accent';
+---
+
+<div class="mx-auto max-w-page px-4 wide:grid wide:grid-cols-[15rem_minmax(0,1fr)] wide:gap-12 wide:px-6">
+  <div class="pointer-events-none sticky top-[calc(100dvh-4.5rem)] z-5 flex h-0 justify-end wide:hidden">
+    <button
+      type="button"
+      popovertarget="contents"
+      class={buttonStyle({ className: 'pointer-events-auto shadow-popup' })}
+    >
+      <TableOfContents className="size-icon" aria-hidden />
+      Contents
+    </button>
+  </div>
+  <nav
+    id="contents"
+    popover
+    aria-label="On this page"
+    class="fixed inset-x-0 top-auto bottom-0 m-0 max-h-[70dvh] w-full overflow-y-auto overscroll-contain bg-table py-3 text-caption text-ink shadow-popup max-wide:px-4 wide:sticky wide:top-bar wide:block wide:h-[calc(100dvh-var(--spacing-bar))] wide:max-h-none wide:self-start wide:bg-canvas wide:py-10 wide:shadow-none"
+  >
+    <ul>
+      {
+        chapters.map(({ id, name, sections }) => (
+          <li>
+            <a href={`#${id}`} class:list={[link, 'pl-3 font-medium text-ink']}>
+              <Fragment set:html={name} />
+            </a>
+            {sections.length > 0 && (
+              <ul class="wide:data-folded:hidden">
+                {sections.map((section) => (
+                  <li>
+                    <a href={`#${section.id}`} class:list={[link, 'pl-7 text-ink-muted']}>
+                      <Fragment set:html={section.name} />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </li>
+        ))
+      }
+    </ul>
+  </nav>
+  <div class="prose max-wide:mx-auto pt-10 wide:pt-14">
+    <Fragment set:html={text} />
+  </div>
+</div>
+
+<script>
+  const contents = document.querySelector<HTMLElement>('#contents');
+  const places = [...(contents?.querySelectorAll('a') ?? [])].flatMap((link) => {
+    const heading = document.getElementById(link.hash.slice(1));
+    return heading ? [{ link, heading }] : [];
+  });
+
+  /** Marks the last heading that is at the top of the window or above it, and folds up all chapters but its own. */
+  function mark(): void {
+    const top = Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) + 8;
+    const isAtEnd = innerHeight + scrollY >= document.documentElement.scrollHeight - 1;
+    const here = isAtEnd
+      ? places.at(-1)
+      : places.findLast(({ heading }) => heading.getBoundingClientRect().top <= top);
+    for (const { link } of places) {
+      if (link === here?.link) link.setAttribute('aria-current', 'location');
+      else link.removeAttribute('aria-current');
+    }
+    for (const chapter of contents?.querySelectorAll('ul ul') ?? []) {
+      chapter.toggleAttribute('data-folded', !chapter.parentElement?.querySelector('[aria-current]'));
+    }
+    here?.link.scrollIntoView({ block: 'nearest' });
+  }
+
+  let isWaiting = false;
+  const markSoon = () => {
+    if (isWaiting) return;
+    isWaiting = true;
+    requestAnimationFrame(() => {
+      isWaiting = false;
+      mark();
+    });
+  };
+  addEventListener('scroll', markSoon, { passive: true });
+  // Also once at the beginning.
+  new ResizeObserver(markSoon).observe(document.body);
+  // Only now can it bring the marked one into view.
+  contents?.addEventListener('toggle', mark);
+  // The menu has done its work.
+  contents?.addEventListener('click', ({ target }) => {
+    if (target instanceof Element && target.closest('a') && contents.matches(':popover-open')) contents.hidePopover();
+  });
+</script>

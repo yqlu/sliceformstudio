@@ -53,7 +53,7 @@ npx playwright install chromium ffmpeg
 npm run pictures
 ```
 
-`npm run pictures -- docs` takes only those of the docs, and `npm run pictures -- docs/crop` a single one. Each picture is a scene in `tools/pictures/scenes`: what is open, what happens, and which part of the window to take. To add one, add its scene, run the script, and show it with `<Picture name="docs/crop" alt="..." />`, or `<Clip>` if it is a clip. Then look at it, because the script can't tell whether it shows the right thing.
+`npm run pictures -- docs` takes only those of the docs, and `npm run pictures -- docs/strips` a single one. Each picture is a scene in `tools/pictures/scenes`: what is open, what happens, and which part of the window to take. To add one, add its scene, run the script, and show it with `<Picture name="docs/strips" alt="..." />`, or `<Clip>` if it is a clip. Then look at it, because the script can't tell whether it shows the right thing.
 
 ### Testing
 

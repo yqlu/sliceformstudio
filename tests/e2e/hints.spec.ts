@@ -61,7 +61,12 @@ test('the keys for the canvas are shown to those who use the keyboard', async ({
   await expect(keys(/R turns it/)).toBeHidden();
   await page.keyboard.press('Escape');
   await card(editor, 'Triangle').focus();
+  // In the order on the screen: the pencil, the two tools at the bottom of the column, and then the canvas.
   await page.keyboard.press('Tab');
+  for (const tool of ['Adjust lines', 'Crop']) {
+    await page.keyboard.press('Tab');
+    await expect(editor.button(tool)).toBeFocused();
+  }
   await page.keyboard.press('Tab');
   await expect(editor.canvas).toBeFocused();
   await expect(keys(/^G selects a group/)).toBeVisible();

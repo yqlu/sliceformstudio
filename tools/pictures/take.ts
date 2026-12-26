@@ -13,9 +13,11 @@ import { EditorPage } from '../../tests/e2e/support/editorPage.ts';
 import { film } from './film.ts';
 import { Hand, showMouse } from './hand.ts';
 import { type Box, boxOf, type Scene } from './scene.ts';
-import { watch } from './settled.ts';
+import { isDrawn, watch } from './settled.ts';
 
 const OUT = 'src/site/pictures';
+/** So many scenes play side by side. */
+const AT_ONCE = 5;
 
 async function allScenes(): Promise<readonly Scene[]> {
   const files = await readdir(new URL('scenes', import.meta.url));
@@ -52,6 +54,7 @@ async function play(scene: Scene, browser: Browser, baseURL: string): Promise<st
   if (scene.clip) {
     const clip = film(`${file}.webm`);
     const hand = new Hand(page, async () => {
+      await isDrawn(page);
       await clip.add(await page.screenshot({ clip: part, type: 'jpeg', quality: 95 }));
     });
     await scene.clip(hand, editor);
@@ -104,13 +107,30 @@ try {
   await page.goto(`${url}app.html`, { waitUntil: 'networkidle' });
   await page.close();
   let total = 0;
-  for (const scene of scenes) {
-    const file = await play(scene, browser, url);
-    const { size } = await stat(file);
-    total += size;
-    console.log(`${file}  ${Math.round(size / 1000)} kB`);
+  const failed: string[] = [];
+  // Clips take longest, so nothing has to wait for one in the end.
+  const waiting = scenes.toSorted((a, b) => Number(!a.clip) - Number(!b.clip));
+  const playNext = async (): Promise<void> => {
+    const scene = waiting.shift();
+    if (!scene) return;
+    try {
+      const file = await play(scene, browser, url);
+      const { size } = await stat(file);
+      total += size;
+      console.log(`${file}  ${Math.round(size / 1000)} kB`);
+    } catch (error) {
+      // The others may still work, and whoever changes the app wants to know about all that don't.
+      failed.push(scene.name);
+      console.error(`${scene.name} failed: ${error instanceof Error ? error.message : error}`);
+    }
+    await playNext();
+  };
+  await Promise.all(Array.from({ length: AT_ONCE }, playNext));
+  console.log(`${scenes.length - failed.length} in total, ${Math.round(total / 1000)} kB`);
+  if (failed.length > 0) {
+    console.error(`These failed and are as they were: ${failed.join(', ')}`);
+    process.exitCode = 1;
   }
-  console.log(`${scenes.length} in total, ${Math.round(total / 1000)} kB`);
 } finally {
   await browser.close();
   await server.stop();

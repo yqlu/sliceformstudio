@@ -20,7 +20,8 @@ export function film(file: string) {
     // The size has to be even.
     ['-vf', 'crop=trunc(iw/2)*2:trunc(ih/2)*2:0:0', '-pix_fmt', 'yuv420p', '-an'],
     ['-c:v', 'libvpx-vp9', '-crf', '50', '-b:v', '0', '-deadline', 'good', '-cpu-used', '1', '-row-mt', '1'],
-    ['-g', '250', file],
+    // Without an id by chance, so that the same pictures always make the same file.
+    ['-g', '250', '-fflags', '+bitexact', file],
   ];
   const writer = spawn(program(), options.flat(), { stdio: ['pipe', 'inherit', 'inherit'] });
   const isDone = once(writer, 'exit');

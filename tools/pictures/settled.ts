@@ -1,5 +1,11 @@
 import type { Page } from '@playwright/test';
 
+/** Waits until the page has drawn what the mouse has just done. One frame may have begun before that, but not two. */
+export const isDrawn = (page: Page): Promise<void> =>
+  page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+  );
+
 /** Tells when a page has everything it has asked for, and nothing in it moves any more. */
 export function watch(page: Page): () => Promise<void> {
   let open = 0;

@@ -71,3 +71,12 @@ export const layerPathIds = (group: GroupId, layer: number) => ({
 export const cornersInGroup = ({ def, toGroup }: PlacedTile): readonly Point<'group'>[] =>
   shapeVertices(def.shape).map((corner) => apply(toGroup, corner));
 export const outlineInGroup = (tile: PlacedTile): string => polygonPath(cornersInGroup(tile));
+
+/** Each end once. Only these corners have a handle. The others get one under the pointer, to keep the pattern clear. */
+export function endsOf(edges: readonly Line<'group'>[]): readonly Point<'group'>[] {
+  // Tiles side by side have the same corner, but for rounding.
+  const known = new Map(
+    edges.flat().map((corner) => [`${corner.x.toFixed(1)} ${corner.y.toFixed(1)}`, corner]),
+  );
+  return [...known.values()];
+}

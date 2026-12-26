@@ -43,9 +43,20 @@ The photos aren't in this repository. Without them the site still works, with em
 npm run photos
 ```
 
-If they are somewhere else, use `npm run photos -- some/folder`. The result is in `static/photos`, which git ignores too. `tools/photos/list.ts` says which photos the site uses and in which sizes. The thumbnails of the gallery are cut out of the larger photos.
+If they are somewhere else, use `npm run photos -- some/folder`. The result is in `static/photos`, which git ignores too. `tools/photos/list.ts` says which photos the site uses and in which sizes.
 
-`src/site/gallery/designs.ts` lists the designs in the gallery. The photo of a design is in `public/images/gallery`, or in `public/images/gallery-diagrams` if its tiles and strips are to the right of it in the same picture. The file that the app opens is in `static/slfm_files/gallery`.
+#### Gallery
+
+Most designs in the gallery have a photo, a drawing of their tiles and one of their strips. `npm run photos` cuts the photo and its thumbnail out of the original, and `npm run build` draws the tiles and strips from the design file, with the code of the app. So when you change a photo, a design or how the app draws, the gallery follows.
+
+To add a design:
+1. Put its photo into `public/images/gallery`, as large as you have it.
+2. Save the design as `static/slfm_files/gallery/<id>.slfm`. If you have it with painted strips too, save that next to it as `<id>_colored.slfm`. Then this is the one that is drawn, and that "View in app" opens.
+3. Add it to `src/site/gallery/designs.ts`. `photo` is the file from the first step, and `crop` is the part of it to show, in px. A design without a file for the app has `diagrams: false`.
+4. Run `npm run photos`, and commit the new `src/site/photos.json`.
+5. Look at it at `/gallery.html#<id>`.
+
+Some photos are still cut out of the pictures of the old gallery in `public/images/gallery-diagrams`, which had the photo and the drawings in one, because there is no better original. If you find one, put it into `public/images/gallery` and change `photo` and `crop`.
 
 #### Pictures of the app
 

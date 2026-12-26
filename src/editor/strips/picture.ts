@@ -53,13 +53,15 @@ interface PictureOptions {
   readonly title: string;
   /** How large it is when nobody says otherwise. As large as on the canvas at 1:1, if left out. */
   readonly size?: Size;
+  /** Nothing behind the strips, for a page that has its own ground. */
+  readonly isTransparent?: boolean;
 }
 
-/** Strips as on the canvas, on white, as an SVG file that any program can read. */
+/** Strips as on the canvas, on white unless told otherwise, as an SVG file that any program can read. */
 export function stripPicture(
   { design, surfaces }: StripView,
   part: Box,
-  { title, size = sizeOf(part) }: PictureOptions,
+  { title, size = sizeOf(part), isTransparent = false }: PictureOptions,
 ): string {
   const [left, top] = [short(part.left), short(part.top)];
   const [width, height] = [short(sizeOf(part).width), short(sizeOf(part).height)];
@@ -69,10 +71,10 @@ export function stripPicture(
     const paths = strips.map(({ color, drawn }) => `<path fill="${color ?? UNPAINTED}" d="${drawn.path}"/>`);
     return `<g transform="${matrix(toCanvas)}"${line}>\n${paths.join('\n')}\n</g>`;
   });
+  const paper = `<rect x="${left}" y="${top}" width="${width}" height="${height}" fill="#ffffff"/>\n`;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${short(size.width)}" height="${short(size.height)}" viewBox="${left} ${top} ${width} ${height}">
 <title>${asXml(title)}</title>
-<rect x="${left}" y="${top}" width="${width}" height="${height}" fill="#ffffff"/>
-${groups.join('\n')}
+${isTransparent ? '' : paper}${groups.join('\n')}
 </svg>
 `;
 }

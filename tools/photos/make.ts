@@ -8,10 +8,9 @@
 
 import { existsSync, readFileSync } from 'node:fs';
 import { mkdir, readdir, rm, stat, writeFile } from 'node:fs/promises';
-import { basename, join } from 'node:path';
-import sharp, { type Sharp } from 'sharp';
-import { PHOTO_SETS, type PhotoSet, PREVIEW, type Square } from './list.ts';
-import { cutsIn } from './sprites.ts';
+import { join } from 'node:path';
+import sharp from 'sharp';
+import { PHOTO_SETS, type Photo, type PhotoSet, PREVIEW } from './list.ts';
 
 interface SizeInList {
   readonly width: number;
@@ -19,56 +18,25 @@ interface SizeInList {
   readonly widths: readonly number[];
 }
 
-interface Original {
-  readonly name: string;
-  readonly picture: () => Sharp;
-}
-
 const images = process.argv[2] ?? 'public/images';
 const OUT = 'static/photos';
 const LIST = 'src/site/photos.json';
 
-async function originalsOf({ from, only, widths }: PhotoSet): Promise<readonly Original[]> {
-  if ('squares' in from) return from.squares.map((square) => cut(square, Math.max(...widths)));
-  const all = 'sheet' in from ? await inSheet(from.sheet) : await inFolder(from.folder);
-  return only ? all.filter(({ name }) => only.includes(basename(name))) : all;
-}
-
-async function inFolder(folder: string): Promise<readonly Original[]> {
-  const files = (await readdir(join(images, folder))).filter((file) => file.endsWith('.jpg'));
-  return files.map((file) => ({
-    name: `${folder}/${basename(file, '.jpg')}`,
-    // Cameras say in the file which side is up.
-    picture: () => sharp(join(images, folder, file)).autoOrient(),
-  }));
-}
-
-async function inSheet(sheet: string): Promise<readonly Original[]> {
-  const file = join(images, 'sprites', `${sheet}-sprite.jpg`);
-  const cuts = await cutsIn(sheet, await sharp(file).metadata());
-  return cuts.map(({ name, ...part }) => ({
-    name: `${sheet}/${name}`,
-    picture: () => sharp(file).extract(part),
-  }));
-}
-
-function cut({ name, of, part }: Square, side: number): Original {
-  return {
-    name,
-    picture: () => {
-      const file = sharp(join(images, of));
-      return (part ? file.extract(part) : file).resize({ width: side, height: side, fit: 'cover' });
-    },
-  };
-}
-
 async function make(
-  { name, picture }: Original,
-  wanted: readonly number[],
+  { name, file, crop }: Photo,
+  { widths: wanted, maxHeight, isSquare }: PhotoSet,
 ): Promise<readonly [name: string, SizeInList]> {
+  // Cameras say in the file which side is up.
+  const photo = sharp(join(images, file)).autoOrient();
+  const part = crop ? photo.extract(crop) : photo;
+  const side = Math.max(...wanted);
+  const large = isSquare
+    ? part.resize({ width: side, height: side, fit: 'cover' })
+    : part.resize({ width: side, height: maxHeight, fit: 'inside', withoutEnlargement: true });
   // Otherwise it would be a JPEG again, and lose twice.
-  const { data, info } = await picture().png({ compressionLevel: 1 }).toBuffer({ resolveWithObject: true });
-  const widths = [...new Set(wanted.map((width) => Math.min(width, info.width)))];
+  const { data, info } = await large.png({ compressionLevel: 1 }).toBuffer({ resolveWithObject: true });
+  // A size that is almost the full one would only be one more file.
+  const widths = [...wanted.filter((width) => width < 0.9 * info.width), info.width];
   await mkdir(join(OUT, name, '..'), { recursive: true });
   for (const width of widths) {
     await sharp(data)
@@ -86,7 +54,7 @@ if (!existsSync(images)) {
 await rm(OUT, { recursive: true, force: true });
 const made: (readonly [name: string, SizeInList])[] = [];
 for (const set of PHOTO_SETS) {
-  for (const original of await originalsOf(set)) made.push(await make(original, set.widths));
+  for (const photo of set.photos) made.push(await make(photo, set));
 }
 const { from, width, height } = PREVIEW;
 await sharp(join(images, from))

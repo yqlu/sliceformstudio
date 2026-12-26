@@ -1,15 +1,13 @@
 import { memo } from 'react';
 import { freeEdges } from '../../core/commands/edges.ts';
 import { cropOf } from '../../core/crop/crop.ts';
-import type { Point } from '../../core/geometry/space.ts';
-import type { Line } from '../../core/geometry/vector.ts';
 import type { Group } from '../../core/model/design.ts';
 import type { DesignIndex } from '../../core/model/designIndex.ts';
 import { type SharedStrands, strandsIn } from '../../core/pattern/strandsIn.ts';
 import { dotsPath, matrix, polygonPath, segmentsPath, strandsPath } from '../drawing/paths.ts';
 import { useEditor } from '../store/editorStore.ts';
 import { CropInHand, NotInHand } from './crop/CropInHand.tsx';
-import { groupLayers, type Layer, layerPathIds, outlineInGroup } from './groupLayers.ts';
+import { endsOf, groupLayers, type Layer, layerPathIds, outlineInGroup } from './groupLayers.ts';
 import { LayerMarks } from './LayerMarks.tsx';
 
 interface GroupDrawingProps {
@@ -136,12 +134,3 @@ export const StrandDefinitions = ({ index }: Pick<GroupDrawingProps, 'index'>) =
 );
 
 const strandsId = ({ id }: SharedStrands): string => `strands-${id}`;
-
-/** Each end once. Only these corners have a handle. The others get one under the pointer, to keep the pattern clear. */
-function endsOf(edges: readonly Line<'group'>[]): readonly Point<'group'>[] {
-  // Tiles side by side have the same corner, but for rounding.
-  const known = new Map(
-    edges.flat().map((corner) => [`${corner.x.toFixed(1)} ${corner.y.toFixed(1)}`, corner]),
-  );
-  return [...known.values()];
-}

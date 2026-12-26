@@ -1,0 +1,156 @@
+import type { Locator, Page } from '@playwright/test';
+import { MODES, type Mode } from '../../src/site/modes.ts';
+import { readPicture, shareOf } from './support/pictures.ts';
+import { expect, test } from './support/test.ts';
+
+const CANVAS = { light: [255, 255, 255], dark: [20, 24, 31] } as const;
+const TILE = { light: [248, 250, 252], dark: [27, 33, 42] } as const;
+const WITH_PICTURES = ['/', '/tutorial.html', '/docs.html'];
+
+const button = (page: Page) => page.getByRole('button', { name: 'Appearance' });
+const option = (page: Page, name: string): Locator =>
+  page.getByRole('radiogroup', { name: 'Appearance' }).getByRole('radio', { name, exact: true });
+const expectMode = (page: Page, mode: Mode) =>
+  expect(page.locator('body')).toHaveCSS('background-color', `rgb(${CANVAS[mode].join(', ')})`);
+const other = (mode: Mode): Mode => (mode === 'light' ? 'dark' : 'light');
+/** As if someone had chosen it on an earlier visit. */
+const choose = (page: Page, mode: Mode) =>
+  page.addInitScript((value) => localStorage.setItem('sliceform-studio/appearance', value), mode);
+/** The share of px with about this color. Pictures of the app are compressed. */
+const share = async (part: Locator, color: readonly [number, number, number]) =>
+  shareOf(await readPicture(await part.screenshot()), (found) =>
+    found.every((value, i) => Math.abs(value - (color[i] ?? 0)) <= 2),
+  );
+
+test('the choice is in the top bar, and is the same one as in the app', async ({ page, context }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/changelog.html');
+  await button(page).click();
+  await expect(option(page, 'Same as system')).toBeChecked();
+  await option(page, 'Dark').check();
+  await expectMode(page, 'dark');
+  // It stays open, to try another one.
+  await expect(option(page, 'Dark')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(option(page, 'Dark')).toBeHidden();
+  await expect(button(page)).toBeFocused();
+
+  const app = await context.newPage();
+  await app.emulateMedia({ colorScheme: 'light' });
+  await app.goto('/app.html');
+  await expect(app.getByRole('region', { name: 'Canvas' })).toHaveCSS('background-color', 'rgb(20, 24, 31)');
+  await app.getByLabel('More options').click();
+  await expect(app.getByRole('menuitemradio', { name: 'Dark' })).toBeChecked();
+  await app.getByRole('menuitemradio', { name: 'Light' }).click();
+  await expectMode(page, 'light');
+  await button(page).click();
+  await expect(option(page, 'Light')).toBeChecked();
+});
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 375, height: 667 } });
+
+  test('the choice is in the menu, also with the keyboard', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.goto('/changelog.html');
+    await expect(button(page)).toBeHidden();
+    await page.getByRole('button', { name: 'Pages' }).click();
+    await expect(option(page, 'Dark')).toBeInViewport({ ratio: 1 });
+    await option(page, 'Same as system').focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(option(page, 'Light')).toBeChecked();
+    await expectMode(page, 'light');
+  });
+});
+
+test.describe('without a script', () => {
+  test.use({ javaScriptEnabled: false });
+
+  for (const mode of MODES) {
+    test(`a page is ${mode} as the system is, and has no choice`, async ({ page, browserName }) => {
+      await page.emulateMedia({ colorScheme: mode });
+      await page.goto('/tutorial.html');
+      await expectMode(page, mode);
+      // Playwright can turn scripts off in Firefox, but style sheets there don't hear of it.
+      if (browserName === 'chromium') await expect(button(page)).toBeHidden();
+      const start = page.getByAltText(/^The start page/).filter({ visible: true });
+      await expect(start).toHaveCount(1);
+      await start.scrollIntoViewIfNeeded();
+      await expect(start).toHaveJSProperty('complete', true);
+      expect(await share(start, CANVAS[mode])).toBeGreaterThan(0.3);
+    });
+  }
+});
+
+for (const mode of MODES) {
+  test.describe(`where someone has chosen ${mode} and the system is the other`, () => {
+    test.beforeEach(async ({ page }) => {
+      await page.emulateMedia({ colorScheme: other(mode) });
+      await choose(page, mode);
+    });
+
+    for (const address of WITH_PICTURES) {
+      test(`${address} loads and shows only the pictures of the app for that`, async ({ page }) => {
+        const asked = new Set<string>();
+        page.on('request', (request) => {
+          const { pathname } = new URL(request.url());
+          if (/^\/_astro\/.*\.(avif|webm)$/.test(pathname)) asked.add(pathname);
+        });
+        await page.goto(address);
+        const shown = page.locator(':is(img[src^="/_astro/"], video)').filter({ visible: true });
+        for (const picture of await shown.all()) await picture.scrollIntoViewIfNeeded();
+        const count = await shown.count();
+        expect(count).toBeGreaterThan(3);
+        await expect(page.locator(':is(img[src^="/_astro/"], video)')).toHaveCount(2 * count);
+        await expect.poll(() => asked.size).toBeGreaterThanOrEqual(count);
+        expect([...asked].filter((name) => name.includes('-dark.') !== (mode === 'dark'))).toEqual([]);
+      });
+    }
+
+    test('the drawings of the gallery and the docs follow the choice', async ({ page }) => {
+      await page.goto('/gallery.html#festival');
+      const tiles = page.getByAltText('The tiles of Festival, with the lines on them');
+      await expect.poll(() => share(tiles, TILE[mode])).toBeGreaterThan(0.1);
+      await page.goto('/docs.html');
+      const tiling = page.getByAltText('Hexagons, each with a motif');
+      await expect.poll(() => share(tiling, TILE[mode])).toBeGreaterThan(0.1);
+      // This one is a drawing on paper.
+      const strips = page.getByRole('img', { name: /^Two long strips/ });
+      expect(await share(strips, CANVAS.light)).toBeGreaterThan(0.5);
+    });
+  });
+}
+
+test.describe('with motion', () => {
+  test.use({ hasMotion: true });
+
+  test('when the mode changes, nothing moves, and a clip goes on in the other one', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.goto('/tutorial.html');
+    const shown = page.locator('video').filter({ visible: true }).first();
+    await shown.scrollIntoViewIfNeeded();
+    const state = () =>
+      shown.evaluate((clip: HTMLVideoElement) => {
+        const { currentTime, paused, src } = clip;
+        return {
+          currentTime,
+          paused,
+          isDark: src.includes('-dark.'),
+          place: clip.getBoundingClientRect().toJSON(),
+        };
+      });
+    await expect.poll(async () => (await state()).currentTime).toBeGreaterThan(1);
+    const before = await state();
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await expect.poll(async () => (await state()).currentTime).toBeGreaterThan(before.currentTime);
+    expect(await state()).toMatchObject({ paused: false, isDark: true, place: before.place });
+    const isPlaying = (clip: HTMLVideoElement) => !clip.paused;
+    expect(await page.locator('video').filter({ visible: false }).first().evaluate(isPlaying)).toBe(false);
+
+    // One that has ended doesn't play again.
+    await expect.poll(async () => (await state()).paused, { timeout: 10_000 }).toBe(true);
+    const { currentTime } = await state();
+    await page.emulateMedia({ colorScheme: 'light' });
+    await expect.poll(state).toMatchObject({ currentTime, paused: true, isDark: false });
+  });
+});

@@ -5,7 +5,7 @@ import { fromMm } from '../../core/trace/paper.ts';
 import { parseStripInput } from '../../core/trace/stripInput.ts';
 import { cutPaths } from '../../core/trace/templateSvg.ts';
 
-/** The cutting template of strips that someone types, with the lines and colors of the file. */
+/** The cutting template of strips that someone types, with the lines and colors of the file. It is on white paper in dark mode too. */
 interface Props {
   text: string;
 }
@@ -29,7 +29,7 @@ const size = { width: right + 5, height: bottom + 5 };
   height={Math.round(size.height)}
   role="img"
   aria-label="Two long strips with a red crease in the middle of each. Black slits reach to the middle of the strip, in turns from below and from above."
-  class="mx-auto block h-auto max-w-full fill-none"
+  class="mx-auto block h-auto max-w-full scheme-light rounded-control bg-canvas fill-none shadow-[0_0_0_0.5rem_var(--color-canvas)] forced-color-adjust-none"
 >
   {
     cutPaths(strips).map(({ color, paths }) => (

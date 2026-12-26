@@ -1,28 +1,33 @@
 ---
+import { MODES, SHOWN_IN } from './modes.ts';
 import { picture } from './pictures.ts';
 
-/** A picture of the app, as large as it was on the screen. */
+/** A picture of the app, as large as it was on the screen, and in light or in dark mode, as the page is. */
 interface Props {
   /** Of its scene in tools/pictures, for example "docs/crop". */
   name: string;
   /** What it shows. */
   alt: string;
-  /** For what is in view when the page opens. */
-  eager?: boolean;
   class?: string;
 }
 
-const { name, alt, eager = false, class: className } = Astro.props;
-const { src, width, height } = picture(name);
+const { name, alt, class: className } = Astro.props;
 ---
 
-{/* The script makes them for screens with small px, twice as large as they are shown. */}
-<img
-  src={src}
-  width={width / 2}
-  height={height / 2}
-  alt={alt}
-  loading={eager ? 'eager' : 'lazy'}
-  decoding="async"
-  class:list={['mx-auto block h-auto max-w-full', className]}
-/>
+{
+  MODES.map((mode) => {
+    // The script makes them for screens with small px, twice as large as they are shown.
+    const { src, width, height } = picture(name, mode);
+    return (
+      <img
+        src={src}
+        width={width / 2}
+        height={height / 2}
+        alt={alt}
+        loading="lazy"
+        decoding="async"
+        class:list={[SHOWN_IN[mode], 'mx-auto h-auto max-w-full', className]}
+      />
+    );
+  })
+}

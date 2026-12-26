@@ -1,5 +1,5 @@
 ---
-import { Copy, EllipsisVertical, Maximize, Redo2, Trash2, Undo2 } from 'lucide-react';
+import { Copy, EllipsisVertical, Maximize, Redo2, SunMoon, Trash2, Undo2 } from 'lucide-react';
 import ButtonIcon from '../ButtonIcon.astro';
 import Clip from '../Clip.astro';
 import Heading from '../Heading.astro';
@@ -17,7 +17,7 @@ const clip = 'rounded-popup border border-line';
   palette.
 </p>
 <p>
-  Drag tiles out from the palette on the left to the main canvas (the large white area). The palette keeps its tiles, so
+  Drag tiles out from the palette on the left to the main canvas (the large area next to it). The palette keeps its tiles, so
   you can take as many copies as you need. If you hold a tile by one of its edges and let go of it at an edge on the
   canvas, the two are <a href="#joinSep">joined</a> right away. A double-click on a tile in the palette also adds a copy.
 </p>
@@ -146,4 +146,18 @@ const clip = 'rounded-popup border border-line';
   The buttons in the bottom left corner of the canvas are useful canvas control utilities. <Icon of={Maximize} /> “Zoom to
   fit” automatically zooms to fit everything on the canvas, while a click on the percentage (“Zoom to 100%”) resets the
   scale.
+</p>
+
+<Heading level={3} id="darkMode">Dark mode</Heading>
+<p>
+  If a large white canvas is hard on your eyes, you can have everything dark. At first, the app and all pages are light or dark
+  as your system is. To choose yourself, use “Appearance” in the
+  menu <ButtonIcon icon={EllipsisVertical} name="More options" /> at the end of the top bar. On the other pages, it is
+  behind <ButtonIcon icon={SunMoon} name="Appearance" /> there, and on phones in the menu. Your choice counts for the app and
+  all pages, and this browser remembers it.
+</p>
+<p>
+  What you make stays the same. Strips have the colors that you pick, because they are paper, and only those that are about as
+  dark as the canvas get a light outline, so that you can see them. Pictures that you save are always on white, and
+  cutting templates have the same colors in both modes.
 </p>

@@ -1,0 +1,57 @@
+---
+import { Check, SunMoon } from 'lucide-react';
+import { APPEARANCES } from '../editor/frame/appearance.ts';
+import { buttonStyle } from '../editor/ui/button.tsx';
+
+/**
+ * Light or dark, in the words of the app's menu. Behind a button at the end of the top bar, and on phones at the end of the
+ * menu. Without a script it could do nothing, so it isn't there.
+ */
+---
+
+<div class="max-column:mt-1 max-column:border-line max-column:border-t max-column:pt-1 [@media(scripting:none)]:hidden">
+  <button
+    type="button"
+    popovertarget="appearance"
+    aria-label="Appearance"
+    title="Appearance"
+    class={buttonStyle({ look: 'icon', className: 'max-column:hidden' })}
+  >
+    <SunMoon className="size-icon" aria-hidden />
+  </button>
+  <div
+    id="appearance"
+    popover
+    role="radiogroup"
+    aria-labelledby="appearance-title"
+    class="top-bar right-2 bottom-auto left-auto m-0 border-0 bg-popup p-1 text-body text-ink column:mt-1 column:min-w-48 column:rounded-popup column:shadow-popup max-column:static max-column:block max-column:w-full max-column:bg-transparent max-column:p-0"
+  >
+    <p id="appearance-title" class="px-2.5 py-1 text-ink-muted text-small">Appearance</p>
+    {
+      APPEARANCES.map(({ value, name }) => (
+        <label class="relative grid grid-cols-[1rem_1fr] items-center gap-2 rounded-control px-2.5 py-1.5 -outline-offset-1 outline-accent hover:bg-hover has-focus-visible:outline-2 pointer-coarse:py-3">
+          <input type="radio" name="appearance" value={value} class="peer absolute inset-0 cursor-[inherit] opacity-0" />
+          <Check className="invisible size-icon peer-checked:visible" aria-hidden />
+          <span class="col-start-2">{name}</span>
+        </label>
+      ))
+    }
+  </div>
+</div>
+
+<script>
+  import { APPEARANCES, appearanceNow, chooseAppearance, onAppearance } from '../editor/frame/appearance.ts';
+
+  const radios = document.querySelectorAll<HTMLInputElement>('[name="appearance"]');
+  const show = () => {
+    for (const radio of radios) radio.checked = radio.value === appearanceNow();
+  };
+  show();
+  onAppearance(show);
+  for (const radio of radios) {
+    radio.addEventListener('change', () => {
+      const chosen = APPEARANCES.find(({ value }) => value === radio.value);
+      if (chosen) chooseAppearance(chosen.value);
+    });
+  }
+</script>

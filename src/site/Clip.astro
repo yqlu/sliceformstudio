@@ -1,9 +1,10 @@
 ---
+import { MODES, SHOWN_IN } from './modes.ts';
 import { clip, picture } from './pictures.ts';
 
 /**
- * A short clip of the app without sound. It plays once when it comes into view, but not for people who have asked their
- * system for less motion. Everybody can start and stop it.
+ * A short clip of the app without sound, in light or in dark mode, as the page is. It plays once when it comes into view, but
+ * not for people who have asked their system for less motion. Everybody can start and stop it.
  */
 interface Props {
   /** Of its scene in tools/pictures, for example "docs/joining". */
@@ -14,35 +15,27 @@ interface Props {
 }
 
 const { name, alt, class: className } = Astro.props;
-const { src, width, height } = picture(name);
 ---
 
-<video
-  data-clip
-  src={clip(name)}
-  poster={src}
-  width={width / 2}
-  height={height / 2}
-  aria-label={alt}
-  controls
-  muted
-  playsinline
-  preload="none"
-  class:list={['mx-auto block h-auto max-w-full', className]}></video>
-
-<script>
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const inView = new IntersectionObserver(
-      (entries) => {
-        for (const { isIntersecting, target } of entries) {
-          if (!isIntersecting || !(target instanceof HTMLVideoElement)) continue;
-          inView.unobserve(target);
-          // A browser may refuse, and then people can still start it.
-          target.play().catch(() => {});
-        }
-      },
-      { threshold: 0.75 },
+{
+  MODES.map((mode) => {
+    const { src, width, height } = picture(name, mode);
+    return (
+      <video
+        data-clip={name}
+        data-poster={src}
+        src={clip(name, mode)}
+        width={width / 2}
+        height={height / 2}
+        aria-label={alt}
+        controls
+        muted
+        playsinline
+        preload="none"
+        class:list={[SHOWN_IN[mode], 'mx-auto h-auto max-w-full', className]}
+      />
     );
-    for (const clip of document.querySelectorAll('[data-clip]')) inView.observe(clip);
-  }
-</script>
+  })
+}
+
+<script src="./clips.ts"></script>

@@ -74,8 +74,12 @@ export function afterChange(mode: EditorMode, before: Design, after: Design): Ed
       return mode.picked && !hasSameStrips(before, after) ? { ...mode, picked: null } : mode;
     case 'adjust':
       return after.groups.length > 0 ? mode : startOf(mode.kind, after);
-    case 'crop':
-      return after.groups.some(({ id }) => id === mode.group) ? mode : startOf(mode.kind, after);
+    case 'crop': {
+      const [was, is] = [before, after].map(({ groups }) => groups.find(({ id }) => id === mode.group));
+      if (!is) return startOf(mode.kind, after);
+      // With other tiles, there can be nothing at that place any more.
+      return mode.at && was?.tiles !== is.tiles ? { ...mode, at: null } : mode;
+    }
     default:
       return assertNever(mode);
   }

@@ -102,8 +102,11 @@ function OuterCenters({ group, index }: AboutGroupProps) {
   );
 }
 
-/** ms. Working out strips can take longer than a frame, so that waits until the pointer rests. */
-const PAUSE = 100;
+/**
+ * ms that the pointer has to rest before strips are worked out. With 1,160 tiles, that takes up to 140 ms in Firefox, and nobody
+ * should feel it on the way to another place.
+ */
+const pauseFor = ({ tiles }: Group): number => Math.max(100, tiles.length / 2);
 
 /** Those of what a click would make, if there is something to click. */
 function Numbers({ group }: { readonly group: Group }) {
@@ -112,7 +115,7 @@ function Numbers({ group }: { readonly group: Group }) {
   const next = useHighlight((now) =>
     now?.kind === 'crop' && now.group === group.id && now.aim.does !== 'remove' ? now.aim.next : null,
   );
-  const shown = useSettled(next ?? picked);
+  const shown = useSettled(next ?? picked, pauseFor(group));
   const { palette, settings } = design;
   // biome-ignore lint/correctness/useExhaustiveDependencies: only these parts of the design count
   const all = useMemo(() => pieceWith(design, group.id, null), [group.tiles, palette]);
@@ -124,7 +127,7 @@ function Numbers({ group }: { readonly group: Group }) {
   const mm = (length: number) => roundTo(mmOnPaper(length, settings), 1);
   return (
     <Section>
-      <dl className="flex flex-col gap-2">
+      <dl className="grid grid-cols-2 gap-2 column:grid-cols-1">
         <Entry name="Strips">
           {hasArea(shown) ? `${piece.strips} of ${all.strips}` : String(all.strips)}
         </Entry>
@@ -143,11 +146,11 @@ const Entry = ({ name, children }: { readonly name: string; readonly children: s
   </div>
 );
 
-function useSettled(value: Picked): Picked {
+function useSettled(value: Picked, pause: number): Picked {
   const [settled, settle] = useState(value);
   useEffect(() => {
-    const timer = setTimeout(() => settle(value), PAUSE);
+    const timer = setTimeout(() => settle(value), pause);
     return () => clearTimeout(timer);
-  }, [value]);
+  }, [value, pause]);
   return settled;
 }

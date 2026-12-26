@@ -4,11 +4,12 @@ import type { Command } from '../../../src/core/commands/command.ts';
 import { freeEdges } from '../../../src/core/commands/edges.ts';
 import type { ColorGroup, Design } from '../../../src/core/model/design.ts';
 import { indexDesign } from '../../../src/core/model/designIndex.ts';
+import { mmOnPaper } from '../../../src/core/trace/paper.ts';
 import { namedStrips } from '../../../src/core/trace/recolor.ts';
 import { traceDesign } from '../../../src/core/trace/traceDesign.ts';
 import { changeCrop, switchCrops } from '../../../src/editor/actions/crop.ts';
 import { editorStore } from '../../../src/editor/store/editorStore.ts';
-import { countStrips, cropSwitch, switchedCrops } from '../../../src/editor/tracing/crops.ts';
+import { countStrips, cropSwitch, pieceWith, switchedCrops } from '../../../src/editor/tracing/crops.ts';
 import { stripViewOf } from '../../../src/editor/tracing/stripView.ts';
 import { groupAt, mustRun } from '../../support/commands.ts';
 import { idSource, openExact } from '../../support/compare.ts';
@@ -116,6 +117,19 @@ test('strips are counted with and without crops', () => {
   expect(count(off, true)).toBe(50);
   expect(count(twoCrops, false)).toBe(156);
   expect(countStrips(twoCrops, new Map([[groupAt(twoCrops, 1), null]]))).toBe(128);
+});
+
+test('the tool counts the strips of a group and measures it, whatever other groups there are', () => {
+  const id = groupAt(twoCrops, 1);
+  const corners = defined(twoCrops.groups[1]?.crop ?? undefined, 'crop').corners;
+  const mm = (piece: ReturnType<typeof pieceWith>) =>
+    piece.size && mmOnPaper(piece.size.length, twoCrops.settings).toFixed(1);
+  const cropped = pieceWith(twoCrops, id, corners);
+  expect([cropped.strips, mm(cropped)]).toEqual([50, '217.6']);
+  const whole = pieceWith(twoCrops, id, null);
+  expect([whole.strips, mm(whole)]).toEqual([78, '275.1']);
+  const nowhere = corners.map(({ x, y }) => ({ x: x + 5000, y }));
+  expect(pieceWith(twoCrops, id, nowhere)).toEqual({ strips: 0, size: null });
 });
 
 describe('"Change crop"', () => {

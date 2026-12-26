@@ -2,6 +2,7 @@
 import { describe, expect, test } from 'vitest';
 import { defined, degrees, edgeIndex, type GroupId, tileDefId } from '../../src/core/brand.ts';
 import type { Command } from '../../src/core/commands/command.ts';
+import { freeEdges } from '../../src/core/commands/edges.ts';
 import { execute } from '../../src/core/commands/execute.ts';
 import { cropOf } from '../../src/core/crop/crop.ts';
 import { cropSpots } from '../../src/core/crop/cropSpots.ts';
@@ -11,6 +12,7 @@ import { type Crop, type Design, type EdgeRef, EMPTY_DESIGN } from '../../src/co
 import { allTiles, type DesignIndex, indexDesign } from '../../src/core/model/designIndex.ts';
 import { shapeEdges } from '../../src/core/model/shape.ts';
 import type { Motif, TileDef } from '../../src/core/model/tile.ts';
+import { strandsIn } from '../../src/core/pattern/strandsIn.ts';
 import { settleColors } from '../../src/core/trace/settleColors.ts';
 import { traceDesign } from '../../src/core/trace/traceDesign.ts';
 import { typedTileDef } from '../../src/core/typed/newTileDef.ts';
@@ -332,13 +334,13 @@ describe('what a join did to crops is only said if there is something to say', (
       );
       return { tile: tile.id, edge: edgeIndex(far.indexOf(Math.min(...far)), lines.length) };
     };
-    const cropped = (right: number): Design => {
+    const cropped = (right: number, topRight = right): Design => {
       const { toCanvas } = indexDesign(placed).group(groupAt(placed, 0));
       const corners: readonly Point<'canvas'>[] = [
         { x: -30, y: -30 },
         { x: -30, y: 30 },
         { x: right, y: 30 },
-        { x: right, y: -30 },
+        { x: topRight, y: -30 },
       ];
       const crop = { corners: corners.map((corner) => apply(invert(toCanvas), corner)), isOn: true };
       return all(placed, setCrop(placed, 0, crop));
@@ -358,6 +360,66 @@ describe('what a join did to crops is only said if there is something to say', (
       true,
     ]);
     expect(outcome(cropped(40), right, left).cropChange).toBeNull();
+  });
+
+  test('that it hides all strands of a tile, although it leaves a corner of the tile', () => {
+    const { cropped, right, left } = twoSquares(HANKIN);
+    // At the edge between the two, the crop is at x = 25 where y is -17. Strands of the second one begin at 0.
+    const { value, cropChange } = outcome(cropped(-10, 35), right, left);
+    const [traced] = traceDesign(value);
+    expect([...defined(traced, 'group').strands.values()].map(({ length }) => length > 0)).toEqual([
+      true,
+      false,
+    ]);
+    expect(cropChange).toBe('hidesTiles');
+  });
+
+  test('nothing about an inferred tile that had no strands before', () => {
+    // Steep enough for strands that turn around a corner within the inferred tile.
+    const steep: Motif = { kind: 'hankin', angle: degrees(75), offset: 0 };
+    const square: TileDef = { id: tileDefId('square'), shape: { kind: 'regular', sides: 4 }, motif: steep };
+    const inferred: TileDef = { ...square, id: tileDefId('inferred'), motif: { kind: 'infer' } };
+    const edgeNear = (design: Design, x: number, y: number): EdgeRef => {
+      const index = indexDesign(design);
+      const middleOf = ({ ref: { tile }, line }: ReturnType<typeof freeEdges>[number]) =>
+        apply(index.tile(tile).group.toCanvas, midpoint(line));
+      const edges = freeEdges(index, allTiles(index));
+      return edges.reduce((a, b) =>
+        distance(middleOf(b), { x, y }) < distance(middleOf(a), { x, y }) ? b : a,
+      ).ref;
+    };
+    /** Puts a tile somewhere else, and joins it to the edge that is at a place. */
+    const add = (design: Design, { id }: TileDef, x: number, y: number) => {
+      const apart = all(design, { kind: 'placeTile', def: id, at: translation(1000, 0) });
+      return { apart, fixed: edgeNear(apart, x, y), moving: edgeNear(apart, 1000, 25) };
+    };
+    // Three squares around a corner, and the inferred one that fills it. It gets strands from the two beside it.
+    const first = all(
+      { ...EMPTY_DESIGN, palette: [square, inferred] },
+      { kind: 'placeTile', def: square.id, at: translation(0, 0) },
+    );
+    const corner = [
+      [25, 0],
+      [0, 25],
+    ].reduce((design, [x = 0, y = 0]) => {
+      const { apart, fixed, moving } = add(design, square, x, y);
+      return all(apart, { kind: 'joinEdges', fixed, moving });
+    }, first);
+    const { toCanvas } = indexDesign(corner).group(groupAt(corner, 0));
+    const corners = [
+      { x: -30, y: -30 },
+      { x: -30, y: 25 },
+      { x: 25, y: 25 },
+      { x: 25, y: -30 },
+    ].map((at: Point<'canvas'>) => apply(invert(toCanvas), at));
+    const cropped = all(corner, setCrop(corner, 0, { corners, isOn: true }));
+    const { apart, fixed, moving } = add(cropped, inferred, 50, 25);
+    const { value, cropChange } = outcome(apart, fixed, moving);
+    const last = defined(allTiles(indexDesign(value)).at(-1), 'tile').id;
+    expect(strandsIn(indexDesign(apart)).of(last).strands).toEqual([]);
+    expect(strandsIn(indexDesign(value)).of(last).strands.length).toBeGreaterThan(0);
+    expect(traceDesign(value)[0]?.strands.get(last)).toEqual([]);
+    expect(cropChange).toBeNull();
   });
 
   test('nothing if the tile has no strands, or is a new one from the palette', () => {

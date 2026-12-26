@@ -12,6 +12,7 @@ static/slfm_files/** -text
 *.css text eol=lf
 *.json text eol=lf
 *.yml text eol=lf
+.htaccess text eol=lf
 
 # Legacy sources keep whatever they have.
 public/** !eol

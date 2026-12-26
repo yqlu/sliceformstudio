@@ -1,6 +1,7 @@
 import react from '@astrojs/react';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'astro/config';
+import { indexAddress } from './tools/indexAddress.ts';
 import { preloadImports } from './tools/preloadImports.ts';
 
 export default defineConfig({
@@ -13,6 +14,6 @@ export default defineConfig({
   build: { format: 'file' },
   // It covers the bottom of the canvas.
   devToolbar: { enabled: false },
-  integrations: [react(), preloadImports()],
+  integrations: [react(), preloadImports(), indexAddress()],
   vite: { plugins: [tailwindcss()] },
 });

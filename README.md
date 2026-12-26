@@ -23,30 +23,75 @@ Install the dependencies:
 npm install
 ```
 
-To run the app at http://localhost:9000, rebuilding whenever a file in `public/` changes (refresh the page to see the change):
+To run the site at http://localhost:4321, where changes show up at once:
 ```
-npm run legacy:start
-```
-
-To build the static website into `www/`, minified and ready to upload:
-```
-npm run legacy:build
+npm run dev
 ```
 
-To check that build locally, use `npm run legacy:serve`. The site uses absolute URLs, so it has to be served from the root of a domain and does not work when opened as a file.
+To build it into `dist/`, and look at the result:
+```
+npm run build
+npm run preview
+```
 
-#### Images
+The app itself is in `src/editor`, and everything that it knows about tiles, motifs and strips is in `src/core`. The pages are in `src/pages`, and what they share is in `src/site`. `docs/` describes the file format, how strips are drawn and how they keep their colors.
 
-The git repo excludes images, so on a fresh checkout the pictures are missing and the build prints a warning. The app itself still works. To get the pictures back, put these where they used to be and build again:
+#### Photos
 
-- `public/images/`. The JPEGs in `gallery-thumbs`, `starter`, `index-steps`, `docs` and `tutorial` are combined into sprite sheets.
-- `public/slfm_files/gallery/`, which holds the designs behind the "View in app" links in the gallery.
+The photos aren't in this repository. Without them the site still works, with empty places where they would be. If you have them, put them into `public/images` and make the sizes that the site needs:
+```
+npm run photos
+```
 
-#### How the build works
+If they are somewhere else, use `npm run photos -- some/folder`. The result is in `static/photos`, which git ignores too. `tools/photos/list.ts` says which photos the site uses and in which sizes. The thumbnails only exist in the sprite sheets of the old site, so they are cut out of those.
 
-`build/build.js` renders the templates (`public/*.jade`, using [Pug](https://pugjs.org), the new name for Jade), compiles the Less stylesheets, and bundles the scripts listed in `public/_partials/footer.jade`. Third-party libraries come from npm: `vendor/<package>/<file>` in a template refers to that file in `node_modules`. The one exception is `js-lru`, which is checked in under `public/vendor` because later versions dropped the API used here.
+#### Pictures of the app
 
-The libraries are pinned to the versions the app was written for, so `npm audit` reports old issues in them.
+The pictures and clips of the app are taken by a script, so that they can be taken again when the app changes:
+```
+npx playwright install chromium ffmpeg
+npm run pictures
+```
+
+`npm run pictures -- docs` takes only those of the docs, and `npm run pictures -- docs/crop` a single one. Each picture is a scene in `tools/pictures/scenes`: what is open, what happens, and which part of the window to take. To add one, add its scene, run the script, and show it with `<Picture name="docs/crop" alt="..." />`, or `<Clip>` if it is a clip. Then look at it, because the script can't tell whether it shows the right thing.
+
+### Testing
+
+```
+npm run typecheck
+npm run lint
+npm test
+```
+
+The browser tests need a build and a browser:
+```
+npx playwright install chromium
+npm run build
+npm run test:e2e -- --project chromium
+```
+
+`--project firefox` uses the Firefox that is installed on your computer.
+
+### Publishing
+
+The site is a folder of static files. It has to be at the root of a domain.
+
+1. Run `npm run photos`, if `static/photos` isn't there yet.
+2. Run `npm run build`.
+3. Copy everything in `dist/` to the public folder of the server, for example with sftp. That includes `.htaccess`, which some programs hide because its name starts with a dot. If you copy the folder `_astro` first, nobody gets a new page before its files are there.
+
+`.htaccess` is for Apache servers such as those of NearlyFreeSpeech.NET. It makes `/gallery` lead to `gallery.html`, shows the page for addresses that don't exist, and tells browsers what they can keep.
+
+When this version replaces the old site, make sure that its `.htaccess` replaces the old one, which sent compressed copies such as `index.html.gz` instead of the pages. Then delete what is left of the old site, including those copies.
+
+### The old app
+
+The app from 2017 is still in `public/` and `build/`. Its images aren't in this repository either and belong in `public/images`. Its links to designs in the gallery need the files of `static/slfm_files/gallery` in `public/slfm_files/gallery`.
+
+- `npm run legacy:start` runs it at http://localhost:9000 and builds it again whenever a file in `public/` changes.
+- `npm run legacy:build` builds it into `www/`, and `npm run legacy:serve` shows that build.
+
+`build/build.js` renders the templates (`public/*.jade`, using [Pug](https://pugjs.org), the new name for Jade), compiles the Less stylesheets, and bundles the scripts listed in `public/_partials/footer.jade`. `vendor/<package>/<file>` in a template refers to that file in `node_modules`. The one exception is `js-lru`, which is checked in under `public/vendor`. Its libraries are pinned to the versions that the app was written for, so `npm audit` reports old issues in them.
 
 ### Contributions
 

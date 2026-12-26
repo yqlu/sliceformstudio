@@ -11,18 +11,22 @@ import { contains } from '../../src/core/geometry/polygon.ts';
 import { identity, type Point } from '../../src/core/geometry/space.ts';
 import { alongEdge, distance, type Line } from '../../src/core/geometry/vector.ts';
 import { type Design, EMPTY_DESIGN, type ExactTile, type MeasuredTile } from '../../src/core/model/design.ts';
+import { indexDesign } from '../../src/core/model/designIndex.ts';
 import { shapeEdges, shapeVertices } from '../../src/core/model/shape.ts';
-import type { TileDef } from '../../src/core/model/tile.ts';
-import type {
-  Constraint,
-  ConstraintKind,
-  FreeVariable,
-  SegmentRef,
+import { isDrawn, type TileDef } from '../../src/core/model/tile.ts';
+import type { Task } from '../../src/core/optimize/adjust.ts';
+import {
+  type Constraint,
+  type ConstraintKind,
+  type FreeVariable,
+  type SegmentRef,
+  withSegments,
 } from '../../src/core/optimize/constraint.ts';
 import { constraintValue, originalOf } from '../../src/core/optimize/evaluate.ts';
 import { sameVariable } from '../../src/core/optimize/handles.ts';
 import type { Optimized } from '../../src/core/optimize/objective.ts';
 import { optimize } from '../../src/core/optimize/optimize.ts';
+import type { PickedLine } from '../../src/core/optimize/relation.ts';
 import { matchStrands, type Strand, segmentsOf, stopsOf } from '../../src/core/pattern/strand.ts';
 import type { StrandTable } from '../../src/core/pattern/strandsIn.ts';
 import { openText } from './compare.ts';
@@ -141,6 +145,32 @@ export class LegacyDesign {
           point: defined(customTemplateIdx, 'control point'),
         }
       : { kind: 'motifAngle', def };
+  }
+
+  /** The same as someone sets it up in the editor: the picked lines, and what each of their points may do. */
+  task(recorded: readonly RecordedConstraint[], design = this.design): Task {
+    const handles = recorded.flatMap(({ segments }) =>
+      segments.flatMap(({ patternHandles }) =>
+        patternHandles.map((handle) => ({ variable: this.variable(handle), isVaried: handle.varied })),
+      ),
+    );
+    // Whatever one constraint lets move, moves for all. Those that keep something have no choice, but list the points.
+    const choices = handles.map(({ variable }) => ({
+      variable,
+      mayMove: handles.some((other) => other.isVaried && sameVariable(other.variable, variable)),
+    }));
+    const relations = recorded.map((constraint, id) => {
+      const { vary: _, ...wish } = this.constraint(constraint, 'picked');
+      return { id, ...withSegments(wish, (segment) => this.#pick(segment)) };
+    });
+    return { design, relations, choices };
+  }
+
+  /** As the design was opened. */
+  #pick(segment: SegmentRef): PickedLine {
+    const { def } = indexDesign(this.design).tile(segment.strand.tile);
+    if (!isDrawn(def)) throw new Error('A line of an inferred tile');
+    return { segment, def };
   }
 
   /** `keep` constraints remember the picked segment, also when the search then measures another one. */

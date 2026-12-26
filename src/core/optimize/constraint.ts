@@ -1,4 +1,4 @@
-import type { TileDefId } from '../brand.ts';
+import { assertNever, type TileDefId } from '../brand.ts';
 import type { StrandRef } from '../model/design.ts';
 
 /**
@@ -20,25 +20,55 @@ export type FreeVariable =
       readonly point: number;
     };
 
-type OneSegment = readonly [SegmentRef];
-type TwoSegments = readonly [SegmentRef, SegmentRef];
+type OneSegment<S> = readonly [S];
+type TwoSegments<S> = readonly [S, S];
+
+/** What someone wants of one or two segments. `S` says which those are. */
+export type Wish<S> = { readonly weight: number } & (
+  | {
+      readonly kind: 'parallel' | 'perpendicular' | 'collinear' | 'equalLength' | 'bisect';
+      readonly segments: TwoSegments<S>;
+    }
+  | {
+      readonly kind: 'keepGradient' | 'keepLength';
+      readonly segments: OneSegment<S>;
+      readonly original: number;
+    }
+  | { readonly kind: 'keepAngle'; readonly segments: TwoSegments<S>; readonly original: number }
+  | { readonly kind: 'gradientOf' | 'lengthOf'; readonly segments: OneSegment<S>; readonly target: number }
+  | {
+      readonly kind: 'angleOf' | 'lengthRatio' | 'lengthDifference';
+      readonly segments: TwoSegments<S>;
+      readonly target: number;
+    }
+);
 
 /**
  * vary: the points this constraint lets move, empty for the keep* kinds. The optimizer varies the union.
  * collinear measures against a segment with nothing in vary, else the line through both midpoints.
  */
-export type Constraint = { readonly weight: number; readonly vary: readonly FreeVariable[] } & (
-  | {
-      readonly kind: 'parallel' | 'perpendicular' | 'collinear' | 'equalLength' | 'bisect';
-      readonly segments: TwoSegments;
-    }
-  | { readonly kind: 'keepGradient' | 'keepLength'; readonly segments: OneSegment; readonly original: number }
-  | { readonly kind: 'keepAngle'; readonly segments: TwoSegments; readonly original: number }
-  | { readonly kind: 'gradientOf' | 'lengthOf'; readonly segments: OneSegment; readonly target: number }
-  | {
-      readonly kind: 'angleOf' | 'lengthRatio' | 'lengthDifference';
-      readonly segments: TwoSegments;
-      readonly target: number;
-    }
-);
+export type Constraint = Wish<SegmentRef> & { readonly vary: readonly FreeVariable[] };
 export type ConstraintKind = Constraint['kind'];
+
+/** The same wish for other segments, or for the same ones in another form. */
+export function withSegments<S, T>(wish: Wish<S>, change: (segment: S) => T): Wish<T> {
+  switch (wish.kind) {
+    case 'keepGradient':
+    case 'keepLength':
+    case 'gradientOf':
+    case 'lengthOf':
+      return { ...wish, segments: [change(wish.segments[0])] };
+    case 'parallel':
+    case 'perpendicular':
+    case 'collinear':
+    case 'equalLength':
+    case 'bisect':
+    case 'keepAngle':
+    case 'angleOf':
+    case 'lengthRatio':
+    case 'lengthDifference':
+      return { ...wish, segments: [change(wish.segments[0]), change(wish.segments[1])] };
+    default:
+      return assertNever(wish);
+  }
+}

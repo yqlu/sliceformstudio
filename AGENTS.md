@@ -60,6 +60,8 @@ This runs types, lint and all unit tests at the same time, and takes about a min
 2. Look at it, in Firefox too, in light and dark mode, and at the width of a phone. Tests don't see that something is ugly.
 3. If port 4321 is taken, set `PORT` to another one for the tests. The server there can be somebody's running app. Playwright uses whatever answers on its port, so look which build that is.
 
+Try a new rule on every design in `tests/corpus`, and look for one that breaks it. Designs that people really made do things that nobody thinks of.
+
 `tests/recordings` is what the old app really did. Never change a recording to make a test pass. If something differs on purpose, the test says so, and `docs/legacy-findings.md` why.
 
 ## What changes together

@@ -43,7 +43,9 @@ The photos aren't in this repository. Without them the site still works, with em
 npm run photos
 ```
 
-If they are somewhere else, use `npm run photos -- some/folder`. The result is in `static/photos`, which git ignores too. `tools/photos/list.ts` says which photos the site uses and in which sizes. The thumbnails only exist in the sprite sheets of the old site, so they are cut out of those.
+If they are somewhere else, use `npm run photos -- some/folder`. The result is in `static/photos`, which git ignores too. `tools/photos/list.ts` says which photos the site uses and in which sizes. The thumbnails of the gallery are cut out of the larger photos.
+
+`src/site/gallery/designs.ts` lists the designs in the gallery. The photo of a design is in `public/images/gallery`, or in `public/images/gallery-diagrams` if its tiles and strips are to the right of it in the same picture. The file that the app opens is in `static/slfm_files/gallery`.
 
 #### Pictures of the app
 

@@ -1,0 +1,30 @@
+---
+import Card from '../site/gallery/Card.astro';
+import { CATEGORIES } from '../site/gallery/designs.ts';
+import Viewer from '../site/gallery/Viewer.astro';
+import Layout from '../site/Layout.astro';
+---
+
+<Layout
+  title="Gallery"
+  description="Paper sliceforms designed and assembled by Yongquan Lu, with their diagrams."
+  address="/gallery.html"
+>
+  <div class="mx-auto max-w-[90rem] px-4 pt-10 column:px-6 column:pt-14">
+    <h1 class="font-semibold text-page">Paper sliceforms</h1>
+    <p class="mt-1 text-balance text-lead">designed and assembled by Yongquan Lu</p>
+    {
+      CATEGORIES.map(({ title, designs }, i) => (
+        <section class="mt-12">
+          <h2 class="font-semibold text-section">{title}</h2>
+          <ul class="mt-5 grid grid-cols-2 gap-x-4 gap-y-8 column:grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] column:gap-x-6 column:gap-y-10">
+            {designs.map((design) => (
+              <Card design={design} eager={i === 0} />
+            ))}
+          </ul>
+        </section>
+      ))
+    }
+  </div>
+  <Viewer />
+</Layout>

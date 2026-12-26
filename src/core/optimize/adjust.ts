@@ -8,7 +8,7 @@ import { strandsIn } from '../pattern/strandsIn.ts';
 import { WORTHWHILE } from '../tolerances.ts';
 import type { FreeVariable, SegmentRef, Wish } from './constraint.ts';
 import type { Optimized } from './objective.ts';
-import { optimizeSteps } from './optimize.ts';
+import { optimizeSteps, PRECISION } from './optimize.ts';
 import {
   asConstraint,
   choiceFor,
@@ -84,7 +84,8 @@ export function* adjustSteps({ design, relations, choices }: Task): Tries {
     if (isBetter(more, best)) best = more;
   }
   const start = judge(design, best.free, sorted);
-  if (!isBetter(best, start)) best = start;
+  // Every gain counts here that isn't chance. Nothing else has to move for it.
+  if (!isBetter(best, start, PRECISION)) best = start;
 
   let isContradiction = false;
   if (sorted.length > 1) {
@@ -169,8 +170,8 @@ function judge(design: Design, free: readonly FreeVariable[], relations: readonl
   };
 }
 
-const isBetter = (a: Found, b: Found): boolean =>
-  (a.open.length === 0 && b.open.length > 0) || a.misfit < b.misfit - WORTHWHILE;
+const isBetter = (a: Found, b: Found, least: number = WORTHWHILE): boolean =>
+  (a.open.length === 0 && b.open.length > 0) || a.misfit < b.misfit - least;
 
 /** The same for a list in any order, because the search looks along one point after the other. */
 const inOneOrder = (design: Design, relations: readonly Relation[]): readonly Relation[] =>

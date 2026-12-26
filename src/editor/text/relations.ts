@@ -36,7 +36,7 @@ export function amount(kind: ConstraintKind, value: number): string {
 
 export const WHY_NOT: Readonly<Record<WhyNot, string>> = {
   dontCross: 'They don’t cross',
-  nothingMoves: 'Nothing on them can move',
+  nothingMoves: 'Nothing here can move',
   cantBeMeasured: 'Not possible here',
 };
 
@@ -63,11 +63,13 @@ export const FIRST_MOVED = 'The first line moved too';
 /** What to say below the button. */
 export const OUTCOMES = {
   allMet: 'All of them are met.',
+  othersMet: 'All of them are met whose lines are still there.',
   closer: 'This is as close as it gets.',
   nothingBetter: 'Nothing better was found. Let more points move, or move one by hand first.',
   contradiction:
     'They can’t all be met together. Give the one that matters most a larger weight, or remove one.',
 } as const;
+export const NOTHING_LEFT = 'None of these lines is there any more, so there is nothing to work out.';
 export const OLD_LINES = 'The thin lines show how it was, and undo takes it all back.';
 
 export const waitingText = (relations: number): string =>
@@ -76,7 +78,7 @@ export const waitingText = (relations: number): string =>
     : `All ${relations} are worked out together. Until then, nothing moves.`;
 
 export const runningText = (tries: number): string => `Still looking for a better place, ${tries} tries.`;
-export const STOPPED = 'Stopped. Nothing has changed.';
+export const STOPPED = 'Stopped, so the lines stay as they are.';
 export const STOPPED_ON_LEAVING =
   'The lines weren’t adjusted, because you left before that was done. Nothing has changed.';
 export const RUN_FAILED =

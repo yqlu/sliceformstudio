@@ -5,7 +5,7 @@ import { createObjective, type Optimized, type OptimizeError } from './objective
 import { powell, type Vector } from './search.ts';
 
 /** The search ends when a round gains less than this, and looks 10 times closer along each direction. */
-const PRECISION = 0.001;
+export const PRECISION = 0.001;
 /** Constraints are measured on rounded coordinates, so a gain below this can be chance. */
 const NOISE = 1e-5;
 /** Most runs need fewer than 200 tries. This many take a few seconds on a large tile. */

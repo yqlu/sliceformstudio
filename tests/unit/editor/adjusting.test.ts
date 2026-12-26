@@ -408,6 +408,7 @@ describe('after a later edit', () => {
     expect(rowOff(now().design, relation)).toBeGreaterThan(1);
     now().run({ kind: 'clearCanvas' });
     expect(wishesIn(now().design, [relation])).toEqual([]);
+    expect(outcomeOf(now().design, now().adjusting).kind).toBe('nothingLeft');
     now().undo();
     now().undo();
     expect(rowOff(now().design, relation)).toBeLessThan(0.01);

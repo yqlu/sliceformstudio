@@ -8,16 +8,24 @@ import { type Adjusting, lastRun, type Run } from '../store/adjusting.ts';
 export type Outcome =
   /** The next run has something to do, or nobody knows. */
   | { readonly kind: 'waiting' }
-  | { readonly kind: 'allMet' | 'closer' | 'nothingBetter' | 'contradiction'; readonly run: Run };
+  /** None of the lines is there any more. */
+  | { readonly kind: 'nothingLeft' }
+  | {
+      readonly kind: 'allMet' | 'othersMet' | 'closer' | 'nothingBetter' | 'contradiction';
+      readonly run: Run;
+    };
 
 export function outcomeOf(design: Design, adjusting: Adjusting): Outcome {
+  const { relations } = adjusting;
+  const wishes = wishesIn(design, relations);
+  if (wishes.length === 0) return { kind: 'nothingLeft' };
   const run = runOfList(design, adjusting);
   if (!run) return { kind: 'waiting' };
-  const isAllMet = wishesIn(design, adjusting.relations).every(({ relation, wish }) => {
+  const isAllMet = wishes.every(({ relation, wish }) => {
     const off = offBy(design, wish);
     return off.ok && isMet(relation.kind, off.value);
   });
-  if (isAllMet) return { kind: 'allMet', run };
+  if (isAllMet) return { kind: wishes.length === relations.length ? 'allMet' : 'othersMet', run };
   if (run.result.isContradiction) return { kind: 'contradiction', run };
   return { kind: run.made === run.before ? 'nothingBetter' : 'closer', run };
 }

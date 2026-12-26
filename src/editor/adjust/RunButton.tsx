@@ -4,7 +4,15 @@ import { isBroken, type Outcome, outcomeOf } from '../adjusting/outcome.ts';
 import { isRunning, startRun, stopRun, useWork } from '../adjusting/run.ts';
 import { showTiles, tilesOf } from '../canvas/adjust/brokenTiles.ts';
 import { editorStore, useEditor } from '../store/editorStore.ts';
-import { brokenText, OLD_LINES, OUTCOMES, runningText, STOPPED, waitingText } from '../text/relations.ts';
+import {
+  brokenText,
+  NOTHING_LEFT,
+  OLD_LINES,
+  OUTCOMES,
+  runningText,
+  STOPPED,
+  waitingText,
+} from '../text/relations.ts';
 import { Button } from '../ui/button.tsx';
 import { HELP } from '../ui/field.ts';
 
@@ -27,7 +35,12 @@ export function RunButton() {
   };
   return (
     <div className="flex flex-col gap-2 p-3">
-      <Button look={isLong ? 'plain' : 'main'} onClick={press}>
+      <Button
+        look={isLong ? 'plain' : 'main'}
+        disabled={outcome.kind === 'nothingLeft'}
+        focusableWhenDisabled
+        onClick={press}
+      >
         {isLong ? 'Stop' : 'Adjust'}
       </Button>
       <div ref={text} aria-live="polite" className={`flex flex-col gap-1 ${HELP}`}>
@@ -47,6 +60,7 @@ function OutcomeText({ outcome }: { readonly outcome: Outcome }) {
   const design = useEditor((state) => state.design);
   const count = useEditor((state) => state.adjusting.relations.length);
   if (outcome.kind === 'waiting') return <p>{waitingText(count)}</p>;
+  if (outcome.kind === 'nothingLeft') return <p>{NOTHING_LEFT}</p>;
   const { run } = outcome;
   const { broken } = run.result;
   return (

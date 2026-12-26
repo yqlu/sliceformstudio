@@ -108,6 +108,7 @@ test('the list stays while the design is open, also when the motif of a line is 
   await panel.getByRole('button', { name: 'Apply' }).click();
   await tool.open();
   await expect(tool.row(1)).toContainText('Its line is gone');
+  await expect(tool.adjust).toHaveAttribute('aria-disabled', 'true');
   await editor.button('Undo').click();
   await expect(tool.row(1)).toContainText('Met');
 });
@@ -306,7 +307,7 @@ test.describe('a run that takes long', () => {
       expect(await editor.zoom()).toBeLessThan(zoom);
       expect(await longest).toBeLessThan(200);
       await tool.stop.click();
-      await expect(tool.list).toContainText('Stopped. Nothing has changed.');
+      await expect(tool.list).toContainText('Stopped, so the lines stay as they are.');
       await expect(tool.adjust).toBeVisible();
       await editor.button('Zoom in').click();
     }

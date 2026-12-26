@@ -1,9 +1,10 @@
 import { defined } from '../brand.ts';
 import { signedArea } from '../geometry/polygon.ts';
-import { intersect as meet } from '../geometry/segment.ts';
 import type { Point } from '../geometry/space.ts';
-import { add, cross, distance, dot, scale, subtract } from '../geometry/vector.ts';
+import { add, cross, distance, dot, scale } from '../geometry/vector.ts';
 import { BORDER, SAME } from '../tolerances.ts';
+import { type Area, areaOf, cleaned, crossesItself, halfPlane, overlap } from './areas.ts';
+import { bendsBetween, bendsInFull, closedUp } from './bends.ts';
 import { subtract as cutOut, goneRound, intersect, type Polyline, type Region, widen } from './clipper.ts';
 import { bluntEdge, outlinesOf, type Place, type Side, type StripPieces } from './gaps.ts';
 import type { StripOutline } from './strip.ts';
@@ -25,18 +26,6 @@ interface Corner {
   readonly width: number;
   /** Between there and the place, in the direction of the side. */
   readonly edges: readonly Edge[];
-}
-
-interface Box {
-  readonly left: number;
-  readonly right: number;
-  readonly top: number;
-  readonly bottom: number;
-}
-
-interface Area {
-  readonly outline: Polyline;
-  readonly box: Box;
 }
 
 /** The positions in two lists, one from its end and one from its start, up to which both are the same. */
@@ -225,15 +214,14 @@ export class Outliner {
       ...(gap ? [this.#endOf(side).at] : []),
       ...(onward.gap ? [this.#startOf(onward).at] : []),
     ];
-    const reach = [...this.#borderOver(side), at];
-    const box = boxAround(reach);
+    const reach = areaOf([...this.#borderOver(side), at]);
     const covered = [...new Set([gap, onward.gap])]
       .flatMap((one) => one?.rings.flat() ?? [])
       .filter(({ strip }) => strip !== crossing.over.strip && strip !== crossing.under.strip)
       .map((other) => this.#coveredBy(other))
-      .filter((area) => touch(area.box, box) && overlap(reach, area.outline, corners))
+      .filter((area) => overlap(reach, area, corners))
       .map(({ outline }) => outline);
-    const thirds = covered.length > 0 ? intersect([reach], covered) : [];
+    const thirds = covered.length > 0 ? intersect([reach.outline], covered) : [];
     this.#thirds.set(side, thirds);
     return thirds;
   }
@@ -243,8 +231,7 @@ export class Outliner {
     const known = this.#areas.get(side);
     if (known) return known;
     const middle = side.edges.slice(1).map(({ from }) => from);
-    const outline = [...this.#stepsOf(side).map(({ mark }) => mark), ...middle.reverse()];
-    const area = { outline, box: boxAround(outline) };
+    const area = areaOf([...this.#stepsOf(side).map(({ mark }) => mark), ...middle.reverse()]);
     this.#areas.set(side, area);
     return area;
   }
@@ -364,169 +351,13 @@ function sharedBy(one: readonly Step[], other: readonly Step[]): Shared {
   return widest;
 }
 
-/** A corner on the border of a strip, between two of its edges. */
-interface Bend {
-  readonly before: Edge;
-  readonly after: Edge;
-  readonly width: number;
-  readonly at: At;
-}
-
 const edgesOf = (sides: readonly Side[]): readonly Edge[] =>
   sides.flatMap(({ edges }, i) => {
     const next = sides[i + 1]?.edges[0];
     return next ? [...edges, ...bluntEdge(defined(edges.at(-1), 'edge'), next)] : edges;
   });
 
-/** Edges that lead around, with the first one once more, so that no bend is missing. */
-function closedUp(edges: readonly Edge[]): readonly Edge[] {
-  const [first, last] = [defined(edges[0], 'edge'), defined(edges.at(-1), 'edge')];
-  return [...edges, ...bluntEdge(last, first), first];
-}
-
-/**
- * The corners of the border along edges in full width. On the inner side of a bend, where the next one is too close for that, it
- * goes to the bend and back. So it crosses itself, and what it goes round is the strip.
- */
-const bendsInFull = (edges: readonly Edge[], width: number): readonly At[] =>
-  edges.slice(1).flatMap((after, i) => {
-    const before = defined(edges[i], 'edge');
-    if (isStraight(before, after)) return [];
-    const turned = cross(before.along, after.along);
-    const used = (width * turned) / (1 + dot(before.along, after.along));
-    const isClose = [before, after].some(({ from, to }) => used > distance(from, to) / 2);
-    if (!isClose) return [meetingOf(before, after, width)];
-    const [last, first] = [before, after].map((edge) => add(before.to, scale(inwards(edge), width))) as [
-      At,
-      At,
-    ];
-    return [last, before.to, first];
-  });
-
-/**
- * The corners of the border along edges, on its way from one point to another. Bends that aren't between them don't count, but
- * null lets all of them count. `widthAt` gives the half width at a bend.
- */
-function bendsBetween(
-  start: At | null,
-  edges: readonly Edge[],
-  end: At | null,
-  widthAt: (bend: number, at: At) => number,
-): readonly At[] {
-  const bendAt = (before: Edge, after: Edge, width: number): Bend => ({
-    ...{ before, after, width },
-    at: meetingOf(before, after, width),
-  });
-  let bends = edges.slice(1).flatMap((after, i) => {
-    const before = defined(edges[i], 'edge');
-    return isStraight(before, after) ? [] : [bendAt(before, after, widthAt(i + 1, before.to))];
-  });
-  for (;;) {
-    // Between two of them, a border gets shorter until nothing of it is left. Then those beside it meet.
-    const places = [start, ...bends.map(({ at }) => at), end];
-    const gone = places.findIndex((at, i) => {
-      const [last, along] = [places[i - 1], (bends[i - 1]?.before ?? bends[i - 2]?.after)?.along];
-      return at && last && along && dot(subtract(at, last), along) < -BORDER.width;
-    });
-    if (gone < 0) return bends.map(({ at }) => at);
-    const [last, next] = [bends[gone - 2], bends[gone - 1]];
-    const both = last && next ? [bendAt(last.before, next.after, (last.width + next.width) / 2)] : [];
-    bends = bends.toSpliced(Math.max(0, gone - 2), both.length + 1, ...both);
-  }
-}
-
 /** Whether two strips cross at a place. */
 const isBetween = ({ crossing }: Place, one: number, other: number): boolean =>
   (crossing?.over.strip === one && crossing.under.strip === other) ||
   (crossing?.over.strip === other && crossing.under.strip === one);
-
-/** All that is nearer to the second point than to the first one, as far as a drawing goes. */
-function halfPlane(from: At, to: At): Polyline {
-  const along = scale(subtract(to, from), 1 / distance(from, to));
-  const across = { x: -along.y, y: along.x };
-  const middle = scale(add(from, to), 0.5);
-  const at = (far: number, aside: number): At => add(middle, add(scale(along, far), scale(across, aside)));
-  return [at(0, -FARTHEST), at(FARTHEST, -FARTHEST), at(FARTHEST, FARTHEST), at(0, FARTHEST)];
-}
-
-const isStraight = (a: Edge, b: Edge): boolean =>
-  Math.abs(cross(a.along, b.along)) < BORDER.parallel && dot(a.along, b.along) > 0;
-
-/** Where the borders along two edges meet at a width. */
-function meetingOf(a: Edge, b: Edge, width: number): At {
-  const [n, m] = [inwards(a), inwards(b)];
-  const turned = cross(n, m);
-  if (Math.abs(turned) < BORDER.nothing) return add(a.to, scale(n, width));
-  const [p, q] = [dot(n, a.from) + width, dot(m, b.from) + width];
-  return { x: (p * m.y - q * n.y) / turned, y: (q * n.x - p * m.x) / turned };
-}
-
-/** px. Strips aren't nearly as wide as this. */
-const FARTHEST = 1e4;
-
-/** Without points that add nothing, and without polygons that nobody can see. */
-const cleaned = (region: Region): Region =>
-  region.map(withoutDetours).filter((polygon) => polygon.length > 2 && isVisible(polygon));
-
-function withoutDetours(points: Polyline): Polyline {
-  const left: At[] = [];
-  const isLost = (at: At | undefined, before: At | undefined, after: At | undefined): boolean =>
-    at !== undefined &&
-    after !== undefined &&
-    (distance(at, after) < SAME.place || isOnTheWay(at, before, after));
-  for (const { x, y } of points) {
-    while (isLost(left.at(-1), left.at(-2), { x, y })) left.pop();
-    left.push({ x, y });
-  }
-  // The same where the end meets the start.
-  while (left.length > 2) {
-    if (isLost(left.at(-1), left.at(-2), left[0])) left.pop();
-    else if (isOnTheWay(defined(left[0], 'point'), left.at(-1), left[1])) left.shift();
-    else break;
-  }
-  return left;
-}
-
-const isVisible = (polygon: Polyline): boolean => Math.abs(signedArea(polygon)) > BORDER.visible;
-
-const linesAround = (polygon: Polyline) =>
-  polygon.map((from, i) => [from, defined(polygon[(i + 1) % polygon.length], 'point')] as const);
-
-function crossesItself(outline: Polyline): boolean {
-  const lines = linesAround(outline);
-  return lines.some((line, i) =>
-    lines.slice(i + 2, i === 0 ? -1 : undefined).some((other) => meet(line, other)?.kind === 'crossing'),
-  );
-}
-
-function boxAround(points: Polyline): Box {
-  let [left, right, top, bottom] = [Infinity, -Infinity, Infinity, -Infinity];
-  for (const { x, y } of points) {
-    left = Math.min(left, x);
-    right = Math.max(right, x);
-    top = Math.min(top, y);
-    bottom = Math.max(bottom, y);
-  }
-  return { left, right, top, bottom };
-}
-
-const touch = (one: Box, other: Box): boolean =>
-  one.left < other.right && other.left < one.right && one.top < other.bottom && other.top < one.bottom;
-
-/** Whether the borders of two areas cross or touch anywhere but at some corners. */
-const overlap = (one: Polyline, other: Polyline, corners: Polyline): boolean =>
-  linesAround(one).some((line) =>
-    linesAround(other).some((also) => {
-      const place = meet(line, also);
-      if (!place || Math.min(place.t, place.u) < 0 || Math.max(place.t, place.u) > 1) return false;
-      return corners.every((corner) => distance(corner, place.point) > SAME.place);
-    }),
-  );
-
-/** On a straight line between two points, or at the far end of a way there and back. */
-function isOnTheWay(at: At, before: At | undefined, after: At | undefined): boolean {
-  if (!before || !after) return false;
-  const way = subtract(after, before);
-  const long = Math.hypot(way.x, way.y);
-  return long < SAME.place || Math.abs(cross(way, subtract(at, before))) < SAME.place * long;
-}

@@ -61,6 +61,8 @@ All of it is in `src/core/trace`.
 | `gaps.ts` | Finds the gaps. Each has rings of strip sides. |
 | `wavefront.ts` | Principle 1: lets the borders of one gap move inwards, and remembers where and at which width they have stopped. |
 | `outliner.ts` | Principle 2 and the rule for everything else: draws the borders of each piece, and cuts out what is on top. |
+| `bends.ts` | Finds the corners of a border where the strip bends. |
+| `areas.ts` | Compares outlines, and removes what nobody can see from them. |
 | `outline.ts` | Uses these for a design. Everything that doesn't depend on the width is kept while the slider moves. |
 
 Between gaps, a lower strip ends at the border of the upper one because both have the same corners. Where one of the four sides is open, that isn't always so. There the upper strip is cut out of the lower one with the clipping library.

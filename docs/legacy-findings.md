@@ -1,12 +1,12 @@
 # What the legacy app gets wrong
 
-Found while recording the legacy app in phase 1 of the rebuild and while porting it in phase 2. Line numbers refer to `public/js/`. "Read" means found by reading the code, not by running it. The recordings are in `tests/recordings/scenarios/`.
+Found in 2026, while the legacy app was recorded before the rebuild and while its geometry was ported. Line numbers refer to `public/js/`. "Read" means found by reading the code, not by running it. The recordings are in `tests/recordings/scenarios/`.
 
-Phase 2 of the rebuild copies the legacy behaviour so that every difference from the recordings is a porting mistake. The fixes come after that, each in its own commit with a test that states the new behaviour. A recording is never edited: a test that now expects something else says so and why.
+The port first copied the legacy behaviour, so that every difference from the recordings was a porting mistake. The fixes came after that, each in its own commit with a test that states the new behaviour. A recording is never edited: a test that now expects something else says so and why.
 
-The author agreed with the decisions below on 2026-12-25 and can change any of them. Rows marked **New** were found in phase 2, after that. They follow the same rule: fix what loses work or makes wrong paper, keep what would change how saved designs look.
+The author agreed with the decisions below on 2026-12-25 and can change any of them. Rows marked **New** were found after that. They follow the same rule: fix what loses work or makes wrong paper, keep what would change how saved designs look.
 
-## Core: fixed in phase 2.5
+## Core: fixed
 
 Everything in these tables is fixed, one commit each, with a test that names the recordings that differ now. The tables say what the new app does.
 
@@ -103,7 +103,7 @@ Everything in these tables is fixed, one commit each, with a test that names the
 | A run can end outside the slider's range (a Hankin angle of 100°). | Keep to the range. | `optimize-constraints` |
 | The penalty for leaving the tile uses the control points, not the drawn corners. With mirrored rays that are extended, the last point only sets a direction and may well be outside. | Use the drawn corners. Check that the video's runs still end as well as they do now. | `optimizeModel.js:705` |
 
-## Interface: don't rebuild these, phases 4 to 6
+## Interface: don't rebuild these
 
 The new design removes many of them by itself: strips are always computed from the current design, so nothing can be out of date.
 
@@ -151,7 +151,7 @@ The new design removes many of them by itself: strips are always computed from t
 - **Infer only pairs rays that lean to opposite sides of their edges.** So it never continues a strand straight through a tile, and the tile stays empty. Hankin uses the same rule. Lifting it for Infer would help with asymmetric motifs, but it is a new feature.
 - **Extended Rosette on a triangle** draws strands that return to the edge they started from. Chrome draws them today.
 - **Edges count as touching if their ends are less than 1 px apart along both axes of the group.** Between 1 and 1.4 px it depends on how the group's axes lie, and exact groups have theirs in another direction. Measuring along and across the edge instead would settle it, but `old/irregular_v02` then gets two other joins when it is rebuilt. No other recorded design is affected.
-- **Breaking an edge splits the group in two** and often removes more joins than the clicked one. The rule in `breakEdge.ts` matched all 292 recorded breaks. New in phase 3: a half with exact shapes gets exact positions again if it fits together, even if the whole group was measured. That can move its tiles against each other by a quarter of a pixel at most, as when opening an old file.
+- **Breaking an edge splits the group in two** and often removes more joins than the clicked one. The rule in `breakEdge.ts` matched all 292 recorded breaks. New since exact positions: a half with exact shapes gets exact positions again if it fits together, even if the whole group was measured. That can move its tiles against each other by a quarter of a pixel at most, as when opening an old file.
 - **Three strands through one point give two slits in the same place.** Paper can't do this: the strip falls apart. The slits stay where they are, and the cutting template warns and marks them if there is less than 0.5 mm between them. A loop never starts between two such slits. The list of over/under conflicts doesn't cover it.
 
 ## Left out on purpose

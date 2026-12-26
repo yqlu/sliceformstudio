@@ -1,0 +1,79 @@
+# Working on Sliceform Studio
+
+An editor for paper strip sliceforms: people put tiles with motifs together, see the strips of paper that they make, and save templates to cut them. It is a static site without any server code. The [README](README.md) says how to run, test and publish it, and how photos, designs and pictures of the app are made. This file is what an agent has to know on top of that.
+
+## Read before you change something
+
+| If it is about | Read |
+|---|---|
+| How something looks, reacts to a click or is ordered, or where its code belongs | `docs/editor.md` |
+| How strips are drawn, over and under, gaps, loose ends | `docs/strip-drawing.md` |
+| Colors of strips after an edit | `docs/paint-rules.md` |
+| What a design or a file contains | `docs/file-format.md` |
+| What the app from 2017 did, its bugs, and what old files can contain | `docs/legacy-findings.md` |
+
+The rules in there are decisions. If a task needs another rule, say so and ask. If behavior depends on many cases and has no rules yet, write those first, short and without exceptions, and then the code and a test for each.
+
+## Where things are
+
+| Folder | What |
+|---|---|
+| `src/core` | Everything about tiles, motifs, strips and files. No browser, no React |
+| `src/editor`, `src/site` | The app in React, and the pages around it in Astro |
+| `static` | Files that the site serves as they are. Not `public` |
+| `tests/corpus`, `tests/recordings` | Designs from the old app, and what the old app made of them |
+| `public`, `build` | The old app. Its code patches `Array.prototype`, so never import from there |
+
+## Words
+
+| Word | Meaning |
+|---|---|
+| Tile definition | A shape with its motif. All copies of it share both |
+| Placed tile | One copy on the canvas |
+| Group | Tiles that are joined and move together |
+| Motif | The recipe for the lines in a tile, such as Star or Hankin |
+| Strand | One line through a tile, from edge to edge |
+| Strip | Strands that go on in each other over several tiles. One piece of paper |
+| Exact, measured group | Tiles at places in whole numbers, or at rounded ones: from old files, or because a shape can't be exact |
+
+The old code and the papers say "pattern" for a motif and for a strand. The code for motifs is in `src/core/pattern`.
+
+## Rules for code
+
+- `src/core` is pure and strictly typed. What can go wrong because of a person is a `Result`, and the editor finds the words. Nothing but the core's `commands` changes a design.
+- New tolerances go into `src/core/tolerances.ts`, each with its reason. First see whether exact numbers do without.
+- Colors and sizes have names in `src/editor/theme.css`, with a value for light and one for dark mode. No others in components. Colors of paper are something else: they are data, and the same in both modes.
+- A `switch` over kinds ends in `assertNever`. Ids and indexes are branded in `src/core/brand.ts`, without `as` elsewhere.
+- No circles among folders. `src/editor/ui` knows nothing of the rest. `imports.test.ts` checks that.
+- A comment says what the code can't: a reason, a unit, a trap. It doesn't retell the code.
+- Texts in the app are short and plain, and say what happens and what to do.
+
+## How to check your work
+
+```
+npm run check
+```
+
+This runs types, lint and all unit tests at the same time, and takes about a minute. For everything that people see, also:
+
+1. Run the browser tests that are about it, in both browsers: `npm run build`, then `npm run test:e2e -- joining strips --project chromium`, and the same with `--project firefox`. All of them take about ten minutes.
+2. Look at it, in Firefox too, in light and dark mode, and at the width of a phone. Tests don't see that something is ugly.
+3. If port 4321 is taken, set `PORT` to another one for the tests. The server there can be somebody's running app. Playwright uses whatever answers on its port, so look which build that is.
+
+`tests/recordings` is what the old app really did. Never change a recording to make a test pass. If something differs on purpose, the test says so, and `docs/legacy-findings.md` why.
+
+## What changes together
+
+| If you change | Also change |
+|---|---|
+| Something that people notice | The docs (`src/site/docs`), the tutorial (`src/site/tutorial`) and the top entry of `CHANGELOG.md` |
+| How the app looks | `npm run pictures`, and look at the new pictures |
+| What a file can contain, or what a motif draws | What `docs/file-format.md` says under "Changing the format", also about files that people have |
+| Which photos the site uses, or their crop | `npm run photos`, and commit `src/site/photos.json` |
+
+## Be careful with
+
+- **`public/images`:** the photos aren't in git, and this can be the only copy. Never delete or overwrite one. A new checkout or worktree has none, and needs `static/photos` from another one or `npm run photos -- <folder with the photos>`.
+- **Publishing:** never push, open a pull request or publish the site unless you were asked to.
+- **What the site says about its author:** don't change it without asking.
+- **Ideas for new features:** they don't belong in this repository, which is public. Not in docs, comments or tests either.

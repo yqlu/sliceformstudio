@@ -69,7 +69,7 @@ A file is opened completely or not at all. `designSchema` only compiles if it ha
 
 ## Changing the format
 
-**During the beta,** change the `Design` type, `designSchema` and `tests/files/version-1.slfm`, and run `npm run designs`. The owner has designs in files and in the browser, so either `olderBeta.ts` learns to read what they have, or they agree that it is lost.
+**During the beta,** change the `Design` type, `designSchema` and `tests/files/version-1.slfm`, and run `npm run designs`. The owner has designs in files and in the browser, so either `olderBeta.ts` learns to read what they have, or they agree that it is lost. `isCurrent` in `openCurrent.ts` has to tell those files from new ones. Otherwise a field that is missing in them counts as damage, and `olderBeta.ts` never sees them.
 
 **At the launch,** set `FILE_VERSION` to `"1.0"` and let `openCurrent` return a flaw as it is. Count files of the beta as `earlierBeta` for good, like those of version 1. Then run `npm run designs`: until that is done, the designs of the site are files of the beta, and none of them opens. From that day on, `tests/files/version-1.slfm` never changes, and this applies:
 

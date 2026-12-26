@@ -1,0 +1,125 @@
+# The editor
+
+How the editor behaves and why, and how its code is put together. The rules below were agreed on with the owner of the project. A new feature should follow them, and a change to one of them is a decision of its own and not a side effect.
+
+Other documents go deeper: `strip-drawing.md` for how strips are drawn, `paint-rules.md` for the colors of strips, and `file-format.md` for what a design is made of.
+
+## Rules for people's eyes and hands
+
+### Colors have a meaning
+
+- **Blue** is what is selected, what can be grabbed or joined, and main actions. Nothing else is blue.
+- **What the pointer is on** is gray in lists and bars. On the canvas, a group gets a dark outline, and a corner or a free edge turns blue, because it can be grabbed.
+- **Green** edges are joined.
+- **Red** is what a click would break, and what is wrong.
+- A motif looks the same everywhere: in the palette, on the canvas, in the panel, in previews and in every tool. Edges of tiles stand out and lie in front, and strands are lighter.
+- Strips are paper, so they have exactly the color that someone picked, in light and in dark mode. In dark mode, a strip that is about as dark as the canvas gets a light outline. That depends on its own color only, not on what is next to it. Light mode has no such rule.
+- Pictures that are saved and cutting templates don't depend on the mode.
+
+### What covers what
+
+1. There is one order, that of the lists in the design. A later group covers an earlier one, and a later tile covers an earlier one in its group. Drawing, highlights, clicks, pictures and files all follow it.
+2. What someone presses comes to the front at once and stays there. That is no undo step, and doesn't count as unsaved.
+3. What is new comes to the front: tiles that are added or copied, a group that was just joined, and the smaller part of one that was broken.
+4. Marks belong to their tile. Whatever covers the tile covers its marks too. Only the lines and points of "Adjust lines" and "Crop" lie above all tiles, because those tools are about them.
+
+### Pointing says what a press is about
+
+- Moving, turning and selecting are about a group. So the whole group gets an outline wherever the pointer is on it. A press selects it, and it looks the same during the drag and after it.
+- Dragging by a free edge is about that edge. It selects nothing, and until it is let go, blue edges are only those that it can be joined to.
+- Corners, free edges and joins add a mark of their own.
+- Nothing is marked that nothing happens to.
+- A finger can't hover and covers what it points at. So what hovering shows has to be found out in another way with fingers, for example by a first touch that shows what the second one does.
+
+### Four kinds of drag, which look different
+
+| From | What it does | What shows it |
+|---|---|---|
+| The background | Moves the view. The design doesn't change | Cursor |
+| A corner | Turns the group | A cursor of its own |
+| The inside of a tile, or a joined edge | Moves the group | The group is selected |
+| A free edge | Moves the group, to join it | The edge stays marked, and the one that it would be joined to lights up in reach |
+
+### Joining and breaking
+
+- The group of the edge that was picked first goes to the other one. With "Join edges without moving tiles", nothing moves, and the edges are only linked.
+- Tiles that snap together or apart move there in 250 ms. The design changes at once, and only the drawing is behind. So another press, undo or any other change ends the motion.
+- Nothing moves like that for undo, for links, or if the system asks for less motion.
+- Breaking detaches as little as possible, and what would come off is red before the click.
+
+### Other things that hold everywhere
+
+- One action is one undo step, also if it takes several commands. A drag is one step when it ends, and so are quick repeats of the same key.
+- Whatever can be done with a mouse can be done with a keyboard and with fingers.
+- Everything that a click does something to has the hand as its cursor, by one rule in `theme.css`. On the canvas, the cursor says what a press would do.
+- A tile with a mirror axis stands upright in the palette and when it comes to the canvas. Tiles that are placed already are never turned.
+- A design opens with all of it in view. The view in a file was made for another window.
+- A crop stays where it is when tiles come or go.
+- Painting is a plan for real paper. A strip is one piece of paper and has one color from end to end.
+- An error message says what to do about it. A message that something wasn't done goes away with the next thing that is.
+- Work isn't lost without a question. A copy of the design is kept in the browser while someone works.
+
+### Which features exclude each other
+
+- A crop that is on, and edges that are linked without lying on each other, exclude each other within a group. A crop that is off is no problem.
+- An inferred tile has no motif of its own. Its strands follow from the tiles next to it, so two copies of it can have different strands, and they change with every edit around them.
+- Relations in "Adjust lines" aren't part of the design. They last until another design is opened, and undo doesn't touch them.
+- Strips from typed lengths are a page of their own (`strips.html`) and have nothing to do with tiles.
+
+## How the code is put together
+
+### The core
+
+`src/core` knows everything about tiles, motifs and strips, and nothing about browsers. The compiler sees to that: it has its own `tsconfig.json` without the DOM.
+
+- `Design` (`model/design.ts`) is all that someone has made: plain, read-only JSON. Strands, crossings, strips and outlines are never stored. Pure functions work them out.
+- Every change is a `Command` (`commands/command.ts`) that makes a new design from an old one and shares what stays the same.
+- What can go wrong because of a person is a value, `Result`, and not an exception. The editor finds the words.
+- Coordinates carry their space, such as `Point<'tile'>` or `Affine<'group', 'canvas'>`. Mixing those up doesn't compile.
+- Regular and exact tiles lie at exact places, in whole numbers (`exact/`). Joining and closing them needs no tolerance. Strands, strips and crops are in floating point, and so are measured groups: those of old files with rounded places, tiles without an exact shape, and joins that can't be exact. The tolerances for all of that are in `tolerances.ts`.
+- `DesignIndex` answers questions about one design, such as what is joined to an edge.
+- `validateDesign` checks what types can't, for every file that is opened.
+- A tile's shape never limits its custom motif. That a tile is regular counts for its place, and for offering Star, Rosette and Extended Rosette.
+
+### The store
+
+There is one store, in `src/editor/store`.
+
+- The design only changes through `run(command)`. It makes the undo step, and says why if a command is refused. Changes with the same `StepName` right after each other are one step. The exceptions are undo, redo, opening a design, and `raise`, which brings a group to the front without an undo step.
+- A panel that shows changes before they are applied sets a `Draft`. The canvas then shows the design with it. `motif/draft.ts` is the example.
+- What is selected, the zoom and the open panel are state of the session and not of the design. So whatever is worked out from a design is still good after moving the view.
+
+### Where to add something
+
+| What | Where |
+|---|---|
+| A change to the design | A `Command` in `core/commands`, and a sentence for each error in `text/messages.ts` |
+| A button with a shortcut | An `Action` in `actions`, in the list in `actions/all.ts`. It says in which modes it exists. Buttons for what is selected are in `frame/SelectionBar.tsx`. Keys are also written out in `frame/CanvasHints.tsx`, `canvas/Canvas.tsx` and `src/site/docs/KeyboardAndFingers.astro` |
+| A tool on the canvas | A mode in `store/mode.ts` and a `CanvasTool` in `canvas/tools` |
+| A panel or a dialog | A member of `Panel` or `Dialog` in `store/editorState.ts`, shown by `frame/SidePanel.tsx` or `frame/Dialogs.tsx` |
+| A preset motif | `DrawnMotif` in `core/model/tile.ts`, its ranges and who gets it offered in `core/pattern/parameters.ts`, then wherever the compiler complains. It changes the file format |
+| A setting that is saved | `StripSettings` in `core/model/design.ts`, its range in `core/model/settings.ts`, and the schema. It changes the file format |
+| A color or a size | A name in `theme.css`, with a value for both modes. Components only use those names. Colors of paper are not among them, but in `tracing/swatches.ts` |
+| Something that isn't there at first | `whenNeeded` in `loading`. It is loaded once the page is quiet, and says so if it can't be |
+
+### The canvas
+
+- It is SVG. Tiles, edges and corners are found by geometry (`canvas/targets.ts`) and not by events of single shapes.
+- `canvas/PointerInput.ts` turns events into clicks and drags, and the tool of the mode says what they mean.
+- During a gesture, only a finished layer moves. The design changes once, at the end. With 1,160 tiles this moves at 60 frames per second, and it should stay like that.
+- Tiles that overlap are drawn in layers (`drawing/layers.ts`), and marks are drawn with the layer of their tile (`canvas/LayerMarks.tsx`).
+- `sceneOf` keeps what is where until the groups change. A new color makes a new design but no new scene.
+- In styles, give every width in an SVG a unit. Firefox ignores `calc()` without one.
+
+### Strips
+
+`stripViewOf` in `tracing/stripView.ts` has all that strip view shows. Tracing is remembered as long as tiles, groups, links and the length of the extensions stay the same, so painting costs nothing. Every edit of a painted design ends with `settleColors` in the core, so commands don't have to know the paint rules. Only one that brings colors for new strands itself has to be in `NAMES_STRANDS` in `core/commands/execute.ts`.
+
+### Adjusting lines
+
+The search runs in a worker (`adjusting/worker.ts`). A run is about one design and one list of relations, and works out the whole list at once. Whatever changes either of them ends the run, and "Stop" changes nothing. One run for all relations meets more of them than one run for each.
+
+### Files and copies in the browser
+
+- A file of today opens with `openCurrent`. The code for older ones is loaded apart from it.
+- A copy that the browser keeps belongs to the tab that has claimed it (`files/claims.ts`). One that is open in any tab is never removed or overwritten.

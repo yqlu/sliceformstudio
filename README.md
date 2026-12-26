@@ -34,7 +34,7 @@ npm run build
 npm run preview
 ```
 
-The app itself is in `src/editor`, and everything that it knows about tiles, motifs and strips is in `src/core`. The pages are in `src/pages`, and what they share is in `src/site`. `docs/` describes the file format, how strips are drawn and how they keep their colors.
+The app itself is in `src/editor`, and everything that it knows about tiles, motifs and strips is in `src/core`. The pages are in `src/pages`, and what they share is in `src/site`. `docs/` describes how the editor behaves and is put together, the file format, how strips are drawn and how they keep their colors. `AGENTS.md` is for coding agents, and sums up the rules for working on this code.
 
 All colors of the app and the pages are in `src/editor/theme.css`, each with a value for light mode and one for dark mode. Drawings that are files of their own, such as those of the gallery, have a few of them again in `src/editor/drawing/fileColors.ts`, and a unit test fails if the two differ.
 
@@ -87,11 +87,12 @@ Everything the scenes need is in this repository: they open designs of the galle
 
 ### Testing
 
+This checks the types, runs the linter and all unit tests, and takes about a minute:
 ```
-npm run typecheck
-npm run lint
-npm test
+npm run check
 ```
+
+`npm run typecheck`, `npm run lint` and `npm test` are the single parts.
 
 The browser tests need a build and a browser:
 ```

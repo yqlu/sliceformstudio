@@ -20,6 +20,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
+    "check": "node tools/check.ts",
     "typecheck": "npm run typecheck:core && npm run typecheck:app && npm run typecheck:tests",
     "typecheck:core": "tsc -p src/core",
     "typecheck:app": "astro check",

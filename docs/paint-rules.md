@@ -26,7 +26,3 @@ A design has only the paint that can be seen, plus what a crop hides. Nothing el
 - With a crop, `withHiddenApart` puts what is hidden into groups of its own before an edit, so that rule 8 can tell afterwards what could be seen.
 
 `tests/unit/paintRules.test.ts` has a test for each case in the table that these rules were agreed on with, and `paintProperties.test.ts` edits real designs at random.
-
-## Later
-
-Once designs know their symmetries, a tie should go to the color that keeps one.

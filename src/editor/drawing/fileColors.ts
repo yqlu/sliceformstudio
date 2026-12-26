@@ -8,6 +8,7 @@ export const FILE_COLORS = {
   strand: ['#7f8ca0', '#74829a'],
   'edge-free': ['#465369', '#b9c4d4'],
   'edge-joined': ['#1f8048', '#4fbf7f'],
+  ink: ['#18212f', '#e8ecf2'],
   'dark-strip-line': ['#000000', '#d8dee8'],
 } as const;
 type FileColor = keyof typeof FILE_COLORS;

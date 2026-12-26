@@ -123,9 +123,9 @@ dialog.addEventListener('close', () => {
 back.addEventListener('click', () => go(-1));
 on.addEventListener('click', () => go(1));
 only('#viewer-close', HTMLButtonElement).addEventListener('click', () => dialog.close());
-// Next to the picture
+// Next to the pictures
 row.addEventListener('click', ({ target }) => {
-  if (target instanceof Element && !target.closest('[data-part]')) dialog.close();
+  if (!(target instanceof HTMLImageElement)) dialog.close();
 });
 // Not on the dialog, because nothing in it has the keyboard after a click on a picture.
 addEventListener('keydown', (event) => {

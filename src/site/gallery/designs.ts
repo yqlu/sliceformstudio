@@ -1,20 +1,21 @@
-/** A design of the gallery, which is a photo and most often also a drawing of its tiles and one of its strips. */
+/** A design of the gallery: a photo of the paper, and most often drawings of its tiles and strips, which are its diagrams. */
 export interface Design {
-  /** Its address is gallery.html#medallion. If it has diagrams, it is a design for the app too, and this is its name there. */
+  /**
+   * Its address is gallery.html#medallion, and its pictures have this name. If it has diagrams, it is a design for the app too,
+   * with this name in static/slfm_files/gallery.
+   */
   readonly id: string;
-  /** The name of its pictures. */
-  readonly file: string;
   readonly title: string;
   readonly year: number;
   /** Its tiles. */
   readonly description: string;
   /** What someone sees who sees the photo. */
   readonly shows: string;
-  /**
-   * The photo and its diagrams are one picture. This is where the photo ends, in px from the left. The picture of one design
-   * is lost, and drawings from the app take its place.
-   */
-  readonly diagrams?: number | 'lost';
+  /** The file in public/images. */
+  readonly photo: string;
+  /** The part of the photo that is shown, if not all of it. */
+  readonly crop?: Part;
+  readonly diagrams?: false;
 }
 
 /** px in a picture. */
@@ -25,8 +26,15 @@ export interface Part {
   readonly height: number;
 }
 
-/** The part with the photo in a picture with diagrams. It has a white frame, which isn't equally wide everywhere. */
-export const photoPart = (end: number): Part => ({ left: 13, top: 13, width: end - 15, height: 740 });
+/**
+ * The gallery of the old site had one picture for each design, with the photo at the left and the diagrams at the right. Where
+ * nobody has the photo by itself in a better quality, it is cut out of that one. `end` is where it ends, in px from the left. Its
+ * white frame isn't equally wide everywhere.
+ */
+const inOldPicture = (name: string, end: number): Pick<Design, 'photo' | 'crop'> => ({
+  photo: `gallery-diagrams/${name}.jpg`,
+  crop: { left: 13, top: 13, width: end - 15, height: 740 },
+});
 
 interface Category {
   readonly title: string;
@@ -39,48 +47,44 @@ export const CATEGORIES: readonly Category[] = [
     designs: [
       {
         id: 'medallion',
-        file: 'medallion',
         title: 'Medallion',
         year: 2012,
         description: 'Octagons',
         shows: 'Red, yellow, green and blue strips that form stars and rings, seen from the edge',
-        diagrams: 966,
+        photo: 'gallery/medallion.jpg',
+        crop: { left: 4, top: 4, width: 1220, height: 949 },
       },
       {
         id: 'wreath',
-        file: 'wreath',
         title: 'Wreath',
         year: 2016,
         description: 'Decagons',
         shows: 'Two round sliceforms on white paper, a red and green one and behind it a red and blue one',
-        diagrams: 1021,
+        ...inOldPicture('wreath', 1021),
       },
       {
         id: 'pentille',
-        file: 'pentille',
         title: 'Pentille',
         year: 2015,
         description: 'Hexagons and triangles',
         shows: 'A flat mesh of thin red and blue strips with six-sided openings, seen from above',
-        diagrams: 759,
+        ...inOldPicture('pentille', 759),
       },
       {
         id: 'garden',
-        file: 'garden',
         title: 'Garden',
         year: 2010,
         description: '12-gons and 9-gons',
         shows: 'Green, blue and lilac strips that form large flowers with pointed petals, seen from close by',
-        diagrams: 759,
+        ...inOldPicture('garden', 759),
       },
       {
         id: 'hibiscus',
-        file: 'hibiscus',
         title: 'Hibiscus',
         year: 2016,
         description: 'Girih tiles',
         shows: 'A round sliceform of red and purple strips with a wide opening in the middle',
-        diagrams: 825,
+        ...inOldPicture('hibiscus', 825),
       },
     ],
   },
@@ -89,103 +93,99 @@ export const CATEGORIES: readonly Category[] = [
     designs: [
       {
         id: 'constellation_i',
-        file: 'constellation',
         title: 'Constellation I',
         year: 2013,
         description: '12-gons and 9-gons',
         shows: 'Black, green and pale blue strips that cross to form stars, seen from above',
-        diagrams: 759,
+        ...inOldPicture('constellation', 759),
       },
       {
         id: 'constellation_ii',
-        file: 'constellation_ii',
         title: 'Constellation II',
         year: 2014,
         description: '12-gons, hexagons and squares',
         shows: 'A round sliceform of dark blue strips with a star in the middle and six around it',
-        diagrams: 780,
+        ...inOldPicture('constellation_ii', 780),
       },
       {
         id: 'foliage',
-        file: 'foliage',
         title: 'Foliage',
         year: 2015,
         description: 'Hexagons',
         shows: 'A round mesh of thin green and orange strips on a black ground',
-        diagrams: 760,
+        ...inOldPicture('foliage', 760),
       },
       {
         id: 'sunburst',
-        file: 'sunburst',
         title: 'Sunburst',
         year: 2017,
         description: '12-gons and fillers',
         shows: 'Nine rosettes of orange and yellow strips on a black ground, joined to a square',
-        diagrams: 771,
+        ...inOldPicture('sunburst', 771),
       },
       {
         id: 'festival',
-        file: 'festival',
         title: 'Festival',
         year: 2010,
         description: '12-gons and octagons',
         shows: 'Red, orange and yellow strips that form large stars, seen from close by',
-        diagrams: 760,
+        photo: 'gallery/festival.png',
+        crop: { left: 4, top: 4, width: 956, height: 950 },
       },
       {
         id: 'undergrowth',
-        file: 'undergrowth',
         title: 'Undergrowth',
         year: 2015,
         description: '12-gons, hexagons and squares',
         shows:
           'A round sliceform of green strips that bend and blue strips that run straight, on a dark ground',
-        diagrams: 759,
+        photo: 'gallery/undergrowth.png',
+        crop: { left: 254, top: 12, width: 3004, height: 2988 },
       },
       {
         id: 'estuary',
-        file: 'estuary',
         title: 'Estuary',
         year: 2016,
         description: '12-gons, hexagons and squares',
         shows: 'A round sliceform of pale green strips with star-shaped openings, seen from above',
-        diagrams: 762,
+        photo: 'gallery/estuary.jpg',
+        crop: { left: 266, top: 12, width: 2820, height: 2792 },
       },
       {
         id: 'royalty',
-        file: 'royalty',
         title: 'Royalty',
         year: 2016,
         description: '12-gons',
         shows: 'Red, purple and blue strips that form stars, seen from close by',
-        diagrams: 1072,
+        photo: 'gallery/royalty.jpg',
+        crop: { left: 9, top: 9, width: 3390, height: 2374 },
       },
       {
         id: 'royalty_ii',
-        file: 'royalty_ii',
         title: 'Royalty II',
         year: 2016,
         description: '12-gons',
         shows: 'Seven rosettes of green and blue strips on a black ground, joined to each other',
-        diagrams: 980,
+        photo: 'gallery/royalty_ii.jpg',
+        crop: { left: 74, top: 275, width: 3002, height: 2302 },
       },
       {
         id: 'nebula',
-        file: 'nebula',
         title: 'Nebula',
         year: 2017,
         description: 'Pentagons and rhombi',
         shows: 'A small pentagon of red, purple and blue strips next to a pair of tweezers',
-        diagrams: 991,
+        photo: 'gallery/nebula.jpg',
+        crop: { left: 45, top: 8, width: 3962, height: 3004 },
       },
       {
         id: 'rampart',
-        file: 'rampart',
         title: 'Rampart',
         year: 2015,
         description: '12-gons and triangles',
         shows: 'A mesh of red and dark blue strips that is bent to a ring and stands on its edge',
-        diagrams: 759,
+        photo: 'gallery/rampart.png',
+        crop: { left: 35, top: 11, width: 817, height: 812 },
       },
     ],
   },
@@ -194,131 +194,124 @@ export const CATEGORIES: readonly Category[] = [
     designs: [
       {
         id: 'dendrite',
-        file: 'dendrite',
         title: 'Dendrite',
         year: 2015,
         description: 'Girih tiles',
         shows: 'A sliceform like a snowflake of pale blue and pink strips on a black ground',
-        diagrams: 760,
+        photo: 'gallery/dendrite.png',
+        crop: { left: 190, top: 29, width: 2719, height: 2700 },
       },
       {
         id: 'fireworks',
-        file: 'fireworks',
         title: 'Fireworks',
         year: 2016,
         description: '16-gons and octagons',
         shows: 'A square sliceform of red and yellow strips on a black ground between two hands',
-        diagrams: 979,
+        ...inOldPicture('fireworks', 979),
       },
       {
         id: 'fireworks_ii',
-        file: 'fireworks_ii',
         title: 'Fireworks II',
         year: 2016,
         description: '18-gons and 9-gons',
         shows: 'Seven large flowers of orange and pink strips on a black ground, joined to each other',
-        diagrams: 981,
+        ...inOldPicture('fireworks_ii', 981),
       },
       {
         id: 'kaleidoscope',
-        file: 'kaleidoscope',
         title: 'Kaleidoscope',
         year: 2017,
         description: '12-gons, hexagons and squares',
         shows: 'Two hands that hold a round sliceform of dark blue strips with star-shaped openings',
-        diagrams: 993,
+        ...inOldPicture('kaleidoscope', 993),
       },
       {
         id: 'vineyard',
-        file: 'vineyard',
         title: 'Vineyard',
         year: 2015,
         description: '12-gons and 9-gons',
         shows:
           'Many small rosettes of thin white and pale blue strips on a black ground, joined to each other',
-        diagrams: 759,
+        ...inOldPicture('vineyard', 759),
       },
       {
         id: 'azura',
-        file: 'azura',
         title: 'Azura',
         year: 2016,
         description: '9-gons and hexagonal fillers',
         shows: 'A sliceform of light and dark blue strips on a black ground, with an edge of round lobes',
-        diagrams: 'lost',
+        photo: 'gallery/azura.jpg',
+        crop: { left: 0, top: 75, width: 3600, height: 2860 },
       },
       {
         id: 'altair',
-        file: 'altair',
         title: 'Altair',
         year: 2016,
         description: 'Altair tiles',
         shows: 'A square mesh of thin yellow strips on a black ground',
-        diagrams: 840,
+        ...inOldPicture('altair', 840),
       },
       {
         id: 'girih_i',
-        file: 'girih_i',
         title: 'Girih I',
         year: 2010,
         description: 'Girih tiles',
         shows: 'A round sliceform of orange, red and black strips with star-shaped openings',
-        diagrams: 778,
+        ...inOldPicture('girih_i', 778),
       },
       {
         id: 'girih_ii',
-        file: 'girih2',
         title: 'Girih II',
         year: 2015,
         description: 'Girih tiles',
         shows: 'A round sliceform of blue and purple strips with star-shaped openings',
-        diagrams: 759,
+        photo: 'gallery/girih_ii.png',
+        crop: { left: 169, top: 94, width: 1240, height: 1233 },
       },
       {
         id: 'lucky_7',
-        file: 'lucky_7',
         title: 'Lucky 7',
         year: 2016,
         description: '14-gons and heptagons',
         shows: 'A wide band of blue and orange strips on a black ground with a large star in the middle',
-        diagrams: 980,
+        photo: 'gallery/lucky_7.jpg',
+        crop: { left: 803, top: 6, width: 2100, height: 1611 },
       },
       {
         id: 'cathedral',
-        file: 'cathedral',
         title: 'Cathedral',
         year: 2017,
         description: '12-gons and fillers',
         shows: 'Two hands that hold a sliceform of rings of red, blue and turquoise strips',
-        diagrams: 976,
+        photo: 'gallery/cathedral.jpg',
+        crop: { left: 97, top: 60, width: 3835, height: 2952 },
       },
       {
         id: 'whirlpool',
-        file: 'whirlpool',
         title: 'Whirlpool',
         year: 2016,
         description: '16-gons and fillers',
         shows: 'Four large whirls of light and dark blue strips next to each other',
-        diagrams: 966,
+        photo: 'gallery/whirlpool.jpg',
+        crop: { left: 68, top: 11, width: 3308, height: 2572 },
       },
       {
         id: 'brimstone',
-        file: 'brimstone',
         title: 'Brimstone',
         year: 2015,
         description: '12-gons and triangles',
         shows: 'Seven rosettes of red and orange strips on dark crumpled paper, joined to each other',
-        diagrams: 760,
+        ...inOldPicture('brimstone', 760),
       },
       {
         id: 'strata',
-        file: 'strata',
         title: 'Strata',
         year: 2016,
         description: '12-gons, hexagons and squares',
         shows:
           'Several round sliceforms, from yellow at the top to dark red at the bottom, that hang below each other and are joined at a few points',
-        diagrams: 979,
+        photo: 'gallery/strata.jpg',
+        crop: { left: 20, top: 11, width: 3898, height: 2992 },
       },
     ],
   },
@@ -327,43 +320,48 @@ export const CATEGORIES: readonly Category[] = [
     designs: [
       {
         id: 'pleiades',
-        file: 'pleiades',
         title: 'Pleiades',
         year: 2015,
         description: '7-fold rhombi',
         shows: 'A sliceform like a star with six points, red in the middle and blue and green at the points',
+        photo: 'gallery/pleiades.jpg',
+        diagrams: false,
       },
       {
         id: 'sunflower',
-        file: 'sunflowerx',
         title: 'Sunflower',
         year: 2014,
         description: 'Logarithmic spirals',
         shows: 'Orange and dark pink strips that spiral outward from a round opening',
+        photo: 'gallery/sunflowerx.jpg',
+        diagrams: false,
       },
       {
         id: 'planetarium',
-        file: 'planetarium',
         title: 'Planetarium',
         year: 2014,
         description: '12-gons and 10-gons',
         shows: 'A round hollow form of red and black paper strips',
+        photo: 'gallery/planetarium.jpg',
+        diagrams: false,
       },
       {
         id: 'iridescence',
-        file: 'iridescence',
         title: 'Iridescence',
         year: 2011,
         description: '10-gons',
         shows: 'A ball of folded paper strips in orange, blue, turquoise and pink, seen from close by',
+        photo: 'gallery/iridescence.jpg',
+        diagrams: false,
       },
       {
         id: 'torus',
-        file: 'torus',
         title: 'Torus',
         year: 2015,
         description: 'Heptagons, hexagons and pentagons',
         shows: 'A ring like a tire of black strips',
+        photo: 'gallery/torus.jpg',
+        diagrams: false,
       },
     ],
   },

@@ -1,51 +1,72 @@
 ---
+import { photo } from '../photos.ts';
 import type { Design } from './designs.ts';
-import { sheetOf } from './sheets.ts';
+import { drawingUrl } from './drawings.ts';
+import { largePhoto } from './photos.ts';
 
-/** The large picture of a design, as large as the element around it allows. Its parts change places on tall screens. */
+/**
+ * A design in large, as large as the element around it allows: the photo, and to the right of it the tiles above the strips. On a
+ * tall screen, both are below the photo. The photo never gets larger than it is.
+ */
 interface Props {
   design: Design;
 }
 
-const { src, srcset, width, height, parts, wide, tall } = sheetOf(Astro.props.design);
-const [first, second] = parts;
-const percent = (share: number) => `${share * 100}%`;
+const { design } = Astro.props;
+const { title, shows } = design;
+const file = photo(largePhoto(design));
+const drawings =
+  design.diagrams === false
+    ? []
+    : [
+        { src: drawingUrl(design, 'tiles'), alt: `The tiles of ${title}, with the lines on them` },
+        {
+          src: drawingUrl(design, 'strips'),
+          alt: `The strips of ${title}, which go over and under each other`,
+        },
+      ];
+const ratio = file.width / file.height;
+// Each drawing is a square, half as high as the photo, or on a tall screen half as wide.
+const half = drawings.length > 0 ? 0.5 : 0;
+const wide = ratio + half;
+const tall = 1 / (1 / ratio + half);
+// What the bars of the viewer leave of the window.
+const onTall = `min(100vw, (100vh - 7rem) * ${tall.toFixed(3)})`;
+const onWide = `min((100vw - 8rem) * ${(ratio / wide).toFixed(3)}, (100vh - 4rem) * ${ratio.toFixed(3)})`;
+const sizes = `(max-aspect-ratio: 1/1) ${onTall}, ${onWide}`;
 ---
 
 <div
-  class:list={['sheet', `parts-${parts.length}`]}
+  class:list={['sheet', drawings.length > 0 && 'with-drawings']}
   style={{
-    '--wide': wide.ratio,
-    '--wide-most': `${wide.most}px`,
-    '--tall': tall.ratio,
-    '--tall-most': `${tall.most}px`,
-    '--columns': second && `${first?.width}fr ${second.width}fr`,
+    '--wide': wide,
+    '--wide-most': `${file.width + half * file.height}px`,
+    '--tall': tall,
+    '--tall-most': `${file.width}px`,
+    '--columns': `${2 * ratio}fr 1fr`,
   }}
 >
+  {/* Until it is there, the script shows the small one from the list behind it. */}
+  <img
+    data-photo
+    {...file}
+    sizes={file.srcset && sizes}
+    alt={shows}
+    loading="lazy"
+    decoding="async"
+    class="h-auto w-full bg-table bg-contain bg-center bg-no-repeat"
+    style={{ 'aspect-ratio': ratio }}
+  />
   {
-    parts.map((part) => (
-      <div
-        data-part
-        data-photo={part.isPhoto}
-        class:list={['part', part.isPhoto && 'bg-table bg-contain bg-center bg-no-repeat']}
-        style={{ 'aspect-ratio': `${part.width} / ${part.height}` }}
-      >
-        <img
-          src={src}
-          srcset={srcset}
-          sizes={srcset && '100vw'}
-          width={width}
-          height={height}
-          alt={part.alt}
-          loading="lazy"
-          decoding="async"
-          style={{
-            width: percent(width / part.width),
-            left: percent(-part.left / part.width),
-            top: percent(-part.top / part.height),
-          }}
-        />
-      </div>
+    drawings.map((drawing) => (
+      <img
+        {...drawing}
+        width="400"
+        height="400"
+        loading="lazy"
+        decoding="async"
+        class="aspect-square w-full object-contain p-[2%]"
+      />
     ))
   }
 </div>
@@ -53,35 +74,26 @@ const percent = (share: number) => `${share * 100}%`;
 <style>
   .sheet {
     display: grid;
-    grid-template-columns: var(--columns);
-    align-items: center;
     width: min(100cqw, 100cqh * var(--wide), var(--wide-most));
   }
-  .parts-3 .part:first-child {
-    grid-row: span 2;
+  .with-drawings {
+    grid-template-columns: var(--columns);
+
+    & :first-child {
+      grid-row: span 2;
+    }
   }
   @container (aspect-ratio < 1) {
     .sheet {
-      grid-template-columns: none;
       width: min(100cqw, 100cqh * var(--tall), var(--tall-most));
     }
-    .parts-3 {
+    .with-drawings {
       grid-template-columns: 1fr 1fr;
 
-      & .part:first-child {
+      & :first-child {
         grid-row: auto;
         grid-column: span 2;
       }
     }
-  }
-
-  .part {
-    position: relative;
-    overflow: hidden;
-  }
-  .part img {
-    position: absolute;
-    max-width: none;
-    height: auto;
   }
 </style>

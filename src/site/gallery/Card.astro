@@ -1,9 +1,11 @@
 ---
 import Photo from '../Photo.astro';
+import { photo } from '../photos.ts';
 import type { Design } from './designs.ts';
-import { sheetOf, thumbnail } from './sheets.ts';
+import { fileOf } from './drawings.ts';
+import { largePhoto, thumbnail } from './photos.ts';
 
-/** A design in the list. Without a script, its photo leads to the large picture. */
+/** A design in the list. Without a script, its photo leads to the large one. */
 interface Props {
   design: Design;
   /** For what is in view when the page opens. */
@@ -11,11 +13,12 @@ interface Props {
 }
 
 const { design, eager } = Astro.props;
-const { id, title, year, description, shows, diagrams } = design;
+const { id, title, year, description, shows } = design;
+const hasDiagrams = design.diagrams !== false;
 ---
 
 <li id={id} data-card class="text-caption">
-  <a href={sheetOf(design).src} class="group relative block rounded-popup outline-offset-2">
+  <a href={photo(largePhoto(design)).src} class="group relative block rounded-popup outline-offset-2">
     <Photo
       name={thumbnail(design)}
       alt={`${title}: ${shows}`}
@@ -27,16 +30,16 @@ const { id, title, year, description, shows, diagrams } = design;
       aria-hidden="true"
       class="absolute inset-x-0 bottom-3 mx-auto w-fit rounded-control bg-popup px-2.5 py-1 text-body opacity-0 shadow-popup transition-opacity group-hover:opacity-100"
     >
-      {diagrams === undefined ? 'Click to view larger image' : 'Click to view diagrams'}
+      {hasDiagrams ? 'Click to view diagrams' : 'Click to view larger image'}
     </span>
   </a>
   <h3 class="mt-2.5 font-semibold">{title} ({year})</h3>
   <p class="text-ink-muted">{description}</p>
   {
-    diagrams !== undefined && (
+    hasDiagrams && (
       <a
         data-app
-        href={`/app.html?template=${id}&strips=true`}
+        href={`/app.html?template=${fileOf(design)}&strips=true`}
         class="text-accent underline underline-offset-4 hover:text-accent-hover"
       >
         View in app<span class="sr-only">: {title}</span>

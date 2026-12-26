@@ -1,6 +1,6 @@
 import sharp from 'sharp';
 import { describe, expect, test } from 'vitest';
-import { defined } from '../../../src/core/brand.ts';
+import { defined, hexColor } from '../../../src/core/brand.ts';
 import { contains } from '../../../src/core/geometry/polygon.ts';
 import { apply, compose, type Point, scaling, translation } from '../../../src/core/geometry/space.ts';
 import { midpoint } from '../../../src/core/geometry/vector.ts';
@@ -16,7 +16,8 @@ import {
 import { type ShownStrip, stripAt, stripViewOf } from '../../../src/editor/tracing/stripView.ts';
 import { UNPAINTED } from '../../../src/editor/tracing/swatches.ts';
 import { mustRun } from '../../support/commands.ts';
-import { idSource, openExact } from '../../support/compare.ts';
+import { idSource, openExact, openExactText } from '../../support/compare.ts';
+import { corpusText } from '../../support/recordings.ts';
 import { themeColor } from '../../support/themeColors.ts';
 
 const DESIGNS = ['gallery/festival_colored', 'starter/hexagons', 'old/labyrinth_two_groups'];
@@ -146,6 +147,19 @@ describe('the picture', () => {
     const without = mustRun(design, { kind: 'setSettings', settings: { outline: false } }, idSource());
     expect(pictureOf(design)).toContain(`stroke="${themeColor('strip-line', 'light')}" stroke-width="0.5"`);
     expect(pictureOf(without)).not.toContain('stroke');
+  });
+
+  test('on a page has no ground, and only dark strips have a line that is light in dark mode', () => {
+    const text = corpusText('gallery/festival_colored').replaceAll(/#F44336/gi, '#1A237E');
+    const design = openExactText(text);
+    const view = stripViewOf(design);
+    const onPage = stripPicture(view, whole(design), { title: '', isOnPage: true });
+    const own = [...onPage.matchAll(/fill="(.+?)" stroke="(.+?)"/g)].map(([, ...colors]) => colors.join());
+    expect(own).toHaveLength(view.strips.filter(({ color }) => color === hexColor('#1A237E')).length);
+    expect(new Set(own)).toEqual(new Set(['#1A237E,var(--dark-strip-line)']));
+    expect(onPage).not.toContain('<rect');
+    // One that is saved has no colors that depend on where it is.
+    expect(pictureOf(design)).not.toContain('var(');
   });
 
   test('can have any title', async () => {

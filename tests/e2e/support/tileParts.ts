@@ -32,7 +32,7 @@ export interface Mark {
 export const ACCENT = 'rgb(29, 95, 209)';
 export const RED = 'rgb(217, 45, 32)';
 /** Free edges and their corners. */
-export const GRAY = 'rgb(125, 137, 155)';
+export const GRAY = 'rgb(70, 83, 105)';
 
 /** What the browser draws at a place: a color, however thin the line is there. */
 export async function colorAt(editor: EditorPage, { x, y }: Place): Promise<string> {

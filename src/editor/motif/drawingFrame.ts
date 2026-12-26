@@ -1,4 +1,3 @@
-import { radians } from '../../core/brand.ts';
 import {
   type Affine,
   apply,
@@ -10,6 +9,7 @@ import {
 } from '../../core/geometry/space.ts';
 import { shapeVertices } from '../../core/model/shape.ts';
 import type { TileDef } from '../../core/model/tile.ts';
+import { uprightTurn } from '../../core/model/upright.ts';
 import { type Box, boxAround } from '../drawing/box.ts';
 
 /** px. The origin of the drawing is in the middle of it. */
@@ -29,12 +29,12 @@ const MAX_SCALE = 4;
  * seen, everything gets smaller until it can.
  */
 export function drawingFrame(
-  { shape, turn }: TileDef,
+  def: TileDef,
   points: readonly Point<'tile'>[],
   size: DrawingSize,
 ): Affine<'tile', 'screen'> {
-  const turned = rotation<'tile', 'canvas'>(turn ?? radians(0));
-  const corners = shapeVertices(shape).map((corner) => apply(turned, corner));
+  const turned = rotation<'tile', 'canvas'>(uprightTurn(def));
+  const corners = shapeVertices(def.shape).map((corner) => apply(turned, corner));
   const frame = compose(fitted(boxAround(corners), size, MARGIN), turned);
   if (points.every((point) => isInView(apply(frame, point), size))) return frame;
   const all = [...corners, ...points.map((point) => apply(turned, point))];

@@ -12,6 +12,7 @@ import { edgeInGroup, indexDesign } from '../../src/core/model/designIndex.ts';
 import type { KnownShape } from '../../src/core/model/exactShape.ts';
 import { shapeVertices } from '../../src/core/model/shape.ts';
 import type { TileShape } from '../../src/core/model/tile.ts';
+import { uprightTurn } from '../../src/core/model/upright.ts';
 import { validateDesign } from '../../src/core/model/validate.ts';
 import { type EdgeAt, edgeAt, groupAt, joinList, mustRun, tileAt } from '../support/commands.ts';
 import { expectPoint, idSource, openExact } from '../support/compare.ts';
@@ -80,7 +81,7 @@ describe('a new tile', () => {
     ]);
   });
 
-  test('has its middle where it was put, and is turned like its definition', () => {
+  test('has its middle where it was put, and is turned as in the palette', () => {
     const at = compose(translation<'canvas'>(300, -20), rotation<'group', 'canvas'>(0.7));
     for (const shape of [regular(5), regular(8), rectangle(exactLength(3, [], 2)), measured(regular(5))]) {
       const def = { id: tileDefId('def'), shape, motif: { kind: 'none' }, turn: radians(1.1) } as const;
@@ -91,7 +92,7 @@ describe('a new tile', () => {
       );
       expect(kinds(design)).toEqual([shape.kind === 'measured' ? 'measured' : 'exact']);
       for (const vertex of shapeVertices(shape)) {
-        const { x, y } = apply(at, apply(rotation<'tile', 'group'>(1.1), vertex));
+        const { x, y } = apply(at, apply(rotation<'tile', 'group'>(uprightTurn(def)), vertex));
         const placed = apply(indexDesign(design).toCanvas(tileAt(design, 0, 0)), vertex);
         expectPoint(placed, [x, y], 1e-5, 'vertex');
       }

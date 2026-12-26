@@ -91,6 +91,9 @@ export const LEAST_CREASE = 0.01;
  */
 export const NEARLY_STRAIGHT = (4.0001 * Math.PI) / 180;
 
+/** px, a hundredth of an edge. Halves of a tile that differ by less look alike, which only decides how it lies in the palette. */
+export const LOOKS_SYMMETRIC = 0.5;
+
 /** Edge units, 2.5 px. How far the outline of a typed tile may miss its start. */
 export const TYPED_GAP = 0.05;
 

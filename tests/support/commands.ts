@@ -30,6 +30,7 @@ import { type DesignIndex, indexDesign, type PlacedTile } from '../../src/core/m
 import { shapeEdges, shapeVertices } from '../../src/core/model/shape.ts';
 import type { Surface } from '../../src/core/model/surface.ts';
 import { isDrawn, type Motif } from '../../src/core/model/tile.ts';
+import { uprightTurn } from '../../src/core/model/upright.ts';
 import { validateDesign } from '../../src/core/model/validate.ts';
 import type { StrandTable } from '../../src/core/pattern/strandsIn.ts';
 import { tilesOn } from '../../src/core/trace/surfaceTiles.ts';
@@ -464,7 +465,10 @@ export class CaseReplay {
         return [{ kind: 'deleteTileDef', def: defId(action.polygonID) }];
       case 'place': {
         const at = affineFrom<'group', 'canvas'>(defined(groups?.at(-1), 'placed group').transform);
-        return [{ kind: 'placeTile', def: defId(action.polygonID), at }];
+        const def = indexDesign(this.#design).def(defId(action.polygonID));
+        // The legacy app leaves it as it lies in the file, and here it is turned upright.
+        const back = rotation<'group'>((def.turn ?? 0) - uprightTurn(def));
+        return [{ kind: 'placeTile', def: def.id, at: compose(at, back) }];
       }
       case 'moveGroup':
         return moved(action.group);
@@ -624,8 +628,8 @@ export function rebuild(
 
     for (const start of index.tiles(group.id)) {
       if (copies.has(start.id)) continue;
-      // A new copy is turned like its definition.
-      const at = compose(index.toCanvas(start), rotation<'group', 'tile'>(-(start.def.turn ?? 0)));
+      // A new copy is turned as in the palette.
+      const at = compose(index.toCanvas(start), rotation<'group', 'tile'>(-uprightTurn(start.def)));
       design = mustRun(design, { kind: 'placeTile', def: start.def.id, at }, newId);
       copies.set(start.id, tileAt(design, design.groups.length - 1, 0).id);
       for (;;) {

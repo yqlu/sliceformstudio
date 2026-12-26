@@ -50,14 +50,15 @@ export function TileDrawing({ def, size, strands, marks = [], ref }: TileDrawing
       viewBox={`${box.left - margin} ${box.top - margin} ${width + 2 * margin} ${height + 2 * margin}`}
       className="max-h-full max-w-full overflow-visible fill-none"
     >
-      <path d={polygonPath(corners)} className="fill-tile stroke-edge-free" strokeWidth={1.25 / scale} />
+      <path d={polygonPath(corners)} className="fill-tile" />
       <path
         d={strands ? strandsPath(strands) : motifPath(def)}
         transform={matrix(turn)}
         className="stroke-strand"
-        strokeWidth={1.5 / scale}
+        strokeWidth={1.25 / scale}
         strokeLinejoin="round"
       />
+      <path d={polygonPath(corners)} className="stroke-edge-free" strokeWidth={1.5 / scale} />
       <g transform={matrix(turn)} strokeLinecap="round">
         {marks.map(({ edge, look }) => (
           <path

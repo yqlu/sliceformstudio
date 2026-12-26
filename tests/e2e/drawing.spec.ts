@@ -99,16 +99,24 @@ test('a selected group is filled with blue', async ({ editor, page }) => {
 });
 
 test.describe('a tile in the palette that is turned', () => {
-  const square = (id: string, turn: number): TileDef => ({
+  /** A parallelogram, 60 px wide and 24 px high. It has no mirror axis, so it lies as it was made. */
+  const slanted = (id: string, turn: number): TileDef => ({
     id: tileDefId(id),
-    shape: { kind: 'regular', sides: 4 },
-    motif: { kind: 'hankin', angle: degrees(45), offset: 0 },
+    shape: {
+      kind: 'measured',
+      vertices: [
+        { x: -30, y: -12 },
+        { x: 18, y: -12 },
+        { x: 30, y: 12 },
+        { x: -18, y: 12 },
+      ],
+    },
+    motif: { kind: 'hankin', angle: degrees(60), offset: 0 },
     turn: radians(turn),
   });
-  /** Its strands are a square between the middles of its sides. So one of the two stands on a corner and the other doesn't. */
   const TURNED = savedText({
     ...EMPTY_DESIGN,
-    palette: [square('straight', 0), square('turned', Math.PI / 4)],
+    palette: [slanted('straight', 0), slanted('turned', Math.PI / 2)],
   });
   /** From the corners of each path, because the browser puts a turned box around what is turned. */
   const widthsOf = (paths: Locator) =>
@@ -122,31 +130,33 @@ test.describe('a tile in the palette that is turned', () => {
         return Math.max(...xs) - Math.min(...xs);
       }),
     );
-  const drawings = (editor: EditorPage) => card(editor, 'Square').locator('svg');
+  const drawings = (editor: EditorPage) => card(editor, '4-sided tile').locator('svg');
+  /** Between the middles of two sides. Strands reach from side to side. */
+  const [WIDE, HIGH] = [48, 24];
 
   test('is drawn like that, with its strands', async ({ editor }) => {
     await editor.openText(TURNED);
     const outlines = await widthsOf(drawings(editor).locator('> path:first-child'));
-    expect(outlines[0]).toBeCloseTo(50, 0);
-    expect(outlines[1]).toBeCloseTo(50 * Math.SQRT2, 0);
+    expect(outlines[0]).toBeCloseTo(60, 0);
+    expect(outlines[1]).toBeCloseTo(24, 0);
     const strands = await widthsOf(drawings(editor).locator('> path:nth-child(2)'));
-    expect(strands[0]).toBeCloseTo(50, 0);
-    expect(strands[1]).toBeCloseTo(50 / Math.SQRT2, 0);
+    expect(strands[0]).toBeCloseTo(WIDE, 0);
+    expect(strands[1]).toBeCloseTo(HIGH, 0);
   });
 
   test('is still so on its way to the canvas', async ({ editor, page }) => {
     await editor.openText(TURNED);
     const { middle } = await editor.canvasBox();
-    await editor.drag((await drawnOn(card(editor, 'Square').last())).middle, middle, {
+    await editor.drag((await drawnOn(card(editor, '4-sided tile').last())).middle, middle, {
       meanwhile: async () => {
         const [outline, strands] = await widthsOf(page.locator('.fixed svg path'));
-        expect(outline).toBeCloseTo(50 * Math.SQRT2, 0);
-        expect(strands).toBeCloseTo(50 / Math.SQRT2, 0);
+        expect(outline).toBeCloseTo(24, 0);
+        expect(strands).toBeCloseTo(HIGH, 0);
       },
     });
     const { vertices } = await editor.tile(0);
     const xs = vertices.map(({ x }) => x);
-    expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(50 * Math.SQRT2, 0);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(24, 0);
   });
 });
 
@@ -154,7 +164,7 @@ test('tiles share the paths of their strands: of a definition, or of the surroun
   editor,
 }) => {
   await editor.openText(corpusText('old/5star_infer_v02'));
-  const strands = editor.canvas.locator('[data-group] > g:last-child');
+  const strands = editor.canvas.locator('[data-group] > .stroke-strand');
   await expect(strands.locator('use')).toHaveCount(16);
   await expect(strands.locator('path')).toHaveCount(0);
   const [paths, used] = await Promise.all([
@@ -171,7 +181,7 @@ test('tiles share the paths of their strands: of a definition, or of the surroun
 
 test('moving a group doesn’t draw it again', async ({ editor }) => {
   await editor.open('girih_ii');
-  const strands = await editor.canvas.locator('[data-group] > g:last-child').elementHandle();
+  const strands = await editor.canvas.locator('[data-group] > .stroke-strand').elementHandle();
   const changes = await strands?.evaluateHandle((element) => {
     const records: MutationRecord[] = [];
     const observer = new MutationObserver((more) => records.push(...more));

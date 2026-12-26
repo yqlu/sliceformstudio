@@ -95,7 +95,9 @@ function MotifEditor({ draft }: { readonly draft: MotifDraft }) {
         </>
       }
     >
-      <div className={`flex flex-col gap-4 [--drawing-height:11rem] ${isCustom ? LARGE : LEAVES_ROOM}`}>
+      <div
+        className={`about-motif flex flex-col gap-4 [--drawing-height:11rem] ${isCustom ? LARGE : LEAVES_ROOM}`}
+      >
         <MotifChoice draft={draft} state={state} />
         {/*
           It stays in view while its settings are scrolled, if that leaves room for them. On a phone, sliders come first, as the

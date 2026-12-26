@@ -105,11 +105,14 @@ describe('layers', () => {
   test('a picture draws each layer by itself', () => {
     // Some of its groups lie on top of each other.
     const picture = pictureOf(openSaved(corpusText('old/irregular_v02'))) ?? '';
-    expect(picture.match(/<path d="[^"]*" fill|<g /g)).toEqual([
-      expect.stringContaining('fill'),
+    // Tiles, their strands, and then their edges.
+    expect(picture.match(/href="#t\d" \w+|<g /g)).toEqual([
+      'href="#t0" fill',
       '<g ',
-      expect.stringContaining('fill'),
+      'href="#t0" stroke',
+      'href="#t1" fill',
       '<g ',
+      'href="#t1" stroke',
     ]);
   });
 });

@@ -52,7 +52,7 @@ test('what a press is about is marked: the group in gray, and edges and corners 
   for (const place of [tiles[0]?.middle, tiles[50]?.middle, tiles[0]?.vertices[0]]) {
     if (!place) throw new Error('There is no such place');
     await page.mouse.move(place.x, place.y);
-    await expect(outline).toHaveCSS('stroke', 'rgb(82, 96, 116)');
+    await expect(outline).toHaveCSS('stroke', 'rgb(24, 33, 47)');
   }
   const { middle } = at(tiles, 50);
   await page.mouse.move(middle.x, middle.y);
@@ -104,7 +104,7 @@ test('a group looks the same from the press to the end of a drag, and only a cli
     await expect(own).toHaveCount(0);
   };
   await page.mouse.move(middle.x, middle.y);
-  await expect(outline).toHaveCSS('stroke', 'rgb(82, 96, 116)');
+  await expect(outline).toHaveCSS('stroke', 'rgb(24, 33, 47)');
   await page.mouse.down();
   await expectHeld();
   await page.mouse.move(middle.x + 40, middle.y, { steps: 5 });

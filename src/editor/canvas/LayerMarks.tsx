@@ -24,7 +24,7 @@ const line = cva('[stroke-linecap:round]', {
   variants: {
     look: {
       /** The group under the pointer. Not in blue, which is for what is selected or can be joined. */
-      group: 'stroke-ink-muted stroke-[calc(var(--edge-width)+var(--screen-px))]',
+      group: 'stroke-ink stroke-[calc(var(--edge-width)+var(--screen-px)*1.5)]',
       /** Much thicker than edges are otherwise, because a color alone is hard to see on a thin line. */
       hover: 'stroke-accent stroke-[calc(var(--edge-width)+var(--screen-px)*5)]',
       selected: 'stroke-accent stroke-[calc(var(--edge-width)+var(--screen-px)*2)]',
@@ -198,7 +198,7 @@ function OutlineMark({ group, layer }: MarkProps) {
       <use href={`#${ids.freeEdges}`} className={line({ look: 'group' })} />
       <use
         href={`#${ids.handles}`}
-        className="stroke-(length:--handle-width) stroke-ink-muted [stroke-linecap:round]"
+        className="stroke-(length:--handle-width) stroke-ink [stroke-linecap:round]"
       />
     </>
   );

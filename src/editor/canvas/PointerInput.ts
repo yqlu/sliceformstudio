@@ -37,6 +37,10 @@ export class PointerInput {
   readonly #touches = new Set<number>();
   #active: ActivePress | null = null;
   #lastClick: PointerEvent | null = null;
+  /** The last one that was let go after a press on the canvas. */
+  #lastHere: PointerEvent | null = null;
+  /** Whether the next click belongs to a press on the canvas, even if something else is in that place by then. */
+  #isClickForCanvas = false;
   /** The last one that was let go beside the canvas, or on something in front of it. */
   #lastElsewhere: PointerEvent | null = null;
   #isSpaceHeld = false;
@@ -61,6 +65,11 @@ export class PointerInput {
     // Before any shortcut.
     window.addEventListener('keydown', (event) => this.#keyDown(event), { signal, capture: true });
     window.addEventListener('keyup', ({ key }) => key === ' ' && this.#releaseSpace(), { signal });
+    // Before anything else hears of them.
+    const before = { signal, capture: true };
+    window.addEventListener('pointerdown', (event) => this.#downAnywhere(event), before);
+    window.addEventListener('mousedown', (event) => this.#keepFromNewBar(event), before);
+    window.addEventListener('click', (event) => this.#keepFromNewBar(event), before);
     // Otherwise Windows starts to scroll.
     container.addEventListener('mousedown', (e) => e.button === MIDDLE && e.preventDefault(), {
       signal,
@@ -105,6 +114,19 @@ export class PointerInput {
     this.#hovered = null;
     this.#resting = null;
     this.#showCursor('pan');
+  }
+
+  #downAnywhere(event: PointerEvent): void {
+    // The second half of a double click is meant for what the first one was on.
+    this.#isClickForCanvas = isRightAfter(this.#lastHere, event);
+  }
+
+  /** A press on the canvas can bring up a bar or a panel in the same place, and its buttons aren't what was clicked. */
+  #keepFromNewBar(event: MouseEvent): void {
+    // The keyboard clicks too, but not in a place.
+    if (!this.#isClickForCanvas || event.detail === 0 || this.#isInCanvas(event)) return;
+    event.stopPropagation();
+    event.preventDefault();
   }
 
   #down(event: PointerEvent): void {
@@ -175,12 +197,14 @@ export class PointerInput {
     const active = this.#active;
     if (active?.pointerId === event.pointerId) {
       this.#active = null;
+      this.#lastHere = event;
+      // Only once a finger is lifted, browsers send what a mouse would have sent.
+      this.#isClickForCanvas = event.pointerType === 'touch';
       if (active.drag) active.drag.drop(this.#pointer(event));
       // A quick move that leaves the canvas at once is only heard here.
       else if (isSamePlace(active.from.event, event)) active.press.click?.(this.#isDoubleClick(event));
     } else {
-      const isOnCanvas = event.target instanceof Node && this.#container.contains(event.target);
-      this.#lastElsewhere = isOnCanvas ? null : event;
+      this.#lastElsewhere = this.#isInCanvas(event) ? null : event;
       // It began beside the canvas.
       if (!this.#isPanning) return;
     }
@@ -236,6 +260,10 @@ export class PointerInput {
   }
   #showCursor(cursor: Cursor): void {
     this.#container.dataset.cursor = cursor;
+  }
+
+  #isInCanvas({ target }: Event): boolean {
+    return target instanceof Node && this.#container.contains(target);
   }
 
   #pointer(event: PointerEvent): CanvasPointer {

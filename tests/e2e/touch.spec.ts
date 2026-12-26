@@ -144,3 +144,36 @@ test('the bar for the selection fits on the screen', async ({ editor }) => {
   expect((await marks(editor)).some(({ color }) => color === ACCENT)).toBe(false);
   expect(moved(await editor.tile(0), await editor.tile(0))).toBe(0);
 });
+
+test.describe('on a small phone', () => {
+  test.use({ viewport: { width: 375, height: 667 } });
+
+  test('a tap where the bar for the selection will be only selects', async ({ editor, page }) => {
+    await editor.open();
+    await editor.button('Octagons and squares').tap();
+    await expect.poll(() => sizes(editor)).toEqual([13]);
+    const { middle } = await editor.tile(0);
+    await tap(editor, middle);
+    const box = await bar(editor).boundingBox();
+    if (!box) throw new Error('There is no bar');
+    await page.keyboard.press('Escape');
+    const y = box.y + box.height / 2;
+    expect((await editor.bounds()).bottom).toBeGreaterThan(y);
+    // Tiles and joined edges, wherever its buttons are.
+    for (let x = box.x + 5; x < box.x + box.width; x += 20) {
+      await expect(bar(editor)).toBeEmpty();
+      await tap(editor, { x, y });
+      await expect(bar(editor)).not.toBeEmpty();
+      // The click comes a moment after the tap.
+      await page.waitForTimeout(100);
+      expect(await sizes(editor)).toEqual([13]);
+      await page.keyboard.press('Escape');
+    }
+    await expect(editor.button('Undo')).toBeDisabled();
+
+    // A tap of its own works at once.
+    await tap(editor, middle);
+    await bar(editor).getByRole('button', { name: 'Delete' }).tap();
+    expect(await sizes(editor)).toEqual([]);
+  });
+});

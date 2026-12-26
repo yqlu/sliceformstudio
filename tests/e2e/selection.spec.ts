@@ -44,6 +44,26 @@ test('the pencil opens the motif of the tile that was clicked', async ({ editor,
   await expect(page.getByRole('region', { name: 'Decagon' })).toBeVisible();
 });
 
+test('a double click where the bar comes up does nothing to the tile that was clicked', async ({
+  editor,
+  page,
+}) => {
+  await editor.openText(TWO);
+  const { middle } = await editor.tile(0);
+  await page.mouse.click(middle.x, middle.y);
+  const box = await bar(editor).getByRole('button', { name: 'Delete' }).boundingBox();
+  if (!box) throw new Error('There is no button');
+  const under = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  await editor.drag(middle, under);
+  await page.keyboard.press('Escape');
+  await page.mouse.dblclick(under.x, under.y);
+  await expect(bar(editor)).toContainText('1 tile');
+  expect(await count(editor)).toBe(2);
+  await page.waitForTimeout(500);
+  await page.mouse.click(under.x, under.y);
+  expect(await count(editor)).toBe(1);
+});
+
 test('holding the key down makes one copy', async ({ editor, page }) => {
   await editor.openText(TWO);
   const { middle } = await editor.tile(0);

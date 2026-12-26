@@ -18,6 +18,8 @@ test('typed lengths become a cutting template, and 1 is 1 mm', async ({ page }) 
   await page.goto('strips.html');
   await expect(page.getByRole('heading', { name: 'Strips from typed lengths' })).toBeVisible();
   await expect(page.getByText('1 is 1 mm')).toBeVisible();
+  const help = page.getByRole('link', { name: 'See an example with a drawing in the docs' });
+  await expect(help).toHaveAttribute('href', 'docs.html#jsonStripGen');
   // The example that is there at first.
   await expect(
     page.getByText('2 strips. The longest is 240 mm, the shortest distance 10 mm.', { exact: true }),

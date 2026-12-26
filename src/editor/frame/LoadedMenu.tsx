@@ -24,7 +24,11 @@ export function LoadedMenu({ trigger }: { readonly trigger: ReactElement }) {
       </div>
       <div>
         <MenuSection title="Experimental">
-          <MenuSwitch isOn={linking} onChange={(isOn) => setSwitch('linking', isOn)}>
+          <MenuSwitch
+            isOn={linking}
+            onChange={(isOn) => setSwitch('linking', isOn)}
+            help="For models that don’t lie flat, such as cylinders"
+          >
             Join edges without moving tiles
           </MenuSwitch>
           <MenuLink href={TYPED_STRIPS.href}>{TYPED_STRIPS.name}</MenuLink>

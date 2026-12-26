@@ -1,6 +1,6 @@
 import { Menu as Base } from '@base-ui/react/menu';
 import { Check } from 'lucide-react';
-import type { ReactElement, ReactNode } from 'react';
+import { type ReactElement, type ReactNode, useId } from 'react';
 
 const ITEM =
   'grid grid-cols-[1rem_1fr_auto] items-center gap-2 rounded-control px-2 py-1.5 outline-none pointer-coarse:py-3 data-highlighted:bg-hover data-disabled:text-ink-disabled';
@@ -52,18 +52,34 @@ export const MenuLink = ({ href, children }: { readonly href: string; readonly c
 interface MenuSwitchProps {
   readonly isOn: boolean;
   readonly onChange: (isOn: boolean) => void;
+  /** What it is good for. */
+  readonly help: string;
   readonly children: ReactNode;
 }
 
 /** Something that is on or off. The menu stays open, so the change can be seen. */
-export const MenuSwitch = ({ isOn, onChange, children }: MenuSwitchProps) => (
-  <Base.CheckboxItem className={ITEM} checked={isOn} onCheckedChange={onChange}>
-    <Base.CheckboxItemIndicator>
-      <Check className="size-icon" aria-hidden />
-    </Base.CheckboxItemIndicator>
-    <span className="col-start-2">{children}</span>
-  </Base.CheckboxItem>
-);
+export function MenuSwitch({ isOn, onChange, help, children }: MenuSwitchProps) {
+  const id = useId();
+  return (
+    <Base.CheckboxItem
+      className={ITEM}
+      checked={isOn}
+      onCheckedChange={onChange}
+      aria-labelledby={`${id}-name`}
+      aria-describedby={`${id}-help`}
+    >
+      <Base.CheckboxItemIndicator>
+        <Check className="size-icon" aria-hidden />
+      </Base.CheckboxItemIndicator>
+      <span className="col-start-2">
+        <span id={`${id}-name`}>{children}</span>
+        <span id={`${id}-help`} className="block text-ink-muted text-small">
+          {help}
+        </span>
+      </span>
+    </Base.CheckboxItem>
+  );
+}
 
 export const MenuSection = ({
   title,

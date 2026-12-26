@@ -464,6 +464,7 @@ test.describe('joining edges without moving tiles', () => {
     await editor.openText(APART);
     await flip(editor);
     await expect(switchOf(editor)).toHaveAttribute('aria-checked', 'true');
+    await expect(switchOf(editor)).toHaveAccessibleDescription(/don’t lie flat/);
     await page.keyboard.press('Escape');
     const before = (await editor.groups()).flat();
     const [one, other] = [at(at(before, 0).edges, 1), at(at(before, 1).edges, 5)];

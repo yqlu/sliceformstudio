@@ -48,7 +48,15 @@ export default function TypedStrips() {
                 A list of strips. Each strip is a list of the parts between its folds, and each part is a list
                 of the lengths between its slits.
               </Field.Description>
-              <p className="text-ink-muted">1 is 1 mm on paper.</p>
+              <p className="text-ink-muted">
+                1 is 1 mm on paper.{' '}
+                <a
+                  href="docs.html#jsonStripGen"
+                  className="text-accent underline underline-offset-4 hover:text-accent-hover"
+                >
+                  See an example with a drawing in the docs
+                </a>
+              </p>
               <Field.Control
                 value={text}
                 onValueChange={(typed) => {

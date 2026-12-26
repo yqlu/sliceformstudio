@@ -27,9 +27,7 @@ export const REDRAWN: Readonly<Record<string, readonly XY[]>> = {
   'starter/18filler': inFirstGroup(
     ...[1, 2, 4, 6, 8, 10, 16, 18, 19, 21, 22, 27, 29, 30, 35, 37, 38, 43, 45, 46, 51, 53, 54, 59],
   ),
-  'starter/pentagonrhomb': inFirstGroup(
-    ...[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 21, 26, 31, 36],
-  ),
+  'starter/pentagonrhomb': inFirstGroup(0, 1, 3, 4, 5, 6, 7, 14, 21, 26, 31, 36),
 };
 
 /**

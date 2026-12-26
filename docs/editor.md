@@ -2,7 +2,7 @@
 
 How the editor behaves and why, and how its code is put together. The rules below were agreed on with the owner of the project. A new feature should follow them, and a change to one of them is a decision of its own and not a side effect.
 
-Other documents go deeper: `strip-drawing.md` for how strips are drawn, `paint-rules.md` for the colors of strips, and `file-format.md` for what a design is made of.
+Other documents go deeper: `strip-drawing.md` for how strips are drawn, `paint-rules.md` for the colors of strips, `file-format.md` for what a design is made of, and `exact-positions.md` for how tiles know their places.
 
 ## Rules for people's eyes and hands
 

@@ -10,6 +10,7 @@ An editor for paper strip sliceforms: people put tiles with motifs together, see
 | How strips are drawn, over and under, gaps, loose ends | `docs/strip-drawing.md` |
 | Colors of strips after an edit | `docs/paint-rules.md` |
 | What a design or a file contains | `docs/file-format.md` |
+| Places, angles and lengths, typed sizes, tolerances | `docs/exact-positions.md` |
 | What the app from 2017 did, its bugs, and what old files can contain | `docs/legacy-findings.md` |
 
 The rules in there are decisions. If a task needs another rule, say so and ask. If behavior depends on many cases and has no rules yet, write those first, short and without exceptions, and then the code and a test for each.

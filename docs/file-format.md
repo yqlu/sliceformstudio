@@ -54,6 +54,10 @@ A painted strip is a list of the strands that it ran through. Each is a pair, `[
 
 `layOut` puts what fits into 100 characters on one line. Longer lists of objects have a line for each object. So a tile is a line, a painted strip is a line, and in git a small change to a design is a small change to the file. Fields are always in the order of the schema. None of this matters for opening a file.
 
+## Why it is JSON
+
+A binary format such as Protocol Buffers was considered and isn't worth it. The files are small because they have nothing in them that follows from the rest: the median of the 82 designs on the site went from 50 kB to 5.3 kB. JSON does repeat the names of the fields, but plain gzip takes care of that and gets to 1.2 kB. In a test in December 2026, a binary encoding saved about half a kilobyte more. For that, people couldn't read a file any more, git couldn't compare two versions line by line, and nobody could repair a damaged one by hand.
+
 ## Opening a file
 
 1. `version` decides who reads the file. The editor tries `openCurrent` first and only loads `openDesign`, with all the code for old files, if it is something else. One that this app doesn't know gives the error `newerVersion`: the app has to be reloaded or updated.

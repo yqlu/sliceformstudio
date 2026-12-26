@@ -4,6 +4,8 @@ import { claimedDesigns } from './claims.ts';
 //
 //   key    sliceform-studio/design/<id>
 //   value  one line of JSON about the design, then the text of a .slfm file
+//
+// It is localStorage and not IndexedDB, because that writes at once. So the last change is safe, even while a tab is closed.
 
 const PREFIX = 'sliceform-studio/design/';
 

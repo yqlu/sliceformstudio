@@ -7,7 +7,8 @@ An editor for paper strip sliceforms: people put tiles with motifs together, see
 | If it is about | Read |
 |---|---|
 | How something looks, reacts to a click or is ordered, or where its code belongs | `docs/editor.md` |
-| How strips are drawn, over and under, gaps, loose ends | `docs/strip-drawing.md` |
+| How strips are drawn: wide strips, gaps, loose ends | `docs/strip-drawing.md` |
+| Which strands make a strip, its slits, creases and lengths, over and under | "Tracing and outlines" in `docs/legacy-findings.md`, and the comments in `src/core/trace` |
 | Colors of strips after an edit | `docs/paint-rules.md` |
 | What a design or a file contains | `docs/file-format.md` |
 | Places, angles and lengths, typed sizes, tolerances | `docs/exact-positions.md` |
@@ -57,11 +58,11 @@ npm run check
 
 This runs types, lint and all unit tests at the same time, and takes about a minute. For everything that people see, also:
 
-1. Run the browser tests that are about it, in both browsers: `npm run build`, then `npm run test:e2e -- joining strips --project chromium`, and the same with `--project firefox`. All of them take about ten minutes.
-2. Look at it, in Firefox too, in light and dark mode, and at the width of a phone. Tests don't see that something is ugly.
+1. Run the browser tests that are about it, in both browsers: `npm run build`, then `npm run test:e2e -- joining strips --project chromium`, and the same with `--project firefox`. All of them take about ten minutes. `docs/editor.md` says how to write one.
+2. Look at it, in Firefox too, in light and dark mode, and in windows of 1440 × 900, 1024 × 768, 768 × 1024, 667 × 375 and 375 × 667, also with a panel, a selection or a message. Most faults were in low windows and in widths between phone and desktop. Tests don't see that something is ugly.
 3. If port 4321 is taken, set `PORT` to another one for the tests. The server there can be somebody's running app. Playwright uses whatever answers on its port, so look which build that is.
 
-Try a new rule on every design in `tests/corpus`, and look for one that breaks it. Designs that people really made do things that nobody thinks of.
+Try a new rule on every design in `tests/corpus`, and look for one that breaks it. Designs that people really made do things that nobody thinks of. **But that isn't enough.** Again and again, all of them came out right while a rule was wrong. None of them has two of these at once: a crop, linked edges, inferred tiles, several groups. So also try motif sliders at their very ends, random crops, edges that touch but aren't joined, and random edits. `tests/unit/editor/randomEdits.test.ts` mixes edits with undo and saving, so add a new command there. `tests/unit/anyMotif.test.ts` makes random motifs, and `tests/support/randomDesign.ts` random tiles.
 
 `tests/recordings` is what the old app really did. Never change a recording to make a test pass. If something differs on purpose, the test says so, and `docs/legacy-findings.md` why.
 
@@ -77,6 +78,7 @@ Try a new rule on every design in `tests/corpus`, and look for one that breaks i
 ## Be careful with
 
 - **`public/images`:** the photos aren't in git, and this can be the only copy. Never delete or overwrite one. A new checkout or worktree has none, and needs `static/photos` from another one or `npm run photos -- <folder with the photos>`.
+- **Worktrees:** if the packages are only in the main checkout, `npm run dev` can't load them. Use `npm run build` and `npm run preview`, or run `npm install` in the worktree.
 - **Publishing:** never push, open a pull request or publish the site unless you were asked to.
 - **What the site says about its author:** don't change it without asking.
 - **Ideas for new features:** they don't belong in this repository, which is public. Not in docs, comments or tests either.

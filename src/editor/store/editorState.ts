@@ -172,7 +172,6 @@ export interface EditorActions {
   readonly showDialog: (dialog: Dialog | null) => void;
   /** One that is about tiles brings them back. */
   readonly showPanel: (panel: Panel | null) => void;
-  /** Says why if something has to stay on, because the design uses it. */
   readonly setSwitch: (name: keyof Switches, isOn: boolean) => void;
   readonly say: (text: string, tone?: Notice['tone'], action?: NoticeAction) => void;
   /** Says why something isn't done, until the next thing that is. */
@@ -206,7 +205,10 @@ export const hasUnsavedChanges = ({
 }: Pick<EditorState, 'design' | 'saved' | 'draft'>): boolean =>
   !sameContent(design, saved) || draft?.unsaved != null;
 
-/** Whether nothing but the order of the groups is different between two states of a design. */
+/**
+ * Whether nothing but the order of the groups is different between two states of a design. A new part of `Design` belongs in
+ * here too. Otherwise its changes aren't kept, and nobody is warned.
+ */
 export const sameContent = (a: Design, b: Design): boolean =>
   a === b || (sameTiles(a, b) && a.colors === b.colors && a.settings === b.settings);
 

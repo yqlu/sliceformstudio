@@ -115,6 +115,6 @@ Half a strip is 0.1 px wider than the settings say, so that strips touch those t
 
 ## When you change something here
 
-Look at widths up to 30 px and at extensions of 0, 0.3 and 0.8, and at both together, in many designs. Move the slider slowly too: nothing may jump, and what has closed may not open again. Good ones to start with are Festival, Lucky 7 (cropped), `starter/57` (pentagons and heptagons, where loose ends contradicted each other) and `starter/girih`.
+Look at widths up to 30 px and at extensions of 0, 0.3 and 0.8, and at both together, in many designs. Move the slider slowly too: nothing may jump, and what has closed may not open again. Many mistakes are too small to see: `jumpsOf` and `reachOf` in `tests/support/drawnStrips.ts` find sudden changes and spikes, and `wrongPaper` in `traceWideStrips.test.ts` finds paper that is missing or too much. Also try motif sliders at both ends, and edges that lie on each other without being joined. Good ones to start with are Festival, Lucky 7 (cropped), `starter/57` (pentagons and heptagons, where loose ends contradicted each other) and `starter/girih`.
 
 `tests/unit/traceClosedGaps.test.ts` checks the principles as properties, `traceLooseEnds.test.ts` the rule for everything else, and `traceWideStrips.test.ts` has designs that came out wrong once, all up to a width of 30 px. The recordings of the legacy app are compared with pieces drawn alone in `tests/support/oneByOne.ts`, because that is how it draws them.

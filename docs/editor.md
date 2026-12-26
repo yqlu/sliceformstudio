@@ -57,11 +57,14 @@ Other documents go deeper: `strip-drawing.md` for how strips are drawn, `paint-r
 - A crop stays where it is when tiles come or go.
 - Painting is a plan for real paper. A strip is one piece of paper and has one color from end to end.
 - An error message says what to do about it. A message that something wasn't done goes away with the next thing that is.
+- How much room a part has depends on what it is in and not on the window, because a panel can take some of it. So ask the container (`@container`, and `roomy` in `theme.css`). In a low window, everything can still be reached.
+- Changes in a panel that aren't applied yet: what the canvas shows is what counts. Saving, opening the panel of something else and going to strips apply them. Closing the panel drops them, but offers to bring them back.
 - Work isn't lost without a question. A copy of the design is kept in the browser while someone works.
 
 ### Which features exclude each other
 
 - A crop that is on, and edges that are linked without lying on each other, exclude each other within a group. A crop that is off is no problem.
+- Where linked tiles lie on the canvas means nothing. A link only says that two edges are one edge on paper. So compare places and angles at the edge, as tracing does, and never on the canvas. Strips, over and under, paint, inferred tiles and copies go on over links. Moving, turning, breaking and cropping are about one group.
 - An inferred tile has no motif of its own. Its strands follow from the tiles next to it, so two copies of it can have different strands, and they change with every edit around them.
 - Relations in "Adjust lines" aren't part of the design. They last until another design is opened, and undo doesn't touch them.
 - Strips from typed lengths are a page of their own (`strips.html`) and have nothing to do with tiles.
@@ -97,7 +100,8 @@ There is one store, in `src/editor/store`.
 | A button with a shortcut | An `Action` in `actions`, in the list in `actions/all.ts`. It says in which modes it exists. Buttons for what is selected are in `frame/SelectionBar.tsx`. Keys are also written out in `frame/CanvasHints.tsx`, `canvas/Canvas.tsx` and `src/site/docs/KeyboardAndFingers.astro` |
 | A tool on the canvas | A mode in `store/mode.ts` and a `CanvasTool` in `canvas/tools` |
 | A panel or a dialog | A member of `Panel` or `Dialog` in `store/editorState.ts`, shown by `frame/SidePanel.tsx` or `frame/Dialogs.tsx` |
-| A preset motif | `DrawnMotif` in `core/model/tile.ts`, its ranges and who gets it offered in `core/pattern/parameters.ts`, then wherever the compiler complains. It changes the file format |
+| A preset motif | `DrawnMotif` in `core/model/tile.ts`, its ranges and who gets it offered in `core/pattern/parameters.ts`, then wherever the compiler complains. The comment on `motifStrands` in `core/pattern/generate.ts` says what its strands must hold to. The compiler says nothing about `nameOf` in `core/optimize/follow.ts`, `leaving` in `core/optimize/repulsion.ts`, and the lists of motifs in `anyMotif.test.ts` and `bentAtEdge.test.ts`. It changes the file format |
+| A new part of a design, next to `palette`, `groups`, `links`, `colors` and `settings` | `Design` and the schema, and then every place that compares two designs part by part. The compiler doesn't know those, so search `src` for `links`: they nearly all name it. If it is missing in `isSame` in `core/commands/execute.ts`, a command that changes only this part does nothing. If it is missing in `sameContent` in `store/editorState.ts`, the change isn't kept, and nobody is warned. It changes the file format |
 | A setting that is saved | `StripSettings` in `core/model/design.ts`, its range in `core/model/settings.ts`, and the schema. It changes the file format |
 | A color or a size | A name in `theme.css`, with a value for both modes. Components only use those names. Colors of paper are not among them, but in `tracing/swatches.ts` |
 | Something that isn't there at first | `whenNeeded` in `loading`. It is loaded once the page is quiet, and says so if it can't be |
@@ -119,7 +123,18 @@ There is one store, in `src/editor/store`.
 
 The search runs in a worker (`adjusting/worker.ts`). A run is about one design and one list of relations, and works out the whole list at once. Whatever changes either of them ends the run, and "Stop" changes nothing. One run for all relations meets more of them than one run for each.
 
+Lines are measured as they are drawn. So everything but lengths is wrong between tiles that only a link connects, for example at the seam of `gallery/rampart`.
+
 ### Files and copies in the browser
 
 - A file of today opens with `openCurrent`. The code for older ones is loaded apart from it.
 - A copy that the browser keeps belongs to the tab that has claimed it (`files/claims.ts`). One that is open in any tab is never removed or overwritten.
+
+## Browser tests
+
+- Take `test` and the helpers from `tests/e2e/support`, also if you only want a screenshot. They turn motion off, fail on errors in the console, and get around what Playwright does wrong in an installed Firefox.
+- Never read the screen right after an action. The canvas follows a frame later, colors fade in, and a dialog can be seen before it has the keyboard. Wait with `expect.poll` for what should be there, and not for a time.
+- What is pressed comes to the front, so its group has another number after that.
+- Fingers, high contrast and dropped files only work in Chromium. Skip those tests in Firefox, as the others do.
+- See a new test fail without your change. Then run it with `--repeat-each=20` in both browsers.
+- In a full run in Firefox, a test in `motion.spec.ts`, or the one that zooms the preview of a cutting template, can fail because the computer is busy. Run it alone a few times before you look for a cause.

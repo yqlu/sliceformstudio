@@ -60,7 +60,7 @@ export function offText(kind: ConstraintKind, off: number, was: number | null): 
 
 export const FIRST_MOVED = 'The first line moved too';
 
-/** What to say below the button. */
+/** What to say below the button. The search can miss a solution, so this never says that something can't be met. */
 export const OUTCOMES = {
   allMet: 'All of them are met.',
   othersMet: 'All of them are met whose lines are still there.',

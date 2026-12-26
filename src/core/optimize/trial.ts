@@ -57,6 +57,7 @@ export interface LocatedSegment {
   readonly toCanvas: Affine<'tile', 'canvas'>;
 }
 
+/** As drawn on the canvas. Across a link that says nothing about the paper. */
 export function locate(
   { index, replaced }: Trial,
   segment: SegmentRef,

@@ -8,6 +8,9 @@ import type { CommandError } from './command.ts';
 /**
  * Every copy gets the strands of the new motif, and inferred tiles next to one follow. Groups stay the same ones, so that the
  * canvas knows that it only has to draw strands again. A definition that has the motif already isn't touched.
+ *
+ * It takes any motif, also one whose strands leave the tile. Files can have those, and adjusting lines can end with one.
+ * Whoever lets people set a motif asks `strandsInside`, and says so.
  */
 export function setMotifs(
   design: Design,

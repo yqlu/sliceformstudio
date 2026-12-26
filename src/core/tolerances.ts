@@ -1,5 +1,10 @@
 /**
- * Every tolerance of the core, so that nobody has to search for them.
+ * The tolerances of the core, so that nobody has to search for them. How doubtful a guess about a rounded size may be is in
+ * recognize/guess.ts and sides.ts, and a few functions have a small one of their own.
+ *
+ * What is only for rounding goes into SAME, PRESET or BORDER, because a test tries those with three times as much and with a
+ * third, and nothing may change. To find a value, measure in all designs how far apart things are that are meant to be in one
+ * place, and things that aren't. If there is nothing between the two, it is a rule, and needs a name and a reason.
  *
  * Exact groups join, close and match tiles in whole numbers and need none of these. They are for what stays in
  * floating point, which is strands, strips and crops, and for groups of old files with rounded positions.

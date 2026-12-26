@@ -1,3 +1,7 @@
+// This is the search of the legacy app, step for step. The tests "asks for the same values as the legacy one" and "tries the
+// same motifs as the legacy one" compare it with recordings, to check the port. A better search would make them fail without
+// being wrong. What has to hold for any search is that every recorded run ends at least as well as it did then.
+
 import { defined } from '../brand.ts';
 
 /**

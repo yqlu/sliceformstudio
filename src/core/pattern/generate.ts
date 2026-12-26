@@ -27,6 +27,13 @@ export function generateStrands(def: DrawnDef): readonly Strand[] {
   return strands;
 }
 
+/**
+ * Files name strands by their number. So a motif gives the same strands in the same order in every browser, and for good.
+ * - A sine or cosine must never decide how many there are. Where the limit is a whole number, its last bit would decide, and
+ *   browsers differ in that. depthLimit.ts is what came of it.
+ * - In exact tiles, a strand often leads exactly to where another one starts. It then bends right at the edge, and its end
+ *   needs an `angle` of its own, or strips go on in the wrong strand of the next tile. bentAtEdge.test.ts has tilings for that.
+ */
 function motifStrands(shape: TileShape, motif: DrawnMotif): readonly StrandSpec[] {
   const sides = shapeEdges(shape).length;
   switch (motif.kind) {

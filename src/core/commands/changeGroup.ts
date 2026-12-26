@@ -3,7 +3,10 @@ import { compose, type Point, translation } from '../geometry/space.ts';
 import type { Design, Group, MeasuredGroup } from '../model/design.ts';
 import type { DesignIndex } from '../model/designIndex.ts';
 
-/** A group with its positions and joins written out, however the design stores them. */
+/**
+ * A group with its positions and joins written out, however the design stores them. Only for results that can't be exact:
+ * whatever is joined to a measured group is measured too. `exactIfPossible` can bring exact places back.
+ */
 export const measuredGroup = (index: DesignIndex, id: GroupId): MeasuredGroup => ({
   kind: 'measured',
   id,

@@ -14,6 +14,10 @@ import { readVariable, sizeOf, withinRange, writeVariable } from './variables.ts
 /**
  * The total for motifs that rearrange a strand or leave a tile without strands, that are outside their
  * slider's range, or for which a constraint can't be measured. Worse than any other total.
+ *
+ * A strand that leaves its tile isn't refused, because some recorded runs could then not end as well as they did. It has a
+ * price, see `leaving`, and the app says so afterwards. In a few Hankin motifs, strands meet exactly at the angle that they
+ * have. Every step rearranges those, so a run changes nothing.
  */
 export const REFUSED = Number.POSITIVE_INFINITY;
 

@@ -9,7 +9,10 @@ interface GroupBase {
   readonly id: GroupId;
   /** Free placement by mouse, so always floating point. */
   readonly toCanvas: Affine<'group', 'canvas'>;
-  /** What is left of the group. It stays in its place whatever happens to the tiles. */
+  /**
+   * What is left of the group, in its coordinates. It refers to no tile, so it stays when they come or go. Code that gives a
+   * group other coordinates has to take the corners along, see `movedCrop`.
+   */
   readonly crop: Crop | null;
 }
 export interface MeasuredGroup extends GroupBase {

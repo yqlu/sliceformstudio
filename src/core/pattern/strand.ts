@@ -65,7 +65,10 @@ export interface Strand {
   readonly end: StrandEnd;
   /** Including both ends. */
   readonly vertices: readonly Point<'tile'>[];
-  /** In order from start to end. */
+  /**
+   * In order from start to end. Those of a motif leave out crossings within 1% of a corner or an end. For slits, take the
+   * strands of a `TracedGroup`, which have all of them.
+   */
   readonly crossings: readonly Crossing[];
   /** Position in the uncropped list. Two pieces of a cropped strand share it. */
   readonly source: StrandIndex;

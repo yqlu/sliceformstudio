@@ -46,6 +46,7 @@ export function executeAll(design: Design, commands: readonly Command[], newId: 
  */
 const NAMES_STRANDS: ReadonlySet<Command['kind']> = new Set(['setColors', 'copyGroup']);
 
+/** A new part of `Design` belongs in here too. Otherwise a command that changes only that part does nothing. */
 const isSame = (a: Design, b: Design): boolean =>
   a.palette === b.palette &&
   a.groups === b.groups &&

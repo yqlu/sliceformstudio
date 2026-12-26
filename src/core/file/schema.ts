@@ -36,6 +36,10 @@ export const tile = z.string().transform(tileId);
 const definition = z.string().transform(tileDefId);
 
 export const point = z.object({ x: number, y: number });
+/**
+ * This doesn't ask for a clean turn. Places in old files are rounded, so their matrices stretch tiles a little, and joining
+ * multiplies them. Then a design could be saved and not opened again. Commands only need an inverse.
+ */
 const affine = z
   .object({ a: number, b: number, c: number, d: number, e: number, f: number })
   .refine(isInvertible, 'Flattens everything');

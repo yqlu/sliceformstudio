@@ -38,8 +38,8 @@ export const lastRun = ({ runs }: Adjusting, design: Design): Run | null =>
 
 /**
  * Where the next run starts. As long as something that an earlier run was about is still in the list, that is where the lines
- * were before it, so the result is the same as if the list had been like this at once. What was done for relations that aren't
- * there any more stays.
+ * were before it, so the result is the same as if the list had been like this at once. That also takes back what this run did
+ * for relations that were removed since. Once none of its relations is in the list, what it did stays.
  */
 export function startOfRun({ runs, relations }: Adjusting, design: Design): Design {
   const isListed = (relation: Relation) => relations.some(({ id }) => id === relation.id);

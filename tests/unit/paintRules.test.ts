@@ -1,4 +1,4 @@
-// Which color a strip gets after a painted design was edited. The rules and this table are in docs/paint-rules.md.
+// Which color a strip gets after a painted design was edited. The rules are in docs/paint-rules.md.
 import { describe, expect, test } from 'vitest';
 import {
   colorGroupId,

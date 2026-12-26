@@ -36,6 +36,8 @@ npm run preview
 
 The app itself is in `src/editor`, and everything that it knows about tiles, motifs and strips is in `src/core`. The pages are in `src/pages`, and what they share is in `src/site`. `docs/` describes the file format, how strips are drawn and how they keep their colors.
 
+All colors of the app and the pages are in `src/editor/theme.css`, each with a value for light mode and one for dark mode. Drawings that are files of their own, such as those of the gallery, have a few of them again in `src/editor/drawing/fileColors.ts`, and a unit test fails if the two differ.
+
 #### Photos
 
 The photos aren't in this repository. Without them the site still works, with empty places where they would be. If you have them, put them into `public/images` and make the sizes that the site needs:
@@ -69,15 +71,15 @@ It only has to run when the format of the files changes. `docs/file-format.md` s
 
 #### Pictures of the app
 
-The pictures and clips of the app are taken by a script, so that they can be taken again when the app changes:
+The pictures and clips of the app are taken by a script, so that they can be taken again when the app changes. Every scene is taken twice, in light and in dark mode, and the pages show the one that fits:
 ```
 npx playwright install chromium ffmpeg
 npm run pictures
 ```
 
-`npm run pictures -- docs` takes only those of the docs, and `npm run pictures -- docs/strips` a single one. Each picture is a scene in `tools/pictures/scenes`: what is open, what happens, and which part of the window to take. To add one, add its scene, run the script, and show it with `<Picture name="docs/strips" alt="..." />`, or `<Clip>` if it is a clip. Then look at it, because the script can't tell whether it shows the right thing.
+`npm run pictures -- docs` takes only those of the docs, and `npm run pictures -- docs/strips` a single scene, as `docs/strips.avif` and `docs/strips-dark.avif`. With `docs/strips-dark` it is only the dark one. The scenes are in `tools/pictures/scenes`. Each says what is open, what happens, and which part of the window to take. To add one, add its scene, run the script, and show it with `<Picture name="docs/strips" alt="..." />`, or `<Clip>` if it is a clip. Both find the dark one by its name. Then look at both, because the script can't tell whether they show the right thing.
 
-All of them take about a minute and a half. A picture that nothing has changed in comes out as exactly the same file, so git only shows those that look different. If the app has changed so much that a scene can't find something any more, the script says which one, and still takes all others. The text in the pictures has the font of the system that they are taken on.
+All of them take about two and a half minutes. A picture that nothing has changed in comes out as exactly the same file, so git only shows those that look different. If you only change dark colors, those are the dark ones. If the app has changed so much that a scene can't find something any more, the script says which one, and still takes all others. The text in the pictures has the font of the system that they are taken on.
 
 Everything the scenes need is in this repository: they open designs of the gallery, start from a tiling and do what a person would do, or build a design in `tools/pictures/designs.ts`.
 

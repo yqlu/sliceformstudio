@@ -6,6 +6,15 @@ export const isDrawn = (page: Page): Promise<void> =>
     () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
   );
 
+/**
+ * Has the app keep a copy of the design now, as when someone leaves the page. Otherwise it does that some time after a change,
+ * and what the bar at the top says in a picture would depend on how fast the computer is.
+ */
+export const keepNow = (page: Page): Promise<void> =>
+  page.evaluate(() => {
+    dispatchEvent(new Event('pagehide'));
+  });
+
 /** Tells when a page has everything it has asked for, and nothing in it moves any more. */
 export function watch(page: Page): () => Promise<void> {
   let open = 0;
@@ -13,6 +22,7 @@ export function watch(page: Page): () => Promise<void> {
   page.on('requestfinished', () => open--);
   page.on('requestfailed', () => open--);
   return async () => {
+    await keepNow(page);
     let before: Buffer = Buffer.alloc(0);
     for (let tries = 0; tries < 50; tries++) {
       await page.waitForTimeout(100);

@@ -1,4 +1,5 @@
-// Takes the pictures and clips of the app that the pages show. Each one is a scene in tools/pictures/scenes.
+// Takes the pictures and clips of the app that the pages show. Each one is a scene in tools/pictures/scenes, and is taken
+// in light and in dark mode, as docs/crop.avif and docs/crop-dark.avif.
 //
 //   npm run pictures                       all of them, into src/site/pictures
 //   npm run pictures -- docs               those of one page
@@ -9,6 +10,7 @@ import { dirname } from 'node:path';
 import { type Browser, chromium } from '@playwright/test';
 import { dev } from 'astro';
 import sharp from 'sharp';
+import { MODES, type Mode, nameIn } from '../../src/site/modes.ts';
 import { EditorPage } from '../../tests/e2e/support/editorPage.ts';
 import { film } from './film.ts';
 import { Hand, showMouse } from './hand.ts';
@@ -16,7 +18,7 @@ import { type Box, boxOf, type Scene } from './scene.ts';
 import { isDrawn, watch } from './settled.ts';
 
 const OUT = 'src/site/pictures';
-/** So many scenes play side by side. */
+/** So many pictures are taken side by side. */
 const AT_ONCE = 5;
 
 async function allScenes(): Promise<readonly Scene[]> {
@@ -27,11 +29,20 @@ async function allScenes(): Promise<readonly Scene[]> {
   return modules.flatMap(({ SCENES }) => SCENES);
 }
 
-async function play(scene: Scene, browser: Browser, baseURL: string): Promise<string> {
+/** One file, or two for a clip, because its first picture has one of its own. */
+interface Taking {
+  readonly scene: Scene;
+  readonly mode: Mode;
+  readonly name: string;
+}
+
+async function play({ scene, mode, name }: Taking, browser: Browser, baseURL: string): Promise<string> {
   const context = await browser.newContext({
     baseURL,
     viewport: scene.window ?? { width: 1280, height: 800 },
     deviceScaleFactor: 2,
+    // The app follows the system.
+    colorScheme: mode,
     // Everything is at its place at once.
     reducedMotion: 'reduce',
   });
@@ -44,7 +55,7 @@ async function play(scene: Scene, browser: Browser, baseURL: string): Promise<st
   await scene.before?.(editor);
   await isSettled();
   const part = await wholePx(scene, editor);
-  const file = `${OUT}/${scene.name}`;
+  const file = `${OUT}/${name}`;
   await mkdir(dirname(file), { recursive: true });
 
   const png = await page.screenshot({ clip: part });
@@ -62,7 +73,7 @@ async function play(scene: Scene, browser: Browser, baseURL: string): Promise<st
     written = `${file}.webm`;
   }
   await context.close();
-  if (editor.complaints.length > 0) throw new Error(`${scene.name}: ${editor.complaints.join('\n')}`);
+  if (editor.complaints.length > 0) throw new Error(editor.complaints.join('\n'));
   return written;
 }
 
@@ -88,10 +99,10 @@ async function wholePx({ part, window }: Scene, editor: EditorPage): Promise<Box
 }
 
 const wanted = process.argv.slice(2);
-const scenes = (await allScenes()).filter(
-  ({ name }) => !wanted.length || wanted.some((part) => name.startsWith(part)),
-);
-if (!scenes.length) throw new Error(`No scene begins with ${wanted.join(' or ')}`);
+const takings = (await allScenes())
+  .flatMap((scene) => MODES.map((mode): Taking => ({ scene, mode, name: nameIn(mode, scene.name) })))
+  .filter(({ name }) => !wanted.length || wanted.some((part) => name.startsWith(part)));
+if (!takings.length) throw new Error(`No scene begins with ${wanted.join(' or ')}`);
 
 const server = await dev({
   logLevel: 'error',
@@ -109,24 +120,24 @@ try {
   let total = 0;
   const failed: string[] = [];
   // Clips take longest, so nothing has to wait for one in the end.
-  const waiting = scenes.toSorted((a, b) => Number(!a.clip) - Number(!b.clip));
+  const waiting = takings.toSorted((a, b) => Number(!a.scene.clip) - Number(!b.scene.clip));
   const playNext = async (): Promise<void> => {
-    const scene = waiting.shift();
-    if (!scene) return;
+    const next = waiting.shift();
+    if (!next) return;
     try {
-      const file = await play(scene, browser, url);
+      const file = await play(next, browser, url);
       const { size } = await stat(file);
       total += size;
       console.log(`${file}  ${Math.round(size / 1000)} kB`);
     } catch (error) {
       // The others may still work, and whoever changes the app wants to know about all that don't.
-      failed.push(scene.name);
-      console.error(`${scene.name} failed: ${error instanceof Error ? error.message : error}`);
+      failed.push(next.name);
+      console.error(`${next.name} failed: ${error instanceof Error ? error.message : error}`);
     }
     await playNext();
   };
   await Promise.all(Array.from({ length: AT_ONCE }, playNext));
-  console.log(`${scenes.length - failed.length} in total, ${Math.round(total / 1000)} kB`);
+  console.log(`${takings.length - failed.length} in total, ${Math.round(total / 1000)} kB`);
   if (failed.length > 0) {
     console.error(`These failed and are as they were: ${failed.join(', ')}`);
     process.exitCode = 1;

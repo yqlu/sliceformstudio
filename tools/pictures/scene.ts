@@ -11,11 +11,11 @@ export interface Box {
 }
 
 /**
- * A picture or a clip of the app. The editor is the one from the browser tests, so a scene can do and find everything that
+ * A picture or a clip of the app, in light and in dark mode, so it can't depend on colors that differ. The editor is the one from the browser tests, so a scene can do and find everything that
  * a test can.
  */
 export interface Scene {
-  /** Its file in src/site/pictures without the ending, for example "docs/crop". */
+  /** Its file in src/site/pictures without the ending, for example "docs/crop". In dark mode, that is "docs/crop-dark". */
   readonly name: string;
   /** What is open at the beginning: a design of the gallery, or a tiling by its name on the start page. */
   readonly open?: { readonly gallery: string } | { readonly tiling: string };

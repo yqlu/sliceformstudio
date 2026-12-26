@@ -1,10 +1,16 @@
 import type { Locator, Page } from '@playwright/test';
 import type { Place } from '../../tests/e2e/support/editorPage.ts';
 import { boxOf } from './scene.ts';
+import { keepNow } from './settled.ts';
 
 export const PICTURES_PER_SECOND = 25;
 /** ms. The app does more after a press or a release than after a move, and the clip doesn't show how long that takes. */
 const REACTION = 150;
+/**
+ * ms. The canvas takes the wheel as still if nothing comes for 150 ms, and draws its lines again. With this, it does so after
+ * each step, and otherwise sometimes after one and sometimes not.
+ */
+const WHEEL_END = 200;
 
 /** Moves the mouse for a clip, as slowly as people can follow, and has a picture taken at each step. */
 export class Hand {
@@ -37,6 +43,7 @@ export class Hand {
   async release(): Promise<void> {
     await this.#page.mouse.up();
     await this.#page.waitForTimeout(REACTION);
+    await keepNow(this.#page);
     await this.wait(0.2);
   }
   async click(target: Place | Locator, seconds?: number): Promise<void> {
@@ -55,6 +62,7 @@ export class Hand {
     const steps = Math.round(seconds * PICTURES_PER_SECOND);
     for (let step = 0; step < steps; step++) {
       await this.#page.mouse.wheel(0, px / steps);
+      await this.#page.waitForTimeout(WHEEL_END);
       await this.#take();
     }
   }

@@ -2,8 +2,8 @@ import { expect, test } from 'vitest';
 import { edgeIndex, tileDefId } from '../../src/core/brand.ts';
 import { sortedBy } from '../../src/core/geometry/numeric.ts';
 import type { CustomTemplate } from '../../src/core/model/tile.ts';
-import { generateStrands } from '../../src/core/pattern/generate.ts';
 import { edgeEnds, matchStrands } from '../../src/core/pattern/strand.ts';
+import { generateStrands } from '../support/drawn.ts';
 
 // The order of the strand ends on an edge decides how strips and inferred strands are numbered. The orders
 // expected here are those that polygonAddPatternMetadata in public/js/patternModel.js gives for the same tile,

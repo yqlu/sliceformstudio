@@ -34,7 +34,7 @@ export function largeStrata(): Design {
     const original = defined(design.groups[0], 'group').id;
     run({ kind: 'copyGroup', group: original });
     const copy = defined(design.groups.at(-1), 'copy').id;
-    run({ kind: 'joinEdges', ...compactPair(design, original, copy), planar: true });
+    run({ kind: 'joinEdges', ...compactPair(design, original, copy) });
   }
   return design;
 }

@@ -1,6 +1,6 @@
 import { createStore, type StoreApi } from 'zustand/vanilla';
-import { assertNever, defined, type HexColor, hexColor, type Result } from '../../core/brand.ts';
-import type { Command, CommandError } from '../../core/commands/command.ts';
+import { assertNever, defined, type HexColor, hexColor } from '../../core/brand.ts';
+import type { Command, Outcome } from '../../core/commands/command.ts';
 import { executeAll } from '../../core/commands/execute.ts';
 import { identity } from '../../core/geometry/space.ts';
 import { type Design, EMPTY_DESIGN } from '../../core/model/design.ts';
@@ -32,6 +32,14 @@ function firstBrushFor(design: Design): HexColor {
   return apart.colors.find(({ id }) => !hidden.has(id))?.color ?? FIRST_BRUSH;
 }
 
+const plainDesigns = new WeakMap<Design, Design>();
+/** The same one each time, because the first command for a design has to look at all of its tiles. */
+function withoutColors(design: Design): Design {
+  const plain = plainDesigns.get(design) ?? { ...design, colors: [] };
+  plainDesigns.set(design, plain);
+  return plain;
+}
+
 export const UNTITLED = 'untitled';
 
 export type EditorStore = StoreApi<EditorState>;
@@ -45,12 +53,12 @@ interface BrushChange {
 /** `newId` must return a different string each time. */
 export function createEditorStore(newId: () => string): EditorStore {
   return createStore<EditorState>()((set, get) => {
-    const change = (design: Design, commands: Command | readonly Command[]): Result<Design, CommandError> =>
+    const change = (design: Design, commands: Command | readonly Command[]): Outcome =>
       executeAll(design, 'kind' in commands ? [commands] : commands, newId);
 
     /** null if there is nothing to see besides the design. Without colors, because only tiles show it, at each step of a slider. */
     const withDraft = (design: Design, draft: Draft | null = get().draft): Design | null => {
-      const plain = { ...design, colors: [] };
+      const plain = withoutColors(design);
       const result = change(plain, draft?.commands ?? []);
       return result.ok && result.value !== plain ? result.value : null;
     };
@@ -262,7 +270,7 @@ function keepPanel(panel: Panel | null, { palette }: Design): Panel | null {
   }
 }
 
-const DEFAULT_SWITCHES: Switches = { planar: true, inferredMotifs: false };
+const DEFAULT_SWITCHES: Switches = { linking: false, inferredMotifs: false };
 
 /** A motif that a design uses has to be offered. */
 function withNeeded(switches: Switches, { palette }: Design): Switches {

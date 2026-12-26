@@ -28,6 +28,7 @@ test.each([
   expect(view).toEqual({
     design,
     traced: [],
+    surfaces: [],
     strips: [],
     colors: [{ color: null, strips: [] }],
     box: null,

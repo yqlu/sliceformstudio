@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { defined, degrees, tileDefId } from '../../../src/core/brand.ts';
 import { shapeEdges } from '../../../src/core/model/shape.ts';
 import type { CustomTemplate, Motif, TileDef, TileShape } from '../../../src/core/model/tile.ts';
-import { generateStrands } from '../../../src/core/pattern/generate.ts';
+import type { WhyEmpty } from '../../../src/core/pattern/fill.ts';
 import { firstTemplate } from '../../../src/core/pattern/newTemplate.ts';
 import { defaultMotif, offeredMotifs } from '../../../src/core/pattern/parameters.ts';
 import { typedPairs } from '../../../src/core/pattern/typedEdges.ts';
@@ -15,6 +15,7 @@ import {
 } from '../../../src/editor/motif/messages.ts';
 import { problemOf } from '../../../src/editor/motif/problem.ts';
 import { idSource } from '../../support/compare.ts';
+import { generateStrands } from '../../support/drawn.ts';
 
 const tile = (shape: TileShape, motif: Motif): TileDef => ({ id: tileDefId('tile'), shape, motif });
 const regular = (sides: number): TileShape => ({ kind: 'regular', sides });
@@ -29,7 +30,7 @@ const messageFor = (def: TileDef) => {
 };
 /** Whole sentences, without words that only a programmer knows. */
 const expectPlain = (message: string) => {
-  expect(message).toMatch(/^\p{Lu}.*\.$/u);
+  expect(message).toMatch(/^[\p{Lu}\d].*\.$/u);
   expect(message).not.toMatch(/undefined|null|NaN|\[object|json|polygon|template/i);
 };
 
@@ -100,10 +101,11 @@ describe('a motif that can’t be drawn', () => {
   });
 
   test('no problem is a tile that is meant to be empty', () => {
-    for (const motif of [{ kind: 'none' }, { kind: 'infer' }, { kind: 'custom', templates: [] }] as const) {
+    for (const motif of [{ kind: 'none' }, { kind: 'custom', templates: [] }] as const) {
       expect(generateStrands(tile(regular(5), motif))).toEqual([]);
       expect(problemOf(tile(regular(5), motif))).toBeNull();
     }
+    expect(problemOf(tile(regular(5), { kind: 'infer' }))).toBeNull();
   });
 });
 
@@ -127,15 +129,21 @@ describe('a typed list of edges', () => {
 });
 
 test('how many copies stay empty', () => {
-  const messages = (all: number, unpaired: number, alone: number) =>
-    inferredMessages({ all, unpaired, alone, example: [] });
-  expect(messages(0, 0, 0)).toEqual([expect.stringContaining('no copy of this tile on the canvas')]);
-  expect(messages(5, 0, 0)).toEqual([]);
-  expect(messages(5, 2, 1)).toEqual([
-    '2 of 5 copies stay empty, because the strands around them can’t be paired up. Change the motifs next to them.',
-    '1 of 5 copies stays empty, because no strands lead to it. Join it to tiles that have some.',
+  const messages = (all: number, empty: Partial<Record<WhyEmpty, number>> = {}) => {
+    const counts = new Map(Object.entries(empty) as [WhyEmpty, number][]);
+    const said = inferredMessages({ all, empty: counts, example: [] });
+    for (const message of said) expectPlain(message);
+    return said;
+  };
+  expect(messages(0)).toEqual([expect.stringContaining('no copy of this tile on the canvas')]);
+  expect(messages(5)).toEqual([]);
+  expect(messages(9, { noPairs: 2, noStrands: 1, leavesTile: 3, onEachOther: 1 })).toEqual([
+    '2 of 9 copies stay empty, because the strands around them can’t be paired up. Change the motifs next to them.',
+    '1 of 9 copies stays empty, because no strands lead to it. Join it to tiles that have some.',
+    '3 of 9 copies stay empty, because strands that continue those around them would leave the tile. Change the motifs next to them.',
+    '1 of 9 copies stays empty, because two strands would run in the same place. Change the motifs next to it.',
   ]);
-  expect(messages(1, 1, 0)).toEqual([expect.stringMatching(/^The copy on the canvas stays empty/)]);
+  expect(messages(1, { noPairs: 1 })).toEqual([expect.stringMatching(/^The copy on the canvas stays empty/)]);
 });
 
 test('what became of a draft is said in plain words', () => {

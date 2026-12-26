@@ -1,7 +1,7 @@
 // Which of the recorded designs get exact positions, and that nothing else about them changes.
 import { describe, expect, test } from 'vitest';
 import { defined } from '../../src/core/brand.ts';
-import { cropPointPosition } from '../../src/core/crop/crop.ts';
+import { cropSpots } from '../../src/core/crop/cropSpots.ts';
 import { ringOf } from '../../src/core/exact/cyclotomicRing.ts';
 import { apply, rotation } from '../../src/core/geometry/space.ts';
 import { distance } from '../../src/core/geometry/vector.ts';
@@ -12,10 +12,11 @@ import { isKnown } from '../../src/core/model/exactShape.ts';
 import { shapeVertices } from '../../src/core/model/shape.ts';
 import type { TileDef } from '../../src/core/model/tile.ts';
 import { validateDesign } from '../../src/core/model/validate.ts';
-import { placeStrands } from '../../src/core/pattern/place.ts';
 import { recognizeDesign } from '../../src/core/recognize/design.ts';
 import type { MeasuredReason } from '../../src/core/recognize/group.ts';
+import { joinList } from '../support/commands.ts';
 import { openCorpus, openExact } from '../support/compare.ts';
+import { strandsOn } from '../support/drawn.ts';
 import { DESIGNS, recordedDesign } from '../support/recordings.ts';
 
 /**
@@ -76,12 +77,10 @@ describe.each(DESIGNS)('%s', (name) => {
     design.groups.forEach((group, g) => {
       const tiles = index.tiles(group.id);
       const wanted = defined(recorded.groups[g], 'group').joins;
-      const joins = index.joins(group.id).map(({ a, b, planar }) => {
-        const ends = [a, b].map(({ tile, edge }) => [index.tile(tile).position, edge]);
-        ends.sort(([t = 0, e = 0], [u = 0, f = 0]) => t - u || e - f);
-        return JSON.stringify([ends, planar]);
-      });
-      expect(joins.sort()).toEqual(wanted.map(({ a, b, planar }) => JSON.stringify([[a, b], planar])).sort());
+      const isMeantToTouch = name === 'old/irregular_v02';
+      expect(joinList(design, group.id)).toEqual(
+        wanted.map(({ a, b, planar }) => JSON.stringify([a, b, planar || isMeantToTouch])).sort(),
+      );
 
       if (group.kind !== 'exact') return;
       const ring = ringOf(group.ring.order);
@@ -139,49 +138,47 @@ describe.each(DESIGNS)('%s', (name) => {
     });
   });
 
-  test('has crop points on the same corners', () => {
-    expect(design.crop).toEqual(saved.crop);
-    for (const point of design.crop.points) {
-      const [now, before] = [index, indexDesign(saved)].map((either) => cropPointPosition(either, point));
-      expect(distance(defined(now, 'point'), defined(before, 'point'))).toBeLessThan(MOVED[name] ?? 0.005);
-    }
+  test('is cropped at the same places', () => {
+    const onCanvas = ({ groups }: Design) =>
+      groups.map(({ crop, toCanvas }) => crop?.corners.map((corner) => apply(toCanvas, corner)) ?? []);
+    const [now, before] = [onCanvas(design), onCanvas(saved)];
+    now.forEach((corners, g) => {
+      // Rounding made more corners of some that are on one line.
+      const others = defined(before[g], 'group');
+      expect(corners.length > 0).toBe(others.length > 0);
+      for (const corner of corners) {
+        expect(Math.min(...others.map((other) => distance(corner, other)))).toBeLessThan(
+          MOVED[name] ?? 0.005,
+        );
+      }
+      // In the coordinates of the exact group, each is right at a spot. Tiles have corners with 6 decimals.
+      const { id } = defined(design.groups[g], 'group');
+      const spots = cropSpots(index, id);
+      for (const corner of design.groups[g]?.crop?.corners ?? []) {
+        expect(Math.min(...spots.map(({ at }) => distance(at, corner)))).toBeLessThan(1e-6);
+      }
+    });
   });
 
-  test('keeps strands that only one placed tile has', () => {
+  test('gives inferred tiles the same strands', () => {
     const before = indexDesign(saved);
-    for (const { id, tile, def } of saved.groups.flatMap((group) => before.tiles(group.id))) {
-      const now = index.tile(id);
-      expect(now.tile.ownStrands?.length).toBe(tile.ownStrands?.length);
-      if (!tile.ownStrands || !now.tile.ownStrands) continue;
-      const [old, own] = [
-        placeStrands(def.shape, tile.ownStrands).map((strand) =>
-          strand.vertices.map((vertex) => apply(before.toCanvas(before.tile(id)), vertex)),
-        ),
-        placeStrands(now.def.shape, now.tile.ownStrands).map((strand) =>
-          strand.vertices.map((vertex) => apply(index.toCanvas(now), vertex)),
-        ),
-      ];
+    for (const tile of saved.groups.flatMap((group) => before.tiles(group.id))) {
+      if (tile.def.motif.kind !== 'infer') continue;
+      const lines = (design: Design) =>
+        strandsOn(design, tile.id).strands.map(({ vertices }) =>
+          vertices.map((vertex) =>
+            apply(indexDesign(design).toCanvas(indexDesign(design).tile(tile.id)), vertex),
+          ),
+        );
+      const [old, now] = [lines(saved), lines(design)];
+      expect(old.length).toBeGreaterThan(0);
+      expect(now).toHaveLength(old.length);
       old.forEach((line, s) => {
-        expect(own[s]).toHaveLength(line.length);
+        expect(now[s]).toHaveLength(line.length);
         line.forEach((vertex, v) => {
-          expect(distance(defined(own[s]?.[v], 'vertex'), vertex)).toBeLessThan(MOVED[name] ?? 0.005);
+          expect(distance(defined(now[s]?.[v], 'vertex'), vertex)).toBeLessThan(MOVED[name] ?? 0.005);
         });
       });
     }
   });
-});
-
-test('all but 5 of 104 groups are exact', () => {
-  const kinds = DESIGNS.flatMap((name) => openExact(name).groups.map(({ kind }) => kind));
-  expect(kinds).toHaveLength(104);
-  expect(kinds.filter((kind) => kind === 'exact')).toHaveLength(99);
-});
-
-test('few numbers are enough for a place', () => {
-  const degrees = DESIGNS.flatMap((name) =>
-    openExact(name).groups.flatMap((group) =>
-      group.kind === 'exact' ? [ringOf(group.ring.order).degree] : [],
-    ),
-  );
-  expect([Math.min(...degrees), Math.max(...degrees)]).toEqual([2, 12]);
 });

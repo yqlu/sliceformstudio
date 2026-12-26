@@ -6,7 +6,8 @@ import type { TracedGroup } from '../trace/strip.ts';
 type Names = readonly PaintedStrand[];
 
 /**
- * Adds which part of each strand was painted, given the strips of the design as it is in the file.
+ * Adds which part of each strand was painted, given the strips of the design as it is in the file. Scraps have to be among
+ * them.
  *
  * Files list the strands of a painted strip, but not which piece of a strand if a crop line cut it. If the
  * pieces are in different strips, the painted one is the strip that has the other strands on the list too. Only

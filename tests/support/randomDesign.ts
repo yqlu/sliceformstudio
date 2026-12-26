@@ -1,6 +1,6 @@
 import * as fc from 'fast-check';
 import { defined } from '../../src/core/brand.ts';
-import type { CropPoint } from '../../src/core/model/design.ts';
+import { cropped, type SpotRef } from './crops.ts';
 import type { XY } from './recordings.ts';
 import { type DrawnTile, drawDesign } from './traceDrawing.ts';
 
@@ -80,9 +80,9 @@ export const randomDesign = fc
       () => !unjoined.includes(number++),
     );
     const placed = drawn.design.groups[0]?.tiles ?? [];
-    const points = crop.flatMap(([t, vertex]): readonly CropPoint[] => {
+    const spots = crop.flatMap(([t, vertex]): readonly SpotRef[] => {
       const tile = placed[t];
       return tile ? [{ kind: 'vertex', tile: tile.id, vertex }] : [];
     });
-    return { strands: drawn.strands, design: { ...drawn.design, crop: { enabled: true, points } } };
+    return { strands: drawn.strands, design: cropped(drawn.design, spots) };
   });

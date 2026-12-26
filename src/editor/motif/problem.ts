@@ -1,7 +1,7 @@
 import { assertNever, degrees } from '../../core/brand.ts';
 import { type ParameterRange, snapToRange } from '../../core/model/parameterRange.ts';
 import { shapeEdges } from '../../core/model/shape.ts';
-import type { Motif, TileDef } from '../../core/model/tile.ts';
+import { isDrawn, type Motif, type TileDef } from '../../core/model/tile.ts';
 import { generateStrands } from '../../core/pattern/generate.ts';
 import { strandsInside } from '../../core/pattern/inside.ts';
 import { MOTIF_PARAMETERS } from '../../core/pattern/parameters.ts';
@@ -24,10 +24,10 @@ export const leavesTile = (def: TileDef, strand: Strand): boolean => !strandsIns
 
 /** null if all is well. A tile that is meant to be empty is no problem. */
 export function problemOf(def: TileDef): MotifProblem | null {
+  if (!isDrawn(def)) return null;
   const { motif } = def;
   switch (motif.kind) {
     case 'none':
-    case 'infer':
       return null;
     case 'custom': {
       const outside = generateStrands(def).filter((strand) => leavesTile(def, strand));

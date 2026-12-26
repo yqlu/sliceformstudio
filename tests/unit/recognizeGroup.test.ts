@@ -21,12 +21,13 @@ import { isKnown } from '../../src/core/model/exactShape.ts';
 import { shapeVertices } from '../../src/core/model/shape.ts';
 import type { CustomTemplate, MeasuredShape, Motif } from '../../src/core/model/tile.ts';
 import { validateDesign } from '../../src/core/model/validate.ts';
-import { generateStrands } from '../../src/core/pattern/generate.ts';
 import { recognizeDesign } from '../../src/core/recognize/design.ts';
 import { namedStrips, recolorStrips } from '../../src/core/trace/recolor.ts';
 import { typedTileDef } from '../../src/core/typed/newTileDef.ts';
 import { groupAt, mustRun, rebuild, tileAt } from '../support/commands.ts';
 import { idSource, openCorpus, openExact } from '../support/compare.ts';
+import { cropped } from '../support/crops.ts';
+import { generateStrands } from '../support/drawn.ts';
 import { writtenLike } from '../support/sameStrips.ts';
 import {
   beginningWith,
@@ -72,7 +73,7 @@ function join(
     const sides = (of: typeof def) => shapeVertices(of.shape).length;
     const fixed = { tile: onto.id, edge: edgeIndex(to[1], sides(onto.def)) };
     const moving = { def: def.id, edge: edgeIndex(add[1], sides(def)) };
-    return mustRun(before, { kind: 'joinEdges', fixed, moving, planar: true }, newId);
+    return mustRun(before, { kind: 'joinEdges', fixed, moving }, newId);
   }, design);
 }
 
@@ -129,16 +130,13 @@ function chessboard(spacing: number): Design {
     kind: 'measured',
     id: group.id,
     toCanvas: identity(),
+    crop: null,
     tiles: places.map(([x, y]) => ({
       id: idAt(x, y),
       def: def.id,
       toGroup: translation(50 * spacing * x, 50 * spacing * y),
     })),
-    planarJoins: places.flatMap(([x, y]) => [
-      ...across(x, y, 1, [x + 1, y], 3),
-      ...across(x, y, 2, [x, y + 1], 0),
-    ]),
-    nonPlanarJoins: [],
+    joins: places.flatMap(([x, y]) => [...across(x, y, 1, [x + 1, y], 3), ...across(x, y, 2, [x, y + 1], 0)]),
   };
   return { ...design, groups: [large] };
 }
@@ -156,7 +154,7 @@ const withGroup = (design: Design, change: Partial<MeasuredGroup>): Design => ({
 const joinNames = (design: Design): readonly string[] =>
   indexDesign(design)
     .joins(groupAt(design, 0))
-    .map(({ a, b, planar }) => `${[edgeKey(a), edgeKey(b)].sort().join(' and ')} ${planar}`)
+    .map(({ a, b }) => [edgeKey(a), edgeKey(b)].sort().join(' and '))
     .sort();
 const reasonOf = (design: Design) => recognizeDesign(design).measured.get(groupAt(design, 0));
 
@@ -229,7 +227,7 @@ describe('a group gets exact positions', () => {
     const typed = ringOfSix(1.62);
     const [first] = measuredGroup(typed).tiles;
     const copy = { ...defined(first, 'tile'), id: tileId('alone') };
-    const alone = { ...measuredGroup(typed), id: groupId('alone'), tiles: [copy], planarJoins: [] };
+    const alone = { ...measuredGroup(typed), id: groupId('alone'), tiles: [copy], joins: [] };
     for (const groups of [
       [alone, ...typed.groups],
       [...typed.groups, alone],
@@ -366,8 +364,8 @@ describe('a group stays measured, and nothing about it changes,', () => {
   const expectUnchanged = (before: Design) => {
     const { design } = recognizeDesign(before);
     expect(design.groups[0]?.kind).toBe('measured');
-    expect(measuredGroup(design).planarJoins).toEqual(measuredGroup(before).planarJoins);
-    expect(measuredGroup(design).nonPlanarJoins).toEqual(measuredGroup(before).nonPlanarJoins);
+    expect(measuredGroup(design).joins).toEqual(measuredGroup(before).joins);
+    expect(design.links).toBe(before.links);
     expect(farthestApart(before, design)).toBeLessThan(1e-5);
     expect(validateDesign(design)).toEqual([]);
   };
@@ -422,12 +420,11 @@ describe('a group stays measured, and nothing about it changes,', () => {
   test('if a crop would cut off other strands, now that tiles move by 0.4 px', () => {
     const plain = kitesAndDarts(1.62);
     const points = [0, 5, 36].map((i) => ({ kind: 'center' as const, tile: tileAt(plain, 0, i).id }));
-    const cropped: Design = { ...plain, crop: { enabled: true, points } };
-    expect(reasonOf(cropped)?.kind).toBe('moved');
-    expect(recognizeDesign(cropped).design.crop).toEqual(cropped.crop);
-    expectUnchanged(cropped);
+    const small = cropped(plain, points);
+    expect(reasonOf(small)?.kind).toBe('moved');
+    expectUnchanged(small);
     // It is the crop that speaks against it, and not every crop does, see below.
-    expect(reasonOf({ ...cropped, crop: { enabled: false, points } })).toBeUndefined();
+    expect(reasonOf(cropped(plain, points, false))).toBeUndefined();
   });
 
   test('if strips would go on in other strands', () => {
@@ -468,41 +465,41 @@ describe('a group stays measured, and nothing about it changes,', () => {
     expectUnchanged(design);
   });
 
-  test('if not all of its tiles are connected by planar joins', () => {
-    const { planarJoins } = measuredGroup(fourSquares);
+  test('if not all of its tiles are connected by joins', () => {
+    const { joins } = measuredGroup(fourSquares);
     const [first] = fourSquares.groups[0]?.tiles ?? [];
-    const loose = planarJoins.filter(({ a, b }) => a.tile !== first?.id && b.tile !== first?.id);
-    const design = withGroup(fourSquares, { planarJoins: loose });
+    const loose = joins.filter(({ a, b }) => a.tile !== first?.id && b.tile !== first?.id);
+    const design = withGroup(fourSquares, { joins: loose });
     expect(reasonOf(design)).toEqual({ kind: 'notConnected' });
     expectUnchanged(design);
   });
 
   test('if edges lie on each other and are not joined, because then they would be', () => {
-    const { planarJoins } = measuredGroup(fourSquares);
-    const [last] = planarJoins.slice(-1);
-    const design = withGroup(fourSquares, { planarJoins: planarJoins.slice(0, -1) });
+    const { joins } = measuredGroup(fourSquares);
+    const [last] = joins.slice(-1);
+    const design = withGroup(fourSquares, { joins: joins.slice(0, -1) });
     const reason = reasonOf(design);
     expect(reason?.kind).toBe('notJoined');
     const ends = reason?.kind === 'notJoined' ? reason.joins.flatMap(({ a, b }) => [a, b]) : [];
     expect(new Set(ends)).toEqual(new Set([last?.a, last?.b]));
     expectUnchanged(design);
-    // The same goes for edges that are joined as if they weren't in the same place.
-    const nonPlanar = withGroup(design, { nonPlanarJoins: defined(last && [last], 'join') });
-    expect(reasonOf(nonPlanar)?.kind).toBe('notJoined');
-    expectUnchanged(nonPlanar);
+    // The same goes for edges that are linked as if they weren't in the same place.
+    const linked = { ...design, links: [defined(last, 'join')] };
+    expect(reasonOf(linked)?.kind).toBe('notJoined');
+    expectUnchanged(linked);
   });
 
   test('if tiles are stacked', () => {
     // Once round the corner, and on top of the first tile.
-    const { planarJoins, tiles } = measuredGroup(fourSquares);
+    const { joins, tiles } = measuredGroup(fourSquares);
     const [first, last] = [defined(tiles[0], 'first'), defined(tiles[3], 'last')];
     const copy = { ...first, id: defined(idSource('copy')(), 'id') as typeof first.id };
-    const moved = planarJoins.map((join) => {
+    const moved = joins.map((join) => {
       const onCopy = (end: typeof join.a) => (end.tile === first.id ? { ...end, tile: copy.id } : end);
       const touchesLast = join.a.tile === last.id || join.b.tile === last.id;
       return touchesLast ? { a: onCopy(join.a), b: onCopy(join.b) } : join;
     });
-    const design = withGroup(fourSquares, { tiles: [...tiles, copy], planarJoins: moved });
+    const design = withGroup(fourSquares, { tiles: [...tiles, copy], joins: moved });
     expect(validateDesign(design)).toEqual([]);
     const reason = reasonOf(design);
     expect(reason?.kind === 'stacked' && reason.edges).toHaveLength(4);
@@ -565,30 +562,6 @@ describe('what is on a tile stays there', () => {
     expect(turn).toBeCloseTo(4 - 2 * Math.PI, 6);
   });
 
-  test('strands of its own', () => {
-    const before = turnedRhombus({ kind: 'infer' });
-    const [tile] = measuredGroup(before).tiles;
-    const end = (edge: number) => ({ edge: edgeIndex(edge, 4), proportion: 0.5 });
-    const strands = (x: number, y: number) => [
-      { start: end(0), end: end(2), path: { kind: 'absolute' as const, points: [{ x, y }] } },
-    ];
-    const own = withGroup(before, {
-      tiles: measuredGroup(before).tiles.map((other) =>
-        other === tile ? { ...other, ownStrands: strands(10, 0) } : other,
-      ),
-    });
-    const { design } = recognizeDesign(own);
-    expect(design.groups[0]?.kind).toBe('exact');
-    const [first, second] = design.groups[0]?.tiles ?? [];
-    expect(second?.ownStrands).toBeUndefined();
-    expect(first?.ownStrands).toHaveLength(1);
-    const path = first?.ownStrands?.[0]?.path;
-    const [corner] = path?.kind === 'absolute' ? path.points : [];
-    const at = (of: Design, point: { x: number; y: number }) =>
-      apply(indexDesign(of).toCanvas(tileAt(of, 0, 0)), point);
-    expect(distance(at(design, defined(corner, 'corner')), at(own, { x: 10, y: 0 }))).toBeLessThan(1e-5);
-  });
-
   test('colors', () => {
     const before = turnedRhombus({ kind: 'hankin', angle: degrees(50), offset: 0.1 });
     const tile = tileAt(before, 0, 1).id;
@@ -613,12 +586,13 @@ describe('what is on a tile stays there', () => {
   });
 });
 
-test('strips, colors and crop points stay where they are in a design whose tiles move by 0.4 px', () => {
+test('strips, colors and the crop stay where they are in a design whose tiles move by 0.4 px', () => {
   const plain = kitesAndDarts(1.62);
   const corners = [8, 17, 32, 53].map((i) => tileAt(plain, 0, i).id);
-  const crop = { enabled: true, points: corners.map((tile) => ({ kind: 'center' as const, tile })) };
-  const [uncolored] = traceAll({ ...plain, crop }, generatedStrands(plain));
-  const strips = namedStrips(defined(uncolored, 'group')).map(({ strands }) => strands);
+  const spots = corners.map((tile) => ({ kind: 'center' as const, tile }));
+  const uncolored = cropped(plain, spots);
+  const [traced] = traceAll(uncolored, generatedStrands(plain));
+  const strips = namedStrips(defined(traced, 'group')).map(({ strands }) => strands);
   const painted = strips.filter((_, i) => i % 3 !== 0);
   const colors = ['#ff0000', '#0000ff'].map((hex, c) => ({
     id: colorGroupId(hex),
@@ -626,11 +600,16 @@ test('strips, colors and crop points stay where they are in a design whose tiles
     name: hex,
     strips: painted.filter((_, i) => i % 2 === c),
   }));
-  const before: Design = { ...plain, crop, colors };
+  const before: Design = { ...uncolored, colors };
   const { design: after } = recognizeDesign(before);
   expect(after.groups[0]?.kind).toBe('exact');
   expect(farthestApart(before, after)).toBeGreaterThan(0.35);
-  expect(after.crop).toEqual(crop);
+  // The corners have moved along with the middles of their tiles.
+  const [middles, moved] = [cropped(after, spots), after].map((one) => one.groups[0]?.crop?.corners ?? []);
+  expect(moved).toHaveLength(4);
+  moved?.forEach((corner, i) => {
+    expect(distance(corner, defined(middles?.[i], 'middle'))).toBeLessThan(1e-6);
+  });
 
   const [then, now] = [before, after].map((design) => {
     const strands = generatedStrands(design);

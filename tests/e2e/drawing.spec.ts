@@ -4,10 +4,11 @@ import { EMPTY_DESIGN } from '../../src/core/model/design.ts';
 import type { TileDef } from '../../src/core/model/tile.ts';
 import { corpusText } from '../support/recordings.ts';
 import { savedText } from '../support/savedFile.ts';
-import { designText, place, RECTANGLE } from './support/designs.ts';
+import { designText, place, RECTANGLE, SQUARE } from './support/designs.ts';
 import type { EditorPage, Place, TileOnScreen } from './support/editorPage.ts';
+import { MotifPanel } from './support/motifPanel.ts';
 import { expect, test } from './support/test.ts';
-import { at, card, colorAt, drawnOn, far, middlesOf } from './support/tileParts.ts';
+import { at, beyond, card, colorAt, drawnOn, far, GRAY, middlesOf } from './support/tileParts.ts';
 
 /** How far a place is from the nearest side of a tile. */
 const toBorder = ({ vertices }: TileOnScreen, { x, y }: Place): number =>
@@ -46,7 +47,7 @@ test('strands are on their tiles, which are turned in many ways', async ({ edito
   await expectStrandsInPlace(editor);
 });
 
-test('strands that belong to single tiles are there too', async ({ editor }) => {
+test('strands of inferred tiles are there too', async ({ editor }) => {
   await editor.openText(corpusText('old/5star_infer_v02'));
   await expectStrandsInPlace(editor);
 });
@@ -80,6 +81,35 @@ test('edges that are linked where they are have dashes', async ({ editor }) => {
   for (const middle of drawn) {
     expect(Math.min(...edges.map((edge) => far(edge, middle)))).toBeLessThan(0.5);
   }
+});
+
+test('edges lie in front of the strands', async ({ editor, page }) => {
+  await editor.openText(designText([SQUARE], place(SQUARE, 0, 0)));
+  const { x, y, middle } = await editor.canvasBox();
+  await page.mouse.move(middle.x, middle.y);
+  await page.mouse.wheel(0, -900);
+  await expect.poll(() => editor.zoom()).toBeGreaterThan(300);
+  await page.mouse.move(x + 20, y + 20);
+  const square = await editor.tile(0);
+  // Two strands meet in the middle of each edge. A little further in, both would cover it.
+  for (const edge of square.edges) {
+    await expect.poll(() => colorAt(editor, beyond(square, edge, -1))).toBe(GRAY);
+  }
+});
+
+test('strands have a color of their own while someone works on a motif', async ({ editor }) => {
+  await editor.openText(corpusText('old/5star_infer_v02'));
+  const color = () =>
+    editor.canvas
+      .locator('.stroke-strand')
+      .first()
+      .evaluate((strands) => getComputedStyle(strands).stroke);
+  const before = await color();
+  const panel = new MotifPanel(editor);
+  await panel.open(0);
+  await expect.poll(color).not.toBe(before);
+  await panel.cancel.click();
+  await expect.poll(color).toBe(before);
 });
 
 test('a selected group is filled with blue', async ({ editor, page }) => {
@@ -160,17 +190,23 @@ test.describe('a tile in the palette that is turned', () => {
   });
 });
 
-test('tiles with strands of their own show those, and all others share the ones of their definition', async ({
+test('tiles share the paths of their strands: of a definition, or of the surroundings of an inferred tile', async ({
   editor,
 }) => {
   await editor.openText(corpusText('old/5star_infer_v02'));
   const strands = editor.canvas.locator('[data-group] > .stroke-strand');
-  const lengths = await strands
-    .locator('path')
-    .evaluateAll((paths) => paths.map((path) => path.getAttribute('d')?.length ?? 0));
-  expect(lengths).toHaveLength(5);
-  expect(Math.min(...lengths)).toBeGreaterThan(20);
-  await expect(strands.locator('use')).toHaveCount(11);
+  await expect(strands.locator('use')).toHaveCount(16);
+  await expect(strands.locator('path')).toHaveCount(0);
+  const [paths, used] = await Promise.all([
+    editor.canvas
+      .locator('defs path')
+      .evaluateAll((all) => all.map((path) => [`#${path.id}`, path.getAttribute('d')?.length ?? 0] as const)),
+    strands.locator('use').evaluateAll((all) => all.map((use) => use.getAttribute('href') ?? '')),
+  ]);
+  expect(new Set(used)).toEqual(new Set(paths.map(([id]) => id)));
+  // Each of the five inferred tiles has other neighbors.
+  expect(paths).toHaveLength(6);
+  expect(Math.min(...paths.map(([, length]) => length))).toBeGreaterThan(20);
 });
 
 test('moving a group doesn’t draw it again', async ({ editor }) => {

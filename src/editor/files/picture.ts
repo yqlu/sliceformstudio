@@ -3,11 +3,10 @@ import { apply } from '../../core/geometry/space.ts';
 import type { Design } from '../../core/model/design.ts';
 import { allTiles, DesignIndex, type PlacedTile } from '../../core/model/designIndex.ts';
 import { shapeVertices } from '../../core/model/shape.ts';
-import type { TileDef } from '../../core/model/tile.ts';
-import { placeStrands } from '../../core/pattern/place.ts';
+import { strandsIn } from '../../core/pattern/strandsIn.ts';
 import { boxAround } from '../drawing/box.ts';
 import { layersOf } from '../drawing/layers.ts';
-import { matrix, motifPath, polygonPath, strandsPath } from '../drawing/paths.ts';
+import { matrix, polygonPath, strandsPath } from '../drawing/paths.ts';
 
 /** The same as in theme.css. A picture is a document of its own, which can't use the colors of the page. */
 export const PICTURE_COLORS = { tile: '#f8fafc', strand: '#a3afc0', 'edge-free': '#465369' } as const;
@@ -42,16 +41,16 @@ export function pictureOf(design: Design): string | null {
   const edgeWidth = roundTo(Math.min(1, Math.max(0.35, tileEdge / 10)), 2);
   const strandWidth = roundTo(edgeWidth * 0.6, 2);
 
-  const idOf = (def: TileDef): string => `s${design.palette.indexOf(def)}`;
+  const strands = strandsIn(index);
+  const ids = new Map(strands.all.map((shared, i) => [shared, `s${i}`]));
   const strandsOf = (placed: PlacedTile): string => {
-    const { tile, def } = placed;
     // Four decimals are enough for a picture.
     const transform = matrix(index.toCanvas(placed)).replace(/(\.\d{4})\d+/g, '$1');
-    if (!tile.ownStrands) return `<use href="#${idOf(def)}" transform="${transform}"/>`;
-    const path = strandsPath(placeStrands(def.shape, tile.ownStrands));
-    return `<path d="${path}" transform="${transform}" ${LINE}/>`;
+    return `<use href="#${ids.get(strands.of(placed.id))}" transform="${transform}"/>`;
   };
-  const definitions = design.palette.map((def) => `<path id="${idOf(def)}" d="${motifPath(def)}" ${LINE}/>`);
+  const definitions = [...ids].map(
+    ([shared, id]) => `<path id="${id}" d="${strandsPath(shared.strands)}" ${LINE}/>`,
+  );
   const { tile, strand, 'edge-free': edge } = PICTURE_COLORS;
   const layers = layersOf(outlines);
   const numbers = Array.from({ length: Math.max(...layers) + 1 }, (_, number) => number);

@@ -5,7 +5,6 @@ import { defined, degrees, edgeIndex, radians, tileDefId, tileId } from '../../s
 import { ringOf } from '../../src/core/exact/cyclotomicRing.ts';
 import { exactLength, UNIT } from '../../src/core/exact/length.ts';
 import { type ExactLength, piFraction, rotationStep } from '../../src/core/exact/ring.ts';
-import { bestFit } from '../../src/core/geometry/fit.ts';
 import { apply, compose, rotation, translation } from '../../src/core/geometry/space.ts';
 import { distance, midpoint } from '../../src/core/geometry/vector.ts';
 import { type Design, EMPTY_DESIGN, type ExactGroup } from '../../src/core/model/design.ts';
@@ -50,20 +49,14 @@ function tiles(...shapes: readonly TileShape[]): Design {
     { ...EMPTY_DESIGN, palette },
   );
 }
-const join = (design: Design, fixed: EdgeAt, moving: EdgeAt, planar = true): Design =>
-  mustRun(
-    design,
-    { kind: 'joinEdges', fixed: edgeAt(design, fixed), moving: edgeAt(design, moving), planar },
-    newId,
-  );
+const join = (design: Design, fixed: EdgeAt, moving: EdgeAt): Design =>
+  mustRun(design, { kind: 'joinEdges', fixed: edgeAt(design, fixed), moving: edgeAt(design, moving) }, newId);
+const link = (design: Design, a: EdgeAt, b: EdgeAt): Design =>
+  mustRun(design, { kind: 'linkEdges', link: { a: edgeAt(design, a), b: edgeAt(design, b) } }, newId);
 /** Adds a tile from the palette to the first group. */
 function add(design: Design, onto: readonly [tile: number, edge: number], def: number, edge: number): Design {
   const moving = { def: defAt(design, def), edge: edgeIndex(edge, 18) };
-  return mustRun(
-    design,
-    { kind: 'joinEdges', fixed: edgeAt(design, [0, ...onto]), moving, planar: true },
-    newId,
-  );
+  return mustRun(design, { kind: 'joinEdges', fixed: edgeAt(design, [0, ...onto]), moving }, newId);
 }
 
 const kinds = ({ groups }: Design) => groups.map(({ kind }) => kind);
@@ -185,12 +178,6 @@ describe('the result is measured, and the chosen edges are joined,', () => {
     expect(kinds(add(three, [2, 1], 0, 3))).toEqual(['measured']);
   });
 
-  test('if they stay where they are', () => {
-    const design = join(tiles(regular(4), regular(4)), [0, 0, 0], [1, 0, 0], false);
-    expect(kinds(design)).toEqual(['measured']);
-    expect(joinsAt(design)).toEqual(['[[0,0],[1,0],false]']);
-  });
-
   test('if other edges nearly lie on each other. They are joined as well, as before', () => {
     // An angle of 89 degrees leaves a gap of 0.9 px in the corner, and one of 88 degrees leaves 1.7 px.
     const nearly = add(corner(rhomb(89)), [0, 3], 1, 0);
@@ -217,8 +204,8 @@ describe('the result is measured, and the chosen edges are joined,', () => {
     expect(distance(defined(one, 'middle'), defined(other, 'middle'))).toBeLessThan(1e-6);
   });
 
-  test('if an edge that is joined to one far away comes to lie on another one', () => {
-    const linked = join(corner(), [0, 2, 2], [0, 0, 1], false);
+  test('if an edge that is linked comes to lie on another one', () => {
+    const linked = link(corner(), [0, 2, 2], [0, 0, 1]);
     expect(kinds(linked)).toEqual(['exact']);
     const design = add(linked, [0, 3], 0, 1);
     expect(kinds(design)).toEqual(['measured']);
@@ -231,7 +218,7 @@ const [TOP, RIGHT, BOTTOM, LEFT] = [0, 1, 2, 3] as const;
 
 /**
  * Squares in an exact group, wherever their upper left corners are, in edge units with up to 2 decimals. Files can have
- * such groups. `links` are joins that aren't planar.
+ * such groups.
  */
 function squaresAt(
   corners: readonly (readonly [x: number, y: number])[],
@@ -251,11 +238,10 @@ function squaresAt(
     ),
   }));
   const apart = withGroup(design, { ring: size, tiles: placed });
-  const nonPlanarJoins = links.map(([a, b]) => ({
-    a: edgeAt(apart, [0, ...a]),
-    b: edgeAt(apart, [0, ...b]),
-  }));
-  const linked = withGroup(apart, { nonPlanarJoins });
+  const linked: Design = {
+    ...apart,
+    links: links.map(([a, b]) => ({ a: edgeAt(apart, [0, ...a]), b: edgeAt(apart, [0, ...b]) })),
+  };
   expect(validateDesign(linked)).toEqual([]);
   return linked;
 }
@@ -290,7 +276,7 @@ test('a merged group is not exact with some joins too many and as many missing',
   ]);
 });
 
-/** Two squares next to each other, joined as not planar at these edges. */
+/** Two squares next to each other, linked at these edges. */
 const halfPixelApart = (...links: readonly (readonly [number, number])[]): Design =>
   squaresAt(
     [
@@ -304,16 +290,7 @@ const halfPixelApart = (...links: readonly (readonly [number, number])[]): Desig
   );
 
 describe('joining two edges of one exact group', () => {
-  test('keeps it exact with planar mode off', () => {
-    const before = corner();
-    const design = join(before, [0, 0, 2], [0, 2, 3], false);
-    expect(exactGroup(design)).toEqual({
-      ...exactGroup(before),
-      nonPlanarJoins: [{ a: edgeAt(before, [0, 0, 2]), b: edgeAt(before, [0, 2, 3]) }],
-    });
-  });
-
-  test('makes it measured with planar mode on, because then they only nearly touch', () => {
+  test('makes it measured, because they only nearly touch', () => {
     const before = halfPixelApart([LEFT, RIGHT]);
     const design = join(before, [0, 0, RIGHT], [0, 1, LEFT]);
     expect(kinds(design)).toEqual(['measured']);
@@ -332,8 +309,7 @@ test('moving a group changes nothing but its place on the canvas', () => {
 describe('a copy', () => {
   const copyOf = (design: Design) => mustRun(design, { kind: 'copyGroup', group: groupAt(design, 0) }, newId);
 
-  test('is exact too, and has the same joins of both kinds', () => {
-    // It has joins that are not planar.
+  test('is exact too, and has the same joins and links', () => {
     const design = copyOf(openExact('gallery/rampart'));
     const [original, copy] = [exactGroup(design, 0), exactGroup(design, 1)];
     const places = ({ tiles: all }: ExactGroup) => all.map(({ id: _, ...tile }) => tile);
@@ -341,18 +317,14 @@ describe('a copy', () => {
     expect(new Set(design.groups.flatMap((group) => group.tiles.map(({ id }) => id))).size).toBe(
       2 * original.tiles.length,
     );
-    expect(copy.nonPlanarJoins).toHaveLength(8);
+    expect(design.links).toHaveLength(16);
     expect(joinsAt(design, 1)).toEqual(joinsAt(design, 0));
   });
 
-  test('is measured if edges that nearly touch are joined as not planar, because in a copy they are planar', () => {
+  test('is exact also if edges that nearly touch are linked', () => {
     const design = copyOf(halfPixelApart([RIGHT, LEFT]));
-    expect(kinds(design)).toEqual(['exact', 'measured']);
-    expect(joinsAt(design, 0)).toEqual([`[[0,${RIGHT}],[1,${LEFT}],false]`]);
-    expect(joinsAt(design, 1)).toEqual([`[[0,${RIGHT}],[1,${LEFT}],true]`]);
-    // The others stay as they are.
-    const both = copyOf(halfPixelApart([RIGHT, LEFT], [LEFT, RIGHT]));
-    expect(joinsAt(both, 1)).toEqual([`[[0,${RIGHT}],[1,${LEFT}],true]`, `[[0,${LEFT}],[1,${RIGHT}],false]`]);
+    expect(kinds(design)).toEqual(['exact', 'exact']);
+    expect(joinsAt(design, 1)).toEqual([`[[0,${RIGHT}],[1,${LEFT}],false]`]);
   });
 });
 
@@ -375,28 +347,10 @@ describe('breaking an edge', () => {
     expect(joinsAt(design, design.groups.length - 1)).toEqual(AROUND_CORNER);
   });
 
-  test('gives both groups exact positions again if they were linked where they are', () => {
-    const before = add(tiles(regular(4), regular(6)), [0, 1], 1, 2);
-    const linked = join(before, [0, 0, 3], [1, 0, 4], false);
-    expect(kinds(linked)).toEqual(['measured']);
-    const design = breakAt(linked, [0, 0, 3]);
-    // The square and the hexagon next to it come last now.
-    expect(design.groups.map((_, g) => exactGroup(design, g).ring)).toEqual([sizeOf(3), sizeOf(6)]);
-    expect(joinsAt(design, 1)).toEqual(joinsAt(before, 0));
-    // They went the same way.
-    const vertices = (at: Design, group: number) =>
-      [0, 1].flatMap((t) => {
-        const tile = tileAt(at, group, t);
-        return shapeVertices(tile.def.shape).map((v) => apply(indexDesign(at).toCanvas(tile), v));
-      });
-    expect(bestFit(vertices(before, 0), vertices(design, 1)).farthest).toBeLessThan(1e-5);
-  });
-
-  test('of a tile that is joined to itself takes away that join, whichever kind it is', () => {
-    const linked = join(tiles(regular(4)), [0, 0, 0], [0, 0, 2], false);
-    const alone = breakAt(linked, [0, 0, 2]);
-    expect(kinds(alone)).toEqual(['exact']);
-    expect(joinsAt(alone)).toEqual([]);
+  test('of a tile that is linked or joined to itself takes only that away', () => {
+    const apart = tiles(regular(4));
+    const linked = link(apart, [0, 0, 0], [0, 0, 2]);
+    expect(breakAt(linked, [0, 0, 2])).toEqual(apart);
 
     // Files can have a tile that touches itself in an exact group.
     const both = tiles(regular(4), SLIT);
@@ -409,13 +363,11 @@ describe('breaking an edge', () => {
   });
 });
 
-test('new motifs and inferred strands leave exact groups exact', () => {
+test('new motifs leave exact groups exact', () => {
   const before = openExact('old/decagons_infer_v02');
-  const places = (design: Design) =>
-    design.groups.map((_, g) => exactGroup(design, g).tiles.map(({ ownStrands: __, ...tile }) => tile));
-  const inferred = mustRun(before, { kind: 'inferMotifs' }, newId);
-  expect(places(inferred)).toEqual(places(before));
   const star = { kind: 'star', angle: degrees(60), depth: 1 } as const;
   const motifs = before.palette.map(({ id: def }) => ({ def, motif: star }));
-  expect(places(mustRun(inferred, { kind: 'setMotifs', motifs }, newId))).toEqual(places(before));
+  const after = mustRun(before, { kind: 'setMotifs', motifs }, newId);
+  expect(after.groups.map(({ kind }) => kind)).toEqual(['exact']);
+  expect(after.groups).toBe(before.groups);
 });

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { isKept, move, nameField } from './support/bar.ts';
 import { dropFiles } from './support/files.ts';
 import { expect, test } from './support/test.ts';
@@ -20,6 +21,24 @@ test('work goes on after a reload, one click away', async ({ editor, page }) => 
   await expect(nameField(page)).toHaveValue('my squares');
   expect((await editor.groups()).flat()).toHaveLength(13);
   await isKept(page);
+});
+
+test('a copy from before the format changed goes on with all that was in it', async ({ editor, page }) => {
+  await editor.open();
+  const text = readFileSync('tests/files/older-beta/rampart_colored.slfm', 'utf8');
+  await page.evaluate((stored) => {
+    const about = { name: 'my rampart', changedAt: Date.now(), isSaved: false, template: null };
+    localStorage.setItem('sliceform-studio/design/older', `${JSON.stringify(about)}\n${stored}`);
+  }, text);
+  await page.reload();
+  const card = page.getByRole('button', { name: /^my rampart/ });
+  await expect(card.locator('img')).toHaveAttribute('src', /^data:image\/svg/);
+  await card.click();
+  await expect(nameField(page)).toHaveValue('my rampart');
+  expect((await editor.groups()).flat()).toHaveLength(72);
+  await expect(editor.canvas.locator('path[class*=dasharray]').first()).toHaveAttribute('d', /^M/);
+  await editor.button('Strips').click();
+  await expect(page.getByText(/^97 strips/)).toBeVisible();
 });
 
 test('a design that nobody changed isn’t kept', async ({ editor, page }) => {

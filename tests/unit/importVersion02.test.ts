@@ -1,13 +1,15 @@
 import { describe, expect, test } from 'vitest';
+import { defined } from '../../src/core/brand.ts';
 import type { Design } from '../../src/core/model/design.ts';
-import { indexDesign } from '../../src/core/model/designIndex.ts';
+import { allTiles, indexDesign } from '../../src/core/model/designIndex.ts';
 import { shapeEdges } from '../../src/core/model/shape.ts';
-import { generateStrands } from '../../src/core/pattern/generate.ts';
 import { placeStrands } from '../../src/core/pattern/place.ts';
-import type { Strand } from '../../src/core/pattern/strand.ts';
+import { matchStrands } from '../../src/core/pattern/strand.ts';
 import { openText } from '../support/compare.ts';
+import { strandsOn } from '../support/drawn.ts';
 import { expectStrands } from '../support/pattern.ts';
 import { type RecordedState, type RecordedStrand, recordedScenario } from '../support/recordings.ts';
+import { specsFrom } from '../support/trace.ts';
 
 /** [group][tile] */
 type Placed = readonly (readonly (readonly RecordedStrand[])[])[];
@@ -20,25 +22,21 @@ interface Version02 {
 const recorded =
   recordedScenario<Readonly<Record<'withSections' | 'withoutSections', Version02>>>('version-02');
 
-/** What the app shows on each tile. Only the motifs are kept, so these are not the strands from the file. */
-function shownOn(design: Design): readonly (readonly { strands: readonly Strand[]; sides: number }[])[] {
-  const index = indexDesign(design);
-  return design.groups.map((group) =>
-    index.tiles(group.id).map(({ tile, def }) => ({
-      strands: tile.ownStrands ? placeStrands(def.shape, tile.ownStrands) : generateStrands(def),
-      sides: shapeEdges(def.shape).length,
-    })),
-  );
-}
-
+/** Inferred strands can run the other way. Those of a Custom motif are numbered by its patterns. */
 function expectPlaced(design: Design, wanted: Placed): void {
-  const shown = shownOn(design);
-  expect(shown.map((group) => group.map(({ strands }) => strands.length))).toEqual(
-    wanted.map((group) => group.map((strands) => strands.length)),
-  );
-  shown.forEach((group, g) => {
-    group.forEach(({ strands, sides }, t) => {
-      expectStrands(strands, wanted[g]?.[t] ?? [], sides, `tile ${g}/${t}`);
+  const index = indexDesign(design);
+  design.groups.forEach((group, g) => {
+    index.tiles(group.id).forEach(({ id, def }, t) => {
+      const strands = defined(wanted[g]?.[t], 'recorded tile');
+      const now = strandsOn(design, id).strands;
+      const sides = shapeEdges(def.shape).length;
+      if (def.motif.kind === 'star') {
+        expectStrands(now, strands, sides, `tile ${g}/${t}`);
+      } else {
+        const before = placeStrands(def.shape, specsFrom(strands, sides));
+        expect(now).toHaveLength(before.length);
+        expect(matchStrands(before, now)).toEqual(before.map((_, s) => s));
+      }
     });
   });
 }
@@ -52,17 +50,39 @@ describe('a version 0.2 file', () => {
     // placed tiles, so both files are compared with the recording that has them.
     expectPlaced(design, recorded.withSections.placed);
     expect(design.settings).toEqual(wanted.settings);
-    expect(design.palette.map(({ motif }) => motif.kind)).toEqual(['infer', 'star']);
     expect(wanted.palette.map(({ motif }) => motif?.name)).toEqual(['Infer', 'Star']);
-    const own = design.groups.flatMap(({ tiles }) => tiles.filter((tile) => tile.ownStrands));
-    expect(own).toHaveLength(5);
+    // The octagon has become a kind of tile of its own, and the squares see that.
+    const [square, octagon, own] = design.palette;
+    expect(design.palette.map(({ motif }) => motif.kind)).toEqual(['infer', 'star', 'custom']);
+    expect(own?.shape).toEqual(octagon?.shape);
+    const uses = design.palette.map(
+      ({ id }) => allTiles(indexDesign(design)).filter(({ def }) => def.id === id).length,
+    );
+    expect(uses[2]).toBe(1);
+    expect(uses[0]).toBe(4);
+    expect(square?.motif).toEqual({ kind: 'infer' });
   });
 
   test.each(['withSections', 'withoutSections'] as const)(
     '%s loses strands that only one tile has when it is saved as version 0.3',
     (which) => {
       const { savedText, placed } = recorded[which].saveAndReload;
-      expectPlaced(openText(savedText).design, placed);
+      const { design } = openText(savedText);
+      expect(design.palette.map(({ motif }) => motif.kind)).toEqual(['infer', 'star']);
+      const index = indexDesign(design);
+      design.groups.forEach((group, g) => {
+        index.tiles(group.id).forEach(({ id, def }, t) => {
+          const strands = defined(placed[g]?.[t], 'recorded tile');
+          const now = strandsOn(design, id).strands;
+          if (def.motif.kind !== 'infer') {
+            expectStrands(now, strands, shapeEdges(def.shape).length, `tile ${g}/${t}`);
+            return;
+          }
+          // The legacy app left the squares empty until someone pressed Infer again.
+          expect(strands).toEqual([]);
+          expect(now.length).toBeGreaterThan(0);
+        });
+      });
     },
   );
 });

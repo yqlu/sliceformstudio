@@ -19,7 +19,7 @@ import type { StripOutline, TracedGroup } from '../../src/core/trace/strip.ts';
 import { traceDesign } from '../../src/core/trace/traceDesign.ts';
 import { type Edge, type Mark, Wavefront } from '../../src/core/trace/wavefront.ts';
 import { openCorpus } from '../support/compare.ts';
-import { jumpsOf, lineOf, lookAt, steps, withWidth } from '../support/drawn.ts';
+import { jumpsOf, lineOf, lookAt, steps, withWidth } from '../support/drawnStrips.ts';
 import { outlinesOneByOne } from '../support/oneByOne.ts';
 import type { XY } from '../support/recordings.ts';
 

@@ -1,4 +1,4 @@
-import { defined } from '../brand.ts';
+import { defined, type TileId } from '../brand.ts';
 import type { Point } from '../geometry/space.ts';
 import { add, samePlace, scale } from '../geometry/vector.ts';
 import { APART } from '../tolerances.ts';
@@ -11,6 +11,8 @@ type At = Point<'group'>;
 
 /** The middle line of a strip from one crossing to the next one, or between a crossing and an end. */
 export interface Leg {
+  /** Of its plane. Strips in others can lie on it, but don't meet it. */
+  readonly places: Places;
   readonly line: readonly Mark[];
   /** Where it crosses another strip. null if it ends in the open there. */
   readonly start: Stop | null;
@@ -23,6 +25,7 @@ export interface Leg {
 }
 
 interface Stretch {
+  places: Places;
   points: readonly At[];
   start: Stop | null;
   end: Stop | null;
@@ -33,7 +36,7 @@ interface Stretch {
 export function legsOf(
   strips: readonly { readonly sections: readonly Section[]; readonly closed: boolean }[],
   crossings: Crossings,
-  places: Places,
+  placesAt: (tile: TileId) => Places,
   isNonPlanar: (point: StripPoint) => boolean,
 ): readonly (readonly Leg[])[] {
   // Strips that cross at an edge between tiles can have slightly different points there.
@@ -60,6 +63,7 @@ export function legsOf(
     for (const part of sections.flatMap((section) => splitAtJumps(section, isNonPlanar))) {
       const [first, end] = [defined(part[0], 'first point'), defined(part.at(-1), 'last point')];
       const own = {
+        places: placesAt(tileOf(part)),
         points: part.map(placeOf),
         start: crossingAt(first),
         end: crossingAt(end),
@@ -73,10 +77,10 @@ export function legsOf(
   });
 
   const legs = stretches.map((ofStrip) =>
-    ofStrip.flatMap(({ points, start, end, isLoop }) => {
+    ofStrip.flatMap(({ places, points, start, end, isLoop }) => {
       const line = places.along(points);
       return line.length > 1
-        ? [{ line, start, end, isHeld: isLoop || (start !== null && end !== null) }]
+        ? [{ places, line, start, end, isHeld: isLoop || (start !== null && end !== null) }]
         : [];
     }),
   );
@@ -91,6 +95,10 @@ export function legsOf(
   }
   return legs.map((ofStrip) => ofStrip.map((leg): Leg => ({ ...leg, isLoose: !held.has(leg) })));
 }
+
+/** All of a stretch is in one plane, so any of its tiles tells which one. */
+const tileOf = (points: readonly StripPoint[]): TileId =>
+  defined(points.flatMap((point) => ('tile' in point ? [point.tile.placed.id] : []))[0], 'tile of a strip');
 
 /** The last stretch of a closed strip goes on in its first one. */
 function closedUp(all: readonly Stretch[]): readonly Stretch[] {

@@ -34,7 +34,7 @@ The border of the upper strip runs from 1 to 2 and from 3 to 4. The lower strip 
 
 At a crossing, over and under are as woven, also at the last one of a strip. So the end of the upper strip lies on the lower one, and the end of the lower one comes out from under the upper one. Next to a strip that is stopped in a gap, the border over the crossing runs from the corner of that gap to where the strip has its full width, right beside the crossing.
 
-The order of strips is the one in which they are drawn, and has no meaning. The order of the groups is the one that they have on the canvas. Groups don't change each other's strips.
+The order of strips is the one in which they are drawn, and has no meaning. The order of the groups is the one that they have on the canvas. Groups don't change each other's strips, unless they are linked where they touch.
 
 ## What follows
 
@@ -58,7 +58,8 @@ All of it is in `src/core/trace`.
 | --- | --- |
 | `legs.ts` | Cuts middle lines at crossings, and tells which parts are loose ends. |
 | `meetings.ts` | Finds where middle lines cross, touch or lie on each other. |
-| `gaps.ts` | Finds the gaps. Each has rings of strip sides. |
+| `gaps.ts` | Finds the gaps in each plane. Each has rings of strip sides. |
+| `nonPlanar.ts` | Tells where strips jump at links, and which groups lie in one plane. |
 | `wavefront.ts` | Principle 1: lets the borders of one gap move inwards, and remembers where and at which width they have stopped. |
 | `outliner.ts` | Principle 2 and the rule for everything else: draws the borders of each piece, and cuts out what is on top. |
 | `bends.ts` | Finds the corners of a border where the strip bends. |
@@ -75,7 +76,7 @@ Half a strip is 0.1 px wider than the settings say, so that strips touch those t
 - **More than two strips that cross in one place.** None is on top. In gaps, they stop each other there, and loose ends lie on each other in their order.
 - **Tiles that overlap.** Strips can lie across each other there without a crossing. That is no corner of a gap, so what is around it is drawn like the open area.
 - **Strips on the same line.** Only the last one of them shows.
-- **Jumps.** Where a strip jumps at a non-planar join, it has a loose end on both sides.
+- **Links.** Linked groups are traced together. Where the linked edges touch, their groups lie in one plane, and strips are drawn as if they were joined. Where they are apart, a strip jumps and has a loose end on both sides, and the groups don't change each other's strips, even if they lie on each other on the canvas.
 - **Sharp bends.** On the outer side, they are cut off like the clipping library does it, at 10 times half the width of the strip.
 
 ## What isn't covered

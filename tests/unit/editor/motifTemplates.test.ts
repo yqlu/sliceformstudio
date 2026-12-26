@@ -4,7 +4,6 @@ import { defined, edgeIndex, tileDefId } from '../../../src/core/brand.ts';
 import { apply, invert } from '../../../src/core/geometry/space.ts';
 import type { CustomTemplate, TileShape } from '../../../src/core/model/tile.ts';
 import { edgePairs } from '../../../src/core/pattern/customTemplate.ts';
-import { generateStrands } from '../../../src/core/pattern/generate.ts';
 import { addedTemplate, firstTemplate } from '../../../src/core/pattern/newTemplate.ts';
 import { edgesSummary, offsetsSummary } from '../../../src/editor/motif/summaries.ts';
 import {
@@ -18,6 +17,7 @@ import {
   toRule,
 } from '../../../src/editor/motif/templates.ts';
 import { expectPoint } from '../../support/compare.ts';
+import { generateStrands } from '../../support/drawn.ts';
 
 const DODECAGON: TileShape = { kind: 'regular', sides: 12 };
 const ruled = (interval: number, start: number, span: number): CustomTemplate => ({

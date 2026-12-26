@@ -7,14 +7,15 @@ import {
   type MeasuredGroup,
   type MeasuredTile,
 } from '../../src/core/model/design.ts';
-import { indexDesign } from '../../src/core/model/designIndex.ts';
 import { shapeEdges } from '../../src/core/model/shape.ts';
-import { generateStrands } from '../../src/core/pattern/generate.ts';
+import { isDrawn } from '../../src/core/model/tile.ts';
+import { placeStrands } from '../../src/core/pattern/place.ts';
+import type { StrandTable } from '../../src/core/pattern/strandsIn.ts';
 import { cutTemplate } from '../../src/core/trace/cutTemplate.ts';
 import type { StripLengths, StripOutline } from '../../src/core/trace/strip.ts';
-import type { StrandTable } from '../../src/core/trace/traceGroup.ts';
 import { expectLengths, LENGTH_TOLERANCE } from '../support/compare.ts';
-import { withFoundStrip, withNewExtension } from '../support/crop.ts';
+import { withFoundStrip, withNewExtensions } from '../support/crop.ts';
+import { generateStrands } from '../support/drawn.ts';
 import { outlinesOneByOne } from '../support/oneByOne.ts';
 import { cornersNowKept, type EditorStep, importMotif } from '../support/pattern.ts';
 import {
@@ -39,6 +40,7 @@ import {
   traceAll,
   withCrop,
   withGroups,
+  withPlacedStrands,
 } from '../support/trace.ts';
 import { expectOutlines } from '../support/traceOutlines.ts';
 
@@ -322,7 +324,7 @@ describe('choosing crop points', () => {
       if (!['trace', 'tileView', 'cropSwitch'].includes(action.do)) cached = null;
       if (!traced) continue;
       cached ??= withCrop(design, crop.enabled, crop.points);
-      const groups = withNewExtension(about, withFoundStrip(about, traced.groups));
+      const groups = withNewExtensions(about, withFoundStrip(about, traced.groups));
       expectRecordedStrips(cached, storedStrands, groups);
       // The legacy app can't draw these if every strand that another one crosses at an edge is cropped away.
       expect(outlinesOf(cached, storedStrands).map((group) => group.length)).toEqual(
@@ -345,8 +347,6 @@ describe('version 0.2 files', () => {
 
   test('tiles with strands of their own', () => {
     const { design, storedStrands } = openStored(withSections.input);
-    const placed = design.groups.flatMap(({ id }) => indexDesign(design).tiles(id));
-    expect(placed.some(({ tile }) => tile.ownStrands)).toBe(true);
     expectRecordedStrips(design, storedStrands, withSections.traced.groups);
   });
 
@@ -414,28 +414,32 @@ describe('inferred strands', () => {
     );
     const [group] = design.groups;
     if (group?.kind !== 'measured') throw new Error('Expected a measured group');
-    const sidesOf = (tile: MeasuredTile) =>
-      shapeEdges(
-        defined(
-          design.palette.find((def) => def.id === tile.def),
-          'definition',
-        ).shape,
-      ).length;
-    const tiles = group.tiles.map((tile, t): MeasuredTile => {
-      const strands = placed.find((entry) => entry.tile === t)?.strands;
-      return strands ? { ...tile, ownStrands: specsFrom(strands, sidesOf(tile)) } : tile;
-    });
     const palette = design.palette.map((def) => ({ ...def, motif: changed.get(def.id) ?? def.motif }));
     const table = new Map(
-      palette.map((def) => [
-        def.id,
-        changed.has(def.id) ? generateStrands(def) : (storedStrands.get(def.id) ?? []),
-      ]),
+      palette
+        .filter(isDrawn)
+        .map((def) => [
+          def.id,
+          changed.has(def.id) ? generateStrands(def) : (storedStrands.get(def.id) ?? []),
+        ]),
     );
-    expectRecordedStrips({ ...design, palette, groups: [{ ...group, tiles }] }, table, traced.groups);
+    const changedDesign = { ...design, palette };
+    const tiles = group.tiles.map(({ id }) => id);
+    // Not all of these strands would be the same now.
+    const asRecorded = withPlacedStrands(
+      { design: changedDesign, storedStrands: table },
+      (tile, { shape }) => {
+        const { strands } = defined(
+          placed.find((entry) => tiles[entry.tile] === tile),
+          'recorded tile',
+        );
+        return placeStrands(shape, specsFrom(strands, shapeEdges(shape).length));
+      },
+    );
+    expectRecordedStrips(asRecorded.design, asRecorded.storedStrands, traced.groups);
   });
 
-  test('are not in a saved file', () => {
+  test('are not in a saved file, which the legacy app opened with empty tiles', () => {
     const { design, storedStrands } = openStored(save.savedText);
     expectRecordedStrips(design, storedStrands, save.reload.traced.groups);
   });
@@ -459,9 +463,9 @@ describe('slight creases on one square', () => {
       kind: 'measured',
       id: groupId('group'),
       toCanvas: identity(),
+      crop: null,
       tiles: [tile],
-      planarJoins: [],
-      nonPlanarJoins: [],
+      joins: [],
     };
     const design: Design = { ...EMPTY_DESIGN, palette: [def], groups: [group] };
     // Nothing crosses the strands that now merge otherwise, so their strips have no slits.

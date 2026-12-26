@@ -15,7 +15,7 @@ import type { StripOutline } from '../../src/core/trace/strip.ts';
 import { traceDesign } from '../../src/core/trace/traceDesign.ts';
 import { stripViewOf } from '../../src/editor/tracing/stripView.ts';
 import { openExact } from '../support/compare.ts';
-import { jumpsOf, lineOf, lookAt, middleOf, steps, thickArea, withWidth } from '../support/drawn.ts';
+import { jumpsOf, lineOf, lookAt, middleOf, steps, thickArea, withWidth } from '../support/drawnStrips.ts';
 import type { XY } from '../support/recordings.ts';
 import { outlineDistance, traceAll } from '../support/trace.ts';
 import { drawDesign } from '../support/traceDrawing.ts';

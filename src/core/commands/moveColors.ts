@@ -1,45 +1,43 @@
-import { type StrandIndex, strandIndex, type TileId } from '../brand.ts';
+import { type StrandIndex, strandIndex } from '../brand.ts';
 import { sortedBy } from '../geometry/numeric.ts';
 import { changeStrips, type Successor, succeededBy } from '../model/colors.ts';
 import type { Design, PaintedStrand } from '../model/design.ts';
-import { indexDesign, type PlacedTile } from '../model/designIndex.ts';
-import type { StrandSpec } from '../model/tile.ts';
-import { generateStrands } from '../pattern/generate.ts';
+import { indexDesign } from '../model/designIndex.ts';
 import type { Strand } from '../pattern/strand.ts';
-
-/** Strands or specs, which end in the same places. */
-type StrandEnds = Pick<Strand | StrandSpec, 'start' | 'end'>;
+import { type SharedStrands, strandsIn } from '../pattern/strandsIn.ts';
 
 /**
- * Moves the colors from the strands that tiles had to the ones that they have after a change. The colors of strands without a
- * successor go away. The strips they were in keep theirs if they run through other strands.
+ * Moves the colors from the strands that tiles had to the ones that they have after a change, which can be a change to the
+ * tiles next to an inferred one. The colors of strands without a successor go away. The strips they were in keep theirs if they
+ * run through other strands.
  */
 export function moveColors(before: Design, after: Design): Design {
-  // Finding everything in a large design takes a while.
-  if (after.colors.length === 0 || before === after) return after;
-  const [old, now] = [indexDesign(before), indexDesign(after)];
-  const known = new Map<TileId, Successors>();
-  const successorsOn = (tile: TileId): Successors => {
-    const found = known.get(tile) ?? findSuccessors(strandsOn(old.tile(tile)), strandsOn(now.tile(tile)));
-    known.set(tile, found);
+  const { palette, groups, links, colors } = after;
+  const isSame = before.palette === palette && before.groups === groups && before.links === links;
+  if (colors.length === 0 || isSame) return after;
+  const [old, now] = [strandsIn(indexDesign(before)), strandsIn(indexDesign(after))];
+  const known = new Map<string, Successors>();
+  const successorsOf = (from: SharedStrands, to: SharedStrands): Successors => {
+    const key = `${from.id} ${to.id}`;
+    const found = known.get(key) ?? findSuccessors(from.strands, to.strands);
+    known.set(key, found);
     return found;
   };
+  let hasMoved = false;
   const moved = (painted: PaintedStrand): readonly PaintedStrand[] => {
-    if (hasSameStrands(old.tile(painted.tile), now.tile(painted.tile))) return [painted];
-    const next = successorsOn(painted.tile).get(painted.strand);
+    const [from, to] = [old.of(painted.tile), now.of(painted.tile)];
+    if (from.strands === to.strands) return [painted];
+    const next = successorsOf(from, to).get(painted.strand);
+    if (next?.strand === painted.strand && !next.reversed) return [painted];
+    hasMoved = true;
     return next ? [succeededBy(painted, next)] : [];
   };
-  return { ...after, colors: changeStrips(after.colors, (strip) => strip.flatMap(moved)) };
+  const changed = changeStrips(colors, (strip) => strip.flatMap(moved));
+  return hasMoved ? { ...after, colors: changed } : after;
 }
 
-/** Tiles that no command has touched are the same ones, and definitions too. */
-const hasSameStrands = (a: PlacedTile, b: PlacedTile): boolean =>
-  a.tile.ownStrands === b.tile.ownStrands && (a.tile.ownStrands !== undefined || a.def === b.def);
-
-const strandsOn = ({ tile, def }: PlacedTile): readonly StrandEnds[] =>
-  tile.ownStrands ?? generateStrands(def);
-
 type Successors = ReadonlyMap<StrandIndex, Successor>;
+type StrandEnds = Pick<Strand, 'start' | 'end'>;
 
 /**
  * The successor of a strand connects the same two edges. If there are several, the one whose ends are the

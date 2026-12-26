@@ -30,6 +30,7 @@ import {
 } from '../../../src/editor/store/editorState.ts';
 import { keepSelection, NOTHING, type Selection } from '../../../src/editor/store/mode.ts';
 import { idSource, openExact } from '../../support/compare.ts';
+import { cropped } from '../../support/crops.ts';
 import { galleryText } from '../../support/largeDesign.ts';
 import { choice, commandFrom, EXACT_TILES } from '../../support/randomCommands.ts';
 
@@ -321,7 +322,7 @@ describe('the selection', () => {
     now().run([place(SQUARE), place(SQUARE, 200)]);
     const [fixed, moving] = [edge(now().design, 0, 0), edge(now().design, 1, 2)];
     select(now, { kind: 'edge', edge: fixed });
-    now().run({ kind: 'joinEdges', fixed, moving, planar: true });
+    now().run({ kind: 'joinEdges', fixed, moving });
     expect(now().design.groups).toHaveLength(1);
     expect(selectionOf(now())).toEqual(NOTHING);
     // Undo breaks the join, so the edge can be selected. Redo joins it again.
@@ -348,7 +349,7 @@ describe('the selection', () => {
     const { now } = editor();
     now().run([place(SQUARE), place(SQUARE, 100)]);
     const [fixed, moving] = [edge(now().design, 0, 1), edge(now().design, 1, 3)];
-    now().run({ kind: 'joinEdges', fixed, moving, planar: true });
+    now().run({ kind: 'joinEdges', fixed, moving });
     const { id } = group(now().design, 0);
     // One of the two halves gets a new name, and it isn't said which one.
     for (const { tile } of [fixed, moving]) {
@@ -425,8 +426,8 @@ describe('opening and saving', () => {
       'tile without the first color',
     );
     const corners = shapeVertices(indexDesign(painted).tile(tile).def.shape);
-    const points = corners.map((_, vertex) => ({ kind: 'vertex', tile, vertex }) as const);
-    now().open(settleColors({ ...painted, crop: { enabled: true, points } }), 'cropped');
+    const spots = corners.map((_, vertex) => ({ kind: 'vertex', tile, vertex }) as const);
+    now().open(settleColors(cropped(painted, spots)), 'cropped');
     expect(now().design.colors[0]?.color).toBe(first.color);
     expect(now().brush).toBe(painted.colors.find((color) => tilesIn(color).has(tile))?.color);
   });
@@ -479,13 +480,13 @@ describe('opening and saving', () => {
 
   test('switches start over, and a design with an inferred motif turns that one on', () => {
     const { now } = editor();
-    now().setSwitch('planar', false);
+    now().setSwitch('linking', true);
     const rampart = openDesign(galleryText('rampart'), idSource());
-    // It has joined edges that don't lie on each other, but new ones snap until someone wants more of those.
+    // It has links, but new edges snap until someone wants more of those.
     now().open(defined(rampart.ok ? rampart.value : null, 'Rampart'), 'rampart');
-    expect(now().switches).toEqual({ planar: true, inferredMotifs: false });
+    expect(now().switches).toEqual({ linking: false, inferredMotifs: false });
     now().open({ ...EMPTY_DESIGN, palette: [{ ...SQUARE, motif: { kind: 'infer' } }] }, 'inferred');
-    expect(now().switches).toEqual({ planar: true, inferredMotifs: true });
+    expect(now().switches).toEqual({ linking: false, inferredMotifs: true });
   });
 });
 
@@ -582,17 +583,17 @@ describe('a step with a name', () => {
 describe('a switch', () => {
   test('is up to the user, whatever joins the design has', () => {
     const { now } = editor();
-    now().setSwitch('planar', false);
+    now().setSwitch('linking', true);
     now().setSwitch('inferredMotifs', true);
     now().run(place(SQUARE));
     const { design } = now();
-    now().run({ kind: 'joinEdges', fixed: edge(design, 0, 0), moving: edge(design, 0, 2), planar: false });
-    expect(now().switches).toEqual({ planar: false, inferredMotifs: true });
-    now().setSwitch('planar', true);
+    now().run({ kind: 'linkEdges', link: { a: edge(design, 0, 0), b: edge(design, 0, 2) } });
+    expect(now().switches).toEqual({ linking: true, inferredMotifs: true });
+    now().setSwitch('linking', false);
     now().setSwitch('inferredMotifs', false);
     now().undo();
     now().redo();
-    expect(now().switches).toEqual({ planar: true, inferredMotifs: false });
+    expect(now().switches).toEqual({ linking: false, inferredMotifs: false });
     expect(now().notice).toBeNull();
   });
 

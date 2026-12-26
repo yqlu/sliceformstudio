@@ -4,7 +4,6 @@ import { describe, expect, test } from 'vitest';
 import { z } from 'zod';
 import { defined, degrees, edgeIndex } from '../../src/core/brand.ts';
 import type { Command } from '../../src/core/commands/command.ts';
-import { cropRegion } from '../../src/core/crop/crop.ts';
 import { FILE_VERSION } from '../../src/core/file/compactText.ts';
 import { layOut } from '../../src/core/file/layout.ts';
 import { type OpenError, openDesign } from '../../src/core/file/openDesign.ts';
@@ -12,14 +11,13 @@ import { saveDesign } from '../../src/core/file/saveDesign.ts';
 import { designSchema } from '../../src/core/file/schema.ts';
 import { compose, identity, scaling, translation } from '../../src/core/geometry/space.ts';
 import { type Design, EMPTY_DESIGN } from '../../src/core/model/design.ts';
-import { indexDesign } from '../../src/core/model/designIndex.ts';
-import type { Motif } from '../../src/core/model/tile.ts';
+import { isDrawn, type Motif } from '../../src/core/model/tile.ts';
 import { validateDesign } from '../../src/core/model/validate.ts';
-import { generateStrands } from '../../src/core/pattern/generate.ts';
 import { importSlfm } from '../../src/core/slfm/importSlfm.ts';
 import { recolorStrips } from '../../src/core/trace/recolor.ts';
 import { groupAt, mustRun, tileAt } from '../support/commands.ts';
 import { idSource, openExact } from '../support/compare.ts';
+import { generateStrands } from '../support/drawn.ts';
 import { corpusText } from '../support/recordings.ts';
 import { expectSameAfterSaving, openSaved, savedText } from '../support/savedFile.ts';
 import { generatedStrands, traceAll } from '../support/trace.ts';
@@ -57,22 +55,24 @@ describe('a file of the current version', () => {
     const design = openSaved(VERSION_1);
     expect(design.groups.map(({ kind, tiles }) => [kind, tiles.length])).toEqual([
       ['exact', 3],
-      ['measured', 3],
+      ['measured', 2],
+      ['measured', 1],
     ]);
     expect(saveDesign(design, VIEW)).toBe(VERSION_1);
   });
 
   test('paints the same strands, because motifs still list theirs in the same order', () => {
-    const strands = openSaved(VERSION_1).palette.map((def) => [
-      def.motif.kind,
-      generateStrands(def)
-        .map(({ start, end }) => `${start.edge}-${end.edge}`)
-        .join(' '),
-    ]);
+    const strands = openSaved(VERSION_1)
+      .palette.filter(isDrawn)
+      .map((def) => [
+        def.motif.kind,
+        generateStrands(def)
+          .map(({ start, end }) => `${start.edge}-${end.edge}`)
+          .join(' '),
+      ]);
     expect(strands).toEqual([
       ['star', '0-1 1-2 2-3 3-0'],
       ['hankin', '0-3 2-3 1-2 0-1'],
-      ['infer', ''],
       ['custom', '0-1 2-3 4-5 1-4 2-5'],
       ['rosette', '0-3 1-4 2-5 3-6 4-7 5-8 6-9 7-0 8-1 9-2'],
       ['extendedRosette', '0-4 1-5 2-6 3-7 4-8 5-9 6-10 7-11 8-0 9-1 10-2 11-3'],
@@ -213,7 +213,12 @@ describe('opening', () => {
       at('palette.2.shape.vertices'),
     ],
     ['far too many sides', (f) => (f.palette[0].shape.sides = 2 ** 31), at('palette.0.shape.sides')],
-    ['half an edge', (f) => (f.crop.points[1].edge.edge = 0.5), at('crop.points.1.edge.edge')],
+    ['half an edge', (f) => (f.links[0].a.edge = 0.5), at('links.0.a.edge')],
+    [
+      'a crop corner without a height',
+      (f) => delete f.groups[1].crop.corners[1].y,
+      at('groups.1.crop.corners.1.y'),
+    ],
     ['a ring that is too large', (f) => (f.groups[0].ring.order = 9999), at('groups.0.ring')],
     ['a turn too far', (f) => (f.groups[0].tiles[1].rotation = 20), at('groups.0.tiles.1.rotation')],
     [
@@ -224,7 +229,7 @@ describe('opening', () => {
     ['a color without a number', (f) => (f.colors[0].color = 'orange'), at('colors.0.color')],
     ['a place out of reach', (f) => (f.groups[1].toCanvas.e = 1e17), at('groups.1.toCanvas.e')],
     ['a flattened tile', (f) => (f.groups[1].tiles[0].toGroup.a = 0), at('groups.1.tiles.0.toGroup')],
-    ['paint with half a part', (f) => f.colors[0].strips[0][0].pop(), at('colors.0.strips.0.0.2')],
+    ['paint with half a part', (f) => f.colors[0].strips[1][0].pop(), at('colors.0.strips.1.0.2')],
     [
       'paint in the first format',
       (f) => (f.colors[0].strips[0][0] = { tile: '0.0', strand: 1 }),
@@ -269,7 +274,8 @@ describe('opening', () => {
     const file = JSON.parse(corpusText('starter/hexagons'));
     file.polylist[0].tiles[2].transform[0][2] = 1e300;
     expect(importSlfm(JSON.stringify(file), idSource()).ok).toBe(true);
-    const path = 'groups.0.tiles.2.toGroup.e';
+    // Its edges are far away from those that they are joined to, so they count as linked and the tile as a group of its own.
+    const path = 'groups.1.toCanvas.e';
     expect(open(JSON.stringify(file))).toEqual({ ok: false, error: { kind: 'malformed', path } });
   });
 
@@ -333,11 +339,7 @@ describe('opening', () => {
     design = mustRun(design, { kind: 'copyGroup', group: groupAt(design, 0) }, newId);
     design = mustRun(design, { kind: 'duplicateTileDef', def }, newId);
     const fixed = { tile: tileAt(design, 2, 0).id, edge: edgeIndex(0, 4) };
-    design = mustRun(
-      design,
-      { kind: 'joinEdges', fixed, moving: { def, edge: edgeIndex(0, 4) }, planar: true },
-      newId,
-    );
+    design = mustRun(design, { kind: 'joinEdges', fixed, moving: { def, edge: edgeIndex(0, 4) } }, newId);
     expectSameAfterSaving(design);
   });
 
@@ -446,7 +448,6 @@ test('a damaged file is refused or gives a design that everything else can work 
     seen.opened++;
     const design = opened.value;
     expect(validateDesign(design)).toEqual([]);
-    cropRegion(indexDesign(design));
     recolorStrips(design.colors, traceAll(design, generatedStrands(design)));
     expectSameAfterSaving(design);
   };

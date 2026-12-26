@@ -2,15 +2,14 @@ import * as fc from 'fast-check';
 import { expect, test } from 'vitest';
 import type { Design } from '../../src/core/model/design.ts';
 import { shapeEdges } from '../../src/core/model/shape.ts';
-import type { TileDef } from '../../src/core/model/tile.ts';
+import { isDrawn, type TileDef } from '../../src/core/model/tile.ts';
 import type { Constraint } from '../../src/core/optimize/constraint.ts';
 import { constraintValue, DEFAULT_WEIGHTS } from '../../src/core/optimize/evaluate.ts';
 import { handlesOf } from '../../src/core/optimize/handles.ts';
 import { createObjective } from '../../src/core/optimize/objective.ts';
-import { strandStops } from '../../src/core/optimize/trial.ts';
-import { generateStrands } from '../../src/core/pattern/generate.ts';
 import { MOTIF_PARAMETERS } from '../../src/core/pattern/parameters.ts';
 import { openCorpus } from '../support/compare.ts';
+import { generateStrands, strandStops } from '../support/drawn.ts';
 import {
   allTiles,
   CONSTRAINT_KINDS,
@@ -26,7 +25,8 @@ const designs = DESIGNS.map((name) => openCorpus(name).design).filter((design) =
   const tiles = allTiles(design);
   return (
     tiles.length > 0 &&
-    tiles.every(({ def, ownStrands }) => !ownStrands && strandStops(defOf(design, def)).length > 0)
+    design.palette.every(isDrawn) &&
+    tiles.every(({ def }) => strandStops(defOf(design, def)).length > 0)
   );
 });
 

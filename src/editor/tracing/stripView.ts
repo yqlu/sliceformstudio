@@ -40,11 +40,23 @@ export interface ColorOfStrips {
   readonly strips: readonly ShownStrip[];
 }
 
+/** A group with everything that is linked to it. Its strips are drawn together, also where they lead from group to group. */
+export interface ShownSurface {
+  /** The first group. All places are in its coordinates. */
+  readonly group: GroupId;
+  readonly toCanvas: Affine<'group', 'canvas'>;
+  readonly strips: readonly ShownStrip[];
+  /** Where two strips are on the same level. */
+  readonly conflicts: readonly Point<'group'>[];
+}
+
 /** Everything that strip view shows of a design. */
 export interface StripView {
   readonly design: Design;
   readonly traced: readonly TracedGroup[];
   /** In paint order: the last one is on top. */
+  readonly surfaces: readonly ShownSurface[];
+  /** Those of all surfaces, in the same order. */
   readonly strips: readonly ShownStrip[];
   /** In the order in which they were first used. The last one is for strips that aren't painted, also if there are none. */
   readonly colors: readonly ColorOfStrips[];
@@ -83,8 +95,10 @@ const shown = remembered<StripView>();
  * new width only the last. Never throws, because a mistake in tracing would take the whole editor down.
  */
 export function stripViewOf(design: Design): StripView {
-  const { palette, groups, crop, colors, settings } = design;
-  const trace = traced([palette, groups, crop, settings.extension], () => attempt(() => traceDesign(design)));
+  const { palette, groups, links, colors, settings } = design;
+  const trace = traced([palette, groups, links, settings.extension], () =>
+    attempt(() => traceDesign(design)),
+  );
   const inPieces = pieces(
     [trace],
     () => trace && attempt(() => trace.map((group) => piecesOf(design, group))),
@@ -94,7 +108,7 @@ export function stripViewOf(design: Design): StripView {
     () => inPieces && attempt(() => inPieces.map((group) => outlinePieces(group, settings).map(drawnStrip))),
   );
   return shown(
-    [drawing, palette, groups, crop, colors, settings],
+    [drawing, palette, groups, links, colors, settings],
     () => (trace && drawing && attempt(() => assemble(design, trace, drawing))) ?? withoutStrips(design),
   );
 }
@@ -102,6 +116,7 @@ export function stripViewOf(design: Design): StripView {
 const withoutStrips = (design: Design): StripView => ({
   design,
   traced: [],
+  surfaces: [],
   strips: [],
   colors: [{ color: null, strips: [] }],
   box: null,
@@ -124,25 +139,32 @@ function assemble(
     colored.flatMap(({ color, strips }) => strips.map((ref) => [stripKey(ref), color.color])),
   );
   const firstNumbers = numbersFrom(trace);
-  const strips = trace.flatMap(({ group, strips: own }, g) =>
-    own.map((strip, s): ShownStrip => {
-      const ref = { group, strip: strip.index };
-      const key = stripKey(ref);
-      return {
-        key,
-        ref,
-        number: defined(firstNumbers.get(group), 'number') + s,
-        strip,
-        color: colorOf.get(key) ?? null,
-        drawn: defined(drawing[g]?.[s], 'drawing'),
-      };
+  const places = placesOf(design);
+  const surfaces = trace.map(
+    ({ group, strips, conflicts }, g): ShownSurface => ({
+      group,
+      toCanvas: defined(places.get(group), 'place'),
+      conflicts,
+      strips: strips.map((strip, s): ShownStrip => {
+        const ref = { group, strip: strip.index };
+        const key = stripKey(ref);
+        return {
+          key,
+          ref,
+          number: defined(firstNumbers.get(group), 'number') + s,
+          strip,
+          color: colorOf.get(key) ?? null,
+          drawn: defined(drawing[g]?.[s], 'drawing'),
+        };
+      }),
     }),
   );
+  const strips = surfaces.flatMap((surface) => surface.strips);
   const byKey = new Map(strips.map((strip) => [strip.key, strip]));
-  const places = placesOf(design);
   return {
     design,
     traced: trace,
+    surfaces,
     strips,
     colors: [
       ...colored.map(({ color, strips: refs }) => ({
@@ -152,10 +174,9 @@ function assemble(
       { color: null, strips: strips.filter(({ color }) => color === null) },
     ],
     box: boxAround(
-      strips.flatMap(({ ref, drawn: { outline } }) => {
-        const toCanvas = defined(places.get(ref.group), 'place');
-        return outline.flat().map((corner) => apply(toCanvas, corner));
-      }),
+      surfaces.flatMap(({ toCanvas, strips: own }) =>
+        own.flatMap(({ drawn }) => drawn.outline.flat().map((corner) => apply(toCanvas, corner))),
+      ),
     ),
     hasFailed: false,
   };
@@ -177,15 +198,10 @@ const placesOf = ({ groups }: Design): ReadonlyMap<GroupId, Affine<'group', 'can
   new Map(groups.map(({ id, toCanvas }) => [id, toCanvas]));
 
 /** The strip on top at a place, or else the nearest one within reach. `reach` is in px on the canvas. */
-export function stripAt(
-  { design, strips }: StripView,
-  at: Point<'canvas'>,
-  reach: number,
-): ShownStrip | null {
-  const inGroup = new Map(design.groups.map(({ id, toCanvas }) => [id, apply(invert(toCanvas), at)]));
-  const near = strips.flatMap((strip) => {
-    const place = defined(inGroup.get(strip.ref.group), 'place');
-    return isNear(strip.drawn.box, place, reach) ? [{ strip, place }] : [];
+export function stripAt({ surfaces }: StripView, at: Point<'canvas'>, reach: number): ShownStrip | null {
+  const near = surfaces.flatMap(({ toCanvas, strips }) => {
+    const place = apply(invert(toCanvas), at);
+    return strips.filter(({ drawn }) => isNear(drawn.box, place, reach)).map((strip) => ({ strip, place }));
   });
   const under = near.findLast(({ strip, place }) => isFilled(strip.drawn.outline, place));
   if (under) return under.strip;

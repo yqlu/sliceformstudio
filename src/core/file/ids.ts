@@ -29,7 +29,7 @@ export const withNewIds = (design: Design, newId: () => string): Design =>
 
 /** Ids that nothing in the design has stay as they are. */
 function renamed(design: Design, name: Naming): Design {
-  const { palette, groups, crop, colors } = design;
+  const { palette, groups, links, colors } = design;
   const defs = new Map(palette.map(({ id }, i) => [id, tileDefId(name.def(i))]));
   const tiles = new Map(
     groups.flatMap((group, g) => group.tiles.map(({ id }, t) => [id, tileId(name.tile(g, t))] as const)),
@@ -52,12 +52,7 @@ function renamed(design: Design, name: Naming): Design {
     ...design,
     palette: palette.map((def) => ({ ...def, id: defs.get(def.id) ?? def.id })),
     groups: groups.map(inGroup),
-    crop: {
-      ...crop,
-      points: crop.points.map((point) =>
-        point.kind === 'edgeMidpoint' ? { ...point, edge: onTile(point.edge) } : onTile(point),
-      ),
-    },
+    links: links.map(join),
     colors: colors.map((color, i) => ({
       ...color,
       id: colorGroupId(name.color(i)),

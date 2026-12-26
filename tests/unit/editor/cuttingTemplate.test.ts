@@ -11,6 +11,16 @@ import { rulerTicks } from '../../../src/editor/strips/template/rulerTicks.ts';
 import { COMMON_SHEETS, commonSheet, lyingLike } from '../../../src/editor/strips/template/sheets.ts';
 import { rangeInMm, shownMm } from '../../../src/editor/strips/template/sizes.ts';
 import { templateName } from '../../../src/editor/strips/template/templateName.ts';
+import { pieceName } from '../../../src/editor/strips/texts.ts';
+
+test.each([
+  [false, false, 'Finished piece'],
+  [true, false, 'Largest piece'],
+  [false, true, 'Laid flat'],
+  [true, true, 'Largest piece, laid flat'],
+])('one of several: %s, linked: %s, so its size is that of the %s', (isOneOfSeveral, isLinked, name) => {
+  expect(pieceName({ isOneOfSeveral, isLinked })).toBe(name);
+});
 
 test.each([
   ['#F44336', 'festival_red'],

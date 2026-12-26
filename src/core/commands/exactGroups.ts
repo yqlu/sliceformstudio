@@ -30,8 +30,8 @@ export function exactSingle(
     ring,
     // The origin of the group is a corner of the tile and not its middle.
     toCanvas: compose(toCanvas, invert(toGroupOf(place, shape, ring))),
+    crop: null,
     tiles: [{ id: ids.tile, def: def.id, ...place }],
-    nonPlanarJoins: [],
   };
   return matchGroup(group, () => def).joins.length > 0 ? null : group;
 }
@@ -51,12 +51,11 @@ export function mergeExactly(index: DesignIndex, { a, b }: Join, others: readonl
     ...stays,
     ring,
     tiles: [...fixed.tiles, ...movedAgainst(index, fixed, moving, ring)],
-    nonPlanarJoins: [...stays.nonPlanarJoins, ...comes.nonPlanarJoins],
   };
   // Numbers can get too large to be exact, and then a file can't have them either.
   if (!merged.tiles.every(({ vertex0 }) => ringOf(ring.order).isVector(vertex0))) return null;
   // Turned and moved together, the tiles of each group are joined to each other as before.
-  const before = [stays, comes].flatMap(({ id }) => index.joins(id).filter(({ planar }) => planar)).length;
+  const before = index.joins(stays.id).length + index.joins(comes.id).length;
   const { joins, stacked } = matchGroup(merged, (id) => index.def(id));
   const wanted = new Map([{ a, b }, ...others].map((join) => [edgeKey(join.a), edgeKey(join.b)]));
   const found = joins.filter((join) => wanted.get(edgeKey(join.a)) === edgeKey(join.b)).length;
@@ -66,13 +65,13 @@ export function mergeExactly(index: DesignIndex, { a, b }: Join, others: readonl
 
 /**
  * Gives a measured group exact positions if all of its tiles have exact shapes and still fit together. What was in the way
- * may be gone after a break: a tile that nearly fitted, or two groups linked where they were.
+ * may be gone after a break, such as a tile that nearly fitted.
  */
 export function exactIfPossible(group: Group, palette: readonly TileDef[]): Group {
   if (group.kind === 'exact') return group;
   const defs = exactTilesOf(group, palette);
   if (!defs) return group;
-  // Tiles with exact shapes hardly move, and nothing here checks whether a crop would still cut off the same.
+  // Tiles with exact shapes hardly move.
   const mayStretch = false;
   const { result } = rebuildGroup(group, readTiles(defs), new Map(), mayStretch);
   return result.ok ? result.value : group;
@@ -89,20 +88,23 @@ export interface CompletedGroup {
  * each other. null if there are none, if the tiles don't fit together or if one of those edges has another partner.
  *
  * The rounding errors of tiles that were joined one by one add up, so tiles may move by several px. This is only for
- * someone who asked for it.
+ * someone who asked for it. `isTaken` tells which edges are linked.
  */
-export function completeExactly(group: MeasuredGroup, palette: readonly TileDef[]): CompletedGroup | null {
+export function completeExactly(
+  group: MeasuredGroup,
+  palette: readonly TileDef[],
+  isTaken: (edge: EdgeRef) => boolean,
+): CompletedGroup | null {
   const defs = exactTilesOf(group, palette);
   if (!defs) return null;
   const readings = new Map(defs.map((def) => [def.id, readingOfExact(def, knownShapeOf(def))]));
-  const joinedBy = (planarJoins: readonly Join[]) =>
-    putTogether({ ...group, planarJoins }, readings, Number.POSITIVE_INFINITY);
-  const before = joinedBy(group.planarJoins);
+  const joinedBy = (joins: readonly Join[]) =>
+    putTogether({ ...group, joins }, readings, Number.POSITIVE_INFINITY);
+  const before = joinedBy(group.joins);
   if (before.ok || before.error.kind !== 'notJoined') return null;
   const { joins } = before.error;
-  const taken = new Set(group.nonPlanarJoins.flatMap(({ a, b }) => [edgeKey(a), edgeKey(b)]));
-  if (joins.some(({ a, b }) => taken.has(edgeKey(a)) || taken.has(edgeKey(b)))) return null;
-  const after = joinedBy([...group.planarJoins, ...joins]);
+  if (joins.some(({ a, b }) => isTaken(a) || isTaken(b))) return null;
+  const after = joinedBy([...group.joins, ...joins]);
   return after.ok ? { group: after.value.group, joins } : null;
 }
 

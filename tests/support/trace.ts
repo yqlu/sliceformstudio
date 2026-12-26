@@ -8,21 +8,29 @@ import {
   strandIndex,
   type TileDefId,
   type TileId,
+  tileDefId,
   tileId,
 } from '../../src/core/brand.ts';
 import { signedArea } from '../../src/core/geometry/polygon.ts';
 import type { Affine, Space } from '../../src/core/geometry/space.ts';
 import { mergeSameColors } from '../../src/core/model/colors.ts';
-import type { ColorGroup, CropPoint, Design, MeasuredGroup, StrandRef } from '../../src/core/model/design.ts';
-import { indexDesign } from '../../src/core/model/designIndex.ts';
+import type { ColorGroup, Design, Join, MeasuredGroup, StrandRef } from '../../src/core/model/design.ts';
+import { allTiles, indexDesign } from '../../src/core/model/designIndex.ts';
+import { changeTiles } from '../../src/core/model/group.ts';
 import { shapeEdges } from '../../src/core/model/shape.ts';
-import type { StrandSpec } from '../../src/core/model/tile.ts';
-import { generateStrands } from '../../src/core/pattern/generate.ts';
+import { isDrawn, type StrandSpec, type TileDef } from '../../src/core/model/tile.ts';
+import type { Strand } from '../../src/core/pattern/strand.ts';
+import type { StrandTable } from '../../src/core/pattern/strandsIn.ts';
 import type { MeasuredImport } from '../../src/core/slfm/importSlfm.ts';
 import { findPaintedPieces } from '../../src/core/slfm/paintedPieces.ts';
+import { importStrands } from '../../src/core/slfm/strands.ts';
 import type { CutLine, Strip, StripOutline, TracedGroup } from '../../src/core/trace/strip.ts';
-import { type StrandTable, traceGroup } from '../../src/core/trace/traceGroup.ts';
+import { tilesOn } from '../../src/core/trace/surfaceTiles.ts';
+import { traceGroup } from '../../src/core/trace/traceGroup.ts';
+import { surfacesInOrder } from './commands.ts';
 import { expectLengths, expectPoint, expectSame, LENGTH_TOLERANCE, openText } from './compare.ts';
+import { cropped, type SpotRef } from './crops.ts';
+import { generateStrands } from './drawn.ts';
 import type {
   RecordedAffine,
   RecordedCrop,
@@ -38,13 +46,29 @@ interface SavedColors {
   readonly strips: readonly { readonly patternList: readonly (readonly (number | null)[] | null)[] }[];
 }
 
+interface SavedFile {
+  readonly colorMap?: readonly SavedColors[];
+  readonly polylist: readonly {
+    readonly tiles: readonly { readonly patterns?: Parameters<typeof importStrands>[0] }[];
+  }[];
+}
+
 /**
  * Opens a file with the strands and colors exactly as it stored them. The importer renumbers the strands in
  * saved colors for generated strands, so this reads the colors itself.
  */
 export function openStored(text: string): MeasuredImport {
-  const { colorMap, ...file } = JSON.parse(text) as { colorMap?: readonly SavedColors[] };
-  const opened = openText(JSON.stringify(file));
+  const { colorMap, ...file } = JSON.parse(text) as SavedFile;
+  const read = openText(JSON.stringify(file));
+  const placed = new Map(
+    allTiles(indexDesign(read.design)).map(({ id }, i) => [
+      id,
+      file.polylist.flatMap(({ tiles }) => tiles)[i]?.patterns ?? [],
+    ]),
+  );
+  const opened = withPlacedStrands(read, (tile, { shape }) =>
+    importStrands(defined(placed.get(tile), 'tile in the file'), shape),
+  );
   const { groups } = opened.design;
   const strandRef = (ref: readonly (number | null)[] | null): readonly StrandRef[] => {
     const [group, tile, strand] = ref ?? [];
@@ -59,17 +83,54 @@ export function openStored(text: string): MeasuredImport {
       strips: strips.map(({ patternList }) => patternList.flatMap(strandRef)),
     }),
   );
-  const traced = traceAll(opened.design, opened.storedStrands);
+  const traced = traceAll(opened.design, opened.storedStrands, true);
   const painted = findPaintedPieces(mergeSameColors(colors), traced);
   return { ...opened, design: { ...opened.design, colors: painted } };
 }
 
-export const traceAll = (design: Design, strands: StrandTable): readonly TracedGroup[] =>
-  design.groups.map((group) => traceGroup(design, group.id, strands));
+/**
+ * As the legacy app shows a design: each inferred tile has the strands that somebody clicked on Infer for, and is a definition
+ * of its own.
+ */
+export function withPlacedStrands(
+  { design, storedStrands }: MeasuredImport,
+  strandsFor: (tile: TileId, def: TileDef) => readonly Strand[],
+): MeasuredImport {
+  const table = new Map(storedStrands);
+  const own = new Map<TileId, TileDef>();
+  for (const { id, def } of allTiles(indexDesign(design))) {
+    if (isDrawn(def)) continue;
+    const placed: TileDef = { ...def, id: tileDefId(`inferred ${id}`), motif: { kind: 'none' } };
+    table.set(placed.id, strandsFor(id, def));
+    own.set(id, placed);
+  }
+  return {
+    storedStrands: table,
+    design: {
+      ...design,
+      palette: [...design.palette, ...own.values()],
+      groups: design.groups.map((group) =>
+        changeTiles(group, (tiles) =>
+          tiles.map((tile) => ({ ...tile, def: own.get(tile.id)?.id ?? tile.def })),
+        ),
+      ),
+    },
+  };
+}
+
+/**
+ * Files of version 0.3 that have inferred tiles, but not what somebody got for them. The legacy app opens them empty. Now they
+ * are filled, so there are other strips.
+ */
+export const NOW_FILLED: readonly string[] = ['old/bourgoin31_infer'];
+
+/** In the order in which the legacy app has them. */
+export const traceAll = (design: Design, stored: StrandTable, withScraps = false): readonly TracedGroup[] =>
+  surfacesInOrder(design).map(({ groups: [first] }) => traceGroup(design, first, { stored, withScraps }));
 
 /** What the app traces with, while recordings are compared through the strands in the file. */
 export const generatedStrands = (design: Design): StrandTable =>
-  new Map(design.palette.map((def) => [def.id, generateStrands(def)]));
+  new Map(design.palette.filter(isDrawn).map((def) => [def.id, generateStrands(def)]));
 
 /**
  * What the legacy app calls the direction of a strip: whether it goes over at the first point of its first
@@ -93,6 +154,17 @@ function directionOf({ path, closed, startsOver }: Strip, strands: TracedGroup['
   return startsOver === (after % 2 === 0);
 }
 
+/** Each strand is in one strip. Only what a crop cuts out of a strip and no slit holds is in none. */
+export function expectEveryStrandOnce({ strips, strands }: TracedGroup, isCropped: boolean): void {
+  const used = strips.flatMap(({ path }) => path.map(({ strand }) => `${strand.tile}/${strand.strand}`));
+  expect(new Set(used).size).toBe(used.length);
+  const wanted = [...strands].flatMap(([tile, own]) =>
+    own.flatMap(({ crossings }, i) => (isCropped && crossings.length === 0 ? [] : [`${tile}/${i}`])),
+  );
+  if (isCropped) expect(used).toEqual(expect.arrayContaining(wanted));
+  else expect(used.sort()).toEqual(wanted.sort());
+}
+
 /** Strip order, path, over and under, extensions and lengths. */
 export function expectRecordedStrips(
   design: Design,
@@ -101,13 +173,14 @@ export function expectRecordedStrips(
 ): void {
   const index = indexDesign(design);
   const groups = traceAll(design, strands);
+  const places = groups.map(({ group }) => tilesOn(index, index.surface(group)).map(({ id }) => id));
   expect(groups.map((group) => group.strips.length)).toEqual(recorded.map((strips) => strips.length));
   recorded.forEach((strips, g) => {
     const traced = defined(groups[g], 'group');
     expect(
       traced.strips.map(({ path }) =>
         path.map(({ strand: { tile, strand }, reversed }) => ({
-          tile: index.tile(tile).position,
+          tile: places[g]?.indexOf(tile),
           strand,
           source: traced.strands.get(tile)?.[strand]?.source,
           reversed,
@@ -220,8 +293,10 @@ export function withGroups(
     e,
     f,
   });
+  const links: Join[] = [];
   return {
     ...base,
+    links,
     groups: groups.map(({ transform, tiles, joins }, g): MeasuredGroup => {
       const placed = tiles.map((tile, t) => ({
         id: ids[g]?.[t] ?? tileId(`${g}/${t}`),
@@ -238,13 +313,14 @@ export function withGroups(
       };
       const joinsThatAre = (planar: boolean) =>
         joins.filter((join) => join.planar === planar).map(({ a, b }) => ({ a: edge(a), b: edge(b) }));
+      links.push(...joinsThatAre(false));
       return {
         kind: 'measured',
         id: groupId(`group${g}`),
         toCanvas: affine<'group', 'canvas'>(transform),
+        crop: null,
         tiles: placed,
-        planarJoins: joinsThatAre(true),
-        nonPlanarJoins: joinsThatAre(false),
+        joins: joinsThatAre(true),
       };
     }),
   };
@@ -253,7 +329,7 @@ export function withGroups(
 type RecordedCropPoint = Pick<RecordedCrop['points'][number], 'kind' | 'group' | 'tile' | 'index'>;
 
 export function withCrop(design: Design, enabled: boolean, points: readonly RecordedCropPoint[]): Design {
-  const cropPoint = ({ kind, group, tile, index = 0 }: RecordedCropPoint): CropPoint => {
+  const spot = ({ kind, group, tile, index = 0 }: RecordedCropPoint): SpotRef => {
     const groupAt = defined(design.groups[group], 'group');
     const placed = defined(indexDesign(design).tiles(groupAt.id)[tile], 'tile');
     if (kind === 'center') return { kind, tile: placed.id };
@@ -261,7 +337,7 @@ export function withCrop(design: Design, enabled: boolean, points: readonly Reco
     const sides = shapeEdges(placed.def.shape).length;
     return { kind, edge: { tile: placed.id, edge: edgeIndex(index, sides) } };
   };
-  return { ...design, crop: { enabled, points: points.map(cropPoint) } };
+  return cropped(design, points.map(spot), enabled);
 }
 
 /** Strands as a recording has them, for a tile that has its own. */

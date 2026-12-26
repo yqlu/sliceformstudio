@@ -242,12 +242,12 @@ test('Inferred: squares between octagons with two different stars, from the jour
   await panel.open(0);
   await panel.motif('Inferred').click();
   await panel.apply.click();
-  // Those that have strands of their own, in the order in which they are on the canvas.
-  const paths = editor.canvas.locator('[data-group] > .stroke-strand > path');
+  // In the order in which they are on the canvas.
+  const paths = (await editor.strandPaths()).filter(({ sides }) => sides === 4).map(({ path }) => path);
   const wanted = defined(figure.steps[1], 'step').placed;
-  await expect(paths).toHaveCount(wanted.length);
+  expect(paths).toHaveLength(wanted.length);
   for (const [i, { strands }] of wanted.entries()) {
-    const actual = strandsIn((await paths.nth(i).getAttribute('d')) ?? '');
+    const actual = strandsIn(paths[i] ?? '');
     expectDrawn(
       actual,
       strands.map(({ start, end, corners }) =>

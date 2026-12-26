@@ -1,18 +1,18 @@
 import type { TileId } from '../brand.ts';
 import { defined } from '../brand.ts';
 import { EDGE_UNIT } from '../geometry/numeric.ts';
-import type { Point } from '../geometry/space.ts';
 import type { Design, StripSettings } from '../model/design.ts';
 import { type DesignIndex, indexDesign } from '../model/designIndex.ts';
 import { shapeEdges } from '../model/shape.ts';
 import { edgeEnds } from '../pattern/strand.ts';
 import { Crossings } from './crossings.ts';
 import { findGaps, type StripPieces } from './gaps.ts';
-import { nonPlanarTest } from './nonPlanar.ts';
+import { nonPlanarTest, planesOn } from './nonPlanar.ts';
 import { Outliner } from './outliner.ts';
 import { pathOf } from './path.ts';
 import { extendSections, sectionsOfPath } from './sections.ts';
 import type { StripOutline, TracedGroup } from './strip.ts';
+import { tilesOn } from './surfaceTiles.ts';
 import type { TileStrands } from './tileStrands.ts';
 
 export type { StripPieces } from './gaps.ts';
@@ -58,22 +58,17 @@ export function piecesOf(design: Design, traced: TracedGroup): StripPieces {
     ...{ closed: strip.closed, startsOver: strip.startsOver },
     sections: extendSections(sections, strip.extended, extension),
   }));
-  return findGaps(extended, new Crossings(index, tiles, strips), nonPlanarTest(index));
-}
-
-/** The corners and ends of the middle lines of all strips, with the paper that sticks out at their ends. */
-export function middleLines(design: Design, traced: TracedGroup): readonly Point<'group'>[] {
-  const tiles = tracedTiles(indexDesign(design), traced);
-  return traced.strips
-    .map((strip) =>
-      extendSections(sectionsOfPath(pathOf(strip, tiles)), strip.extended, design.settings.extension),
-    )
-    .flatMap((sections) => sections.flat().map(({ at }) => at));
+  return findGaps(
+    extended,
+    new Crossings(index, tiles, strips),
+    nonPlanarTest(index),
+    planesOn(index, index.surface(traced.group)),
+  );
 }
 
 export function tracedTiles(index: DesignIndex, traced: TracedGroup): ReadonlyMap<TileId, TileStrands> {
   return new Map(
-    index.tiles(traced.group).map((placed) => {
+    tilesOn(index, index.surface(traced.group)).map((placed) => {
       const strands = defined(traced.strands.get(placed.id), 'strands of a tile');
       const ends = edgeEnds(strands, shapeEdges(placed.def.shape).length);
       return [placed.id, { placed, strands, ends, endsBeforeCropping: ends }];

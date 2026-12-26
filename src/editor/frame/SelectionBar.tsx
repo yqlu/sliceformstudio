@@ -1,5 +1,6 @@
 import { Copy, Pencil, RotateCw, SquarePlus, Trash2, Unlink, X } from 'lucide-react';
 import { assertNever } from '../../core/brand.ts';
+import { cropOf } from '../../core/crop/crop.ts';
 import type { DesignIndex } from '../../core/model/designIndex.ts';
 import type { TileDef } from '../../core/model/tile.ts';
 import { ActionButton } from '../actions/ActionButton.tsx';
@@ -11,12 +12,12 @@ import {
   selectNothing,
   turnRight,
 } from '../actions/tiles.ts';
-import { joinableEdges, type PickedEdge } from '../canvas/joinable.ts';
+import { isKeptApartByCrop, joinableEdges, type PickedEdge } from '../canvas/joinable.ts';
 import { sceneOf } from '../canvas/scene.ts';
 import { selectionOf } from '../store/editorState.ts';
 import { editorStore, useEditor } from '../store/editorStore.ts';
 import type { Selection } from '../store/mode.ts';
-import { editMotifLabel, tileNameIn } from '../text/names.ts';
+import { editMotifLabel, groupLabel, tileNameIn } from '../text/names.ts';
 import { Button } from '../ui/button.tsx';
 import { IconButton } from '../ui/icon-button.tsx';
 
@@ -27,8 +28,8 @@ import { IconButton } from '../ui/icon-button.tsx';
 export function SelectionBar() {
   const selection = useEditor(selectionOf);
   const { index } = useEditor(({ design }) => sceneOf(design));
-  const planar = useEditor(({ switches }) => switches.planar);
-  const label = labelFor(selection, index, planar);
+  const linking = useEditor(({ switches }) => switches.linking);
+  const label = labelFor(selection, index, linking);
   const look = 'pointer-events-auto flex min-w-0 items-center border-line bg-popup column:mx-auto';
   return (
     <fieldset
@@ -44,20 +45,25 @@ export function SelectionBar() {
   );
 }
 
-function labelFor(selection: Selection, index: DesignIndex, planar: boolean): string | null {
-  const nextStep = (picked: PickedEdge) =>
-    joinableEdges(index, picked, planar).length > 0
-      ? 'Pick one of the marked edges'
-      : 'No edge on the canvas fits this one';
+function labelFor(selection: Selection, index: DesignIndex, linking: boolean): string | null {
+  const nextStep = (picked: PickedEdge) => {
+    if (joinableEdges(index, picked, linking).length > 0) return 'Pick one of the marked edges';
+    if (!isKeptApartByCrop(index, picked, linking)) return 'No edge on the canvas fits this one';
+    const isCropped = 'tile' in picked && cropOf(index.tile(picked.tile).group) !== null;
+    return linking && isCropped
+      ? 'This group is cropped, so its edges can’t be joined without moving tiles'
+      : 'A group can’t be cropped and have edges joined without moving tiles';
+  };
   switch (selection.kind) {
     case 'none':
       return null;
     case 'tileDef':
       return `${tileNameIn(index.design, index.def(selection.def))} in the palette`;
-    case 'group': {
-      const { length } = index.tiles(selection.group);
-      return length === 1 ? '1 tile' : `Group of ${length} tiles`;
-    }
+    case 'group':
+      return groupLabel(
+        index.tiles(selection.group).length,
+        index.surface(selection.group).groups.length - 1,
+      );
     case 'edge':
       return selection.onto ? 'Press Enter to join these two edges' : nextStep(selection.edge);
     case 'paletteEdge':

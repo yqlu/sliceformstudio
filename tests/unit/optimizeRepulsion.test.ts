@@ -3,14 +3,12 @@ import { defined, degrees, edgeIndex, tileDefId } from '../../src/core/brand.ts'
 import { apply } from '../../src/core/geometry/space.ts';
 import { add, scale, subtract } from '../../src/core/geometry/vector.ts';
 import { shapeEdges } from '../../src/core/model/shape.ts';
-import type { CustomTemplate, TileDef, TileShape } from '../../src/core/model/tile.ts';
-import { followStrands } from '../../src/core/optimize/follow.ts';
-import { leaving } from '../../src/core/optimize/repulsion.ts';
+import { type CustomTemplate, isDrawn, type TileDef, type TileShape } from '../../src/core/model/tile.ts';
 import { readVariable, writeVariable } from '../../src/core/optimize/variables.ts';
 import { templateFrame } from '../../src/core/pattern/customTemplate.ts';
-import { generateStrands } from '../../src/core/pattern/generate.ts';
 import { MOTIF_PARAMETERS } from '../../src/core/pattern/parameters.ts';
 import { openCorpus } from '../support/compare.ts';
+import { drawn, followStrands, generateStrands, leaving } from '../support/drawn.ts';
 import { legacyEdgePenalty, penaltyOfDrawnCorners } from '../support/legacyOptimizer.ts';
 import { farthestOutside } from '../support/optimize.ts';
 import { DESIGNS } from '../support/recordings.ts';
@@ -40,7 +38,7 @@ const custom = (shape: TileShape, template: Partial<CustomTemplate>): TileDef =>
 describe('the penalty for leaving the tile', () => {
   test('is that of the legacy app, except where extended rays meet', () => {
     let different = 0;
-    for (const { name, def } of palette) {
+    for (const { name, def } of palette.filter((one) => isDrawn(one.def))) {
       const [now, legacy] = [leaving(def), legacyEdgePenalty(def)];
       const expected = penaltyOfDrawnCorners(def);
       expect(Math.abs(now - expected), name).toBeLessThan(1e-3 * Math.max(1, expected));
@@ -60,7 +58,7 @@ describe('the penalty for leaving the tile', () => {
         const at = (point: number) => apply(frame, template.controlPoints[point] ?? { x: 0, y: 0 });
         const further = add(at(last - 1), scale(subtract(at(last), at(last - 1)), 5));
         const variable = { kind: 'controlPoint', def: def.id, template: i, point: last } as const;
-        const after = writeVariable(def, variable, [further.x, further.y]);
+        const after = writeVariable(drawn(def), variable, [further.x, further.y]);
         expect(leaving(after), name).toBeCloseTo(leaving(def), 1);
         if (legacyEdgePenalty(after) > legacyEdgePenalty(def) + 10) moved += 1;
       });
@@ -110,7 +108,7 @@ describe('the penalty for leaving the tile', () => {
       for (let angle = min + 1; angle < max; angle += 4) {
         const after: TileDef = { ...def, motif: { ...motif, angle: degrees(angle) } };
         if (!followStrands(def, after)) continue;
-        expect(readVariable(after, { kind: 'motifAngle', def: def.id })).toEqual([angle]);
+        expect(readVariable(drawn(after), { kind: 'motifAngle', def: def.id })).toEqual([angle]);
         expect(farthestOutside(after), `${name} at ${angle}`).toBeLessThan(1e-3);
       }
     }

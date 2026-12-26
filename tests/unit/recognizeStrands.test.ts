@@ -14,12 +14,12 @@ import { apply, compose, identity, invert, rotation, translation } from '../../s
 import type { PaintedStrand } from '../../src/core/model/design.ts';
 import { shapeEdges, shapeVertices } from '../../src/core/model/shape.ts';
 import type { TileDef } from '../../src/core/model/tile.ts';
-import { generateStrands } from '../../src/core/pattern/generate.ts';
 import { finishStrands, type Strand } from '../../src/core/pattern/strand.ts';
 import { withExactTiles } from '../../src/core/recognize/apply.ts';
 import { findSuccessors } from '../../src/core/recognize/strands.ts';
 import type { TileReading } from '../../src/core/recognize/tile.ts';
 import { openCorpus } from '../support/compare.ts';
+import { generateStrands } from '../support/drawn.ts';
 
 const octagon: TileDef = {
   id: tileDefId('octagon'),
@@ -88,9 +88,8 @@ describe('strands are found again', () => {
 test('colors follow them, and parts of a strand are turned with it', () => {
   const { design } = openCorpus('starter/848');
   const [def] = design.palette;
-  const placed = design.groups[0]?.tiles.filter((tile) => tile.def === def?.id) ?? [];
-  const [one, own] = placed.map(({ id }) => id);
-  if (!def || !one || !own) throw new Error('Not enough tiles');
+  const one = design.groups[0]?.tiles.find((tile) => tile.def === def?.id)?.id;
+  if (!def || !one) throw new Error('No tiles');
   const reading: TileReading = {
     def: { ...def },
     shape: { kind: 'regular', sides: shapeVertices(def.shape).length },
@@ -109,20 +108,12 @@ test('colors follow them, and parts of a strand are turned with it', () => {
     ...(part ? { part } : {}),
   });
   const red = { id: colorGroupId('red'), color: defined(hexColor('#f00'), 'color'), name: 'Red' };
-  const groups = design.groups.map((group) => {
-    if (group.kind !== 'measured') return group;
-    return {
-      ...group,
-      tiles: group.tiles.map((tile) => (tile.id === own ? { ...tile, ownStrands: [] } : tile)),
-    };
-  });
   const strips = [
     [on(one, 0, [0, 0.3]), on(one, 1)],
     [on(one, 1, [0.2, 1]), on(one, 2)],
-    [on(own, 0, [0, 0.3])],
   ];
   const changed = withExactTiles(
-    { ...design, groups, colors: [{ ...red, strips }] },
+    { ...design, colors: [{ ...red, strips }] },
     new Map([[def.id, reading]]),
     new Map(),
   );
@@ -132,8 +123,6 @@ test('colors follow them, and parts of a strand are turned with it', () => {
       strips: [
         [on(one, 2, [0.7, 1]), on(one, 0)],
         [on(one, 0, [0.2, 1]), on(one, 1)],
-        // This tile has strands of its own, which stay as they are.
-        [on(own, 0, [0, 0.3])],
       ],
     },
   ]);

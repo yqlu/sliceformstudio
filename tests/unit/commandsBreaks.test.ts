@@ -49,17 +49,17 @@ describe.each([
 
         // Joins as they were called before the break.
         const kept = broken.groups.flatMap(({ id }) =>
-          index.joins(id).map(({ a, b, planar }) => {
+          index.joins(id).map(({ a, b }) => {
             const ends = [a, b].map((end): XY => [defined(place.get(end.tile), 'tile'), end.edge]);
             ends.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
-            return JSON.stringify([...ends, planar]);
+            return JSON.stringify([...ends, true]);
           }),
         );
         const removed = recorded.removed.map((join) => JSON.stringify([...join, true]));
         expect([...kept, ...removed].sort(), where).toEqual(joinList(design, group));
-        const announced = joinsBrokenAt(indexDesign(design), edge).map(({ a, b, planar }) => {
+        const announced = joinsBrokenAt(indexDesign(design), edge).map(({ a, b }) => {
           const ends = [a, b].map((end): XY => [defined(place.get(end.tile), 'tile'), end.edge]);
-          return JSON.stringify([...ends.sort((p, q) => p[0] - q[0] || p[1] - q[1]), planar]);
+          return JSON.stringify([...ends.sort((p, q) => p[0] - q[0] || p[1] - q[1]), true]);
         });
         expect(announced.sort(), where).toEqual(removed.sort());
 
@@ -85,13 +85,12 @@ test('an edge that is not joined cannot be broken', () => {
   expect(joinsBrokenAt(index, command.edge)).toEqual([]);
 });
 
-test('tiles keep their ids, so crop points and colors stay on them', () => {
+test('tiles keep their ids, so colors stay on them', () => {
   const design = settleColors(openCorpus('gallery/foliage_colored').design);
   const index = indexDesign(design);
   const { a } = defined(index.joins(groupAt(design, 0))[0], 'join');
   const broken = mustRun(design, { kind: 'breakEdge', edge: a }, idSource('new'));
-  expect(broken.crop).toEqual(design.crop);
-  // The crop can cut strands in other places now, and pieces of a strip are listed one by one.
+  // Pieces of a strip are listed one by one.
   const strandsOf = ({ colors }: Design) =>
     colors.map(({ color, strips }) => [
       color,

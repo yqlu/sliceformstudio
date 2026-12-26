@@ -1,84 +1,75 @@
-import { assertNever, ok, type Result } from '../brand.ts';
-import { cropRegion } from '../crop/crop.ts';
+import { assertNever, ok } from '../brand.ts';
 import type { Design } from '../model/design.ts';
-import { indexDesign } from '../model/designIndex.ts';
 import { sameData } from '../model/sameData.ts';
 import { settleColors, withHiddenApart } from '../trace/settleColors.ts';
 import { breakEdge } from './breakEdge.ts';
-import type { Command, CommandError } from './command.ts';
+import type { Command, CropChange, Outcome } from './command.ts';
 import { bringToFront, clearCanvas, copyGroup, deleteGroup, placeTile, transformGroup } from './groups.ts';
-import { inferMotifs } from './infer.ts';
 import { joinEdges } from './joinEdges.ts';
 import { joinTouching } from './joinTouching.ts';
+import { linkEdges } from './linkEdges.ts';
 import { setMotifs } from './motifs.ts';
 import { moveColors } from './moveColors.ts';
-import { setColors, setCrop, setSettings } from './strips.ts';
+import { setCrop } from './setCrop.ts';
+import { setColors, setSettings } from './strips.ts';
 import { addTileDef, deleteTileDef, duplicateTileDef } from './tileDefs.ts';
 
 /** One after the other. If one is refused, none counts. In the end, each strip has one color again, see `docs/paint-rules.md`. */
-export function executeAll(
-  design: Design,
-  commands: readonly Command[],
-  newId: () => string,
-): Result<Design, CommandError> {
+export function executeAll(design: Design, commands: readonly Command[], newId: () => string): Outcome {
   if (commands.length === 0) return ok(design);
   const { design: before, hidden: hiddenBefore } = withHiddenApart(design);
   let hidden = hiddenBefore;
   let now = before;
+  let cropChange: CropChange | null = null;
   /** The design with the strands that the colors name. */
   let named = before;
   for (const command of commands) {
-    const isWaiting = GIVES_STRANDS.has(command.kind);
-    if (!isWaiting) now = moveColors(named, now);
+    const namesStrands = NAMES_STRANDS.has(command.kind);
+    if (namesStrands) now = moveColors(named, now);
     const result = change(now, command, newId);
     if (!result.ok) return result;
     now = result.value;
+    cropChange = result.cropChange ?? cropChange;
     // This one puts other colors in the place of those that were apart.
     if (command.kind === 'setColors') ({ design: now, hidden } = withHiddenApart(now));
-    if (!isWaiting) named = now;
+    if (namesStrands) named = now;
   }
   const after = moveColors(named, now);
   const { colors } = hasSameStrips(before, after) ? design : settleColors(after, hidden);
   const settled = { ...after, colors: sameData(colors, design.colors) ? design.colors : colors };
-  return ok(isSame(settled, design) ? design : settled);
+  return { ...ok(isSame(settled, design) ? design : settled), cropChange };
 }
 
 /**
- * After these, colors wait for the next command. A motif that is inferred takes two of them, and after the first its tiles
- * have no strands that could be painted.
+ * These have colors for the strands that are there when it is their turn. Any other command can change strands, and colors
+ * then move at the end, because what an inferred tile has in between doesn't matter.
  */
-const GIVES_STRANDS: ReadonlySet<Command['kind']> = new Set(['setMotifs', 'inferMotifs']);
+const NAMES_STRANDS: ReadonlySet<Command['kind']> = new Set(['setColors', 'copyGroup']);
 
 const isSame = (a: Design, b: Design): boolean =>
   a.palette === b.palette &&
   a.groups === b.groups &&
-  a.crop === b.crop &&
+  a.links === b.links &&
   a.colors === b.colors &&
   a.settings === b.settings;
 
-/** Whether nothing has changed besides the order of the groups and, if there is no crop, their places. */
+/** Whether nothing has changed besides the order of the groups and their places. */
 function hasSameStrips(a: Design, b: Design): boolean {
-  if (a.palette !== b.palette || a.crop !== b.crop || a.colors !== b.colors) return false;
+  if (a.palette !== b.palette || a.links !== b.links || a.colors !== b.colors) return false;
   if (a.groups === b.groups) return true;
   if (a.groups.length !== b.groups.length) return false;
-  // Points on a line cut nothing until one of them moves.
-  const isCropped = [a, b].some((design) => cropRegion(indexDesign(design)) !== null);
   const before = new Map(a.groups.map((group) => [group.id, group]));
   return b.groups.every((group) => {
     const old = before.get(group.id);
-    if (!old || old === group) return old !== undefined;
-    return !isCropped && sameData({ ...old, toCanvas: null }, { ...group, toCanvas: null });
+    return old === group || sameData({ ...old, toCanvas: null }, { ...group, toCanvas: null });
   });
 }
 
 /** `newId` must return a different string each time. */
-export const execute = (
-  design: Design,
-  command: Command,
-  newId: () => string,
-): Result<Design, CommandError> => executeAll(design, [command], newId);
+export const execute = (design: Design, command: Command, newId: () => string): Outcome =>
+  executeAll(design, [command], newId);
 
-function change(design: Design, command: Command, newId: () => string): Result<Design, CommandError> {
+function change(design: Design, command: Command, newId: () => string): Outcome {
   switch (command.kind) {
     case 'addTileDef':
       return ok(addTileDef(design, command.def, newId));
@@ -88,8 +79,6 @@ function change(design: Design, command: Command, newId: () => string): Result<D
       return deleteTileDef(design, command.def);
     case 'setMotifs':
       return setMotifs(design, command.motifs);
-    case 'inferMotifs':
-      return inferMotifs(design);
     case 'placeTile':
       return placeTile(design, command.def, command.at, newId);
     case 'transformGroup':
@@ -104,12 +93,14 @@ function change(design: Design, command: Command, newId: () => string): Result<D
       return ok(clearCanvas(design));
     case 'joinEdges':
       return joinEdges(design, command, newId);
+    case 'linkEdges':
+      return linkEdges(design, command.link);
     case 'breakEdge':
       return breakEdge(design, command.edge, newId);
     case 'joinTouching':
       return ok(joinTouching(design));
     case 'setCrop':
-      return setCrop(design, command.crop);
+      return setCrop(design, command.group, command.crop);
     case 'setColors':
       return setColors(design, command.colors, newId);
     case 'setSettings':

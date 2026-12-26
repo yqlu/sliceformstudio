@@ -17,6 +17,7 @@ import { indexDesign } from '../../src/core/model/designIndex.ts';
 import { shapeEdges } from '../../src/core/model/shape.ts';
 import type { StrandSpec } from '../../src/core/model/tile.ts';
 import { placeStrands } from '../../src/core/pattern/place.ts';
+import type { StrandTable } from '../../src/core/pattern/strandsIn.ts';
 import { type PaintPlace, paintStrip } from '../../src/core/trace/paint.ts';
 import {
   type ColoredStrips,
@@ -26,7 +27,6 @@ import {
   strandsOf,
 } from '../../src/core/trace/recolor.ts';
 import type { TracedGroup } from '../../src/core/trace/strip.ts';
-import type { StrandTable } from '../../src/core/trace/traceGroup.ts';
 import { type RecordedColors, withoutRepetition } from '../support/recordedColors.ts';
 import {
   corpusText,
@@ -124,6 +124,11 @@ const NOW_FOUND: Readonly<Record<string, readonly XY[]>> = {
     [10, 0],
     [10, 1],
   ],
+};
+
+/** Strips in these sessions that a crop cuts out of longer ones and that no slit holds. They are no strips any more. */
+const NOW_LOOSE: Readonly<Record<string, readonly (readonly XY[])[]>> = {
+  'paint-crop cropAndUncrop': [[[5, 1]]],
 };
 
 /** For each recorded strip of a group, the number of the strip that now runs through the same strands. */
@@ -264,7 +269,9 @@ class PaintReplay {
       expect(new Set(others), where).toEqual(new Set(found.map((strand) => [strand])));
       expect(others, where).toHaveLength(found.length);
     } else {
-      expect(traced, where).toEqual(strips);
+      const loose = new Set(NOW_LOOSE[this.#session]?.map((strip) => JSON.stringify(strip)));
+      const held = strips.map((group) => group.filter((strip) => !loose.has(JSON.stringify(strip))));
+      expect(traced, where).toEqual(held);
     }
     const colored = recolorStrips(this.#design.colors, this.#traced);
     if (this.#isEdited) return;

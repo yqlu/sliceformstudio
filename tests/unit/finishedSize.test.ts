@@ -3,10 +3,12 @@ import { expect, test } from 'vitest';
 import { defined } from '../../src/core/brand.ts';
 import { toRadians } from '../../src/core/geometry/numeric.ts';
 import type { Polygon } from '../../src/core/geometry/polygon.ts';
-import { finishedSize, largestBox } from '../../src/core/trace/finishedSize.ts';
+import { type Design, EMPTY_DESIGN } from '../../src/core/model/design.ts';
+import { finishedSize, smallestBox } from '../../src/core/trace/finishedSize.ts';
 import { traceDesign } from '../../src/core/trace/traceDesign.ts';
 import { openExact } from '../support/compare.ts';
 import { recordedScenario } from '../support/recordings.ts';
+import { asOtherNet } from '../support/surfaces.ts';
 import { openStored, traceAll } from '../support/trace.ts';
 
 /** Turned by some degrees. */
@@ -27,29 +29,19 @@ function turned(points: Polygon<'group'>, degrees: number): Polygon<'group'> {
 }
 
 test.each([0, 17, 45, 90, 133.7])('a piece of 40 x 25 px that is turned by %d°', (degrees) => {
-  const size = largestBox([rectangle(40, 25, degrees)]);
+  const size = smallestBox(rectangle(40, 25, degrees));
   expect(size?.length).toBeCloseTo(40, 9);
   expect(size?.width).toBeCloseTo(25, 9);
 });
 
 test.each([0, 45, 90, 133.7])('points on a line that is turned by %d°', (degrees) => {
   const line = [30, 0, 40, 10].map((x) => ({ x, y: 0 }));
-  expect(largestBox([turned(line, degrees)])).toEqual({ length: expect.closeTo(40, 9), width: 0 });
-});
-
-test('the largest group counts', () => {
-  const size = largestBox([
-    rectangle(100, 1),
-    [...rectangle(30, 20), ...rectangle(20, 30)],
-    [],
-    rectangle(10, 10),
-  ]);
-  expect(size).toEqual({ length: 30, width: 30 });
+  expect(smallestBox(turned(line, degrees))).toEqual({ length: expect.closeTo(40, 9), width: 0 });
 });
 
 test('nothing has no size', () => {
-  expect(largestBox([])).toBeNull();
-  expect(largestBox([[]])).toBeNull();
+  expect(smallestBox([])).toBeNull();
+  expect(finishedSize(EMPTY_DESIGN, [])).toBeNull();
 });
 
 /** Tries out many directions. */
@@ -66,7 +58,7 @@ test('no box at any angle is smaller', () => {
   const place = fc.record({ x: fc.integer({ min: -50, max: 50 }), y: fc.integer({ min: -50, max: 50 }) });
   fc.assert(
     fc.property(fc.array(place, { minLength: 3, maxLength: 12 }), (points) => {
-      const size = defined(largestBox([points]), 'size');
+      const size = defined(smallestBox(points) ?? undefined, 'size');
       const smallest = smallestArea(points);
       const area = size.length * size.width;
       expect(size.length).toBeGreaterThanOrEqual(size.width);
@@ -85,6 +77,23 @@ test('Festival is measured straight, though its first tile is turned', () => {
   expect(size?.width).toBeCloseTo(642.5, 1);
 });
 
+test('several groups are pieces of their own, and links make a net of one', () => {
+  const sizeOf = (design: Design) => finishedSize(design, traceDesign(design));
+  const [labyrinth, rampart] = ['old/labyrinth_two_groups', 'gallery/rampart'].map(openExact);
+  if (!labyrinth || !rampart) throw new Error('Missing');
+  const pieces = labyrinth.groups.map((group) => sizeOf({ ...labyrinth, groups: [group] }));
+  const largest = pieces.toSorted((a, b) => (b?.length ?? 0) - (a?.length ?? 0))[0];
+  expect(sizeOf(labyrinth)).toEqual({ ...largest, isOneOfSeveral: true });
+  expect(largest).toMatchObject({ isOneOfSeveral: false, isLinked: false });
+
+  expect(sizeOf(rampart)).toMatchObject({ isOneOfSeveral: false, isLinked: true });
+  // Wherever its parts lie on the canvas, each of them counts by itself.
+  const net = asOtherNet(rampart);
+  const size = sizeOf(net);
+  expect(size).toMatchObject({ isOneOfSeveral: true, isLinked: true });
+  expect(size?.length).toBeLessThan(sizeOf(rampart)?.length ?? 0);
+});
+
 test('it is measured from paper to paper, however wide strips are drawn', () => {
   const { designs } = recordedScenario<{
     readonly designs: readonly { readonly name: string; readonly input: string }[];
@@ -100,7 +109,7 @@ test('it is measured from paper to paper, however wide strips are drawn', () => 
     .lengths.flat()
     .reduce((sum, part) => sum + part, 0);
   // They cross in their middle, at 60°.
-  expect(finishedSize(design, traced)).toEqual({
+  expect(finishedSize(design, traced)).toMatchObject({
     length: expect.closeTo(length, 2),
     width: expect.closeTo(length * Math.sin(toRadians(60)), 2),
   });

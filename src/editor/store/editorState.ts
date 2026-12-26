@@ -1,5 +1,5 @@
-import type { GroupId, HexColor, Result, TileDefId } from '../../core/brand.ts';
-import type { Command, CommandError } from '../../core/commands/command.ts';
+import type { GroupId, HexColor, TileDefId } from '../../core/brand.ts';
+import type { Command, Outcome } from '../../core/commands/command.ts';
 import type { Affine } from '../../core/geometry/space.ts';
 import type { Design } from '../../core/model/design.ts';
 import type { StripRef } from '../../core/trace/recolor.ts';
@@ -62,10 +62,10 @@ export interface Draft {
 
 export interface Switches {
   /**
-   * Edges that are joined next come to lie on each other. If off, they are linked where they are and nothing moves. Says
-   * nothing about the joins that a design already has.
+   * Edges that are joined next are linked where they are, and nothing moves. If off, they come to lie on each other. Says
+   * nothing about the links that a design already has.
    */
-  readonly planar: boolean;
+  readonly linking: boolean;
   /** Offer the motif that continues the strands of the neighbours. */
   readonly inferredMotifs: boolean;
 }
@@ -128,7 +128,7 @@ export interface EditorActions {
     select?: (changed: Design) => Selection,
     step?: StepName,
     brush?: HexColor,
-  ) => Result<Design, CommandError>;
+  ) => Outcome;
   readonly setDraft: (draft: Draft | null) => void;
   /** Puts a group in front of the others. Not an undo step, and nothing that has to be saved. */
   readonly raise: (group: GroupId) => void;
@@ -196,7 +196,7 @@ export const sameContent = (a: Design, b: Design): boolean =>
 /** Whether only paint and the look of strips are different, if anything is. That can't be seen on tiles. */
 // A command only replaces the parts that it changes, and undo brings the old ones back.
 export const sameTiles = (a: Design, b: Design): boolean =>
-  a.palette === b.palette && sameGroups(a.groups, b.groups) && a.crop === b.crop;
+  a.palette === b.palette && sameGroups(a.groups, b.groups) && a.links === b.links;
 
 /** Nobody has opened or made anything yet. The first design may be on its way. */
 export const hasNothing = (state: EditorState): boolean => {

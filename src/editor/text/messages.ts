@@ -1,5 +1,5 @@
 import { assertNever } from '../../core/brand.ts';
-import type { CommandError } from '../../core/commands/command.ts';
+import type { CommandError, CropChange } from '../../core/commands/command.ts';
 import type { OpenError } from '../../core/file/openDesign.ts';
 import { timeAgo } from './time.ts';
 
@@ -20,12 +20,34 @@ export function commandMessage(error: CommandError): string {
       return 'These tiles are already in the same group. Pick an edge of another group.';
     case 'notJoined':
       return 'This edge isn’t joined to anything, so there is nothing to break.';
-    case 'nothingToInfer':
-      return 'No tile on the canvas has an inferred motif. Edit a tile and choose Inferred as its motif first.';
+    case 'noCropArea':
+      return 'A crop needs three corners that aren’t on one line.';
+    case 'croppedAndLinked':
+      return 'A group can’t be cropped and also have edges that are joined without moving tiles. If it has such edges, break them first.';
     default:
       return assertNever(error.kind);
   }
 }
+
+/** What to say when two groups were joined. It doesn't say which of them is the larger one, because they can be equally large. */
+export function cropMessage(change: CropChange): string {
+  switch (change) {
+    case 'oneIsLeft':
+      return 'Each of the two groups had a crop. Only one of them is left, and it counts for all tiles now. Undo brings the other one back.';
+    case 'noneIsLeft':
+      return 'One of the two groups had a crop, and now there is none. Undo brings it back.';
+    case 'hidesTiles':
+      return 'One of the two groups is cropped. That counts for all tiles now, so strips show only inside its crop.';
+    default:
+      return assertNever(change);
+  }
+}
+
+/** What to say after a group was copied together with the others that links connect it to. */
+export const copiedTogetherMessage = (others: number): string =>
+  others === 1
+    ? 'Copied with the group that is joined to it.'
+    : `Copied with the ${others} groups that are joined to it.`;
 
 /** Why inferred motifs can't be turned off. */
 export const INFERRED_IN_USE = 'This design has tiles with an inferred motif. Give them another motif first.';

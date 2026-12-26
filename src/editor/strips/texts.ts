@@ -1,10 +1,20 @@
 import type { HexColor } from '../../core/brand.ts';
+import type { FinishedPiece } from '../../core/trace/finishedSize.ts';
 import type { PaintPlace } from '../../core/trace/paint.ts';
 import { colorName } from '../tracing/swatches.ts';
 
 export function stripCount(count: number, none = 'no strips'): string {
   if (count === 0) return none;
   return count === 1 ? '1 strip' : `${count} strips`;
+}
+
+/** What the numbers next to it are the size of. */
+export function pieceName({
+  isOneOfSeveral,
+  isLinked,
+}: Pick<FinishedPiece, 'isOneOfSeveral' | 'isLinked'>): string {
+  if (isOneOfSeveral) return isLinked ? 'Largest piece, laid flat' : 'Largest piece';
+  return isLinked ? 'Laid flat' : 'Finished piece';
 }
 
 export const stripName = (number: number): string => `Strip ${number}`;

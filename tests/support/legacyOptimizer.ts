@@ -8,10 +8,9 @@ import type { TileDef, TileShape } from '../../src/core/model/tile.ts';
 import type { Constraint, FreeVariable } from '../../src/core/optimize/constraint.ts';
 import { constraintValue } from '../../src/core/optimize/evaluate.ts';
 import type { Vector } from '../../src/core/optimize/search.ts';
-import { strandStops } from '../../src/core/optimize/trial.ts';
 import { sizeOf, writeVariable } from '../../src/core/optimize/variables.ts';
 import { templateFrame } from '../../src/core/pattern/customTemplate.ts';
-import { generateStrands } from '../../src/core/pattern/generate.ts';
+import { drawn, generateStrands, strandStops } from './drawn.ts';
 import { defOf, distanceTo, withMotifs } from './optimize.ts';
 
 // What the legacy search minimized, so that its recorded runs can be followed step by step even where the
@@ -46,7 +45,7 @@ export function designAt(design: Design, variables: readonly FreeVariable[], vec
   return variables.reduce((changed, variable) => {
     const values = vector.slice(used, used + sizeOf(variable));
     used += values.length;
-    const { motif } = writeVariable(defOf(changed, variable.def), variable, values);
+    const { motif } = writeVariable(drawn(defOf(changed, variable.def)), variable, values);
     return withMotifs(changed, [{ def: variable.def, motif }]);
   }, design);
 }

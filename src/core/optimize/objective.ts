@@ -1,7 +1,7 @@
 import { assertNever, defined, err, ok, type Result, type TileDefId } from '../brand.ts';
 import type { Design } from '../model/design.ts';
 import { indexDesign } from '../model/designIndex.ts';
-import type { Motif, TileDef } from '../model/tile.ts';
+import { type DrawnDef, isDrawn, type Motif } from '../model/tile.ts';
 import type { Constraint, FreeVariable, SegmentRef } from './constraint.ts';
 import { evaluate } from './evaluate.ts';
 import { followStrands } from './follow.ts';
@@ -54,22 +54,23 @@ export function createObjective(
   const index = indexDesign(design);
   const variables: FreeVariable[] = [];
   const start: number[] = [];
-  const varied = new Map<TileDefId, TileDef>();
+  const varied = new Map<TileDefId, DrawnDef>();
   for (const [i, constraint] of constraints.entries()) {
     const value = evaluate(asDesigned(index), constraint);
     if (!value.ok) return err({ constraint: i, problem: value.error });
     for (const variable of constraint.vary) {
       if (variables.some((other) => sameVariable(variable, other))) continue;
       const def = index.hasDef(variable.def) ? index.def(variable.def) : undefined;
-      const values = def && readVariable(def, variable);
-      if (!values) return err({ constraint: i, problem: { kind: 'missingVariable', variable } });
+      const values = def && isDrawn(def) ? readVariable(def, variable) : null;
+      if (!def || !isDrawn(def) || !values)
+        return err({ constraint: i, problem: { kind: 'missingVariable', variable } });
       variables.push(variable);
       start.push(...values);
       varied.set(def.id, def);
     }
   }
 
-  const motifsAt = (vector: Vector): ReadonlyMap<TileDefId, TileDef> => {
+  const motifsAt = (vector: Vector): ReadonlyMap<TileDefId, DrawnDef> => {
     const defs = new Map(varied);
     let used = 0;
     for (const variable of variables) {

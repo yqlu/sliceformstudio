@@ -1,7 +1,7 @@
 import { assertNever, defined, degrees } from '../brand.ts';
 import { apply, invert } from '../geometry/space.ts';
 import { shapeEdges } from '../model/shape.ts';
-import type { Motif, TileDef } from '../model/tile.ts';
+import type { DrawnDef, DrawnMotif } from '../model/tile.ts';
 import { templateFrame } from '../pattern/customTemplate.ts';
 import { MOTIF_PARAMETERS } from '../pattern/parameters.ts';
 import type { FreeVariable } from './constraint.ts';
@@ -13,7 +13,7 @@ import type { FreeVariable } from './constraint.ts';
 export const sizeOf = ({ kind }: FreeVariable): number => (kind === 'motifAngle' ? 1 : 2);
 
 /** An angle in degrees, or a control point in px. null when the motif has no such variable. */
-export function readVariable({ shape, motif }: TileDef, variable: FreeVariable): readonly number[] | null {
+export function readVariable({ shape, motif }: DrawnDef, variable: FreeVariable): readonly number[] | null {
   switch (variable.kind) {
     case 'motifAngle':
       return 'angle' in motif ? [motif.angle] : null;
@@ -33,7 +33,7 @@ export function readVariable({ shape, motif }: TileDef, variable: FreeVariable):
  * Whether the angle of a varied motif is one that its slider offers. Files can hold an angle outside of the
  * slider's range. It may stay there or move towards the range, but not further away.
  */
-export function withinRange(original: TileDef, { motif }: TileDef): boolean {
+export function withinRange(original: DrawnDef, { motif }: DrawnDef): boolean {
   if (!('angle' in original.motif) || !('angle' in motif)) return true;
   const { kind, angle } = original.motif;
   const { min, max } = MOTIF_PARAMETERS[kind](shapeEdges(original.shape).length).angle;
@@ -41,11 +41,15 @@ export function withinRange(original: TileDef, { motif }: TileDef): boolean {
 }
 
 /** The definition with one variable set. It must have that variable. */
-export function writeVariable(def: TileDef, variable: FreeVariable, values: readonly number[]): TileDef {
+export function writeVariable(def: DrawnDef, variable: FreeVariable, values: readonly number[]): DrawnDef {
   return { ...def, motif: changedMotif(def, variable, values) };
 }
 
-function changedMotif({ shape, motif }: TileDef, variable: FreeVariable, values: readonly number[]): Motif {
+function changedMotif(
+  { shape, motif }: DrawnDef,
+  variable: FreeVariable,
+  values: readonly number[],
+): DrawnMotif {
   const x = defined(values[0], 'variable');
   switch (variable.kind) {
     case 'motifAngle':

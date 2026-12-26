@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'vitest';
 import { edgeIndex } from '../../src/core/brand.ts';
-import type { TileShape } from '../../src/core/model/tile.ts';
-import { generateStrands } from '../../src/core/pattern/generate.ts';
+import { isDrawn, type TileShape } from '../../src/core/model/tile.ts';
 import { strandsInside } from '../../src/core/pattern/inside.ts';
 import { placeStrands } from '../../src/core/pattern/place.ts';
 import { openCorpus } from '../support/compare.ts';
+import { generateStrands } from '../support/drawn.ts';
 import { DESIGNS, type XY } from '../support/recordings.ts';
 
 /** A square of 100 px without its bottom right quarter. Edges: top, right, bottom of the notch, its side, ... */
@@ -82,7 +82,7 @@ test('a straight strand never leaves a convex tile, however close to a corner it
 
 test('the motifs of all bundled designs are inside their tiles', () => {
   for (const name of DESIGNS) {
-    for (const [i, def] of openCorpus(name).design.palette.entries()) {
+    for (const [i, def] of openCorpus(name).design.palette.filter(isDrawn).entries()) {
       expect(strandsInside(def.shape, generateStrands(def)), `${name} tile ${i}`).toBe(true);
     }
   }

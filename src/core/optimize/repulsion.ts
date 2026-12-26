@@ -4,7 +4,7 @@ import { distanceToSegment } from '../geometry/segment.ts';
 import type { Point } from '../geometry/space.ts';
 import { cross, direction, dot, subtract } from '../geometry/vector.ts';
 import { shapeEdges, shapeVertices } from '../model/shape.ts';
-import type { TileDef, TileShape } from '../model/tile.ts';
+import type { DrawnDef, TileShape } from '../model/tile.ts';
 import { generateStrands } from '../pattern/generate.ts';
 import { middlesOfParts } from '../pattern/inside.ts';
 import { segmentsOf } from '../pattern/strand.ts';
@@ -16,10 +16,10 @@ const CORNER_REPULSION = 50_000;
 const EDGE_MARGIN = 5;
 
 /** What a varied definition adds to the total, to keep its strands apart and inside the tile. */
-export const repulsion = (def: TileDef): number => crowding(def) + leaving(def);
+export const repulsion = (def: DrawnDef): number => crowding(def) + leaving(def);
 
 /** Rises steeply when two corners come close to each other. */
-export function crowding(def: TileDef): number {
+export function crowding(def: DrawnDef): number {
   const corners = strandStops(def).flatMap(({ stops }) =>
     stops.filter((stop) => !stop.crossing).map((stop) => stop.point),
   );
@@ -37,7 +37,7 @@ export function crowding(def: TileDef): number {
  * Rises when a strand of a Custom motif comes close to the edge of the tile, and faster once it is outside.
  * Other motifs don't need it: no angle within their range that keeps the strands takes them out of the tile.
  */
-export function leaving(def: TileDef): number {
+export function leaving(def: DrawnDef): number {
   const { shape, motif } = def;
   if (motif.kind !== 'custom') return 0;
   const notched = hasNotch(shape);

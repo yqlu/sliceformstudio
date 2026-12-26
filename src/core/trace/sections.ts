@@ -15,6 +15,8 @@ export type StripPoint =
       readonly tile: TileStrands;
       readonly strand: number;
       readonly atStart: boolean;
+      /** The strip leaves the tile here. Otherwise it comes in. */
+      readonly leaves: boolean;
       readonly end: StrandEnd;
     }
   | {
@@ -37,12 +39,12 @@ export interface StripSections {
 
 /** In the direction of the strip. */
 function sectionsOfStep(step: Step): readonly Section[] {
-  const { tile, strand } = step;
+  const { tile, strand, reversed } = step;
   const { start, end, vertices, crossings } = strandOf(step);
   const toGroup = (p: Point<'tile'>) => apply(tile.placed.toGroup, p);
   const sections: StripPoint[][] = [];
   let section: StripPoint[] = [
-    { kind: 'end', at: toGroup(start.point), tile, strand, atStart: true, end: start },
+    { kind: 'end', at: toGroup(start.point), tile, strand, atStart: true, leaves: reversed, end: start },
   ];
   vertices.slice(1).forEach((vertex, segment) => {
     crossings.forEach((crossing, i) => {
@@ -54,12 +56,12 @@ function sectionsOfStep(step: Step): readonly Section[] {
     const isLast = segment === vertices.length - 2;
     section.push(
       isLast
-        ? { kind: 'end', at: toGroup(end.point), tile, strand, atStart: false, end }
+        ? { kind: 'end', at: toGroup(end.point), tile, strand, atStart: false, leaves: !reversed, end }
         : { kind: 'corner', at: toGroup(vertex) },
     );
   });
   sections.push(section);
-  return step.reversed ? sections.map((s) => s.toReversed()).reverse() : sections;
+  return reversed ? sections.map((s) => s.toReversed()).reverse() : sections;
 }
 
 /**
@@ -90,23 +92,22 @@ function joinSteps(steps: readonly Step[]): readonly Section[] {
   return sections;
 }
 
-/** The point where they meet is there once, unless the strip jumps at a non-planar join. */
+/** The point where they meet is there once, unless the strip jumps at a link. */
 function goOn(section: Section, next: Section): Section {
   const [end, start] = [defined(section.at(-1), 'end'), defined(next[0], 'start')];
   return [...section, ...(samePlace(end.at, start.at, APART) ? next.slice(1) : next)];
 }
 
-/** Cuts points of a strip apart where it jumps from one tile to another. `isNonPlanar` says whether it can do that at a point. */
+/**
+ * Cuts points of a strip apart where it jumps from one tile to another. `isNonPlanar` says whether an end is at such a link. A
+ * strip can also run straight from one link to the next within a tile.
+ */
 export function splitAtJumps(
   points: readonly StripPoint[],
   isNonPlanar: (point: StripPoint) => boolean,
 ): readonly (readonly StripPoint[])[] {
   const isJump = (one: StripPoint | undefined, other: StripPoint) =>
-    one?.kind === 'end' &&
-    other.kind === 'end' &&
-    one.tile !== other.tile &&
-    isNonPlanar(one) &&
-    isNonPlanar(other);
+    one?.kind === 'end' && one.leaves && isNonPlanar(one) && isNonPlanar(other);
   const starts = points.flatMap((point, i) => (i === 0 || isJump(points[i - 1], point) ? [i] : []));
   return starts.map((start, i) => points.slice(start, starts[i + 1]));
 }

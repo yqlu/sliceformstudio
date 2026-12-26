@@ -1,10 +1,11 @@
 import { defined, err, ok, type Result, type TileDefId, type TileId } from '../brand.ts';
+import { movedCrop } from '../crop/moveCrop.ts';
 import { ringOf } from '../exact/cyclotomicRing.ts';
 import { commonSize, type RingSize, rotationStep } from '../exact/ring.ts';
 import { bestFit } from '../geometry/fit.ts';
 import { near } from '../geometry/numeric.ts';
 import { vertexMean } from '../geometry/polygon.ts';
-import { apply, compose } from '../geometry/space.ts';
+import { apply, compose, invert } from '../geometry/space.ts';
 import { distance } from '../geometry/vector.ts';
 import type { EdgeRef, ExactGroup, Join, MeasuredGroup } from '../model/design.ts';
 import { edgeKey } from '../model/designIndex.ts';
@@ -31,13 +32,13 @@ export type MeasuredReason =
     }
   /** It would take too many numbers to write down a place. */
   | { readonly kind: 'ringTooLarge' }
-  /** Not all tiles are connected by planar joins. */
+  /** Not all tiles are connected by joins. */
   | { readonly kind: 'notConnected' }
   /** These joined edges don't lie on each other exactly. */
   | { readonly kind: 'gaps'; readonly joins: readonly Join[] }
   /** Several edges run from the same place to the same place, so it isn't clear which ones are joined. */
   | { readonly kind: 'stacked'; readonly edges: readonly EdgeRef[] }
-  /** These edges lie on each other and are not joined, or only by a join that isn't planar. */
+  /** These edges lie on each other and are not joined. They can be linked. */
   | { readonly kind: 'notJoined'; readonly joins: readonly Join[] }
   /** A vertex would move by this many px, which is too much for where it is. */
   | { readonly kind: 'moved'; readonly by: number };
@@ -120,11 +121,11 @@ const hardlyMoves = ({ found }: Attempt): boolean => found.ok && found.value.mov
  * Tells whether joined sides are equally long in a choice, which may not have all tiles yet. Otherwise there would soon
  * be too many choices to find the one that fits: six tiles with a side of 1.62 already have 64.
  */
-function joinedSidesFit({ tiles, planarJoins }: MeasuredGroup): (choice: Readings) => boolean {
+function joinedSidesFit({ tiles, joins }: MeasuredGroup): (choice: Readings) => boolean {
   const defOf = new Map(tiles.map(({ id, def }) => [id, def]));
   const sideAt = ({ tile, edge }: EdgeRef) => ({ def: defined(defOf.get(tile), 'joined tile'), edge });
   const pairs = new Map(
-    planarJoins.map((join) => {
+    joins.map((join) => {
       const [a, b] = [sideAt(join.a), sideAt(join.b)];
       return [`${a.def}/${a.edge} ${b.def}/${b.edge}`, [a, b] as const];
     }),
@@ -146,7 +147,7 @@ function joinedSidesFit({ tiles, planarJoins }: MeasuredGroup): (choice: Reading
  * tolerance, it doesn't matter how far its vertices move, as long as everything fits together.
  */
 export function putTogether(
-  { id, toCanvas, tiles, planarJoins, nonPlanarJoins }: MeasuredGroup,
+  { id, toCanvas, crop, tiles, joins: joined }: MeasuredGroup,
   readings: ReadonlyMap<TileDefId, Reading>,
   tolerancePerPx: number,
 ): Result<Assembled, MeasuredReason> {
@@ -155,7 +156,7 @@ export function putTogether(
   if (!ring) return err({ kind: 'ringTooLarge' });
 
   const shapes = new Map(tiles.map((tile) => [tile.id, readingOf(tile.def).shape]));
-  const places = placeTiles(tiles[0]?.id, shapes, planarJoins, ring);
+  const places = placeTiles(tiles[0]?.id, shapes, joined, ring);
   if (places.size < tiles.length) return err({ kind: 'notConnected' });
 
   const placed = tiles.map((tile) => {
@@ -164,19 +165,20 @@ export function putTogether(
   });
   const edgesOf = new Map(placed.map((tile) => [tile.id, tile.edges]));
   const edgeAt = ({ tile, edge }: EdgeRef) => defined(edgesOf.get(tile)?.[edge], 'joined edge');
-  const gaps = planarJoins.filter(({ a, b }) => !lieExactly(edgeAt(a), edgeAt(b), ring));
+  const gaps = joined.filter(({ a, b }) => !lieExactly(edgeAt(a), edgeAt(b), ring));
   if (gaps.length > 0) return err({ kind: 'gaps', joins: gaps });
   const { joins, stacked } = matchEdges(placed);
   if (stacked.length > 0) return err({ kind: 'stacked', edges: stacked });
-  if (joins.length > planarJoins.length) {
-    const known = new Set(planarJoins.flatMap(({ a, b }) => [edgeKey(a), edgeKey(b)]));
+  if (joins.length > joined.length) {
+    const known = new Set(joined.flatMap(({ a, b }) => [edgeKey(a), edgeKey(b)]));
     return err({ kind: 'notJoined', joins: joins.filter(({ a }) => !known.has(edgeKey(a))) });
   }
 
-  const exact = placed.flatMap(({ edges }) => edges.map(({ from }) => pointInGroup(from, ring)));
-  const saved = placed.flatMap(({ def, toGroup }) =>
-    readingOf(def).measured.map((vertex) => apply(toGroup, vertex)),
-  );
+  const moved = placed.map(({ def, toGroup, edges }) => ({
+    before: readingOf(def).measured.map((vertex) => apply(toGroup, vertex)),
+    after: edges.map(({ from }) => pointInGroup(from, ring)),
+  }));
+  const [exact, saved] = [moved.flatMap(({ after }) => after), moved.flatMap(({ before }) => before)];
   const { place, farthest } = bestFit(exact, saved);
   const middle = vertexMean(saved);
   const tooFar = saved
@@ -189,14 +191,13 @@ export function putTogether(
     id,
     ring,
     toCanvas: compose(toCanvas, place),
-    tiles: placed.map(({ id: tile, def, ownStrands, place: { rotation, vertex0 } }) => ({
+    crop: movedCrop(crop, moved, invert(place)),
+    tiles: placed.map(({ id: tile, def, place: { rotation, vertex0 } }) => ({
       id: tile,
       def,
       rotation,
       vertex0,
-      ...(ownStrands ? { ownStrands } : {}),
     })),
-    nonPlanarJoins,
   };
   return ok({ group, moved: farthest });
 }

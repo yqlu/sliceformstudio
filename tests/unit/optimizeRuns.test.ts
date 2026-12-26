@@ -7,10 +7,9 @@ import { constraintValue } from '../../src/core/optimize/evaluate.ts';
 import { createObjective } from '../../src/core/optimize/objective.ts';
 import { optimize, optimizeSteps } from '../../src/core/optimize/optimize.ts';
 import { powell, type Vector } from '../../src/core/optimize/search.ts';
-import { strandStops } from '../../src/core/optimize/trial.ts';
 import { templateFrame } from '../../src/core/pattern/customTemplate.ts';
-import { generateStrands } from '../../src/core/pattern/generate.ts';
 import { expectNear, expectPoint, expectSame } from '../support/compare.ts';
+import { generateStrands, strandStops } from '../support/drawn.ts';
 import { designAt, LEGACY_REFUSED, legacyTotal } from '../support/legacyOptimizer.ts';
 import {
   defOf,

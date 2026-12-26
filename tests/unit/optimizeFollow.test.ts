@@ -2,13 +2,11 @@ import { describe, expect, test } from 'vitest';
 import { defined, degrees, edgeIndex, strandIndex, tileDefId } from '../../src/core/brand.ts';
 import type { Design } from '../../src/core/model/design.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
-import type { CustomTemplate, TileDef } from '../../src/core/model/tile.ts';
+import { type CustomTemplate, isDrawn, type TileDef } from '../../src/core/model/tile.ts';
 import type { Constraint } from '../../src/core/optimize/constraint.ts';
-import { followStrands } from '../../src/core/optimize/follow.ts';
 import { createObjective, type Objective, REFUSED } from '../../src/core/optimize/objective.ts';
-import { strandStops } from '../../src/core/optimize/trial.ts';
-import { generateStrands } from '../../src/core/pattern/generate.ts';
 import { openCorpus } from '../support/compare.ts';
+import { followStrands, generateStrands, strandStops, strandsOn } from '../support/drawn.ts';
 import {
   allTiles,
   defOf,
@@ -45,7 +43,7 @@ const numbers = (def: TileDef) => [...generateStrands(def).keys()];
 /** The score of a run that varies the angle of one definition, and measures another tile if there is one. */
 function varyingAngle(design: Design, def: TileDef): Objective['scoreAt'] {
   const drawn = allTiles(design).filter(
-    (tile) => !tile.ownStrands && generateStrands(defOf(design, tile.def)).length > 0,
+    ({ id, def: own }) => isDrawn(defOf(design, own)) && strandsOn(design, id).strands.length > 0,
   );
   const tile = defined(drawn.find((other) => other.def !== def.id) ?? drawn[0], 'tile');
   const segment = { strand: { tile: tile.id, strand: strandIndex(0) }, from: 0, to: 1 };

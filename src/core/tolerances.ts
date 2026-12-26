@@ -86,6 +86,12 @@ export const PAINTED = {
 export const LEAST_PAPER = 0.5;
 
 /**
+ * px, 1.4 mm on the sheet. If a crop line leaves less paper than this behind the last slit of a strip, that may tear, so the
+ * strip is extended as at a crossing. In all cropped designs here, there are at least 6 px.
+ */
+export const LEAST_BEHIND_SLIT = 4;
+
+/**
  * Fraction of a segment. Strands that meet this close to an end of one only touch there, and the paper gets no slit. The
  * search of the optimizer and motifs that are being dragged have meetings at any distance, so this is a limit and no gap.
  */
@@ -114,6 +120,15 @@ export const TYPED_GAP = 0.05;
 
 /** px, 0.07 mm on paper. A rectangle that someone typed with 1.41 for √2 needs 0.11. */
 const MOVE = 0.25;
+
+/**
+ * px. In groups of old files, joined edges that are nearer to each other than this were meant to touch. One tiling with rounded
+ * sizes has gaps of 1.2 to 1.6 px. Edges that somebody linked where they were are over 1,100 px apart in all designs here.
+ */
+export const MEANT_TO_TOUCH = 5;
+
+/** px. Two strands that are at most this far apart, for longer than the other number, run in the same place. */
+export const ON_EACH_OTHER = { apart: 0.1, along: APART } as const;
 
 /** How far things may move when a file with rounded positions gets exact ones. */
 export const RECOGNIZE = {

@@ -3,9 +3,10 @@
 import { describe, expect, test } from 'vitest';
 import { defined, edgeIndex } from '../../src/core/brand.ts';
 import { contains, isFilled } from '../../src/core/geometry/polygon.ts';
-import type { CropPoint, Design } from '../../src/core/model/design.ts';
+import type { Design } from '../../src/core/model/design.ts';
+import type { StrandTable } from '../../src/core/pattern/strandsIn.ts';
 import { outlineStrips } from '../../src/core/trace/outline.ts';
-import type { StrandTable } from '../../src/core/trace/traceGroup.ts';
+import { cropped as croppedTo, type SpotRef } from '../support/crops.ts';
 import { outlinesOneByOne } from '../support/oneByOne.ts';
 import type { XY } from '../support/recordings.ts';
 import { outlineDistance, traceAll } from '../support/trace.ts';
@@ -31,14 +32,14 @@ type Corner =
 /** A drawing cropped to the hull of some corners, midpoints and centres of its tiles. */
 function cropped(tiles: readonly DrawnTile[], corners: readonly Corner[]) {
   const { design, strands } = drawDesign(tiles);
-  const points = corners.map((corner): CropPoint => {
+  const spots = corners.map((corner): SpotRef => {
     const tile = defined(design.groups[0]?.tiles[corner[1]], 'tile').id;
     if (corner[0] === 'center') return { kind: 'center', tile };
     if (corner[0] === 'vertex') return { kind: 'vertex', tile, vertex: corner[2] };
     const sides = defined(tiles[corner[1]], 'drawn tile').corners.length;
     return { kind: 'edgeMidpoint', edge: { tile, edge: edgeIndex(corner[2], sides) } };
   });
-  return { design: { ...design, crop: { enabled: true, points } }, strands };
+  return { design: croppedTo(design, spots), strands };
 }
 
 /** Cuts tile 0 in half along y = 50. Tile 1 is above it, so that no crop line is on an edge of tile 0. */
@@ -150,17 +151,21 @@ describe('what covers the end of a strip', () => {
         [721, 100],
       ],
     ];
+    // It has a slit of its own, or it would be no strip.
+    const across: XY[] = [
+      [660, 0],
+      [640, 100],
+    ];
     const outlinesOf = (...strands: Polylines) => {
       // The third strand touches the other two, so what counts here shows only if each is drawn alone.
       const drawing = cropped([wide(0, strands), wide(-100, [])], TOP_HALF);
       const { strips, outlines } = trace(drawing, outlinesOneByOne);
       expect(strips.slice(-2).every(({ extended }) => extended.end)).toBe(true);
-      expect(strips.slice(0, -2).some(({ extended }) => extended.end)).toBe(false);
       return outlines;
     };
     // Without the third strand, the first one of the two goes under, and is cut in two.
     expect(outlinesOf(...pair).map((outline) => outline.length)).toEqual([2, 1]);
-    expect(outlinesOf(beside, ...pair).slice(1)).toEqual(outlinesOf(...pair));
+    expect(outlinesOf(beside, across, ...pair).slice(2)).toEqual(outlinesOf(...pair));
   });
 
   test('nothing, if every strand that it crossed at an edge was cropped away', () => {
@@ -583,7 +588,7 @@ test('a loop that crosses one strip twice goes under it once', () => {
   expect(outlineDistance(defined(outlines[1], 'outline'), level)).toBeLessThan(0.002);
 });
 
-describe('strips that end less than a pixel behind a crossing', () => {
+describe('strips that end right behind a crossing', () => {
   // The legacy app cuts the slit and ends the strip right after it, as if there were no crossing.
   /** Two strands that cross at (50, height), one from the left to the right and one the other way. */
   const crossingAt = (height: number, bottom: number): Polylines => {
@@ -680,11 +685,49 @@ describe('strips that end less than a pixel behind a crossing', () => {
       { start: true, end: false },
       { start: true, end: false },
     ]);
-    const further = croppedInTheMiddle(crossingAt(48.5, 100), []);
-    expect(trace(further).strips.map(({ extended }) => extended)).toEqual([
-      { start: false, end: false },
-      { start: false, end: false },
-    ]);
+  });
+
+  test('up to 4 px behind it at a crop line, and up to 1 px where the strand ends by itself', () => {
+    const extendedAt = (...crossing: Parameters<typeof crossingAt>) =>
+      trace(croppedInTheMiddle(crossingAt(...crossing), [])).strips.map(({ extended }) => extended.end);
+    expect(extendedAt(46.4, 100)).toEqual([true, true]);
+    expect(extendedAt(46.2, 100)).toEqual([false, false]);
+    const whole = (y: number) =>
+      trace(drawDesign([{ corners: box(0, 0, 100, 50), strands: crossingAt(y, 50) }])).strips.map(
+        ({ extended }) => extended.end,
+      );
+    expect(whole(49.2)).toEqual([true, true]);
+    expect(whole(48.9)).toEqual([false, false]);
+  });
+
+  test('also if the only slit is at the other end', () => {
+    /** Near its tip, a level strand crosses an upright one right on one crop line, and ends at the other one. */
+    const acrossTheTip = (width: number) => {
+      const [x, y] = [50 - width / 2, 50 - 1.5 * width];
+      const upright: readonly XY[] = [
+        [x, 0],
+        [x, 100],
+      ];
+      const level: readonly XY[] = [
+        [0, y],
+        [100, y],
+      ];
+      const tiles = [square(0, 0, [upright, level]), square(0, -100, [])];
+      const { strips } = trace(
+        cropped(tiles, [
+          ['vertex', 1, 0],
+          ['vertex', 1, 1],
+          ['center', 0],
+        ]),
+      );
+      const { extended, lengths } = defined(
+        strips.find(({ path }) => path === '0:1'),
+        'strip',
+      );
+      return { extended, lengths };
+    };
+    expect(acrossTheTip(3)).toEqual({ extended: { start: true, end: true }, lengths: [[15, 18]] });
+    expect(acrossTheTip(5)).toEqual({ extended: { start: true, end: false }, lengths: [[15, 5]] });
   });
 });
 

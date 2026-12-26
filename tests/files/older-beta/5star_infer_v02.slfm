@@ -1,0 +1,239 @@
+{
+  "version": "1.0-beta",
+  "palette": [
+    {"shape":{"kind":"regular","sides":10},"motif":{"kind":"star","angle":67.7,"depth":3}},
+    {
+      "shape": {
+        "kind": "exact",
+        "angles": [
+          {"num":6,"den":5},
+          {"num":2,"den":5},
+          {"num":2,"den":5},
+          {"num":6,"den":5},
+          {"num":2,"den":5},
+          {"num":2,"den":5}
+        ],
+        "lengths": [
+          {"integer":1,"cosines":[],"denominator":1},
+          {"integer":1,"cosines":[],"denominator":1},
+          {"integer":1,"cosines":[],"denominator":1},
+          {"integer":1,"cosines":[],"denominator":1},
+          {"integer":1,"cosines":[],"denominator":1},
+          {"integer":1,"cosines":[],"denominator":1}
+        ]
+      },
+      "motif": {"kind":"infer"},
+      "turn": -0.3141592653589793
+    }
+  ],
+  "groups": [
+    {
+      "kind": "exact",
+      "toCanvas": {"a":-0.9999999999999998,"b":6.106226635438361e-16,"c":-3.885780586188048e-16,"d":-0.9999999999999999,"e":672.6722442626954,"f":265.8841768587625},
+      "ring": {"order":5,"denominator":1},
+      "tiles": [
+        {"def":"0","rotation":0,"vertex0":[0,0,0,0]},
+        {
+          "def": "1",
+          "rotation": 5,
+          "vertex0": [2,1,1,1],
+          "ownStrands": [
+            {
+              "start": {"edge":5,"proportion":0.5},
+              "end": {"edge":4,"proportion":0.5},
+              "path": {"kind":"absolute","points":[{"x":-30.14067831179571,"y":-15.821380669995799}]}
+            },
+            {
+              "start": {"edge":4,"proportion":0.5},
+              "end": {"edge":3,"proportion":0.5},
+              "path": {"kind":"absolute","points":[{"x":-33.68389524738467,"y":-4.9164800786024125}]}
+            },
+            {
+              "start": {"edge":2,"proportion":0.5},
+              "end": {"edge":1,"proportion":0.5},
+              "path": {"kind":"absolute","points":[{"x":30.14067831179571,"y":15.821380669995799}]}
+            },
+            {
+              "start": {"edge":1,"proportion":0.5},
+              "end": {"edge":0,"proportion":0.5},
+              "path": {"kind":"absolute","points":[{"x":33.683895247384676,"y":4.9164800786024125}]}
+            },
+            {
+              "start": {"edge":5,"proportion":0.5},
+              "end": {"edge":3,"proportion":0.5},
+              "path": {"kind":"absolute","points":[{"x":-21.38554720008221,"y":-6.948585398014961}]}
+            },
+            {
+              "start": {"edge":2,"proportion":0.5},
+              "end": {"edge":0,"proportion":0.5},
+              "path": {"kind":"absolute","points":[{"x":21.385547200082208,"y":6.948585398014975}]}
+            }
+          ]
+        },
+        {"def":"0","rotation":9,"vertex0":[2,2,1,0]},
+        {"def":"0","rotation":6,"vertex0":[1,2,1,0]},
+        {"def":"0","rotation":2,"vertex0":[2,2,1,1]},
+        {
+          "def": "1",
+          "rotation": 8,
+          "vertex0": [2,2,2,2],
+          "ownStrands": [
+            {
+              "start": {"edge":5,"proportion":0.5},
+              "end": {"edge":4,"proportion":0.5},
+              "path": {"kind":"absolute","points":[{"x":-30.14067831179571,"y":-15.821380669995799}]}
+            },
+            {
+              "start": {"edge":4,"proportion":0.5},
+              "end": {"edge":3,"proportion":0.5},
+              "path": {"kind":"absolute","points":[{"x":-33.68389524738467,"y":-4.9164800786024125}]}
+            },
+            {
+              "start": {"edge":2,"proportion":0.5},
+              "end": {"edge":1,"proportion":0.5},
+              "path": {"kind":"absolute","points":[{"x":30.14067831179571,"y":15.821380669995799}]}
+            },
+            {
+              "start": {"edge":1,"proportion":0.5},
+              "end": {"edge":0,"proportion":0.5},
+              "path": {"kind":"absolute","points":[{"x":33.683895247384676,"y":4.9164800786024125}]}
+            },
+            {
+              "start": {"edge":5,"proportion":0.5},
+              "end": {"edge":3,"proportion":0.5},
+              "path": {"kind":"absolute","points":[{"x":-21.38554720008221,"y":-6.948585398014961}]}
+            },
+            {
+              "start": {"edge":2,"proportion":0.5},
+              "end": {"edge":0,"proportion":0.5},
+              "path": {"kind":"absolute","points":[{"x":21.385547200082208,"y":6.948585398014975}]}
+            }
+          ]
+        },
+        {"def":"0","rotation":9,"vertex0":[1,4,1,2]},
+        {"def":"0","rotation":2,"vertex0":[1,4,1,3]},
+        {"def":"0","rotation":8,"vertex0":[4,2,3,0]},
+        {
+          "def": "1",
+          "rotation": 1,
+          "vertex0": [4,2,4,0],
+          "ownStrands": [
+            {
+              "start": {"edge":5,"proportion":0.5},
+              "end": {"edge":4,"proportion":0.5},
+              "path": {"kind":"absolute","points":[{"x":-30.14067831179571,"y":-15.821380669995799}]}
+            },
+            {
+              "start": {"edge":4,"proportion":0.5},
+              "end": {"edge":3,"proportion":0.5},
+              "path": {"kind":"absolute","points":[{"x":-33.68389524738467,"y":-4.9164800786024125}]}
+            },
+            {
+              "start": {"edge":2,"proportion":0.5},
+              "end": {"edge":1,"proportion":0.5},
+              "path": {"kind":"absolute","points":[{"x":30.14067831179571,"y":15.821380669995799}]}
+            },
+            {
+              "start": {"edge":1,"proportion":0.5},
+              "end": {"edge":0,"proportion":0.5},
+              "path": {"kind":"absolute","points":[{"x":33.683895247384676,"y":4.9164800786024125}]}
+            },
+            {
+              "start": {"edge":5,"proportion":0.5},
+              "end": {"edge":3,"proportion":0.5},
+              "path": {"kind":"absolute","points":[{"x":-21.38554720008221,"y":-6.948585398014961}]}
+            },
+            {
+              "start": {"edge":2,"proportion":0.5},
+              "end": {"edge":0,"proportion":0.5},
+              "path": {"kind":"absolute","points":[{"x":21.385547200082208,"y":6.948585398014975}]}
+            }
+          ]
+        },
+        {"def":"0","rotation":0,"vertex0":[4,3,4,0]},
+        {"def":"0","rotation":6,"vertex0":[4,2,2,-1]},
+        {
+          "def": "1",
+          "rotation": 9,
+          "vertex0": [5,2,2,-1],
+          "ownStrands": [
+            {
+              "start": {"edge":5,"proportion":0.5},
+              "end": {"edge":4,"proportion":0.5},
+              "path": {"kind":"absolute","points":[{"x":-30.14067831179571,"y":-15.821380669995799}]}
+            },
+            {
+              "start": {"edge":4,"proportion":0.5},
+              "end": {"edge":3,"proportion":0.5},
+              "path": {"kind":"absolute","points":[{"x":-33.68389524738467,"y":-4.9164800786024125}]}
+            },
+            {
+              "start": {"edge":2,"proportion":0.5},
+              "end": {"edge":1,"proportion":0.5},
+              "path": {"kind":"absolute","points":[{"x":30.14067831179571,"y":15.821380669995799}]}
+            },
+            {
+              "start": {"edge":1,"proportion":0.5},
+              "end": {"edge":0,"proportion":0.5},
+              "path": {"kind":"absolute","points":[{"x":33.683895247384676,"y":4.9164800786024125}]}
+            },
+            {
+              "start": {"edge":5,"proportion":0.5},
+              "end": {"edge":3,"proportion":0.5},
+              "path": {"kind":"absolute","points":[{"x":-21.38554720008221,"y":-6.948585398014961}]}
+            },
+            {
+              "start": {"edge":2,"proportion":0.5},
+              "end": {"edge":0,"proportion":0.5},
+              "path": {"kind":"absolute","points":[{"x":21.385547200082208,"y":6.948585398014975}]}
+            }
+          ]
+        },
+        {"def":"0","rotation":8,"vertex0":[6,1,3,-2]},
+        {
+          "def": "1",
+          "rotation": 2,
+          "vertex0": [4,1,1,-1],
+          "ownStrands": [
+            {
+              "start": {"edge":5,"proportion":0.5},
+              "end": {"edge":4,"proportion":0.5},
+              "path": {"kind":"absolute","points":[{"x":-30.14067831179571,"y":-15.821380669995799}]}
+            },
+            {
+              "start": {"edge":4,"proportion":0.5},
+              "end": {"edge":3,"proportion":0.5},
+              "path": {"kind":"absolute","points":[{"x":-33.68389524738467,"y":-4.9164800786024125}]}
+            },
+            {
+              "start": {"edge":2,"proportion":0.5},
+              "end": {"edge":1,"proportion":0.5},
+              "path": {"kind":"absolute","points":[{"x":30.14067831179571,"y":15.821380669995799}]}
+            },
+            {
+              "start": {"edge":1,"proportion":0.5},
+              "end": {"edge":0,"proportion":0.5},
+              "path": {"kind":"absolute","points":[{"x":33.683895247384676,"y":4.9164800786024125}]}
+            },
+            {
+              "start": {"edge":5,"proportion":0.5},
+              "end": {"edge":3,"proportion":0.5},
+              "path": {"kind":"absolute","points":[{"x":-21.38554720008221,"y":-6.948585398014961}]}
+            },
+            {
+              "start": {"edge":2,"proportion":0.5},
+              "end": {"edge":0,"proportion":0.5},
+              "path": {"kind":"absolute","points":[{"x":21.385547200082208,"y":6.948585398014975}]}
+            }
+          ]
+        },
+        {"def":"0","rotation":5,"vertex0":[4,1,1,-2]}
+      ],
+      "nonPlanarJoins": []
+    }
+  ],
+  "crop": {"enabled":true,"points":[]},
+  "colors": [],
+  "settings": {"thickness":5,"extension":0.3,"outline":true,"stripHeight":15,"widthFactor":1.2,"interSpacing":15,"printWidth":2880,"printHeight":1620},
+  "view": {"a":1,"b":0,"c":0,"d":1,"e":0,"f":0}
+}

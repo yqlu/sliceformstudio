@@ -5,11 +5,11 @@ import { apply, type Point } from '../../src/core/geometry/space.ts';
 import { distance } from '../../src/core/geometry/vector.ts';
 import type { Design } from '../../src/core/model/design.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
-import { extendedEnds, pathOf } from '../../src/core/trace/path.ts';
+import { DesignStrands, type StrandTable } from '../../src/core/pattern/strandsIn.ts';
+import { pathOf } from '../../src/core/trace/path.ts';
 import type { Strip, TracedGroup } from '../../src/core/trace/strip.ts';
-import { lengthsOfPath } from '../../src/core/trace/stripLengths.ts';
+import { lengthsOfPath, withExtensions } from '../../src/core/trace/stripLengths.ts';
 import { strandsToTrace } from '../../src/core/trace/tileStrands.ts';
-import type { StrandTable } from '../../src/core/trace/traceGroup.ts';
 import { expectSame } from './compare.ts';
 import { type Passage, passagesOf } from './passages.ts';
 
@@ -30,12 +30,16 @@ type Step = Strip['path'][number];
  */
 export function writtenLike(wanted: TracedWith, actual: TracedWith, tolerance: number): TracedGroup {
   const { design, strands, group } = actual;
+  const index = indexDesign(design);
   const strandIn = matchStrands(wanted, actual, tolerance);
   const stripOf = new Map(
     group.strips.flatMap((strip) => strip.path.map((step) => [nameOf(step), strip] as const)),
   );
   const tiles = new Map(
-    strandsToTrace(indexDesign(design), group.group, strands).map((tile) => [tile.placed.id, tile]),
+    strandsToTrace(index, index.surface(group.group), new DesignStrands(index, strands)).map((tile) => [
+      tile.placed.id,
+      tile,
+    ]),
   );
   expect(group.strips.length).toBe(wanted.group.strips.length);
   const originals: Strip[] = [];
@@ -46,8 +50,11 @@ export function writtenLike(wanted: TracedWith, actual: TracedWith, tolerance: n
     originals.push(original);
     const { startsOver, closed } = strip;
     const again = pathOf({ ...original, path }, tiles);
-    const lengths = lengthsOfPath(again, design.settings.extension * EDGE_UNIT);
-    return { index: stripIndex(i), path, closed, startsOver, extended: extendedEnds(again), lengths };
+    const { start, end } = original.extended;
+    const extended = isBackwards(path, original) ? { start: end, end: start } : original.extended;
+    const extension = design.settings.extension * EDGE_UNIT;
+    const lengths = withExtensions(again, lengthsOfPath(again), extended, extension);
+    return { index: stripIndex(i), path, closed, startsOver, extended, lengths };
   });
   expect(new Set(originals).size).toBe(originals.length);
   const rewritten = { ...group, strips };
@@ -67,6 +74,12 @@ export function writtenLike(wanted: TracedWith, actual: TracedWith, tolerance: n
 }
 
 const nameOf = ({ strand: { tile, strand } }: Step): string => `${tile}/${strand}`;
+
+/** Of an open strip. */
+const isBackwards = ([first]: readonly Step[], { path }: Strip): boolean => {
+  const last = path.at(-1);
+  return Boolean(first && last && nameOf(first) === nameOf(last) && first.reversed !== last.reversed);
+};
 
 /** Whether a path is that of a strip, perhaps the other way, and from another strand on if it is a loop. */
 function isSameWalk(path: readonly Step[], { path: other, closed }: Strip): boolean {

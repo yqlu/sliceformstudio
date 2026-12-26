@@ -66,8 +66,8 @@ function designOf(tiles: readonly ExactTile[], change: Partial<ExactGroup> = {})
         id: groupId('group'),
         ring: RING,
         toCanvas: identity(),
+        crop: null,
         tiles,
-        nonPlanarJoins: [],
         ...change,
       },
     ],
@@ -159,7 +159,7 @@ describe('tiles in an exact group', () => {
         expect(problems.length > 0).toBe(runsAlong);
         if (runsAlong) return;
         sound++;
-        for (const { a, b } of asked) expect(index.partner(a)).toEqual({ edge: b, planar: true });
+        for (const { a, b } of asked) expect(index.partner(a)).toEqual({ edge: b, isLink: false });
         for (const one of edges) {
           const other = edges.find(
             ({ line }) => samePlace(line[0], one.line[1], APART) && samePlace(line[1], one.line[0], APART),
@@ -289,14 +289,12 @@ describe('validateDesign finds', () => {
     expect(validateDesign(design)[0]).toContain('runs along another one');
   });
 
-  test('edges that are joined by their place and once more', () => {
+  test('edges that are joined by their place and linked', () => {
     const touching = { a: edgeAt(sound, [0, 0, 0]), b: edgeAt(sound, [0, 1, 0]) };
-    expect(validateDesign(changed({ nonPlanarJoins: [touching] }))).toHaveLength(2);
+    expect(validateDesign({ ...sound, links: [touching] })).toHaveLength(2);
     const loose = { a: edgeAt(sound, [0, 0, 1]), b: edgeAt(sound, [0, 2, 0]) };
-    expect(validateDesign(changed({ nonPlanarJoins: [loose] }))).toEqual([]);
-    expect(indexDesign(changed({ nonPlanarJoins: [loose] })).partner(loose.a)).toEqual({
-      edge: loose.b,
-      planar: false,
-    });
+    const linked = { ...sound, links: [loose] };
+    expect(validateDesign(linked)).toEqual([]);
+    expect(indexDesign(linked).partner(loose.a)).toEqual({ edge: loose.b, isLink: true });
   });
 });

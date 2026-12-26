@@ -1,6 +1,6 @@
-import type { EdgeIndex, GroupId, TileDefId } from '../brand.ts';
+import type { EdgeIndex, GroupId, Result, TileDefId } from '../brand.ts';
 import type { Affine } from '../geometry/space.ts';
-import type { ColorGroup, Crop, EdgeRef, StripSettings } from '../model/design.ts';
+import type { ColorGroup, Crop, Design, EdgeRef, Join, StripSettings } from '../model/design.ts';
 import type { Motif, TileDef } from '../model/tile.ts';
 
 export type Command =
@@ -19,19 +19,27 @@ export type Command =
   | { readonly kind: 'transformGroup'; readonly group: GroupId; readonly toCanvas: Affine<'group', 'canvas'> }
   /** What is later in the list covers what is earlier: groups on the canvas, and tiles in a group. */
   | { readonly kind: 'bringToFront'; readonly group: GroupId }
-  | { readonly kind: 'copyGroup' | 'deleteGroup'; readonly group: GroupId }
+  /** A copy takes along everything that is linked to the group, and the one of the group itself comes last. */
+  | { readonly kind: 'copyGroup'; readonly group: GroupId }
+  | { readonly kind: 'deleteGroup'; readonly group: GroupId }
   | {
+      /**
+       * The group of the moving edge comes to lie against the fixed one, and the two groups become one. The larger one says
+       * how it is cropped, if at all.
+       */
       readonly kind: 'joinEdges';
       readonly fixed: EdgeRef;
-      readonly planar: boolean;
       /** From the palette: add a copy, already joined. */
       readonly moving: EdgeRef | { readonly def: TileDefId; readonly edge: EdgeIndex };
     }
+  /** Glues two edges where they are. Nothing moves, and groups stay as they are. */
+  | { readonly kind: 'linkEdges'; readonly link: Join }
+  /** A link just goes. A join takes others along, if it takes more to split the group in two. */
   | { readonly kind: 'breakEdge'; readonly edge: EdgeRef }
   /** Joins the edges of each group that lie on each other. Tiles with rounded sizes can have missed some. */
   | { readonly kind: 'joinTouching' }
-  | { readonly kind: 'inferMotifs' | 'clearCanvas' }
-  | { readonly kind: 'setCrop'; readonly crop: Crop }
+  | { readonly kind: 'clearCanvas' }
+  | { readonly kind: 'setCrop'; readonly group: GroupId; readonly crop: Crop | null }
   | { readonly kind: 'setColors'; readonly colors: readonly ColorGroup[] }
   | { readonly kind: 'setSettings'; readonly settings: Partial<StripSettings> };
 
@@ -42,10 +50,24 @@ export type CommandError = {
     | 'edgeLengthMismatch'
     /** One of the two edges has a partner. An edge has at most one. */
     | 'edgeAlreadyJoined'
-    /** Both edges are in one group, so none of them can move to the other. Planar mode has to be off for that. */
+    /** Both edges are in one group, so none of them can move to the other. They can only be linked. */
     | 'alreadyConnected'
     /** The edge to break has no partner. */
     | 'notJoined'
-    /** No tile on the canvas has an inferred motif. */
-    | 'nothingToInfer';
+    /** Fewer than three corners for a crop, or all on one line. */
+    | 'noCropArea'
+    /** A group would have a crop that is on, and links. A crop is an outline on the flat drawing, and linked edges have none. */
+    | 'croppedAndLinked';
 };
+
+/** What joining two groups did to their crops, or to what can be seen, without anybody asking for it. */
+export type CropChange =
+  /** Both had one, and only that of the larger group is left. */
+  | 'oneIsLeft'
+  /** Only the smaller group had one, and it is gone. */
+  | 'noneIsLeft'
+  /** The crop of the larger group hides whole tiles of the other one, which wasn't cropped. */
+  | 'hidesTiles';
+
+/** What came of commands. */
+export type Outcome = Result<Design, CommandError> & { readonly cropChange?: CropChange | null };

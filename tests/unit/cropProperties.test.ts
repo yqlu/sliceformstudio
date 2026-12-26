@@ -1,8 +1,8 @@
 import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { defined } from '../../src/core/brand.ts';
-import { type CropRegion, cropStrands } from '../../src/core/crop/crop.ts';
-import { convexHull } from '../../src/core/crop/hull.ts';
+import { cropStrands } from '../../src/core/crop/crop.ts';
+import { convexHull } from '../../src/core/geometry/hull.ts';
 import { type Polygon, polygonEdges } from '../../src/core/geometry/polygon.ts';
 import { distanceToSegment } from '../../src/core/geometry/segment.ts';
 import {
@@ -19,7 +19,7 @@ import { indexDesign } from '../../src/core/model/designIndex.ts';
 import { shapeEdges, shapeVertices } from '../../src/core/model/shape.ts';
 import type { TileShape } from '../../src/core/model/tile.ts';
 import { type Strand, segmentsOf } from '../../src/core/pattern/strand.ts';
-import { expectNear, openCorpus } from '../support/compare.ts';
+import { expectNear } from '../support/compare.ts';
 import {
   chord,
   depthBehind,
@@ -28,7 +28,8 @@ import {
   placedTiles,
   uncroppedStrands,
 } from '../support/crop.ts';
-import { DESIGNS } from '../support/recordings.ts';
+import { corpusText, DESIGNS } from '../support/recordings.ts';
+import { openStored } from '../support/trace.ts';
 
 interface Tile {
   readonly name: string;
@@ -38,7 +39,7 @@ interface Tile {
 
 /** One of each kind of tile that is on a canvas in the corpus. */
 const TILES: readonly Tile[] = DESIGNS.filter((name) => !name.endsWith('_colored')).flatMap((name) => {
-  const { design, storedStrands } = openCorpus(name);
+  const { design, storedStrands } = openStored(corpusText(name));
   const byDef = new Map(placedTiles(indexDesign(design)).map((placed) => [placed.def.id, placed]));
   return [...byDef.values()].flatMap((placed, i) => {
     const strands = uncroppedStrands(placed, storedStrands);
@@ -48,24 +49,23 @@ const TILES: readonly Tile[] = DESIGNS.filter((name) => !name.endsWith('_colored
 
 const reach = ({ shape }: Tile): number => Math.max(...shapeVertices(shape).map(norm));
 
-const placement: fc.Arbitrary<Affine<'tile', 'canvas'>> = fc
+const placement: fc.Arbitrary<Affine<'tile', 'group'>> = fc
   .record({
     angle: fc.integer({ min: -3141, max: 3141 }).map((n) => n / 1000),
     x: fc.integer({ min: -2_000_000, max: 2_000_000 }).map((n) => n / 1001),
     y: fc.integer({ min: -2_000_000, max: 2_000_000 }).map((n) => n / 1001),
   })
-  .map(({ angle, x, y }) => compose(translation<'canvas'>(x, y), rotation<'tile', 'canvas'>(angle)));
+  .map(({ angle, x, y }) => compose(translation<'group'>(x, y), rotation<'tile', 'group'>(angle)));
 
 interface Case {
   readonly tile: Tile;
-  readonly toCanvas: Affine<'tile', 'canvas'>;
+  readonly toGroup: Affine<'tile', 'group'>;
   /** Hull corners in the tile's frame. */
   readonly corners: Polygon<'tile'>;
 }
-const regionOf = ({ toCanvas, corners }: Case): CropRegion => ({
-  hull: convexHull(corners.map((corner) => apply(toCanvas, corner))),
-});
-const cut = (c: Case) => cropStrands(c.tile.strands, c.tile.shape, c.toCanvas, regionOf(c));
+const hullOf = ({ toGroup, corners }: Case): Polygon<'group'> =>
+  convexHull(corners.map((corner) => apply(toGroup, corner)));
+const cut = (c: Case) => cropStrands(c.tile.strands, c.tile.shape, c.toGroup, hullOf(c));
 
 /** Not a sliver, which is all border. Three points in a row can make one when they are rounded. */
 const hasRoom = (hull: Polygon<'tile'>): boolean =>
@@ -78,12 +78,12 @@ const share = fc.integer({ min: -14_001, max: 14_001 }).map((n) => n / 10_001);
 const anywhere: fc.Arbitrary<Case> = fc
   .record({
     tile: fc.constantFrom(...TILES),
-    toCanvas: placement,
+    toGroup: placement,
     corners: fc.array(fc.tuple(share, share), { minLength: 3, maxLength: 7 }),
   })
-  .map(({ tile, toCanvas, corners }) => ({
+  .map(({ tile, toGroup, corners }) => ({
     tile,
-    toCanvas,
+    toGroup,
     corners: corners.map(([x, y]) => ({ x: x * reach(tile), y: y * reach(tile) })),
   }))
   .filter((c) => hasRoom(convexHull(c.corners)));
@@ -101,11 +101,11 @@ const throughFeatures: fc.Arbitrary<Case> = fc
     ];
     return fc.record({
       tile: fc.constant(tile),
-      toCanvas: placement,
+      toGroup: placement,
       corners: fc.array(fc.constantFrom(...features), { minLength: 3, maxLength: 8 }),
     });
   })
-  .filter((c) => regionOf(c).hull.length >= 3);
+  .filter((c) => hullOf(c).length >= 3);
 
 /** The parts of a strand inside the hull, as lines. With a margin, the hull is that much larger. */
 function partsInside({ vertices }: Strand, hull: Polygon<'tile'>, margin = 0) {
@@ -147,9 +147,9 @@ describe('cropping any tile', () => {
   test('the hull has all points in it, also if some are in line', async () => {
     await fc.assert(
       fc.property(fc.oneof(anywhere, throughFeatures), (c) => {
-        const { hull } = regionOf(c);
+        const hull = hullOf(c);
         for (const corner of c.corners) {
-          expect(depthInside(hull, apply(c.toCanvas, corner)), c.tile.name).toBeGreaterThan(-1e-4);
+          expect(depthInside(hull, apply(c.toGroup, corner)), c.tile.name).toBeGreaterThan(-1e-4);
         }
       }),
       { numRuns: 3000, seed: 7 },
@@ -233,11 +233,11 @@ describe('cropping any tile', () => {
         fc.constantFrom(...TILES),
         placement,
         fc.integer({ min: 0, max: 7 }),
-        (tile, toCanvas, turn) => {
+        (tile, toGroup, turn) => {
           const strandReach = Math.max(...tile.strands.flatMap(({ vertices }) => vertices.map(norm)));
           const size = 1.5 * Math.max(reach(tile), strandReach);
           const corners = box(size).map((corner) => apply(rotation<'tile'>(turn), corner));
-          expect(cut({ tile, toCanvas, corners })).toBe(tile.strands);
+          expect(cut({ tile, toGroup, corners })).toBe(tile.strands);
         },
       ),
       { numRuns: 300, seed: 2 },
@@ -267,7 +267,7 @@ describe('cropping any tile', () => {
     await fc.assert(
       fc.property(fc.oneof(anywhere, throughFeatures), (c) => {
         const placed = cut(c);
-        const unplaced = cut({ ...c, toCanvas: identity() });
+        const unplaced = cut({ ...c, toGroup: identity() });
         expect(placed.map(({ source }) => source)).toEqual(unplaced.map(({ source }) => source));
         placed.forEach((strand, i) => {
           const other = defined(unplaced[i], 'strand');

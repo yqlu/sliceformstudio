@@ -1,4 +1,4 @@
-import { defined } from '../brand.ts';
+import { defined, type TileId } from '../brand.ts';
 import { contains, signedArea } from '../geometry/polygon.ts';
 import type { Point } from '../geometry/space.ts';
 import { add, cross, distance, dot, norm, scale, subtract } from '../geometry/vector.ts';
@@ -66,6 +66,7 @@ type BuiltSide = { -readonly [K in keyof Omit<Side, 'edges' | 'twin'>]: Side[K] 
 
 /** A part of a strip between two places. */
 interface Part {
+  readonly places: Places;
   readonly line: readonly Mark[];
   readonly side: BuiltSide;
   /** Where its strip crosses another one at its start and its end. */
@@ -79,7 +80,7 @@ interface Pass {
   readonly leaving: Part | undefined;
 }
 
-/** `isNonPlanar` says whether a strip jumps at a point. */
+/** `isNonPlanar` says whether a strip jumps at a point, and `planeOf` in which plane a tile lies. */
 export function findGaps(
   strips: readonly {
     readonly sections: readonly Section[];
@@ -88,9 +89,16 @@ export function findGaps(
   }[],
   crossings: Crossings,
   isNonPlanar: (point: StripPoint) => boolean,
+  planeOf: (tile: TileId) => object,
 ): StripPieces {
-  const places = new Places();
-  const parts = partsOf(legsOf(strips, crossings, places, isNonPlanar), places);
+  const known = new Map<object, Places>();
+  const placesAt = (tile: TileId): Places => {
+    const plane = planeOf(tile);
+    const places = known.get(plane) ?? new Places();
+    known.set(plane, places);
+    return places;
+  };
+  const parts = partsOf(legsOf(strips, crossings, placesAt, isNonPlanar));
   const passes = new Map<Mark, Pass[]>();
   const addPass = (place: Mark, pass: Pass) => {
     const others = passes.get(place);
@@ -110,42 +118,50 @@ export function findGaps(
   const isOver = ({ strip, position }: Stop) =>
     defined(strips[strip], 'strip').startsOver === (position % 2 === 0);
   for (const [at, there] of passes) connect(at, there, isOver);
-  const held = parts.flat().flatMap(({ side }) => (side.isLoose ? [] : [side, side.twin]));
-  return { sides: parts.map((own) => own.map(({ side }) => side)), gaps: gapsBetween(ringsOf(held)) };
+  const held = parts.flat().filter(({ side }) => !side.isLoose);
+  const gaps = [...known.values()].flatMap((plane) =>
+    gapsBetween(ringsOf(held.flatMap(({ places, side }) => (places === plane ? [side, side.twin] : [])))),
+  );
+  return { sides: parts.map((own) => own.map(({ side }) => side)), gaps };
 }
 
 /** Loose ends make no places where they lie on something. */
-function partsOf(legs: readonly (readonly Leg[])[], places: Places): readonly (readonly Part[])[] {
+function partsOf(legs: readonly (readonly Leg[])[]): readonly (readonly Part[])[] {
   const held = legs.flat().filter(({ isLoose }) => !isLoose);
-  const lines = places.throughMeetings(held.map(({ line }) => line));
-  const isOnTop = topLinks(lines);
+  const ways = new Map<Leg, { readonly line: readonly Mark[]; readonly isOnTop: readonly boolean[] }>();
+  for (const places of new Set(held.map((leg) => leg.places))) {
+    const own = held.filter((leg) => leg.places === places);
+    const lines = places.throughMeetings(own.map(({ line }) => line));
+    const isOnTop = topLinks(lines);
+    own.forEach((leg, i) => {
+      ways.set(leg, { line: defined(lines[i], 'line'), isOnTop: defined(isOnTop[i], 'links') });
+    });
+  }
   const visits = new Map<Mark, number>();
-  lines.forEach((line, i) => {
+  for (const { line, isOnTop } of ways.values()) {
     line.forEach((place, k) => {
-      const isThere = [isOnTop[i]?.[k - 1], isOnTop[i]?.[k]].filter(Boolean).length;
+      const isThere = [isOnTop[k - 1], isOnTop[k]].filter(Boolean).length;
       // A strip that goes on there is a reason to stop only if another one is there as well.
       if (isThere > 0) visits.set(place, (visits.get(place) ?? 0) + (isThere === 2 ? 1 : 2));
     });
-  });
-  const known = new Map(held.map((leg, i) => [leg, i]));
+  }
   return legs.map((ofStrip, strip) =>
     ofStrip.flatMap((leg): readonly Part[] => {
-      const position = known.get(leg);
-      const { start, end, isLoose } = leg;
-      if (position === undefined)
-        return [{ line: leg.line, side: sidesAlong(strip, leg.line, isLoose), start, end }];
-      const line = defined(lines[position], 'line');
-      const stops = line.flatMap((place, i) => ((visits.get(place) ?? 0) > 1 ? [i] : []));
+      const { places, start, end, isLoose } = leg;
+      const way = ways.get(leg);
+      if (!way) return [{ places, line: leg.line, side: sidesAlong(strip, leg.line, isLoose), start, end }];
+      const stops = way.line.flatMap((place, i) => ((visits.get(place) ?? 0) > 1 ? [i] : []));
       return stops.slice(1).flatMap((last, i): readonly Part[] => {
         const first = defined(stops[i], 'start');
-        if (!isOnTop[position]?.[first]) return [];
-        const between = line.slice(first, last + 1);
+        if (!way.isOnTop[first]) return [];
+        const between = way.line.slice(first, last + 1);
         return [
           {
+            places,
             line: between,
             side: sidesAlong(strip, between, isLoose),
             start: first === 0 ? start : null,
-            end: last === line.length - 1 ? end : null,
+            end: last === way.line.length - 1 ? end : null,
           },
         ];
       });

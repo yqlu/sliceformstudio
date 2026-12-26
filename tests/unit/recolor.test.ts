@@ -12,8 +12,9 @@ import {
   strandIndex,
   tileId,
 } from '../../src/core/brand.ts';
-import { cropSpots, cropStrands } from '../../src/core/crop/crop.ts';
-import { convexHull } from '../../src/core/crop/hull.ts';
+import { cropStrands } from '../../src/core/crop/crop.ts';
+import { cropSpots } from '../../src/core/crop/cropSpots.ts';
+import { convexHull, polygonAround } from '../../src/core/geometry/hull.ts';
 import { identity, type Point } from '../../src/core/geometry/space.ts';
 import type { ColorGroup, Design, PaintedStrand, StrandPart } from '../../src/core/model/design.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
@@ -31,6 +32,7 @@ import {
 import type { Strip, TracedGroup } from '../../src/core/trace/strip.ts';
 import { mustRun, run } from '../support/commands.ts';
 import { idSource, openCorpus } from '../support/compare.ts';
+import { uncropped as withoutCrop } from '../support/crops.ts';
 import { generatedStrands, traceAll } from '../support/trace.ts';
 
 const SEED = { seed: 20150729, numRuns: 150 };
@@ -75,16 +77,16 @@ function painted(design: Design, traced: readonly TracedGroup[], choices: readon
 
 /** Corners anywhere on the design, which mostly makes regions that cut strands. */
 function cropped(design: Design, corners: readonly number[]): Design {
-  const spots = cropSpots(indexDesign(design));
-  const points = corners.map((n) => defined(spots[n % spots.length], 'spot').points[0]);
-  return { ...design, crop: { enabled: true, points: [...new Set(points)] } };
+  const groups = design.groups.map((group) => {
+    const spots = cropSpots(indexDesign(design), group.id);
+    const polygon = polygonAround(corners.map((n) => defined(spots[n % spots.length], 'spot').at));
+    return { ...group, crop: polygon && { corners: polygon, isOn: true } };
+  });
+  return { ...design, groups };
 }
 
 const anyDesign = fc.constantFrom(...DESIGNS.keys());
-const uncropped = (name: string): Design => ({
-  ...defined(DESIGNS.get(name), 'design'),
-  crop: { enabled: true, points: [] },
-});
+const uncropped = (name: string): Design => withoutCrop(defined(DESIGNS.get(name), 'design'));
 const corners = fc.array(fc.nat(1e6), { minLength: 3, maxLength: 7 });
 const choices = fc.array(fc.nat(HEXES.length + 1), { minLength: 40, maxLength: 40 });
 
@@ -126,7 +128,8 @@ describe('colors in a cropped design', () => {
     await fc.assert(
       fc.property(anyDesign, corners, choices, (name, region, chosen) => {
         const design = cropped(uncropped(name), region);
-        const traced = trace(design);
+        // In the legacy app, loose pieces were strips too and could be painted.
+        const traced = traceAll(design, generatedStrands(design), true);
         const before = painted(design, traced, chosen);
         const named = ({ tile, strand }: PaintedStrand) => ({ tile, strand });
         const inFile = before.design.colors.map((color) => ({
@@ -312,7 +315,7 @@ describe('cropping a painted design', () => {
         expect(paintOf(saved, pieces)).toEqual(repainted.paint);
 
         const shown = new Set([...wholes(pieces).keys()]);
-        const after = paintOf({ ...saved, crop: start.crop }, whole);
+        const after = paintOf(withoutCrop(saved), whole);
         for (const group of whole) {
           for (const strip of group.strips) {
             if (strandsOf(strip, group).some(({ tile, strand }) => shown.has(`${tile}/${strand}`))) continue;
@@ -347,7 +350,7 @@ describe('cropping a painted design', () => {
             shares.set(name, own.set(color, (own.get(color) ?? 0) + defined(lengths[i], 'length')));
           });
         }
-        const after = paintOf({ ...design, crop: start.crop }, whole);
+        const after = paintOf(withoutCrop(design), whole);
         expect(new Set(after.keys())).toEqual(new Set(shares.keys()));
         for (const [name, own] of shares) {
           const share = own.get(defined(after.get(name), 'color')) ?? 0;
@@ -381,8 +384,8 @@ describe('the part of a strand that a crop leaves', () => {
     end: StrandSpec['end'],
   ): readonly (StrandPart | undefined)[] {
     const strands = placeStrands(SQUARE, [{ start, end, path: { kind: 'absolute', points: corners } }]);
-    const hull = convexHull<'canvas'>([at(left, top), at(right, top), at(right, bottom), at(left, bottom)]);
-    return cropStrands(strands, SQUARE, identity(), { hull }).map(({ part }) => part);
+    const hull = convexHull<'group'>([at(left, top), at(right, top), at(right, bottom), at(left, bottom)]);
+    return cropStrands(strands, SQUARE, identity(), hull).map(({ part }) => part);
   }
 
   test('goes by length, from the start of the strand', () => {

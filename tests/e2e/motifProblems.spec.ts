@@ -1,4 +1,4 @@
-import { recordedScenario } from '../support/recordings.ts';
+import { corpusText, recordedScenario } from '../support/recordings.ts';
 import { MotifPanel } from './support/motifPanel.ts';
 import { expect, test } from './support/test.ts';
 
@@ -80,31 +80,49 @@ test.describe('an inferred motif', () => {
     await page.getByRole('menuitemcheckbox', { name: 'Offer inferred motifs' }).click();
     await page.keyboard.press('Escape');
 
-    /** Copies with strands of their own. */
-    const own = editor.canvas.locator('[data-group] > .stroke-strand > path');
+    const squares = async () => (await editor.strandPaths()).filter(({ sides }) => sides === 4);
+    const drawn = async () => (await squares()).map(({ path }) => path).join(' ');
+    const filled = async () => (await squares()).filter(({ path }) => path).length;
+    const before = await drawn();
     await panel.motif('Inferred').hover();
-    await expect.poll(() => own.count()).toBeGreaterThan(8);
-    const copies = await own.count();
+    await expect.poll(drawn).not.toBe(before);
+    const [inferred, copies] = [await drawn(), await filled()];
+    expect(copies).toBeGreaterThan(8);
     await panel.region.getByRole('heading').hover();
-    await expect(own).toHaveCount(0);
+    await expect.poll(drawn).toBe(before);
 
     await panel.motif('Inferred').click();
     await expect(panel.region).toContainText('Each copy on the canvas continues the strands');
     await expect(panel.region).not.toContainText('empty');
     await expect(panel.drawing.locator('[data-strands=plain]')).toHaveAttribute('d', /^M/);
     await panel.apply.click();
-    await expect(own).toHaveCount(copies);
+    await expect.poll(drawn).toBe(inferred);
     await editor.button('Undo').click();
-    await expect(own).toHaveCount(0);
+    await expect.poll(drawn).toBe(before);
     await expect(editor.button('Undo')).toBeDisabled();
     await editor.button('Redo').click();
 
-    // With flatter stars, the ends around some squares can't be paired up.
+    // Without one of the two stars, some squares have too few strands around them, and it shows at once.
     await panel.open(OCTAGON);
     await panel.motif('No motif').click();
+    await expect.poll(filled).toBeLessThan(copies);
     await panel.apply.click();
     await panel.open(SQUARE);
     await expect(panel.region).toContainText(/\d+ of \d+ copies stay empty, because the strands around them/);
-    await expect(panel.region.getByRole('button', { name: 'Infer again' })).toBeEnabled();
+    // There is nothing to infer again.
+    await expect(panel.apply).toBeEnabled();
+    await expect(panel.region.getByRole('button', { name: 'Infer again' })).toHaveCount(0);
+  });
+
+  test('keeps the strands of a saved design when its panel is closed or left', async ({ editor }) => {
+    await editor.openText(corpusText('old/5star_infer_v02'));
+    const before = await editor.strandPaths();
+    const panel = new MotifPanel(editor);
+    await panel.open(1);
+    await expect(panel.motif('Inferred')).toHaveAttribute('aria-checked', 'true');
+    await panel.region.getByRole('button', { name: 'Close' }).click();
+    await expect(panel.region).toBeHidden();
+    expect(await editor.strandPaths()).toEqual(before);
+    await expect(editor.button('Undo')).toBeDisabled();
   });
 });

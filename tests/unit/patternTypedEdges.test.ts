@@ -3,9 +3,9 @@ import { defined, degrees, tileDefId } from '../../src/core/brand.ts';
 import { shapeEdges } from '../../src/core/model/shape.ts';
 import type { CustomTemplate, TileShape } from '../../src/core/model/tile.ts';
 import { edgePairs, moveTemplateStart, templateFrame } from '../../src/core/pattern/customTemplate.ts';
-import { generateStrands } from '../../src/core/pattern/generate.ts';
 import { typedPairs } from '../../src/core/pattern/typedEdges.ts';
 import { openText } from '../support/compare.ts';
+import { generateStrands } from '../support/drawn.ts';
 import type { EditorSession } from '../support/pattern.ts';
 import { corpusText, recordedScenario } from '../support/recordings.ts';
 

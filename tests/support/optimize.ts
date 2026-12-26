@@ -23,11 +23,10 @@ import { constraintValue, originalOf } from '../../src/core/optimize/evaluate.ts
 import { sameVariable } from '../../src/core/optimize/handles.ts';
 import type { Optimized } from '../../src/core/optimize/objective.ts';
 import { optimize } from '../../src/core/optimize/optimize.ts';
-import { strandStops } from '../../src/core/optimize/trial.ts';
-import { generateStrands } from '../../src/core/pattern/generate.ts';
 import { matchStrands, type Strand, segmentsOf, stopsOf } from '../../src/core/pattern/strand.ts';
-import type { StrandTable } from '../../src/core/trace/traceGroup.ts';
+import type { StrandTable } from '../../src/core/pattern/strandsIn.ts';
 import { openText } from './compare.ts';
+import { generateStrands, strandStops } from './drawn.ts';
 import type { RecordedMotif, RecordedStrand, XY } from './recordings.ts';
 
 // The shape of what the optimize-* scenarios save.

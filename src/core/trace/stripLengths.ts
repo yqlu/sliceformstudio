@@ -1,14 +1,15 @@
 import { defined } from '../brand.ts';
 import { near } from '../geometry/numeric.ts';
 import type { StrandEnd } from '../pattern/strand.ts';
-import { APART, LEAST_CREASE, SAME } from '../tolerances.ts';
+import { APART, LEAST_BEHIND_SLIT, LEAST_CREASE, SAME } from '../tolerances.ts';
 import {
+  type AtEnds,
   bouncesBetween,
+  type CroppedPath,
   crossesAtEnds,
   crossesBetween,
   entryOf,
   exitOf,
-  extendedEnds,
   lengthsOfStep,
   type Path,
   type Step,
@@ -18,21 +19,8 @@ import type { StripLengths } from './strip.ts';
 /** How paper goes on from one length to the next. A creased slit is a slit right on a crease. */
 type Joint = 'slit' | 'crease' | 'creasedSlit' | 'straight';
 
-/** The lengths of a strip. `extension` is in px. */
-export function lengthsOfPath(path: Path, extension: number): StripLengths {
-  const lengths = lengthsWithoutExtensions(path);
-  const extended = extendedEnds(path);
-  const crosses = crossesAtEnds(path);
-  const [first, last] = [defined(path.steps[0], 'first strand'), defined(path.steps.at(-1), 'last strand')];
-  const ends = { start: entryOf(first), end: exitOf(last) };
-  // An end that is extended without being at a crossing has its slit just before it.
-  const jointAt = (end: 'start' | 'end') =>
-    jointWith(crosses[end], ends[end].bend !== undefined && extension > 0);
-  const fromStart = extended.start ? join([[extension]], jointAt('start'), lengths) : lengths;
-  return extended.end ? join(fromStart, jointAt('end'), [[extension]]) : fromStart;
-}
-
-function lengthsWithoutExtensions({ steps, closed }: Path): StripLengths {
+/** Without extensions. The other functions here take the result, so that it is worked out only once. */
+export function lengthsOfPath({ steps, closed }: Path): StripLengths {
   const [first, ...others] = steps;
   let before = defined(first, 'first strand');
   let lengths = lengthsOfStep(before);
@@ -41,6 +29,58 @@ function lengthsWithoutExtensions({ steps, closed }: Path): StripLengths {
     before = step;
   }
   return closed ? closeLoop(lengths, jointOf(before, defined(first, 'first strand'))) : lengths;
+}
+
+/**
+ * Which ends of a strip are extended: those of an open one that are at a crossing, or so close behind one that its slit would
+ * be at the very end of the paper. What a crop leaves behind a slit has to hold more, because the design didn't make it so short.
+ */
+export function extendedEnds(path: CroppedPath, lengths: StripLengths): AtEnds {
+  if (path.closed) return { start: false, end: false };
+  const crosses = crossesAtEnds(path);
+  const least = (isCut: boolean) => (isCut ? LEAST_BEHIND_SLIT : APART);
+  const fromEnd = lengths.map((segment) => segment.toReversed()).toReversed();
+  return {
+    start: crosses.start || beforeFirstSlit(lengths, crosses.end) < least(path.isCut.start),
+    end: crosses.end || beforeFirstSlit(fromEnd, crosses.start) < least(path.isCut.end),
+  };
+}
+
+/**
+ * px. A crossing at the other end is a slit too, although it isn't in the lengths before that end is extended. Infinity if
+ * there is no slit at all, because then nothing has to be held.
+ */
+function beforeFirstSlit(lengths: StripLengths, crossesAtOtherEnd: boolean): number {
+  let before = 0;
+  for (const [length = 0, ...rest] of lengths) {
+    before += length;
+    // Only slits divide a segment. There can be creases before the first one.
+    if (rest.length > 0) return before;
+  }
+  return crossesAtOtherEnd ? before : Number.POSITIVE_INFINITY;
+}
+
+/** Whether nothing holds a strip, because it crosses no other one. */
+export const isLoose = (path: Path, lengths: StripLengths): boolean => {
+  const crosses = crossesAtEnds(path);
+  return !crosses.start && !crosses.end && lengths.every(({ length }) => length === 1);
+};
+
+/** The lengths of a strip that is `extended` at some of its ends. `extension` is in px. */
+export function withExtensions(
+  path: Path,
+  lengths: StripLengths,
+  extended: AtEnds,
+  extension: number,
+): StripLengths {
+  const crosses = crossesAtEnds(path);
+  const [first, last] = [defined(path.steps[0], 'first strand'), defined(path.steps.at(-1), 'last strand')];
+  const ends = { start: entryOf(first), end: exitOf(last) };
+  // An end that is extended without being at a crossing has its slit just before it.
+  const jointAt = (end: 'start' | 'end') =>
+    jointWith(crosses[end], ends[end].bend !== undefined && extension > 0);
+  const fromStart = extended.start ? join([[extension]], jointAt('start'), lengths) : lengths;
+  return extended.end ? join(fromStart, jointAt('end'), [[extension]]) : fromStart;
 }
 
 function jointOf(from: Step, to: Step): Joint {

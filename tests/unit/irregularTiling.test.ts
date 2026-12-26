@@ -82,11 +82,11 @@ test('a real tiling that failed to snap fits exactly with other shapes for three
   expect(x).toBeCloseTo(0.889551, 6);
   expect(y).toBeCloseTo(0.889964, 6);
 
-  // Its tiles, joined one by one at the edges that are joined in the file as planar.
+  // Its tiles, joined one by one at the edges that are joined in the file.
   const design: Design = {
     ...file,
     palette: palette.map((def, i) => ({ ...def, shape: shapes.get(i) ?? def.shape })),
-    groups: [{ ...group, nonPlanarJoins: [] }],
+    groups: [group],
   };
   const { design: built, copies } = rebuild(design, idSource('new'));
   expect(validateDesign(built)).toEqual([]);
@@ -97,11 +97,10 @@ test('a real tiling that failed to snap fits exactly with other shapes for three
     const partner = index.partner({ ...a, tile: copyOf(a.tile) })?.edge;
     return partner !== undefined && edgeKey(partner) === edgeKey({ ...b, tile: copyOf(b.tile) });
   };
-  expect(group.planarJoins).toHaveLength(144);
-  expect(group.nonPlanarJoins).toHaveLength(8);
-  expect([...group.planarJoins, ...group.nonPlanarJoins].filter((join) => !isJoined(join))).toEqual([]);
+  expect(group.joins).toHaveLength(152);
+  expect(group.joins.filter((join) => !isJoined(join))).toEqual([]);
   // And the four that were missing.
-  expect(index.joins(groupAt(built, 0))).toHaveLength(144 + 8 + 4);
+  expect(index.joins(groupAt(built, 0))).toHaveLength(152 + 4);
 
   // Someone would see it: the heptagon that moves the most does so by 0.8 mm on paper.
   const before = indexDesign(file);

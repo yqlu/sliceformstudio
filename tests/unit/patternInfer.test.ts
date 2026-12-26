@@ -4,12 +4,12 @@ import { defined, degrees, edgeIndex, type TileId } from '../../src/core/brand.t
 import type { Design } from '../../src/core/model/design.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
 import { shapeEdges } from '../../src/core/model/shape.ts';
-import type { Motif } from '../../src/core/model/tile.ts';
-import { generateStrands } from '../../src/core/pattern/generate.ts';
+import { isDrawn, type Motif } from '../../src/core/model/tile.ts';
 import { inferStrands } from '../../src/core/pattern/infer.ts';
 import { placeStrands } from '../../src/core/pattern/place.ts';
 import { edgeEnds, type Strand } from '../../src/core/pattern/strand.ts';
 import { openText } from '../support/compare.ts';
+import { generateStrands } from '../support/drawn.ts';
 import { expectStrands } from '../support/pattern.ts';
 import { type RecordedStrand, recordedScenario } from '../support/recordings.ts';
 
@@ -66,10 +66,10 @@ function prepare(input: string, actions: readonly SetMotif[]): Design {
 
 type Inferred = ReadonlyMap<TileId, readonly Strand[] | null>;
 
-/** Presses Infer: tile by tile, so that each sees what was inferred for the ones before it. */
-function infer(design: Design, earlier: Inferred = new Map()): Inferred {
+/** Without looking at other inferred tiles. */
+function infer(design: Design): Inferred {
   const index = indexDesign(design);
-  const inferred = new Map(earlier);
+  const inferred = new Map<TileId, readonly Strand[] | null>();
   for (const { id } of design.groups) {
     for (const placed of index.tiles(id)) {
       if (placed.def.motif.kind !== 'infer') continue;
@@ -78,7 +78,7 @@ function infer(design: Design, earlier: Inferred = new Map()): Inferred {
         const partner = index.partner({ tile: placed.id, edge: edgeIndex(edge, length) });
         if (!partner) return [];
         const { def } = index.tile(partner.edge.tile);
-        const strands = inferred.get(partner.edge.tile) ?? generateStrands(def);
+        const strands = isDrawn(def) ? generateStrands(def) : [];
         return defined(edgeEnds(strands, shapeEdges(def.shape).length)[partner.edge.edge], 'edge');
       });
       const specs = inferStrands(shape, across);
@@ -151,7 +151,8 @@ test('inferred tiles that touch each other get no strand across their common edg
   const design = prepare(input, defined(steps[0], 'step').actions);
   const once = infer(design);
   expectRecorded(design, once, defined(steps[0], 'step'));
-  expectRecorded(design, infer(design, once), defined(steps[1], 'step'));
+  // A second click changed nothing.
+  expectRecorded(design, once, defined(steps[1], 'step'));
 });
 
 test('a tile that fails does not keep the ones after it from being inferred', () => {

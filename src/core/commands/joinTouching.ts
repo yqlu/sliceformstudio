@@ -1,5 +1,5 @@
 import { lieOnEachOther } from '../geometry/segment.ts';
-import type { Design, Group, Join } from '../model/design.ts';
+import type { Design, EdgeRef, Group, Join } from '../model/design.ts';
 import { indexDesign } from '../model/designIndex.ts';
 import { freeEdges, type PlacedEdge } from './edges.ts';
 import { type CompletedGroup, completeExactly, exactIfPossible } from './exactGroups.ts';
@@ -21,11 +21,12 @@ function completedGroups(design: Design): ReadonlyMap<Group, CompletedGroup> {
     design.groups.flatMap((group): readonly (readonly [Group, CompletedGroup])[] => {
       // In an exact group, edges that lie on each other are joined.
       if (group.kind === 'exact') return [];
-      const exact = completeExactly(group, design.palette);
+      const isLinked = (edge: EdgeRef) => index.partner(edge)?.isLink === true;
+      const exact = completeExactly(group, design.palette, isLinked);
       if (exact) return [[group, exact]];
       const joins = touchingPairs(freeEdges(index, index.tiles(group.id)));
       if (joins.length === 0) return [];
-      const joined = { ...group, planarJoins: [...group.planarJoins, ...joins] };
+      const joined = { ...group, joins: [...group.joins, ...joins] };
       return [[group, { group: exactIfPossible(joined, design.palette), joins }]];
     }),
   );

@@ -1,22 +1,23 @@
 import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { defined, strandIndex, tileDefId, tileId } from '../../src/core/brand.ts';
-import { apply, compose, rotation, translation } from '../../src/core/geometry/space.ts';
+import { apply, compose, identity, rotation, translation } from '../../src/core/geometry/space.ts';
 import { add } from '../../src/core/geometry/vector.ts';
 import type { Design } from '../../src/core/model/design.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
-import type { TileDef } from '../../src/core/model/tile.ts';
+import { isDrawn, type TileDef } from '../../src/core/model/tile.ts';
 import type { Constraint, SegmentRef } from '../../src/core/optimize/constraint.ts';
 import { constraintValue, DEFAULT_WEIGHTS, originalOf } from '../../src/core/optimize/evaluate.ts';
 import { handlesOf, sameVariable } from '../../src/core/optimize/handles.ts';
 import { angleBetweenLines, collinearity, gradient } from '../../src/core/optimize/measure.ts';
 import { createObjective, type Objective, REFUSED } from '../../src/core/optimize/objective.ts';
 import { optimize, optimizeSteps } from '../../src/core/optimize/optimize.ts';
-import { crowding } from '../../src/core/optimize/repulsion.ts';
 import type { Vector } from '../../src/core/optimize/search.ts';
-import { asDesigned, locate, strandStops } from '../../src/core/optimize/trial.ts';
+import { asDesigned, locate } from '../../src/core/optimize/trial.ts';
 import { readVariable, writeVariable } from '../../src/core/optimize/variables.ts';
-import { expectPoint, expectSame, openCorpus } from '../support/compare.ts';
+import { mustRun } from '../support/commands.ts';
+import { expectPoint, expectSame, idSource, openCorpus } from '../support/compare.ts';
+import { crowding, strandStops, strandsOn } from '../support/drawn.ts';
 import {
   designAt,
   LEGACY_REFUSED,
@@ -348,7 +349,7 @@ describe('handles', () => {
       const tiles = allTiles(design);
       for (const def of design.palette) {
         const tile = tiles.find((placed) => placed.def === def.id);
-        if (!tile || tile.ownStrands || def.motif.kind !== 'custom') continue;
+        if (!tile || !isDrawn(def) || def.motif.kind !== 'custom') continue;
         const strands = strandStops(def);
         def.motif.templates.forEach((template, t) => {
           const s = strands.findIndex((strand) => strand.template === t);
@@ -460,14 +461,21 @@ describe('constraints that cannot be measured', () => {
     });
   });
 
-  test('strands that belong to one placed tile', () => {
+  test('strands of an inferred tile, whether or not they are there', () => {
     const { design: inferred } = openCorpus('old/5star_infer_v02');
-    const tile = defined(
-      allTiles(inferred).find((placed) => placed.ownStrands),
-      'tile with inferred strands',
+    const def = defined(
+      inferred.palette.find(({ motif }) => motif.kind === 'infer'),
+      'inferred tile',
     );
-    const segment = { strand: { tile: tile.id, strand: strandIndex(0) }, from: 0, to: 1 };
-    expect(handlesOf(inferred, segment)).toEqual({ ok: false, error: { kind: 'notFromMotif', segment } });
+    const alone = mustRun(inferred, { kind: 'placeTile', def: def.id, at: identity() }, idSource('new'));
+    const tiles = allTiles(alone).filter((placed) => placed.def === def.id);
+    expect(tiles.map(({ id }) => strandsOn(alone, id).strands.length).toSorted()).toEqual([0, 6, 6, 6, 6, 6]);
+    for (const { id } of tiles) {
+      for (const strand of [0, 99]) {
+        const segment = { strand: { tile: id, strand: strandIndex(strand) }, from: 0, to: 1 };
+        expect(handlesOf(alone, segment)).toEqual({ ok: false, error: { kind: 'notFromMotif', segment } });
+      }
+    }
   });
 
   test('a variable that the motif does not have', () => {

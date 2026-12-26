@@ -28,10 +28,11 @@ describe('the picture of a design', () => {
     expect(picture).not.toMatch(/NaN|undefined|Infinity/);
   });
 
-  test('shows strands that only one copy of a tile has', () => {
+  test('shows the strands of inferred tiles, once for each kind of surroundings', () => {
     const picture = pictureOf(openSaved(corpusText('old/5star_infer_v02'))) ?? '';
-    expect(count(picture, 'href="#s')).toBe(11);
-    expect(count(picture, '<path ')).toBeGreaterThan(5);
+    expect(count(picture, 'href="#s')).toBe(16);
+    // One for the outlines, one for the other tile, and the rest for five inferred ones.
+    expect(count(picture, '<path ')).toBe(7);
   });
 
   test('has thinner lines if there are many tiles', () => {

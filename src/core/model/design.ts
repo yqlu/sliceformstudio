@@ -1,39 +1,34 @@
 import type { ColorGroupId, EdgeIndex, GroupId, HexColor, StrandIndex, TileDefId, TileId } from '../brand.ts';
 import type { RingSize, RingVector, RotationStep } from '../exact/ring.ts';
-import type { Affine } from '../geometry/space.ts';
-import type { StrandSpec, TileDef } from './tile.ts';
+import type { Affine, Point } from '../geometry/space.ts';
+import type { TileDef } from './tile.ts';
 
-/** Tiles joined edge to edge that move together. Read placement and joins through DesignIndex. */
+/** A flat piece: tiles joined edge to edge that move together. Read placement and joins through DesignIndex. */
 export type Group = MeasuredGroup | ExactGroup;
 interface GroupBase {
   readonly id: GroupId;
   /** Free placement by mouse, so always floating point. */
   readonly toCanvas: Affine<'group', 'canvas'>;
-  /** Edges linked where they are, without lying on each other. */
-  readonly nonPlanarJoins: readonly Join[];
+  /** What is left of the group. It stays in its place whatever happens to the tiles. */
+  readonly crop: Crop | null;
 }
 export interface MeasuredGroup extends GroupBase {
   readonly kind: 'measured';
   readonly tiles: readonly MeasuredTile[];
-  readonly planarJoins: readonly Join[];
+  readonly joins: readonly Join[];
 }
 export interface ExactGroup extends GroupBase {
   readonly kind: 'exact';
   readonly ring: RingSize;
   /**
-   * Planar joins are derived: two edges are joined if one ends where the other starts and the other way round. So
-   * no two edges may run from the same place to the same place, as they would where tiles are stacked.
+   * Joins are derived: two edges are joined if one ends where the other starts and the other way round. So no two
+   * edges may run from the same place to the same place, as they would where tiles are stacked.
    */
   readonly tiles: readonly ExactTile[];
 }
 interface TileBase {
   readonly id: TileId;
   readonly def: TileDefId;
-  /**
-   * Strands of this copy only, in place of the definition's: the result of the Infer command, or strands a
-   * version 0.2 file stored for one placed tile. An empty list says that inferring was tried and gave none.
-   */
-  readonly ownStrands?: readonly StrandSpec[];
 }
 export interface MeasuredTile extends TileBase {
   readonly toGroup: Affine<'tile', 'group'>;
@@ -69,16 +64,11 @@ export interface PaintedStrand extends StrandRef {
   readonly part?: StrandPart;
 }
 
-export type CropPoint =
-  | { readonly kind: 'vertex'; readonly tile: TileId; readonly vertex: number }
-  | { readonly kind: 'edgeMidpoint'; readonly edge: EdgeRef }
-  /** The tile origin. */
-  | { readonly kind: 'center'; readonly tile: TileId };
-
 export interface Crop {
-  readonly enabled: boolean;
-  /** Fewer than 3 points means no crop. */
-  readonly points: readonly CropPoint[];
+  /** A convex polygon. On the screen, it is to the left of the way from one corner to the next. */
+  readonly corners: readonly Point<'group'>[];
+  /** Turned off, the crop does nothing but keep its corners. */
+  readonly isOn: boolean;
 }
 
 export interface ColorGroup {
@@ -107,7 +97,11 @@ export interface Design {
   readonly palette: readonly TileDef[];
   /** Array order is paint order. */
   readonly groups: readonly Group[];
-  readonly crop: Crop;
+  /**
+   * Edges that are glued although they are apart in the drawing, as in the net of a cube, of one group or of two. The
+   * order decides which strips are traced first, see Surface.
+   */
+  readonly links: readonly Join[];
   /** Each color is there once. */
   readonly colors: readonly ColorGroup[];
   readonly settings: StripSettings;
@@ -127,7 +121,7 @@ export const DEFAULT_SETTINGS: StripSettings = {
 export const EMPTY_DESIGN: Design = {
   palette: [],
   groups: [],
-  crop: { enabled: true, points: [] },
+  links: [],
   colors: [],
   settings: DEFAULT_SETTINGS,
 };

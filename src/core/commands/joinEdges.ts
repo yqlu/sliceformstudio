@@ -1,15 +1,25 @@
-import { defined, err, ok, type Result } from '../brand.ts';
-import { near } from '../geometry/numeric.ts';
+import { defined, err, type GroupId, ok, type TileId } from '../brand.ts';
+import { cropOf, reaches } from '../crop/crop.ts';
+import type { Polygon } from '../geometry/polygon.ts';
 import { lieOnEachOther, placeLine } from '../geometry/segment.ts';
-import { type Affine, compose, invert } from '../geometry/space.ts';
-import { cross, direction, dot, type Line, midpoint, norm } from '../geometry/vector.ts';
-import type { Design, EdgeRef, Group, Join, MeasuredGroup } from '../model/design.ts';
+import { type Affine, apply, compose } from '../geometry/space.ts';
+import { cross, direction, dot, type Line, midpoint, norm, samePlace } from '../geometry/vector.ts';
+import type { Crop, Design, EdgeRef, Group, Join, MeasuredGroup } from '../model/design.ts';
 import { type DesignIndex, edgeInGroup, edgeOf, indexDesign } from '../model/designIndex.ts';
-import { edgeLengthOf, shapeEdges } from '../model/shape.ts';
+import { shapeEdges } from '../model/shape.ts';
+import { strandsIn } from '../pattern/strandsIn.ts';
 import { APART } from '../tolerances.ts';
 import { measuredGroup, replaceGroup } from './changeGroup.ts';
-import type { Command, CommandError } from './command.ts';
-import { defHasEdge, freeEdges, hasEdge, type PlacedEdge, sameEdge } from './edges.ts';
+import type { Command, CommandError, CropChange, Outcome } from './command.ts';
+import {
+  areEquallyLong,
+  defHasEdge,
+  freeEdges,
+  hasEdge,
+  type PlacedEdge,
+  sameEdge,
+  wouldBeCroppedAndLinked,
+} from './edges.ts';
 import { mergeExactly } from './exactGroups.ts';
 import { singleTile } from './groups.ts';
 
@@ -18,103 +28,143 @@ type JoinEdges = Extract<Command, { kind: 'joinEdges' }>;
 /** Why two edges can't be joined. null if they can. */
 export function joinProblem(
   index: DesignIndex,
-  { fixed, moving, planar }: Pick<JoinEdges, 'fixed' | 'moving' | 'planar'>,
+  { fixed, moving }: Pick<JoinEdges, 'fixed' | 'moving'>,
 ): CommandError | null {
   if (!hasEdge(index, fixed)) return { kind: 'notFound' };
   if ('def' in moving) {
     if (!defHasEdge(index, moving.def, moving.edge)) return { kind: 'notFound' };
     if (index.partner(fixed)) return { kind: 'edgeAlreadyJoined' };
     const edge = defined(shapeEdges(index.def(moving.def).shape)[moving.edge], 'edge');
-    return areEquallyLong(edgeOf(index, fixed), edge) ? null : { kind: 'edgeLengthMismatch' };
+    if (!areEquallyLong(edgeOf(index, fixed), edge)) return { kind: 'edgeLengthMismatch' };
+    return wouldBeCroppedAndLinked(index, [index.tile(fixed.tile).group]) ? CROPPED_AND_LINKED : null;
   }
   if (!hasEdge(index, moving)) return { kind: 'notFound' };
   if (sameEdge(fixed, moving)) return { kind: 'alreadyConnected' };
   if (index.partner(fixed) || index.partner(moving)) return { kind: 'edgeAlreadyJoined' };
   // Within a group, edges that lie on each other and aren't joined can come from a file.
-  const isSameGroup = index.tile(fixed.tile).group.id === index.tile(moving.tile).group.id;
-  if (planar && isSameGroup && !lieOnEachOther(edgeInGroup(index, fixed), edgeInGroup(index, moving))) {
+  const groups = [index.tile(fixed.tile).group, index.tile(moving.tile).group] as const;
+  const isSameGroup = groups[0] === groups[1];
+  if (isSameGroup && !lieOnEachOther(edgeInGroup(index, fixed), edgeInGroup(index, moving))) {
     return { kind: 'alreadyConnected' };
   }
-  return areEquallyLong(edgeOf(index, fixed), edgeOf(index, moving)) ? null : { kind: 'edgeLengthMismatch' };
+  if (!areEquallyLong(edgeOf(index, fixed), edgeOf(index, moving))) return { kind: 'edgeLengthMismatch' };
+  return !isSameGroup && wouldBeCroppedAndLinked(index, groups) ? CROPPED_AND_LINKED : null;
 }
-
-const areEquallyLong = (a: Line<'tile'>, b: Line<'tile'>): boolean =>
-  near(edgeLengthOf(a), edgeLengthOf(b), APART);
+const CROPPED_AND_LINKED: CommandError = { kind: 'croppedAndLinked' };
 
 /**
- * Merges the moving edge's group into the fixed edge's. In planar mode it moves until the edges lie on each
- * other, and other edges that end up in the same place are joined too. Otherwise nothing moves and only the
- * two edges are joined.
+ * Moves the moving edge's group until the two edges lie on each other, and merges it into the fixed edge's. Other edges
+ * that end up in the same place are joined too, also if they were linked to each other.
  */
-export function joinEdges(
-  design: Design,
-  { fixed, moving, planar }: JoinEdges,
-  newId: () => string,
-): Result<Design, CommandError> {
+export function joinEdges(design: Design, { fixed, moving }: JoinEdges, newId: () => string): Outcome {
   const index = indexDesign(design);
-  const problem = joinProblem(index, { fixed, moving, planar });
+  const problem = joinProblem(index, { fixed, moving });
   if (problem) return err(problem);
   const fixedGroup = index.tile(fixed.tile).group;
 
   if ('def' in moving) {
     const { tile, group } = singleTile(index.def(moving.def), fixedGroup.toCanvas, newId);
     const withCopy = { ...design, groups: [...design.groups, group] };
-    // A new copy has no place of its own to be joined from, so it always goes to the edge.
-    const join: JoinEdges = { kind: 'joinEdges', fixed, moving: { tile, edge: moving.edge }, planar: true };
-    return joinEdges(withCopy, join, newId);
+    const joined = joinEdges(
+      withCopy,
+      { kind: 'joinEdges', fixed, moving: { tile, edge: moving.edge } },
+      newId,
+    );
+    // Nobody has seen strips of the copy that could be gone now.
+    return { ...joined, cropChange: null };
   }
 
   const join = { a: fixed, b: moving };
   const movingGroup = index.tile(moving.tile).group;
   if (movingGroup.id === fixedGroup.id) {
-    return ok(replaceGroup(design, fixedGroup.id, [joinWithin(index, fixedGroup, join, planar)]));
+    // In an exact group, edges that aren't joined yet only nearly lie on each other.
+    const measured = measuredGroup(index, fixedGroup.id);
+    return ok(replaceGroup(design, fixedGroup.id, [{ ...measured, joins: [...measured.joins, join] }]));
   }
-  const merged = planar ? mergePlanar(index, join) : mergeWhereTheyAre(index, join);
-  return ok(replaceGroup(replaceGroup(design, movingGroup.id, []), fixedGroup.id, [merged]));
+  const { group, closed, cropChange } = merge(index, join);
+  const merged = replaceGroup(replaceGroup(design, movingGroup.id, []), fixedGroup.id, [group]);
+  const links = closed.length === 0 ? design.links : design.links.filter((link) => !closed.includes(link));
+  const joined = { ...merged, links };
+  const uncropped = [fixedGroup, movingGroup].filter((before) => !cropOf(before));
+  const seen = new Set(uncropped.flatMap(({ id }) => index.tiles(id)).map(({ id }) => id));
+  const hidesTiles = hiddenTiles(joined, group.id).some((id) => seen.has(id));
+  return { ...ok(joined), cropChange: cropChange ?? (hidesTiles ? 'hidesTiles' : null) };
 }
 
-function joinWithin(index: DesignIndex, group: Group, join: Join, planar: boolean): Group {
-  if (!planar) return { ...group, nonPlanarJoins: [...group.nonPlanarJoins, join] };
-  // In an exact group, edges that aren't joined yet only nearly lie on each other.
-  const { planarJoins, ...measured } = measuredGroup(index, group.id);
-  return { ...measured, planarJoins: [...planarJoins, join] };
+/** The tiles of a group that have strands, but none that the crop leaves. */
+function hiddenTiles(design: Design, id: GroupId): readonly TileId[] {
+  const index = indexDesign(design);
+  const crop = cropOf(index.group(id));
+  if (!crop) return [];
+  return index
+    .tiles(id)
+    .filter((tile) => !reaches(crop, tile) && strandsIn(index).of(tile.id).strands.length > 0)
+    .map((tile) => tile.id);
+}
+
+interface Merged {
+  readonly group: Group;
+  /** Links whose edges lie on each other now. They are among the joins of the group. */
+  readonly closed: readonly Join[];
+  readonly cropChange: Exclude<CropChange, 'hidesTiles'> | null;
 }
 
 /** Moves the group of the edge `b` against the edge `a`. */
-function mergePlanar(index: DesignIndex, join: Join): Group {
+function merge(index: DesignIndex, join: Join): Merged {
+  const groupOf = ({ tile }: EdgeRef) => index.tile(tile).group.id;
   const place = ontoEdge(edgeInGroup(index, join.a), edgeInGroup(index, join.b));
   const freeOnSide = (edge: EdgeRef) =>
-    freeEdges(index, index.tiles(index.tile(edge.tile).group.id)).filter(({ ref }) => !sameEdge(ref, edge));
+    freeEdges(index, index.tiles(groupOf(edge))).filter(({ ref }) => !sameEdge(ref, edge));
   // Where tiles overlap, other edges can be in the same place as the two that were chosen.
-  const others = touchingPairs(
+  const touching = touchingPairs(
     freeOnSide(join.a),
     freeOnSide(join.b).map(({ ref, line }) => ({ ref, line: placeLine(place, line) })),
   );
-  const exact = mergeExactly(index, join, others);
-  if (exact) return exact;
-  const merged = mergeMeasured(index, join, place);
-  return { ...merged, planarJoins: [...merged.planarJoins, join, ...others] };
+  /** With the edge of the group that stays first. */
+  const inOrder = ({ a, b }: Join): Join => (groupOf(a) === groupOf(join.a) ? { a, b } : { a: b, b: a });
+  const closed = index.links(groupOf(join.a)).filter((link) => {
+    const { a, b } = inOrder(link);
+    if (groupOf(b) !== groupOf(join.b)) return false;
+    return lieOnEachOther(edgeInGroup(index, a), placeLine(place, edgeInGroup(index, b)));
+  });
+  const others = [...touching, ...closed.map(inOrder)];
+  const group = mergeExactly(index, join, others) ?? mergeMeasured(index, join, place, others);
+  const [stays, comes] = [index.tile(join.a.tile).group, index.tile(join.b.tile).group];
+  const crops = [stays.crop, placedCrop(comes.crop, place)] as const;
+  // The larger group decides.
+  const [crop, other] = stays.tiles.length >= comes.tiles.length ? crops : [crops[1], crops[0]];
+  // The parts of a broken group have the same one, and it lies on itself when they are joined again.
+  const isLost = other && !(crop && isSamePolygon(crop.corners, other.corners));
+  const cropChange = isLost ? (crop ? 'oneIsLeft' : 'noneIsLeft') : null;
+  return { group: { ...group, crop }, closed, cropChange };
 }
 
-/** Where two groups are on the canvas is measured, so the result is too. */
-function mergeWhereTheyAre(index: DesignIndex, join: Join): MeasuredGroup {
-  const [stays, comes] = [index.tile(join.a.tile).group, index.tile(join.b.tile).group];
-  const merged = mergeMeasured(index, join, compose(invert(stays.toCanvas), comes.toCanvas));
-  return { ...merged, nonPlanarJoins: [...merged.nonPlanarJoins, join] };
-}
+/** Whichever corner is listed first. */
+const isSamePolygon = (a: Polygon<'group'>, b: Polygon<'group'>): boolean =>
+  a.length === b.length &&
+  a.some((_, from) =>
+    b.every((corner, i) => samePlace(corner, defined(a[(from + i) % a.length], 'corner'), APART)),
+  );
+
+const placedCrop = (crop: Crop | null, place: Affine<'group', 'group'>): Crop | null =>
+  crop && { ...crop, corners: crop.corners.map((corner) => apply(place, corner)) };
 
 /** Both groups with the joins that they had. Tiles of the moving one come last: strip numbers depend on the order. */
-function mergeMeasured(index: DesignIndex, { a, b }: Join, place: Affine<'group', 'group'>): MeasuredGroup {
-  const stays = measuredGroup(index, index.tile(a.tile).group.id);
-  const comes = measuredGroup(index, index.tile(b.tile).group.id);
+function mergeMeasured(
+  index: DesignIndex,
+  join: Join,
+  place: Affine<'group', 'group'>,
+  others: readonly Join[],
+): MeasuredGroup {
+  const stays = measuredGroup(index, index.tile(join.a.tile).group.id);
+  const comes = measuredGroup(index, index.tile(join.b.tile).group.id);
   return {
     ...stays,
     tiles: [
       ...stays.tiles,
       ...comes.tiles.map((tile) => ({ ...tile, toGroup: compose(place, tile.toGroup) })),
     ],
-    planarJoins: [...stays.planarJoins, ...comes.planarJoins],
-    nonPlanarJoins: [...stays.nonPlanarJoins, ...comes.nonPlanarJoins],
+    joins: [...stays.joins, ...comes.joins, join, ...others],
   };
 }
 

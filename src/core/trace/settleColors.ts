@@ -1,7 +1,6 @@
 import { type ColorGroupId, colorGroupId } from '../brand.ts';
-import { cropRegion } from '../crop/crop.ts';
+import { isCropped } from '../crop/crop.ts';
 import type { ColorGroup, Design, PaintedStrand, StrandPart } from '../model/design.ts';
-import { indexDesign } from '../model/designIndex.ts';
 import { sameData } from '../model/sameData.ts';
 import { PAINTED } from '../tolerances.ts';
 import { byStrand, type ColoredStrips, hiddenColors, namedStrips, recolorStrips } from './recolor.ts';
@@ -24,7 +23,7 @@ const NOTHING_HIDDEN: HiddenGroups = new Map();
  */
 export function withHiddenApart(design: Design): PaintApart {
   const nothing = { design, hidden: NOTHING_HIDDEN };
-  if (design.colors.length === 0 || !cropRegion(indexDesign(design))) return nothing;
+  if (design.colors.length === 0 || !isCropped(design)) return nothing;
   const traced = tryToTrace(design);
   if (!traced) return nothing;
   const isHidden = new Set(
@@ -63,7 +62,7 @@ export function settleColors(design: Design, hidden: HiddenGroups = NOTHING_HIDD
           design.colors.filter(({ id }) => hidden.has(id)),
           traced,
         ).map(withoutThoseIn(seen));
-  const rests = cropRegion(indexDesign(design)) ? hiddenParts(design.colors, traced) : [];
+  const rests = isCropped(design) ? hiddenParts(design.colors, traced) : [];
 
   const painted = [...[...seen, ...revealed].map(({ color }) => color), ...rests];
   const asStored = storedStrips(design.colors);

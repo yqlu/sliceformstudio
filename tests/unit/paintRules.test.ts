@@ -15,7 +15,7 @@ import { executeAll } from '../../src/core/commands/execute.ts';
 import type { Point } from '../../src/core/geometry/space.ts';
 import { translation } from '../../src/core/geometry/space.ts';
 import { changeColor } from '../../src/core/model/colors.ts';
-import { type Crop, type Design, EMPTY_DESIGN } from '../../src/core/model/design.ts';
+import { type Design, EMPTY_DESIGN } from '../../src/core/model/design.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
 import type { Motif } from '../../src/core/model/tile.ts';
 import { paintStrip } from '../../src/core/trace/paint.ts';
@@ -24,6 +24,8 @@ import { traceDesign } from '../../src/core/trace/traceDesign.ts';
 import { regularTileDef } from '../../src/core/typed/newTileDef.ts';
 import { mustRun } from '../support/commands.ts';
 import { idSource } from '../support/compare.ts';
+import { cropCommands, cropped, uncropped } from '../support/crops.ts';
+import { strandsOn } from '../support/drawn.ts';
 import { BLUE, clickStrip, RED, shownStrips } from '../support/paint.ts';
 import { expectSameAfterSaving } from '../support/savedFile.ts';
 
@@ -47,6 +49,13 @@ const lines = (
     symmetry: 'none',
     controlPoints,
   })),
+});
+
+const star = (depth: number, angle = 45): Motif => ({ kind: 'star', depth, angle: degrees(angle) });
+
+const withBoth = (one: Motif, other: Motif): Motif => ({
+  kind: 'custom',
+  templates: [one, other].flatMap((motif) => (motif.kind === 'custom' ? motif.templates : [])),
 });
 
 /** In a regular square, edge 0 points left, and the others follow clockwise. */
@@ -89,7 +98,7 @@ class Tiles {
     const other = { bottom: 'top', top: 'bottom', left: 'right', right: 'left' } as const;
     const fixed = { tile: this.id(to), edge: edge(side) };
     const moving = { def: this.#def(def), edge: edge(other[side]) };
-    return this.#named(name, mustRun(this.design, { kind: 'joinEdges', fixed, moving, planar: true }, newId));
+    return this.#named(name, mustRun(this.design, { kind: 'joinEdges', fixed, moving }, newId));
   }
   #named(name: string, design: Design): Tiles {
     const before = new Set(this.design.groups.flatMap(({ tiles }) => tiles.map(({ id }) => id)));
@@ -103,7 +112,7 @@ class Tiles {
   join(left: string, right: string): Tiles {
     const fixed = { tile: this.id(left), edge: edge('right') };
     const moving = { tile: this.id(right), edge: edge('left') };
-    return this.changed(mustRun(this.design, { kind: 'joinEdges', fixed, moving, planar: true }, newId));
+    return this.changed(mustRun(this.design, { kind: 'joinEdges', fixed, moving }, newId));
   }
   break(left: string): Tiles {
     const at = { tile: this.id(left), edge: edge('right') };
@@ -116,8 +125,20 @@ class Tiles {
     const motifs = [{ def: this.#def(def), motif }];
     return this.changed(mustRun(this.design, { kind: 'setMotifs', motifs }, newId));
   }
-  crop(crop: Crop): Tiles {
-    return this.changed(mustRun(this.design, { kind: 'setCrop', crop }, newId));
+  /** To all four corners of these tiles, whichever group they are in. */
+  crop(...names: readonly string[]): Tiles {
+    const corners = names.flatMap((name) =>
+      [0, 1, 2, 3].map((vertex) => ({ kind: 'vertex', tile: this.id(name), vertex }) as const),
+    );
+    return this.#cropped(cropped(this.design, corners));
+  }
+  uncrop(): Tiles {
+    return this.#cropped(uncropped(this.design));
+  }
+  #cropped(goal: Design): Tiles {
+    return this.changed(
+      cropCommands(goal).reduce((now, command) => mustRun(now, command, newId), this.design),
+    );
   }
 
   /** Paints the strip that has this strand of a tile, or the only piece of it that a crop leaves. */
@@ -144,6 +165,10 @@ class Tiles {
       })
       .sort();
   }
+  /** Those with strand 0 of a tile. The others only cross them, because a piece that no slit holds would be no strip. */
+  get mainStrips(): readonly string[] {
+    return this.strips.filter((strip) => /[a-z]0/.test(strip));
+  }
 }
 
 const ZIGZAG = [0.2, 0.4, 0.6, 0.8].map((y, i) => ({ x: i % 2 === 0 ? 0.4 : -0.4, y }));
@@ -167,8 +192,14 @@ function row(names: string, tiles: Tiles = Tiles.with(ACROSS), x = 0): Tiles {
   return made;
 }
 /** Two rows apart from each other, each with its color. */
-const rows = (one: string, color: HexColor | null, two: string, other: HexColor | null): Tiles =>
-  row(two, row(one), 1000)
+const rows = (
+  one: string,
+  color: HexColor | null,
+  two: string,
+  other: HexColor | null,
+  motif = ACROSS,
+): Tiles =>
+  row(two, row(one, Tiles.with(motif)), 1000)
     .paint(one[0] ?? '', color)
     .paint(two[0] ?? '', other);
 
@@ -289,7 +320,6 @@ describe('a motif', () => {
       )
       .sort();
   };
-  const star = (depth: number, angle = 45): Motif => ({ kind: 'star', depth, angle: degrees(angle) });
   const everySecond = (controlPoints: readonly Point<'edge'>[]): Motif => ({
     kind: 'custom',
     templates: [
@@ -344,86 +374,135 @@ describe('a motif', () => {
 });
 
 describe('a crop', () => {
-  const OFF: Crop = { enabled: false, points: [] };
   /** A strip that goes up through "ab", over to the right in "bc", and down again through "cd". Only a and d can be seen. */
   function bow() {
-    const corner = (side: 'left' | 'right') => lines(4, [[SIDE.bottom, SIDE[side]]]);
-    const tiles = Tiles.with(lines(4, [[SIDE.top, SIDE.bottom]]), corner('right'), corner('left'))
+    const up = lines(4, [
+      [SIDE.top, SIDE.bottom],
+      [SIDE.left, SIDE.right],
+    ]);
+    const corner = (side: 'left' | 'right') => {
+      const crossing = lines(4, [[SIDE.bottom, SIDE.top]], [], side === 'right' ? 0.3 : -0.3);
+      return withBoth(lines(4, [[SIDE.bottom, SIDE[side]]]), crossing);
+    };
+    return Tiles.with(up, corner('right'), corner('left'))
       .place('a')
       .add('b', 'a', 'top', 1)
       .add('c', 'b', 'right', 2)
       .add('d', 'c', 'bottom');
-    const corners = (name: string) =>
-      [0, 1, 2, 3].map((vertex) => ({ kind: 'vertex', tile: tiles.id(name), vertex }) as const);
-    const crop: Crop = { enabled: true, points: [...corners('a'), ...corners('d')] };
-    return { tiles, crop, corners };
   }
 
   test('cuts a strip into several that can have different colors', () => {
-    const { tiles, crop } = bow();
+    const tiles = bow();
     const red = tiles.paint('a', RED);
-    expect(red.strips).toEqual(['a0 b0 c0 d0: red']);
-    const cropped = red.crop(crop);
-    expect(cropped.strips).toEqual(['a0: red', 'd0: red']);
-    expect(cropped.crop(OFF).strips).toEqual(red.strips);
-    expect(cropped.paint('d', BLUE).strips).toEqual(['a0: red', 'd0: blue']);
+    expect(red.mainStrips).toEqual(['a0 b0 c0 d0: red']);
+    const cropped = red.crop('a', 'd');
+    expect(cropped.mainStrips).toEqual(['a0: red', 'd0: red']);
+    expect(cropped.uncrop().mainStrips).toEqual(red.mainStrips);
+    expect(cropped.paint('d', BLUE).mainStrips).toEqual(['a0: red', 'd0: blue']);
     saved(cropped.paint('d', BLUE));
   });
 
   test('comes off, and only the pieces that could be seen count', () => {
-    const { tiles, crop } = bow();
-    const cropped = tiles.paint('a', RED).crop(crop);
+    const tiles = bow();
+    const cropped = tiles.paint('a', RED).crop('a', 'd');
     // More than half of the strip is hidden and still red.
-    expect(cropped.paint('a', BLUE).paint('d', BLUE).crop(OFF).strips).toEqual(['a0 b0 c0 d0: blue']);
-    expect(cropped.paint('a', null).paint('d', BLUE).crop(OFF).strips).toEqual(['a0 b0 c0 d0: blue']);
+    expect(cropped.paint('a', BLUE).paint('d', BLUE).uncrop().mainStrips).toEqual(['a0 b0 c0 d0: blue']);
+    expect(cropped.paint('a', null).paint('d', BLUE).uncrop().mainStrips).toEqual(['a0 b0 c0 d0: blue']);
     // As long as each other, and red is first in the list.
-    expect(cropped.paint('a', BLUE).crop(OFF).strips).toEqual(['a0 b0 c0 d0: red']);
+    expect(cropped.paint('a', BLUE).uncrop().mainStrips).toEqual(['a0 b0 c0 d0: red']);
   });
 
   test('keeps what it hides out of reach. That counts only if nothing else is painted', () => {
-    const { tiles, crop, corners } = bow();
-    const cropped = tiles.paint('a', RED).crop(crop);
+    const tiles = bow();
+    const cropped = tiles.paint('a', RED).crop('a', 'd');
     const erased = cropped.paint('a', null).paint('d', null);
-    expect(erased.strips).toEqual(['a0: none', 'd0: none']);
-    expect(erased.crop(OFF).strips).toEqual(['a0 b0 c0 d0: red']);
+    expect(erased.mainStrips).toEqual(['a0: none', 'd0: none']);
+    expect(erased.uncrop().mainStrips).toEqual(['a0 b0 c0 d0: red']);
     saved(erased);
     // Another crop, which shows only what the first one hid.
-    const others: Crop = { enabled: true, points: [...corners('b'), ...corners('c')] };
-    const moved = cropped.paint('a', BLUE).paint('d', BLUE).crop(others);
-    expect(moved.strips).toEqual(['b0 c0: red']);
-    expect(moved.crop(crop).strips).toEqual(['a0: blue', 'd0: blue']);
+    const moved = cropped.paint('a', BLUE).paint('d', BLUE).crop('b', 'c');
+    expect(moved.mainStrips).toEqual(['b0 c0: red']);
+    expect(moved.crop('a', 'd').mainStrips).toEqual(['a0: blue', 'd0: blue']);
     saved(moved);
   });
 
   test('on an unpainted strip leaves the hidden part unpainted until it comes off', () => {
-    const { tiles, crop, corners } = bow();
-    const cropped = tiles.crop(crop).paint('a', RED);
-    expect(cropped.strips).toEqual(['a0: red', 'd0: none']);
-    const others: Crop = { enabled: true, points: [...corners('b'), ...corners('c')] };
-    expect(cropped.crop(others).strips).toEqual(['b0 c0: none']);
-    expect(cropped.crop(OFF).strips).toEqual(['a0 b0 c0 d0: red']);
+    const tiles = bow();
+    const cropped = tiles.crop('a', 'd').paint('a', RED);
+    expect(cropped.mainStrips).toEqual(['a0: red', 'd0: none']);
+    expect(cropped.crop('b', 'c').mainStrips).toEqual(['b0 c0: none']);
+    expect(cropped.uncrop().mainStrips).toEqual(['a0 b0 c0 d0: red']);
   });
 });
 
-describe('a crop whose points are on one line', () => {
-  /** Three squares apart from each other, with a point in the middle of each. */
-  function squares() {
-    const tiles = Tiles.with(CROSS).place('a').place('b', 100).place('c', 200);
-    const points = ['a', 'b', 'c'].map((name) => ({ kind: 'center', tile: tiles.id(name) }) as const);
-    return tiles.crop({ enabled: true, points }).paint('a', RED).paint('b', BLUE).paint('b', RED, 1);
+describe('an inferred tile', () => {
+  const INFER: Motif = { kind: 'infer' };
+  /** Stars around an inferred tile in the middle, "m", whose strands lead from each side to the next. */
+  function between() {
+    let tiles = Tiles.with(star(1, 60), INFER, star(1, 60)).place('m', 0, 1);
+    for (const side of ['left', 'top', 'right', 'bottom'] as const) {
+      tiles = tiles.add(side, 'm', side, side === 'right' ? 2 : 0);
+    }
+    return tiles;
   }
+  /** The painted strands of the middle one, by the sides that they connect. */
+  const painted = (tiles: Tiles): readonly string[] => {
+    const id = tiles.id('m');
+    const sideOf = (at: number | null) => Object.entries(SIDE).find(([, edge]) => edge === at)?.[0] ?? '';
+    const { strands } = strandsOn(tiles.design, id);
+    return tiles.design.colors
+      .flatMap(({ strips }) => strips.flat())
+      .filter(({ tile }) => tile === id)
+      .map(({ strand }) => {
+        const { start, end } = defined(strands[strand], 'strand');
+        return [sideOf(start.edge), sideOf(end.edge)].sort().join('-');
+      })
+      .sort();
+  };
 
-  test('begins to cut once one of them moves, and keeps what it hides', () => {
-    const start = squares();
-    const toCanvas = translation<'group', 'canvas'>(100, 60);
-    const moved = start.changed(
-      mustRun(start.design, { kind: 'transformGroup', group: start.group('b'), toCanvas }, newId),
+  test('keeps the color of strands between the same edges when the tiles next to it get another motif', () => {
+    const start = between().paint('m', RED, 0).paint('m', RED, 1);
+    const [one, other] = painted(start);
+    expect(new Set([one, other]).size).toBe(2);
+    const flatter = start.motif(star(1, 50)).motif(star(1, 50), 2);
+    expect(strandsOn(flatter.design, flatter.id('m')).strands).not.toEqual(
+      strandsOn(start.design, start.id('m')).strands,
     );
-    expect(settleColors(moved.design)).toBe(moved.design);
-    expect(moved.strips).not.toEqual(start.strips);
-    saved(moved);
-    const erased = moved.paint('a', null);
-    expect(erased.crop({ enabled: false, points: [] }).strips).toContain('a0: red');
+    expect(painted(flatter)).toEqual([one, other]);
+    saved(flatter);
+  });
+
+  test('gets other strands when a tile next to it goes, and strips decide about those', () => {
+    const all = [0, 1, 2, 3].reduce((tiles, strand) => tiles.paint('m', RED, strand), between());
+    expect(painted(all)).toEqual(['bottom-left', 'bottom-right', 'left-top', 'right-top']);
+    // The new one, from the bottom to the top, joins two red strips.
+    const without = all.motif({ kind: 'none' }, 2);
+    expect(painted(without)).toEqual(['bottom-left', 'bottom-top', 'left-top']);
+    // Two of them are new again. Each is joined to a strand of a star that has stayed red.
+    expect(painted(without.motif(star(1, 60), 2))).toEqual(painted(all));
+
+    const twoGone = without.motif({ kind: 'none' }, 0);
+    expect(strandsOn(twoGone.design, twoGone.id('m')).strands).toEqual([]);
+    expect(twoGone.design.colors).toEqual([]);
+    const back = twoGone.motif(star(1, 60), 0).motif(star(1, 60), 2);
+    expect(strandsOn(back.design, back.id('m')).strands).toHaveLength(4);
+    expect(painted(back)).toEqual([]);
+  });
+
+  test('is the same over a link, also if that takes the place of a join in one edit', () => {
+    const start = [0, 1, 2, 3].reduce((tiles, strand) => tiles.paint('m', RED, strand), between());
+    const at = { tile: start.id('m'), edge: edge('right') };
+    const partner = defined(indexDesign(start.design).partner(at), 'partner').edge;
+    // Only the beginning and the end of an edit count.
+    const both: readonly Command[] = [
+      { kind: 'breakEdge', edge: at },
+      { kind: 'linkEdges', link: { a: at, b: partner } },
+    ];
+    const linked = executeAll(start.design, both, newId);
+    if (!linked.ok) throw new Error(linked.error.kind);
+    expect(linked.value.groups).toHaveLength(2);
+    expect(start.changed(linked.value).strips).toEqual(start.strips);
+    expect(painted(start.changed(linked.value))).toEqual(painted(start));
   });
 });
 
@@ -438,13 +517,8 @@ describe('several commands in one edit', () => {
     start = start.paint('b', RED);
     expect(start.strips.filter((strip) => !strip.endsWith('none'))).toEqual(['b0: red']);
     const { def } = indexDesign(start.design).tile(start.id('b'));
-    const infer: readonly Command[] = [
-      { kind: 'setMotifs', motifs: [{ def: def.id, motif: { kind: 'infer' } }] },
-      { kind: 'inferMotifs' },
-    ];
-    const result = executeAll(start.design, infer, newId);
-    if (!result.ok) throw new Error(result.error.kind);
-    const { strips } = start.changed(result.value);
+    const motifs = [{ def: def.id, motif: { kind: 'infer' } as const }];
+    const { strips } = start.changed(mustRun(start.design, { kind: 'setMotifs', motifs }, newId));
     expect(strips.filter((strip) => /^b\d/.test(strip))).toHaveLength(4);
     const red = strips.filter((strip) => strip.endsWith('red'));
     expect(red).toHaveLength(1);
@@ -452,27 +526,25 @@ describe('several commands in one edit', () => {
   });
 
   test('painting and taking the crop off gives the same as one after the other', () => {
-    const start = row('abc').paint('a', RED);
-    const corners = [0, 1, 2, 3].map((vertex) => ({ kind: 'vertex', tile: start.id('a'), vertex }) as const);
-    const cropped = start.crop({ enabled: true, points: corners });
-    const [strip] = shownStrips(cropped.design);
+    const start = row('abc', Tiles.with(CROSS)).paint('a', RED);
+    const cropped = start.crop('a');
+    const strip = shownStrips(cropped.design).find(({ color }) => color === RED);
     const ref = { group: defined(strip, 'strip').group.group, strip: defined(strip, 'strip').strip.index };
     const colors = paintStrip(cropped.design.colors, traceDesign(cropped.design), ref, { color: BLUE });
     const both: readonly Command[] = [
       { kind: 'setColors', colors },
-      { kind: 'setCrop', crop: { enabled: false, points: [] } },
+      ...cropCommands(uncropped(cropped.design)),
     ];
     const result = executeAll(cropped.design, both, newId);
     if (!result.ok) throw new Error(result.error.kind);
-    expect(start.changed(result.value).strips).toEqual(['a0 b0 c0: blue']);
+    expect(start.changed(result.value).mainStrips).toEqual(['a0 b0 c0: blue']);
   });
 });
 
 test('painting keeps the place of a color that is only on hidden strips', () => {
-  const start = row('e', rows('ab', RED, 'cd', BLUE), 2000);
-  const corners = [0, 1, 2, 3].map((vertex) => ({ kind: 'vertex', tile: start.id('c'), vertex }) as const);
-  const cropped = start.crop({ enabled: true, points: corners });
-  expect(cropped.strips).toEqual(['c0: blue']);
+  const start = row('e', rows('ab', RED, 'cd', BLUE, CROSS), 2000);
+  const cropped = start.crop('c');
+  expect(cropped.mainStrips).toEqual(['c0: blue']);
   expect(
     cropped
       .paint('c', null)
@@ -496,19 +568,17 @@ test('a painted design can be edited even if its strips can’t be worked out', 
 });
 
 test('a color that is taken off the list is on no strip any more, also not where a crop hides it', () => {
-  const start = rows('ab', RED, 'cd', BLUE);
-  const corners = [0, 1, 2, 3].map((vertex) => ({ kind: 'vertex', tile: start.id('a'), vertex }) as const);
-  const cropped = start.crop({ enabled: true, points: corners });
-  expect(cropped.strips).toEqual(['a0: red']);
+  const start = rows('ab', RED, 'cd', BLUE, CROSS);
+  const cropped = start.crop('a');
+  expect(cropped.mainStrips).toEqual(['a0: red']);
   const colors = cropped.design.colors.filter(({ color }) => color !== BLUE);
   const without = cropped.changed(mustRun(cropped.design, { kind: 'setColors', colors }, newId));
-  expect(without.crop({ enabled: false, points: [] }).strips).toEqual(['a0 b0: red', 'c0 d0: none']);
+  expect(without.uncrop().mainStrips).toEqual(['a0 b0: red', 'c0 d0: none']);
 });
 
 test('an edit that changes nothing gives the same design, also with a crop', () => {
-  const start = rows('ab', RED, 'cd', BLUE);
-  const corners = [0, 1, 2, 3].map((vertex) => ({ kind: 'vertex', tile: start.id('a'), vertex }) as const);
-  const { design, group } = start.crop({ enabled: true, points: corners });
+  const start = rows('ab', RED, 'cd', BLUE, CROSS);
+  const { design, group } = start.crop('a');
   expect(design.colors.flatMap(({ strips }) => strips)).toHaveLength(3);
   expect(mustRun(design, { kind: 'setColors', colors: structuredClone(design.colors) }, newId)).toBe(design);
   expect(mustRun(design, { kind: 'bringToFront', group: group('a') }, newId).colors).toBe(design.colors);

@@ -1,5 +1,5 @@
 import { defined } from '../../src/core/brand.ts';
-import { apply, type Point } from '../../src/core/geometry/space.ts';
+import { apply, compose, invert, type Point } from '../../src/core/geometry/space.ts';
 import type { Design } from '../../src/core/model/design.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
 import type { TracedGroup } from '../../src/core/trace/strip.ts';
@@ -17,8 +17,9 @@ export interface Passage {
  * Walks along every strip and takes turns between over and under. A loop with an odd number of crossings comes back
  * to its first one on the other level.
  */
-export function passagesOf(design: Design, { strips, strands }: TracedGroup): readonly Passage[] {
+export function passagesOf(design: Design, { group, strips, strands }: TracedGroup): readonly Passage[] {
   const index = indexDesign(design);
+  const toFirst = invert(index.group(group).toCanvas);
   return strips.flatMap(({ path, closed, startsOver }, strip) => {
     const steps = path.map(({ strand: { tile, strand: number }, reversed }) => {
       const strand = defined(strands.get(tile)?.[number], 'strand');
@@ -34,7 +35,7 @@ export function passagesOf(design: Design, { strips, strands }: TracedGroup): re
         ...((entry.crosses || before?.exit.crosses) && !bounced ? [entry.point] : []),
         ...inside,
         ...(exit.crosses && isLastEnd ? [exit.point] : []),
-      ].map((point) => apply(index.tile(tile).toGroup, point));
+      ].map((point) => apply(compose(toFirst, index.toCanvas(index.tile(tile))), point));
     });
     const comesBackTurned = closed && points.length % 2 === 1;
     return points.map((at, i) => {

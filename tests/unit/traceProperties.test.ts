@@ -1,19 +1,20 @@
 import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { defined, type TileId } from '../../src/core/brand.ts';
-import { cropRegion } from '../../src/core/crop/crop.ts';
+import { isCropped } from '../../src/core/crop/crop.ts';
 import { compose, rotation, translation } from '../../src/core/geometry/space.ts';
 import type { Design } from '../../src/core/model/design.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
 import type { StrandEnd } from '../../src/core/pattern/strand.ts';
+import type { StrandTable } from '../../src/core/pattern/strandsIn.ts';
 import { outlineStrips } from '../../src/core/trace/outline.ts';
 import type { Strip, TracedGroup } from '../../src/core/trace/strip.ts';
 import { totalLength } from '../../src/core/trace/stripTotals.ts';
-import type { StrandTable } from '../../src/core/trace/traceGroup.ts';
 import { expectLengths } from '../support/compare.ts';
+import { uncropped } from '../support/crops.ts';
 import { randomDesign } from '../support/randomDesign.ts';
 import { corpusText, DESIGNS } from '../support/recordings.ts';
-import { openStored, traceAll } from '../support/trace.ts';
+import { expectEveryStrandOnce, openStored, traceAll } from '../support/trace.ts';
 
 const traceOne = (design: Design, strands: StrandTable): TracedGroup =>
   defined(traceAll(design, strands)[0], 'group');
@@ -26,14 +27,6 @@ const stepsOf = ({ path }: Strip, { strands }: TracedGroup) =>
 
 const isAcross = (a: StrandEnd, b: StrandEnd) => Math.abs(a.proportion - (1 - b.proportion)) < 0.001;
 const isSameSpot = (a: StrandEnd, b: StrandEnd) => Math.abs(a.proportion - b.proportion) < 0.001;
-
-function expectEveryStrandOnce(traced: TracedGroup): void {
-  const used = traced.strips.flatMap((strip) =>
-    strip.path.map(({ strand: { tile, strand: number } }) => `${tile}/${number}`),
-  );
-  const all = [...traced.strands].flatMap(([tile, strands]) => strands.map((_, i) => `${tile}/${i}`));
-  expect([...used].sort()).toEqual(all.sort());
-}
 
 /** Strips go from edge to edge: straight across, or back into the same tile. */
 function expectSoundStrips(design: Design, traced: TracedGroup): void {
@@ -97,7 +90,7 @@ describe('random designs', () => {
     await fc.assert(
       fc.property(randomDesign, ({ design, strands }) => {
         const traced = traceOne(design, strands);
-        expectEveryStrandOnce(traced);
+        expectEveryStrandOnce(traced, isCropped(design));
         expectSoundStrips(design, traced);
       }),
       { numRuns: 400, seed: 1 },
@@ -107,7 +100,7 @@ describe('random designs', () => {
   test('strips only end at an edge if there is nothing left to go on in', async () => {
     await fc.assert(
       fc.property(randomDesign, ({ design: cropped, strands }) => {
-        const design = { ...cropped, crop: { ...cropped.crop, enabled: false } };
+        const design = uncropped(cropped);
         const loose = looseEnds(design, traceOne(design, strands));
         loose.forEach((one, i) => {
           for (const other of loose.slice(i + 1)) {
@@ -141,15 +134,17 @@ describe('random designs', () => {
       fc.property(randomDesign, ({ design, strands }) => {
         const traced = traceOne(design, strands);
         const left = new Set(
-          [...traced.strands].flatMap(([tile, own]) =>
-            own.flatMap(({ source, start, end }) => [
-              ...(start.edge === null ? [] : [`${tile}/${source}/start`]),
-              ...(end.edge === null ? [] : [`${tile}/${source}/end`]),
-            ]),
+          traced.strips.flatMap(({ path }) =>
+            path.flatMap(({ strand: { tile, strand } }) => {
+              const { source, start, end } = defined(traced.strands.get(tile)?.[strand], 'strand');
+              return [
+                ...(start.edge === null ? [] : [`${tile}/${source}/start`]),
+                ...(end.edge === null ? [] : [`${tile}/${source}/end`]),
+              ];
+            }),
           ),
         );
-        const uncropped = { ...design, crop: { ...design.crop, enabled: false } };
-        const joints = jointsOf(traceOne(uncropped, strands));
+        const joints = jointsOf(traceOne(uncropped(design), strands));
         const expected = joints.filter((joint) => joint.split(' - ').every((end) => left.has(end)));
         expect(jointsOf(traced)).toEqual(expected);
       }),
@@ -210,10 +205,10 @@ describe('tracing does not depend on where a group is', () => {
       groups: design.groups.map((group) => ({ ...group, toCanvas: compose(move, group.toCanvas) })),
     };
   };
-  const isCropped = (name: string) => cropRegion(indexDesign(openStored(corpusText(name)).design)) !== null;
-  const cropped = DESIGNS.filter(isCropped);
+  const hasCrop = (name: string) => isCropped(openStored(corpusText(name)).design);
+  const cropped = DESIGNS.filter(hasCrop);
 
-  test.each(DESIGNS.filter((name) => !isCropped(name)))('%s', async (name) => {
+  test.each(DESIGNS.filter((name) => !hasCrop(name)))('%s', async (name) => {
     const { design, storedStrands } = openStored(corpusText(name));
     const original = traceAll(design, storedStrands);
     await fc.assert(

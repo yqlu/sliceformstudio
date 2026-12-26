@@ -3,10 +3,11 @@ import type { ReactNode } from 'react';
 import { roundTo } from '../../../core/geometry/numeric.ts';
 import type { StripSettings } from '../../../core/model/design.ts';
 import type { StripOnSheet } from '../../../core/trace/cutTemplate.ts';
-import type { FinishedSize } from '../../../core/trace/finishedSize.ts';
+import type { FinishedPiece } from '../../../core/trace/finishedSize.ts';
 import { mmOnPaper } from '../../../core/trace/paper.ts';
 import type { Strip } from '../../../core/trace/strip.ts';
 import { stripTotals } from '../../../core/trace/stripTotals.ts';
+import { pieceName } from '../texts.ts';
 import { fittingMessage, problemMessage, problemsOf } from './problems.ts';
 import { shownMm } from './sizes.ts';
 
@@ -35,7 +36,7 @@ interface NumbersProps {
   /** Those of the template. */
   readonly strips: readonly Strip[];
   /** Of all strips of the design. */
-  readonly finished: FinishedSize | null;
+  readonly finished: FinishedPiece | null;
   readonly settings: StripSettings;
 }
 
@@ -49,7 +50,7 @@ export function Numbers({ strips, finished, settings }: NumbersProps) {
       <Entry name="Strips">{strips.length}</Entry>
       <Entry name="Longest strip">{hasStrips ? mm(onPaper(longestStrip)) : '–'}</Entry>
       <Entry name="Shortest distance between cuts">{hasStrips ? mm(onPaper(shortestSegment)) : '–'}</Entry>
-      <Entry name="Finished piece">
+      <Entry name={pieceName(finished ?? { isOneOfSeveral: false, isLinked: false })}>
         {finished
           ? `${onPaper(finished.length)}\u00a0×\u00a0${mm(onPaper(finished.width))}, ${mm(shownMm(settings.stripHeight))}\u00a0high`
           : '–'}

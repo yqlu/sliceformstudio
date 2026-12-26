@@ -69,7 +69,7 @@ const NONE: readonly EdgeIndex[] = [];
 const edgesThatFit = (fixed: EdgeRef, { id, shape }: TileDef, index: DesignIndex): readonly EdgeIndex[] =>
   shapeEdges(shape)
     .map((_, i, { length }) => edgeIndex(i, length))
-    .filter((edge) => !joinProblem(index, { fixed, moving: { def: id, edge }, planar: true }));
+    .filter((edge) => !joinProblem(index, { fixed, moving: { def: id, edge } }));
 
 const defOf = (tile: TileId | undefined, index: DesignIndex): TileDefId | null =>
   tile && index.hasTile(tile) ? index.tile(tile).def.id : null;

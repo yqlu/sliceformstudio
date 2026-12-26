@@ -1,12 +1,14 @@
 import { describe, expect, test } from 'vitest';
 import { defined } from '../../src/core/brand.ts';
 import { apply, rotation } from '../../src/core/geometry/space.ts';
+import { distance } from '../../src/core/geometry/vector.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
 import { edgeLengthOf, shapeEdges, shapeVertices } from '../../src/core/model/shape.ts';
 import { validateDesign } from '../../src/core/model/validate.ts';
 import { placeStrands } from '../../src/core/pattern/place.ts';
-import { edgeEnds } from '../../src/core/pattern/strand.ts';
+import { edgeEnds, matchStrands } from '../../src/core/pattern/strand.ts';
 import { importSlfm } from '../../src/core/slfm/importSlfm.ts';
+import { joinList, tileAt } from '../support/commands.ts';
 import {
   expectAffine,
   expectNear,
@@ -17,7 +19,9 @@ import {
   openCorpus,
   openText,
 } from '../support/compare.ts';
+import { strandsOn } from '../support/drawn.ts';
 import { corpusText, DESIGNS, recordedDesign } from '../support/recordings.ts';
+import { specsFrom } from '../support/trace.ts';
 
 describe.each(DESIGNS)('%s', (name) => {
   const { design, storedStrands } = openCorpus(name);
@@ -67,65 +71,39 @@ describe.each(DESIGNS)('%s', (name) => {
         const inPalette = recorded.palette.findIndex((p) => p.polygonID === tile.polygonID);
         if (inPalette >= 0) expectSame(mine.def.id, design.palette[inPalette]?.id, `tile ${t}`);
       });
-      const joins = index.joins(group.id).map(({ a, b, planar }) => {
-        const ends = [a, b].map((edge) => [index.tile(edge.tile).position, edge.edge]);
-        return JSON.stringify([
-          ends.sort((x, y) => Number(x[0]) - Number(y[0]) || Number(x[1]) - Number(y[1])),
-          planar,
-        ]);
-      });
-      expect(joins.sort()).toEqual(
-        wanted.joins.map(({ a, b, planar }) => JSON.stringify([[a, b], planar])).sort(),
+      // The 8 joins in this one that aren't planar bridge gaps of less than 2 px.
+      const isMeantToTouch = name === 'old/irregular_v02';
+      expect(joinList(design, group.id)).toEqual(
+        wanted.joins.map(({ a, b, planar }) => JSON.stringify([a, b, planar || isMeantToTouch])).sort(),
       );
     });
   });
 
-  test('keeps strands that only one placed tile has', () => {
-    const index = indexDesign(design);
-    const wanted = design.groups.map(
-      (group, g) => recorded.inferred?.[g] ?? index.tiles(group.id).map(() => null),
-    );
-    design.groups.forEach((group, g) => {
-      index.tiles(group.id).forEach(({ tile, def }, t) => {
-        const strands = wanted[g]?.[t] ?? null;
-        expect(tile.ownStrands !== undefined, `tile ${t} has its own strands`).toBe(Boolean(strands?.length));
-        if (!strands || !tile.ownStrands) return;
-        const placed = placeStrands(def.shape, tile.ownStrands);
-        expect(placed).toHaveLength(strands.length);
-        strands.forEach((strand, s) => {
-          expectStrand(
-            defined(placed[s], 'strand'),
-            strand,
-            shapeEdges(def.shape).length,
-            `tile ${t} strand ${s}`,
-          );
-        });
+  test('gives inferred tiles the strands that the file stored', () => {
+    recorded.inferred?.forEach((tiles, g) => {
+      tiles.forEach((strands, t) => {
+        if (!strands?.length) return;
+        const { id, def } = tileAt(design, g, t);
+        expect(def.motif.kind).toBe('infer');
+        const stored = placeStrands(def.shape, specsFrom(strands, shapeEdges(def.shape).length));
+        // In the same order, but some of them ran the other way.
+        const now = strandsOn(design, id).strands;
+        expect(now).toHaveLength(stored.length);
+        expect(matchStrands(stored, now)).toEqual(stored.map((_, s) => s));
       });
     });
   });
 
-  test('has the recorded crop points and settings', () => {
-    const index = indexDesign(design);
-    const at = design.crop.points.map((point) => {
-      const tile = index.tile(point.kind === 'edgeMidpoint' ? point.edge.tile : point.tile);
-      const local =
-        point.kind === 'center'
-          ? { x: 0, y: 0 }
-          : point.kind === 'vertex'
-            ? defined(shapeVertices(tile.def.shape)[point.vertex], 'vertex')
-            : (() => {
-                const [a, b] = defined(shapeEdges(tile.def.shape)[point.edge.edge], 'edge');
-                return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-              })();
-      return apply(index.toCanvas(tile), local);
-    });
-    expect(design.crop.enabled).toBe(recorded.crop.enabled);
-    // The legacy app lists a corner once for each tile that has it there.
-    for (const { at: wanted } of recorded.crop.points) {
-      expect(at.some((p) => Math.hypot(p.x - wanted[0], p.y - wanted[1]) < 1e-3)).toBe(true);
-    }
-    for (const p of at) {
-      expect(recorded.crop.points.some(({ at: w }) => Math.hypot(p.x - w[0], p.y - w[1]) < 1e-3)).toBe(true);
+  test('has the recorded crop and settings', () => {
+    // Points that aren't corners of the polygon are forgotten.
+    const { enabled, points, hull } = recorded.crop;
+    for (const { crop, toCanvas } of design.groups) {
+      expect(crop?.isOn ?? enabled).toBe(enabled);
+      if (enabled) expect(crop !== null).toBe(hull.length >= 3);
+      for (const corner of crop?.corners ?? []) {
+        const { x, y } = apply(toCanvas, corner);
+        expect(points.some(({ at }) => Math.hypot(x - at[0], y - at[1]) < 1e-3)).toBe(true);
+      }
     }
     expect(design.settings).toEqual(recorded.settings);
   });
@@ -197,13 +175,35 @@ test('refuses files it cannot read, without throwing', () => {
   expect(open('{"version":0.3}')).toMatchObject({ ok: false, error: { kind: 'malformed' } });
 });
 
-test('a crop that was switched off stays off, with its points', () => {
+test('a crop that was switched off stays off, with its corners', () => {
   const file = JSON.parse(corpusText('gallery/foliage'));
-  const { crop } = openText(JSON.stringify(file)).design;
-  expect(crop.enabled).toBe(true);
-  expect(crop.points.length).toBeGreaterThan(2);
+  const cropOf = (text: string) => defined(openText(text).design.groups[0], 'group').crop;
+  const crop = cropOf(JSON.stringify(file));
+  expect(crop?.isOn).toBe(true);
+  expect(crop?.corners.length).toBeGreaterThan(2);
   const cropData = { ...file.cropData, cropMode: false };
-  expect(openText(JSON.stringify({ ...file, cropData })).design.crop).toEqual({ ...crop, enabled: false });
+  expect(cropOf(JSON.stringify({ ...file, cropData }))).toEqual({ ...crop, isOn: false });
+});
+
+test('every group gets the crop, where it was on the canvas', () => {
+  const file = JSON.parse(corpusText('old/labyrinth_two_groups'));
+  const { design } = openCorpus('old/labyrinth_two_groups');
+  const [first] = design.groups;
+  const { id, tiles, toCanvas } = defined(first, 'group');
+  const vertices = [tiles[0], tiles[4], tiles[9]].map((tile) => {
+    const { toGroup } = indexDesign(design).tile(defined(tile, 'tile').id);
+    return apply(toCanvas, apply(toGroup, { x: 0, y: 0 }));
+  });
+  const { groups } = openText(JSON.stringify({ ...file, cropData: { vertices, cropMode: true } })).design;
+  expect(groups).toHaveLength(2);
+  expect(groups[0]?.id).toBe(id);
+  for (const group of groups) {
+    const corners = defined(group.crop ?? undefined, 'crop').corners.map((at) => apply(group.toCanvas, at));
+    expect(corners).toHaveLength(3);
+    for (const vertex of vertices) {
+      expect(Math.min(...corners.map((corner) => distance(corner, vertex)))).toBeLessThan(1e-6);
+    }
+  }
 });
 
 test('opens a file whose group has lost its position', () => {

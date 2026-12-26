@@ -3,16 +3,17 @@ import { memo, type ReactNode } from 'react';
 import { assertNever, type GroupId, type TileDefId, type TileId } from '../../core/brand.ts';
 import { joinsBrokenAt } from '../../core/commands/breakEdge.ts';
 import { hasEdge } from '../../core/commands/edges.ts';
-import { apply } from '../../core/geometry/space.ts';
+import { placeLine } from '../../core/geometry/segment.ts';
+import { apply, compose, invert } from '../../core/geometry/space.ts';
 import { type Line, midpoint } from '../../core/geometry/vector.ts';
-import type { EdgeRef } from '../../core/model/design.ts';
+import type { EdgeRef, Join } from '../../core/model/design.ts';
 import { type DesignIndex, edgeInGroup } from '../../core/model/designIndex.ts';
 import { shapeVertices } from '../../core/model/shape.ts';
 import { segmentsPath } from '../drawing/paths.ts';
 import { selectionOf, shownDesign } from '../store/editorState.ts';
 import { editorStore, useEditor } from '../store/editorStore.ts';
 import { NOTHING, type Selection } from '../store/mode.ts';
-import { layerOfJoin, layerOfTile, layerPathIds, outlineInGroup } from './groupLayers.ts';
+import { isInLayer, layerOfJoin, layerOfTile, layerPathIds, outlineInGroup } from './groupLayers.ts';
 import { type Highlight, useHighlight } from './highlights.ts';
 import { joinableEdges, type PickedEdge } from './joinable.ts';
 import { useMotion } from './motion.ts';
@@ -31,7 +32,7 @@ const line = cva('[stroke-linecap:round]', {
       picked: 'stroke-accent stroke-[calc(var(--edge-width)+var(--screen-px)*6)]',
       joinable: 'stroke-accent/75 stroke-[calc(var(--edge-width)+var(--screen-px)*4)]',
       break: 'stroke-edge-break stroke-[calc(var(--edge-width)+var(--screen-px)*5)]',
-      /** From one of two joined edges to the other. */
+      /** From one of two linked edges to the other. */
       link: 'stroke-edge-break stroke-(length:--edge-width) [stroke-dasharray:calc(var(--screen-px)*4)]',
     },
   },
@@ -59,11 +60,11 @@ export const LayerMarks = memo(function LayerMarks({ group, layer }: PlaceProps)
   // With many groups, only those that something is marked in are drawn again.
   const selection = useEditor((state) => {
     const now = selectionOf(state);
-    return canBeIn(group, groupOf(now, sceneOf(shownDesign(state)).index)) ? now : NOTHING;
+    return canBeIn(group, groupsWith(now, sceneOf(shownDesign(state)).index)) ? now : NOTHING;
   });
   const highlight = useHighlight((now) => {
     const { index } = sceneOf(shownDesign(editorStore.getState()));
-    return now && canBeIn(group, groupOf(now, index)) ? now : null;
+    return now && canBeIn(group, groupsWith(now, index)) ? now : null;
   });
   // On its way, a group is drawn as it was. What is marked is about the design, which has it at its goal.
   const isMoving = useMotion() !== null;
@@ -73,30 +74,51 @@ export const LayerMarks = memo(function LayerMarks({ group, layer }: PlaceProps)
   return (
     <>
       <SelectionMark selection={selection} isJoining={highlight?.kind === 'joinable'} {...place} />
-      {highlight && !isSelected && isAboutGroup(highlight) && <OutlineMark {...place} />}
+      {highlight && !isSelected && isAboutGroup(highlight, place) && <OutlineMark {...place} />}
       {highlight && <HighlightMark highlight={highlight} {...place} />}
     </>
   );
 });
 
-/** Whether a drag from there moves or turns the group, whatever else is marked. */
-const isAboutGroup = ({ kind }: Highlight): boolean => kind !== 'joinable' && kind !== 'joinTo';
+/** Whether a drag from there moves or turns this group, whatever else is marked. */
+function isAboutGroup(highlight: Highlight, { group, index }: MarkProps): boolean {
+  const isIn = (tile: TileId) => index.hasTile(tile) && index.tile(tile).group.id === group;
+  switch (highlight.kind) {
+    case 'tile':
+    case 'vertex':
+      return isIn(highlight.tile);
+    case 'edge':
+    case 'join':
+      return isIn(highlight.edge.tile);
+    case 'joinTo':
+    case 'joinable':
+    case 'paint':
+    case 'strips':
+      return false;
+    default:
+      return assertNever(highlight);
+  }
+}
 
-const canBeIn = (group: GroupId, marked: GroupId | 'any' | null): boolean =>
-  marked === 'any' || marked === group;
+const canBeIn = (group: GroupId, marked: readonly GroupId[] | 'any'): boolean =>
+  marked === 'any' || marked.includes(group);
 
-/** The group that something is marked in. null if there is nothing to mark. */
-function groupOf(marked: Selection | Highlight, index: DesignIndex): GroupId | 'any' | null {
-  const ofTile = (tile: TileId) => (index.hasTile(tile) ? index.tile(tile).group.id : null);
+/** Where something is marked. Empty if there is nothing to mark. */
+function groupsWith(marked: Selection | Highlight, index: DesignIndex): readonly GroupId[] | 'any' {
+  const ofTile = (tile: TileId) => (index.hasTile(tile) ? [index.tile(tile).group.id] : []);
   switch (marked.kind) {
     case 'none':
-      return null;
+      return [];
     case 'group':
-      return marked.group;
+      return [marked.group];
     case 'tile':
     case 'vertex':
       return ofTile(marked.tile);
-    case 'join':
+    case 'join': {
+      // The other end of a link can be in another group.
+      const partner = index.partner(marked.edge)?.edge;
+      return [...ofTile(marked.edge.tile), ...(partner ? ofTile(partner.tile) : [])];
+    }
     case 'joinTo':
       return ofTile(marked.edge.tile);
     case 'edge':
@@ -106,7 +128,7 @@ function groupOf(marked: Selection | Highlight, index: DesignIndex): GroupId | '
       return 'any';
     case 'paint':
     case 'strips':
-      return null;
+      return [];
     default:
       return assertNever(marked);
   }
@@ -117,7 +139,7 @@ interface MarkProps extends PlaceProps {
 }
 
 const isHere = (tile: TileId, { group, layer, index }: MarkProps): boolean =>
-  index.hasTile(tile) && index.tile(tile).group.id === group && layerOfTile(index, tile) === layer;
+  isInLayer(index, tile, group, layer);
 
 interface SelectionMarkProps extends MarkProps {
   readonly selection: Selection;
@@ -272,38 +294,53 @@ const EdgeMark = ({ edge, look, ...place }: MarkProps & EdgeLineProps) =>
     <EdgeLine edge={edge} look={look} index={place.index} />
   ) : null;
 
-/** All joins that a click on this one breaks. Edges that are linked where they are can be far away from each other. */
-const JoinMark = memo(function JoinMark({ edge, layer, index }: MarkProps & { readonly edge: EdgeRef }) {
-  const broken = joinsBrokenAt(index, edge);
-  const inFront = broken.filter((join) => layerOfJoin(index, join) === layer);
-  const links = inFront.flatMap(({ a, b, planar }): readonly Line<'group'>[] =>
-    planar ? [] : [[midpoint(edgeInGroup(index, a)), midpoint(edgeInGroup(index, b))]],
+/** All that a click on a joined edge breaks. */
+const JoinMark = memo(function JoinMark({ edge, ...place }: MarkProps & { readonly edge: EdgeRef }) {
+  const { index, group, layer } = place;
+  const [link] = index.partner(edge)?.isLink ? joinsBrokenAt(index, edge) : [];
+  if (link) return <LinkMark link={link} {...place} />;
+  if (!index.hasTile(edge.tile) || index.tile(edge.tile).group.id !== group) return null;
+  const joins = joinsBrokenAt(index, edge).filter((join) => layerOfJoin(index, join) === layer);
+  if (joins.length === 0) return null;
+  return (
+    <path d={segmentsPath(joins.map(({ a }) => edgeInGroup(index, a)))} className={line({ look: 'break' })} />
   );
-  const edges = [
-    ...inFront.flatMap(({ a, planar }) => (planar ? [a] : [])),
-    ...broken
-      .flatMap(({ a, b, planar }) => (planar ? [] : [a, b]))
-      .filter(({ tile }) => layerOfTile(index, tile) === layer),
-  ];
+});
+
+/** The two edges can be far away from each other, so a line shows which ones belong together. */
+function LinkMark({ link: { a, b }, ...place }: MarkProps & { readonly link: Join }) {
+  const { index, group } = place;
+  const inThisGroup = ({ tile, edge }: EdgeRef): Line<'group'> => {
+    const other = index.tile(tile).group;
+    const line = edgeInGroup(index, { tile, edge });
+    if (other.id === group) return line;
+    return placeLine(compose(invert(index.group(group).toCanvas), other.toCanvas), line);
+  };
+  const here = [a, b].filter(({ tile }) => isHere(tile, place));
+  // Once, and in front of both.
+  const heightOf = ({ tile }: EdgeRef) => {
+    const { group: own } = index.tile(tile);
+    return [index.design.groups.indexOf(own), layerOfTile(index, tile)] as const;
+  };
+  const [[groupA, layerA], [groupB, layerB]] = [heightOf(a), heightOf(b)];
+  const front = groupA > groupB || (groupA === groupB && layerA >= layerB) ? a : b;
+  const between: Line<'group'> = [midpoint(inThisGroup(a)), midpoint(inThisGroup(b))];
   return (
     <>
-      {links.length > 0 && <path d={segmentsPath(links)} className={line({ look: 'link' })} />}
-      {edges.length > 0 && (
-        <path
-          d={segmentsPath(edges.map((other) => edgeInGroup(index, other)))}
-          className={line({ look: 'break' })}
-        />
+      {here.includes(front) && <path d={segmentsPath([between])} className={line({ look: 'link' })} />}
+      {here.length > 0 && (
+        <path d={segmentsPath(here.map(inThisGroup))} className={line({ look: 'break' })} />
       )}
     </>
   );
-});
+}
 
 const JoinableMarks = memo(function JoinableMarks({
   picked,
   ...place
 }: MarkProps & { readonly picked: PickedEdge }) {
-  const planar = useEditor((state) => state.switches.planar);
-  const edges = joinableEdges(place.index, picked, planar)
+  const linking = useEditor((state) => state.switches.linking);
+  const edges = joinableEdges(place.index, picked, linking)
     .filter(({ group }) => group.id === place.group)
     .flatMap((here) => here.edges)
     .filter(({ ref }) => isHere(ref.tile, place));

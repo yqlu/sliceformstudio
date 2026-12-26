@@ -46,6 +46,9 @@ Everything in these tables is fixed, one commit each, with a test that names the
 | **New.** Pieces of strands disappear. With random crop corners this hit about 1% of the tiles. Three causes: a segment that cuts across a corner of the region away from its middle, one that starts on a crop line, and one that enters through a corner of the region. | Keep exactly the part of each strand that lies inside the region. | `cropModel.js:282`, `221`, `285` |
 | **New.** Points that are in line except for rounding give extra corners of almost 180°, and three such points alone give a sliver that crops everything away. | Leave such corners out. Without a real region there is no crop. | `convexhull-js` |
 | **New.** With four or more crop points along one side, the last one can be left out, and part of the region is lost. | Keep it. | `convexhull-js` |
+| **New.** Crop points belong to tiles, and one crop goes for the whole canvas. So it changes when a tile is broken off, and cuts off a group that is moved out of it. | Each group has a crop of its own, which stays in its place there. | `cropModel.js` |
+| **New.** A crop can cut out a piece that crosses no other strip, so nothing holds it. | It is no strip. | `crop-clicks`, `paint-crop` |
+| **New.** A crop line can leave less than 4 px of paper behind the last slit of a strip. | Extend the strip there, as at a crossing on the crop line. | `crop-clicks` |
 
 ### Colors
 
@@ -69,7 +72,10 @@ Everything in these tables is fixed, one commit each, with a test that names the
 | Mirrored rays that are parallel meet about 10^17 px away. | Treat them as not meeting. | `patternModel.js:290` |
 | **New.** Infer goes by rounded angles, so a ray can miss the start of another one, mostly by less than 0.1 px. If it passes behind it, the tile stays empty. | They meet, as in Hankin motifs, if it is less than 0.5 px. No recorded design changes. | `patternModel.js:434` |
 | **New.** With the depth at its limit, the last bit of the browser's sine decides whether a Rosette or Extended Rosette is drawn one step lower. So a design can look different in another browser, and then its colors are lost too. | Draw what Chrome draws, in every browser. The limit has an exact formula, but Chrome's choice at whole numbers follows no rule, so there is a small table (`motifs-depth-limits`). | `patternModel.js:654`, `706` |
-| **New.** After a motif changes, inferred strands on the tiles next to it still continue the old one. | Infer them again, together with the change. | `controller.js:522` |
+| **New.** After a motif changes, inferred strands on the tiles next to it still continue the old one. The same goes for a join and a break. | They are worked out from the tiles next to them each time and never stored, so there is no Infer button either. | `controller.js:522` |
+| **New.** Inferred strands can leave their tile or lie on each other. Then strips can't take turns between over and under. | An inferred tile is either complete or empty, and says why. | `patternModel.js:434`, `infer` |
+| **New.** What an inferred tile gets can depend on the one next to it that was inferred before. | Only neighbors that aren't inferred count. No recorded design changes. | `controller.js:710` |
+| **New.** Version 0.3 forgets which strands inferring gave, so a saved design opens with empty tiles. | They are filled when it opens. `old/bourgoin31_infer` has 31 strips then instead of 66. | `serializeModel.js` |
 | Only corners are checked for leaving the tile, so a straight strand across the notch of a concave tile passes. | Check the segments too. | `patternModel.js:549` |
 
 ### Joining
@@ -78,6 +84,7 @@ Everything in these tables is fixed, one commit each, with a test that names the
 |---|---|---|
 | An edge that is already joined can be joined again. The old partner keeps pointing to it, strip view stops opening, and the broken link is saved. With Planar on, the tiles are stacked on top of each other. | Refuse. An edge has at most one partner. | `assembleModel.js:236`, `244`, `non-planar` |
 | **New.** Where tiles overlap, a click can join another pair of edges than the clicked one. | Join the clicked pair first. | `assembleModel.js:236` |
+| **New.** With Planar off, joining two groups makes one of them, although they stay apart. After that they can't be moved or joined on their own, and breaking an edge can cut out whole tiles. | Edges that are glued where they are only link the two groups. Breaking that link moves nothing. | `assembleModel.js:244`, `non-planar` |
 | Breaking a join between two edges of the same tile throws and loses that tile's other joins. | Remove just that join. | `assembleModel.js:49` |
 | With Planar off, edges of very different length can be joined inside a group. | Same length rule everywhere. Files that already contain such a join still open. | `assembleModel.js:137` |
 | How far a copy lands from the original depends on the zoom level, and two copies land in the same place. | 10 px right and 25 px down, and on from there while a tile would land on another. | `model.js:128` |
@@ -128,11 +135,6 @@ The new design removes many of them by itself: strips are always computed from t
 
 **Opening files**
 - After opening a file with an empty palette, every new tile gets the same id (`serializeModel.js:156`). From reading only.
-
-**Inferred motifs**
-- Inferred strands can leave their tile. Mark those tiles, `strandsInside` tells which.
-- After a join or a break next to an inferred tile, its strands are out of date until Infer is pressed again. Show that, or infer again. After a motif change that already happens by itself.
-- `unpairedTiles` lists the inferred tiles whose neighbours' strands can't be paired. Say so in the interface.
 
 **Optimizer**
 - About 1.5% of random runs end with a strand up to 2 px outside its tile. Say so, because the pattern editor would refuse such a motif.

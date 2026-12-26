@@ -1,8 +1,9 @@
 // Designs and motifs whose strips came out wrong at some width.
 import { describe, expect, test } from 'vitest';
 import { defined, degrees } from '../../src/core/brand.ts';
-import { contains } from '../../src/core/geometry/polygon.ts';
+import { contains, signedArea } from '../../src/core/geometry/polygon.ts';
 import { distanceToSegment } from '../../src/core/geometry/segment.ts';
+import { compose, translation } from '../../src/core/geometry/space.ts';
 import type { Design } from '../../src/core/model/design.ts';
 import { shapeEdges } from '../../src/core/model/shape.ts';
 import type { Motif } from '../../src/core/model/tile.ts';
@@ -12,8 +13,9 @@ import { halfWidthFor, outlinePieces, piecesOf, type StripPieces } from '../../s
 import { traceDesign } from '../../src/core/trace/traceDesign.ts';
 import { mustRun } from '../support/commands.ts';
 import { idSource, openExact, openText } from '../support/compare.ts';
-import { jumpsOf, lookAt, middleOf, reachOf, steps, thickArea } from '../support/drawn.ts';
+import { jumpsOf, lookAt, middleOf, reachOf, steps, thickArea } from '../support/drawnStrips.ts';
 import { corpusText, type XY } from '../support/recordings.ts';
+import { asOtherNet } from '../support/surfaces.ts';
 import { traceAll } from '../support/trace.ts';
 import { drawDesign } from '../support/traceDrawing.ts';
 
@@ -391,4 +393,56 @@ test('a strip that crosses nothing but something loose in a closed gap is in one
   const strips = draw(20);
   const level = strips.findIndex((_, strip) => lookAt(strips)({ x: 10, y: 150 }).includes(strip));
   expect(defined(strips[level], 'strip').map((polygon) => polygon.length)).toEqual([4, 4]);
+});
+
+describe('cropped, inferred and linked designs', () => {
+  const apart = (name: string) => asOtherNet(openExact(name));
+  /** With the other half in another place on the canvas. */
+  const moved = (design: Design, toCanvas: Design['groups'][number]['toCanvas']): Design => ({
+    ...design,
+    groups: design.groups.map((group, g) => (g === 1 ? { ...group, toCanvas } : group)),
+  });
+  /** px² of each strip. */
+  const areasOf = (design: Design, width: number) =>
+    drawGroup(design)
+      .draw(width)
+      .map((outline) => outline.reduce((sum, polygon) => sum + signedArea(polygon), 0));
+
+  test.each<readonly [string, () => Design]>([
+    ['old/garden_cropped_v02, cropped', () => openExact('old/garden_cropped_v02')],
+    ['old/altair_v02, cropped', () => openExact('old/altair_v02')],
+    ['old/5star_infer_v02, inferred', () => openExact('old/5star_infer_v02')],
+    ['old/bourgoin31_infer, inferred', () => openExact('old/bourgoin31_infer')],
+    ['gallery/lucky_7, linked', () => apart('gallery/lucky_7')],
+    ['gallery/rampart, linked', () => openExact('gallery/rampart')],
+  ])('%s, have all of their paper, and nothing changes at once', { timeout: 60_000 }, (_, open) => {
+    const strips = drawGroup(open());
+    expect(strips.pieces.gaps.length).toBeGreaterThan(0);
+    for (const width of [12, 18, 26]) expect(wrongPaper(strips, width), `${width} px`).toBeLessThan(5);
+    expect(jumpsOf(strips.draw, steps(2, 30, 2))).toEqual([]);
+  });
+
+  test('linked where they touch, two halves are drawn like one', () => {
+    const whole = openExact('gallery/festival');
+    const halves = moved(apart('gallery/festival'), defined(whole.groups[0], 'group').toCanvas);
+    for (const width of [6, 17, 28]) {
+      const [now, before] = [halves, whole].map((design) => areasOf(design, width).toSorted((a, b) => a - b));
+      expect(now).toHaveLength(before?.length ?? 0);
+      now?.forEach((area, i) => {
+        expect(area, `${width} px`).toBeCloseTo(before?.[i] ?? 0, 0);
+      });
+    }
+  });
+
+  test('linked but apart, a half that lies on the other one changes none of its strips', () => {
+    const away = apart('gallery/festival');
+    const { toCanvas } = defined(away.groups[0], 'group');
+    const onTop = moved(away, compose(translation<'canvas'>(37, 21), toCanvas));
+    for (const width of [6, 17, 28]) {
+      const before = areasOf(away, width);
+      areasOf(onTop, width).forEach((area, strip) => {
+        expect(area, `strip ${strip}, ${width} px`).toBeCloseTo(before[strip] ?? 0, 0);
+      });
+    }
+  });
 });

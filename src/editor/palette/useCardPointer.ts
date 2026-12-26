@@ -70,7 +70,7 @@ function clickCard({ id: def }: TileDef, edge: EdgeIndex | null): void {
   if (edge === null) {
     select({ kind: 'tileDef', def });
   } else if (selection.kind === 'edge') {
-    joinEdges(editorStore, { kind: 'joinEdges', fixed: selection.edge, moving: { def, edge }, planar: true });
+    joinEdges(editorStore, { kind: 'joinEdges', fixed: selection.edge, moving: { def, edge } });
   } else if (selection.kind === 'paletteEdge' && selection.def === def && selection.edge === edge) {
     select(NOTHING);
   } else {

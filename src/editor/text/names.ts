@@ -36,6 +36,13 @@ export function tileNames({ palette }: Pick<Design, 'palette'>): ReadonlyMap<Til
 export const tileNameIn = (design: Pick<Design, 'palette'>, { id, shape }: TileDef): string =>
   tileNames(design).get(id) ?? tileName(shape);
 
+/** What a group is. `others` are the groups that links connect it to, which are copied with it. */
+export function groupLabel(tiles: number, others: number): string {
+  const own = tiles === 1 ? '1 tile' : `Group of ${tiles} tiles`;
+  if (others === 0) return own;
+  return `${own}, joined to ${others === 1 ? 'another group' : `${others} other groups`}`;
+}
+
 /** For the pencils. */
 export const editMotifLabel = (name: string): string => `Edit motif of the ${name.toLowerCase()}`;
 

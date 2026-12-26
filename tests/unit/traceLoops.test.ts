@@ -174,7 +174,7 @@ test('a loop with a slit right on a crease does not start with it', () => {
     const [left, right] = group.tiles.map(({ id }) => id);
     if (!left || !right) throw new Error('Expected two tiles');
     const ends = { a: { tile: right, edge: edgeIndex(1, 4) }, b: { tile: left, edge: edgeIndex(3, 4) } };
-    const [traced] = traceAll({ ...design, groups: [{ ...group, nonPlanarJoins: [ends] }] }, strands);
+    const [traced] = traceAll({ ...design, links: [ends] }, strands);
     const [loop] = defined(traced, 'group').strips;
     expect(loop?.closed).toBe(true);
     expect(loop?.lengths).toEqual([[slope], [slope], [180, 0], [slope]]);
@@ -188,7 +188,7 @@ const rectangle = (from: number, to: number): DrawnTile['corners'] => [
   [from, 100],
 ];
 
-/** The lengths of a level strand that is a loop, because the left edge of its tile is joined to the right edge. */
+/** The lengths of a level strand that is a loop, because the left edge of its tile is linked to the right edge. */
 function lengthsOfLevelLoop(...others: DrawnTile['strands']): StripLengths | undefined {
   const level: DrawnTile['strands'][number] = [
     [0, 50],
@@ -198,8 +198,8 @@ function lengthsOfLevelLoop(...others: DrawnTile['strands']): StripLengths | und
   const [group] = design.groups;
   if (group?.kind !== 'measured') throw new Error('Expected a measured group');
   const tile = defined(group.tiles[0], 'tile').id;
-  const nonPlanarJoins = [{ a: { tile, edge: edgeIndex(1, 4) }, b: { tile, edge: edgeIndex(3, 4) } }];
-  const [traced] = traceAll({ ...design, groups: [{ ...group, nonPlanarJoins }] }, strands);
+  const links = [{ a: { tile, edge: edgeIndex(1, 4) }, b: { tile, edge: edgeIndex(3, 4) } }];
+  const [traced] = traceAll({ ...design, links }, strands);
   const [loop] = defined(traced, 'group').strips;
   expect(loop?.closed).toBe(true);
   return loop?.lengths;

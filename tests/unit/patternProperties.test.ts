@@ -2,10 +2,10 @@ import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { defined, degrees, edgeIndex, tileDefId } from '../../src/core/brand.ts';
 import type { CustomTemplate, Motif, TileShape } from '../../src/core/model/tile.ts';
-import { generateStrands } from '../../src/core/pattern/generate.ts';
 import { MOTIF_PARAMETERS } from '../../src/core/pattern/parameters.ts';
 import { edgeEnds, type Strand, strandLengths } from '../../src/core/pattern/strand.ts';
 import { expectLengths } from '../support/compare.ts';
+import { generateStrands } from '../support/drawn.ts';
 
 const draw = (shape: TileShape, motif: Motif) => generateStrands({ id: tileDefId('tile'), shape, motif });
 
@@ -164,5 +164,4 @@ test('a definition is only worked out once', () => {
   } as const;
   expect(generateStrands(def)).toBe(generateStrands(def));
   expect(generateStrands({ ...def, motif: { kind: 'none' } })).toEqual([]);
-  expect(generateStrands({ ...def, motif: { kind: 'infer' } })).toEqual([]);
 });

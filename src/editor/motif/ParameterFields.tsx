@@ -1,6 +1,6 @@
 import { assertNever, degrees } from '../../core/brand.ts';
 import { shapeEdges } from '../../core/model/shape.ts';
-import type { Motif, TileDef } from '../../core/model/tile.ts';
+import type { DrawnDef, Motif, TileDef } from '../../core/model/tile.ts';
 import { generateStrands } from '../../core/pattern/generate.ts';
 import { MOTIF_PARAMETERS } from '../../core/pattern/parameters.ts';
 import { SliderField } from '../ui/slider-field.tsx';
@@ -65,7 +65,7 @@ export function ParameterFields({ def, motif, onChange }: ParameterFieldsProps) 
 }
 
 /** The angle limits the depth. null if there are no strands. */
-function drawnDepth(def: TileDef, sides: number): number | null {
+function drawnDepth(def: DrawnDef, sides: number): number | null {
   const [strand] = generateStrands(def);
   if (!strand || strand.start.edge === null || strand.end.edge === null) return null;
   return (strand.end.edge - strand.start.edge + sides) % sides;

@@ -181,7 +181,7 @@ test('of two joined edges, the one of the tile under the pointer is not hidden b
   const [fixed, moving] = [0, 1].map((group) => ({ tile: tileIn(apart, group), edge: edgeIndex(0, 4) }));
   const design = mustRun(
     apart,
-    { kind: 'joinEdges', fixed: defined(fixed, 'edge'), moving: defined(moving, 'edge'), planar: true },
+    { kind: 'joinEdges', fixed: defined(fixed, 'edge'), moving: defined(moving, 'edge') },
     newId,
   );
   const { y } = defined(edgesOnCanvas(design, 0).middles[0], 'edge');

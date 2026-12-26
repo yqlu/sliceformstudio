@@ -1,9 +1,10 @@
-import { edgeIndex, err, groupId, ok, type Result, type TileId } from '../brand.ts';
+import { edgeIndex, err, type GroupId, groupId, ok, type Result, type TileId } from '../brand.ts';
+import { reaches } from '../crop/crop.ts';
 import { placeLine } from '../geometry/segment.ts';
 import type { Point } from '../geometry/space.ts';
 import { direction, scale } from '../geometry/vector.ts';
-import type { Design, EdgeRef, Group } from '../model/design.ts';
-import { type DesignIndex, edgeOf, indexDesign, type ResolvedJoin } from '../model/designIndex.ts';
+import type { Design, EdgeRef, Group, Join } from '../model/design.ts';
+import { type DesignIndex, edgeOf, indexDesign } from '../model/designIndex.ts';
 import { changeJoins, changeTiles } from '../model/group.ts';
 import { shapeEdges } from '../model/shape.ts';
 import { measuredGroup, replaceGroup, shifted } from './changeGroup.ts';
@@ -15,46 +16,52 @@ import { exactIfPossible } from './exactGroups.ts';
 const BREAK_SHIFT = 0.2;
 
 /**
- * Splits a group in two at a joined edge. In a ring, cutting that one join would not separate anything, so
- * one of its two tiles is cut off from everything it reaches through the other.
+ * Takes a link away, or splits a group in two at a joined edge. In a ring, cutting that one join would not separate
+ * anything, so one of its two tiles is cut off from everything it reaches through the other. Links don't hold a group
+ * together, and they stay between the parts.
  */
 export function breakEdge(design: Design, edge: EdgeRef, newId: () => string): Result<Design, CommandError> {
   const index = indexDesign(design);
   if (!hasEdge(index, edge)) return err({ kind: 'notFound' });
   const joined = index.partner(edge);
   if (!joined) return err({ kind: 'notJoined' });
-  const { edge: partner, planar } = joined;
+  if (joined.isLink) return ok({ ...design, links: design.links.filter((link) => !isAt(link, edge)) });
+  const { edge: partner } = joined;
   const { group } = index.tile(edge.tile);
   // A tile joined to itself can't be split. In an exact group, its two edges would still count as joined.
   if (partner.tile === edge.tile) {
-    const alone = withoutJoinOf(planar ? measuredGroup(index, group.id) : group, edge);
+    const alone = changeJoins(measuredGroup(index, group.id), (joins) =>
+      joins.filter((join) => !isAt(join, edge)),
+    );
     return ok(replaceGroup(design, group.id, [alone]));
   }
 
   const reached = tilesLeaving(index, edge, partner);
   const away = awayFromPartner(index, edge);
   const clickedStays = !reached.has(edge.tile);
-  const stays = shifted(
-    part(group, (tile) => !reached.has(tile)),
-    clickedStays ? away : scale(away, -1),
-  );
-  const leaves = shifted(
-    { ...part(group, (tile) => reached.has(tile)), id: groupId(newId()) },
-    clickedStays ? scale(away, -1) : away,
-  );
+  const part = (includes: (tile: TileId) => boolean, id: GroupId, by: Point<'canvas'>): Group => {
+    const tiles = index.tiles(group.id).filter((tile) => includes(tile.id));
+    // If nothing of these tiles was left, nobody could see why.
+    const crop = tiles.some((tile) => group.crop && reaches(group.crop.corners, tile)) ? group.crop : null;
+    return shifted({ ...partOf(group, includes), id, crop }, by);
+  };
+  const stays = part((tile) => !reached.has(tile), group.id, clickedStays ? away : scale(away, -1));
+  const leaves = part((tile) => reached.has(tile), groupId(newId()), clickedStays ? scale(away, -1) : away);
   const split = replaceGroup(design, group.id, [exactIfPossible(stays, design.palette)]);
   return ok({ ...split, groups: [...split.groups, exactIfPossible(leaves, design.palette)] });
 }
 
 /**
- * All joins that breaking a joined edge takes, which is more than one if the tiles are joined around it too. Empty if the
- * edge isn't joined.
+ * All joins that breaking an edge takes, which is more than one if the tiles are joined around it too. Of a link, that is
+ * only itself. Empty if the edge has no partner.
  */
-export function joinsBrokenAt(index: DesignIndex, edge: EdgeRef): readonly ResolvedJoin[] {
-  const partner = index.partner(edge)?.edge;
-  if (!partner) return [];
+export function joinsBrokenAt(index: DesignIndex, edge: EdgeRef): readonly Join[] {
+  const found = index.partner(edge);
+  if (!found) return [];
+  if (found.isLink) return index.design.links.filter((link) => isAt(link, edge));
+  const { edge: partner } = found;
   const joins = index.joins(index.tile(edge.tile).group.id);
-  if (partner.tile === edge.tile) return joins.filter(({ a, b }) => sameEdge(edge, a) || sameEdge(edge, b));
+  if (partner.tile === edge.tile) return joins.filter((join) => isAt(join, edge));
   const leaving = tilesLeaving(index, edge, partner);
   return joins.filter(({ a, b }) => leaving.has(a.tile) !== leaving.has(b.tile));
 }
@@ -85,7 +92,10 @@ function cutAt(index: DesignIndex, tile: TileId, through: TileId): Cut {
 /** Lists a tile once for every edge it shares. */
 const neighbours = (index: DesignIndex, tile: TileId): readonly TileId[] => {
   const lines = shapeEdges(index.tile(tile).def.shape);
-  return lines.flatMap((_, i) => index.partner({ tile, edge: edgeIndex(i, lines.length) })?.edge.tile ?? []);
+  return lines.flatMap((_, i) => {
+    const partner = index.partner({ tile, edge: edgeIndex(i, lines.length) });
+    return partner && !partner.isLink ? [partner.edge.tile] : [];
+  });
 };
 
 /** Rather not cut off a tile that is closed in on all sides. Otherwise cut as few joins as possible. */
@@ -94,14 +104,13 @@ function chooseCut(atClicked: Cut, atPartner: Cut): Cut {
   return atClicked.joins < atPartner.joins ? atClicked : atPartner;
 }
 
-const part = (group: Group, includes: (tile: TileId) => boolean): Group =>
+const partOf = (group: Group, includes: (tile: TileId) => boolean): Group =>
   changeJoins(
     changeTiles(group, (tiles) => tiles.filter(({ id }) => includes(id))),
     (joins) => joins.filter(({ a, b }) => includes(a.tile) && includes(b.tile)),
   );
 
-const withoutJoinOf = (group: Group, edge: EdgeRef): Group =>
-  changeJoins(group, (joins) => joins.filter(({ a, b }) => !sameEdge(edge, a) && !sameEdge(edge, b)));
+const isAt = ({ a, b }: Join, edge: EdgeRef): boolean => sameEdge(edge, a) || sameEdge(edge, b);
 
 /** Square to the edge, towards the inside of its tile: all tiles list their vertices the same way round. */
 function awayFromPartner(index: DesignIndex, edge: EdgeRef): Point<'canvas'> {

@@ -11,6 +11,7 @@ import { createEditorStore } from '../../../src/editor/store/createEditorStore.t
 import { hasUnsavedChanges, shownDesign } from '../../../src/editor/store/editorState.ts';
 import { ONLY_STRIPS_CHANGED } from '../../../src/editor/text/messages.ts';
 import { idSource } from '../../support/compare.ts';
+import { strandsOn } from '../../support/drawn.ts';
 
 const star = (angle: number): Motif => ({ kind: 'star', angle: degrees(angle), depth: 2 });
 const tile = (id: string, sides: number, motif: Motif): TileDef => ({
@@ -343,7 +344,7 @@ describe('leaving a draft', () => {
   test('opening another design drops it, whoever hears of that first', () => {
     const { store, now, panel } = editor();
     const stop = store.subscribe(({ opened }, before) => {
-      if (opened !== before.opened) now().setSwitch('planar', false);
+      if (opened !== before.opened) now().setSwitch('linking', true);
     });
     const draft = panel(DECAGON.id);
     draft.change(star(60), null);
@@ -575,34 +576,62 @@ describe('undo and redo', () => {
 
 describe('an inferred motif', () => {
   const infer: Motif = { kind: 'infer' };
-  /** Two decagons side by side, one of which continues the other. */
-  const pair = () => {
-    const other = tile('other', 10, { kind: 'none' });
-    const made = editor({ ...EMPTY_DESIGN, palette: [DECAGON, other] });
-    made.now().run([place(DECAGON), place(other, 400)]);
-    const [a, b] = made.now().design.groups.map(({ tiles }) => defined(tiles[0], 'tile').id);
-    const edge = (tileId: typeof a, number: number) => ({
-      tile: defined(tileId, 'id'),
-      edge: edgeIndex(number, 10),
-    });
-    made.now().run({ kind: 'joinEdges', fixed: edge(a, 0), moving: edge(b, 5), planar: true });
-    return { ...made, other };
+  const isEmpty = (design: Design, def: TileDef) =>
+    allTiles(indexDesign(design))
+      .filter((placed) => placed.def.id === def.id)
+      .every(({ id }) => strandsOn(design, id).strands.length === 0);
+  /** Four squares around another one, which continues them. */
+  const cross = () => {
+    const [outer, middle] = [tile('outer', 4, star(60)), tile('middle', 4, { kind: 'none' })];
+    const made = editor({ ...EMPTY_DESIGN, palette: [outer, middle] });
+    made.now().run(place(middle));
+    const { id } = defined(made.now().design.groups[0]?.tiles[0], 'tile');
+    for (const edge of [0, 1, 2, 3]) {
+      const moving = { def: outer.id, edge: edgeIndex(0, 4) };
+      made.now().run({ kind: 'joinEdges', fixed: { tile: id, edge: edgeIndex(edge, 4) }, moving });
+    }
+    return { ...made, outer, middle };
   };
-  const inferredIn = (design: Design) =>
-    allTiles(indexDesign(design)).filter(({ tile: { ownStrands } }) => ownStrands !== undefined).length;
 
-  test('is worked out in the same step', () => {
-    const { now, panel, other } = pair();
+  test('is seen on the canvas at once, and is a single step', () => {
+    const { now, panel, middle } = cross();
     const steps = now().past.length;
-    const draft = panel(other.id);
+    const draft = panel(middle.id);
     draft.choose('infer');
-    expect(inferredIn(shownDesign(now()))).toBe(1);
-    expect(inferredIn(now().design)).toBe(0);
+    expect(isEmpty(shownDesign(now()), middle)).toBe(false);
+    expect(isEmpty(now().design, middle)).toBe(true);
     draft.apply();
-    expect(inferredIn(now().design)).toBe(1);
+    expect(isEmpty(now().design, middle)).toBe(false);
     expect(now().past).toHaveLength(steps + 1);
     now().undo();
-    expect(inferredIn(now().design)).toBe(0);
+    expect(isEmpty(now().design, middle)).toBe(true);
+  });
+
+  test('keeps its strands when its panel is opened and closed, or left for strips', () => {
+    const { now, panel, middle } = cross();
+    now().run({ kind: 'setMotifs', motifs: [{ def: middle.id, motif: infer }] });
+    const { design } = now();
+    panel(middle.id);
+    now().showPanel(null);
+    expect(now().design).toBe(design);
+    panel(middle.id);
+    now().setMode('strips');
+    expect(now()).toMatchObject({ design, notice: null });
+    expect(isEmpty(now().design, middle)).toBe(false);
+  });
+
+  test('follows while the tile next to it is changed', () => {
+    const { now, panel, outer, middle } = cross();
+    now().run({ kind: 'setMotifs', motifs: [{ def: middle.id, motif: infer }] });
+    const { id } = defined(now().design.groups[0]?.tiles[0], 'tile');
+    const before = strandsOn(shownDesign(now()), id);
+    panel(outer.id).change(star(50), 'angle');
+    const after = strandsOn(shownDesign(now()), id);
+    expect(after.strands).toHaveLength(before.strands.length);
+    expect(after.strands).not.toEqual(before.strands);
+    // The canvas only has to draw the path that they share again.
+    expect(after.id).toBe(before.id);
+    expect(shownDesign(now()).groups).toBe(now().design.groups);
   });
 
   test('needs no copy on the canvas', () => {

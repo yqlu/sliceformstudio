@@ -15,5 +15,5 @@ static/slfm_files/** -text
 .htaccess text eol=lf
 
 # Legacy sources keep whatever they have.
-public/** !eol
-build/** !eol
+public/** !text !eol
+build/** !text !eol

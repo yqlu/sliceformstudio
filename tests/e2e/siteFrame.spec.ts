@@ -73,6 +73,25 @@ for (const address of PAGES) {
   });
 }
 
+// The old docs had many more, see docs.spec.ts.
+for (const [address, name] of [
+  ['/#contact', 'About'],
+  ['/#try', 'Try it out.'],
+] as const) {
+  test(`the old address ${address} still leads to "${name}"`, async ({ page }) => {
+    await page.goto(address);
+    await expect(page.getByRole('heading', { name, exact: true })).toBeInViewport({ ratio: 1 });
+  });
+}
+
+test('the old address of the newsletter form leads to it on every page', async ({ page }) => {
+  for (const address of PAGES) {
+    await page.goto(`${address}#mc_embed_signup`);
+    await expect(page.locator('form')).toHaveId('mc_embed_signup');
+    await expect(page.getByRole('button', { name: 'Subscribe' })).toBeInViewport({ ratio: 1 });
+  }
+});
+
 test('the newsletter form sends what the old one did, to the same place', async ({ page }) => {
   await page.goto('/');
   const form = page.locator('form');

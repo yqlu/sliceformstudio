@@ -50,7 +50,7 @@ const link =
               <Fragment set:html={name} />
             </a>
             {sections.length > 0 && (
-              <ul class="wide:data-folded:hidden">
+              <ul data-folded class="wide:data-folded:[@media(scripting:enabled)]:hidden">
                 {sections.map((section) => (
                   <li>
                     <a href={`#${section.id}`} class:list={[link, 'pl-7 text-ink-muted']}>

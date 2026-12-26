@@ -90,7 +90,8 @@ import Matching from './Matching.astro';
   neutral grey. You can also drag strip labels to
   another color (equivalent to clicking on that strip to paint it another color), or drag to reorder strips within the same
   color (no difference aesthetically, but this affects the order in the cutting template). With
-  the <ButtonIcon icon={Pencil} name="Change" /> button beside a color, you give all of its strips another one.
+  the <ButtonIcon icon={Pencil} name="Change" /> button beside a color, you give all of its strips another one. “Take off all
+  colors” below the list starts over.
 </p>
 
 <Heading level={3} id="colorRules">How strips keep their color</Heading>
@@ -100,8 +101,8 @@ import Matching from './Matching.astro';
 </p>
 <ul>
   <li>
-    If strips become one because tiles are joined, the new strip gets the color that is on most of its length. If two colors
-    are equally long, the one higher in the list wins.
+    If strips become one because tiles are joined, the new strip gets the color that is on most of its length. Parts that
+    aren’t painted don’t count. If two colors are equally long, the one higher in the list wins.
   </li>
   <li>If a strip breaks into pieces, every piece keeps its color.</li>
   <li>

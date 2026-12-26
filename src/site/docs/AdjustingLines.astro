@@ -75,6 +75,17 @@ const nameOf = (kind: ConstraintKind) =>
   move. This is because sometimes you might want a line <i>AB</i> to have equal length with <i>CD</i>, but you would only
   want to vary point <i>A</i> (not <i>B</i>, <i>C</i> or <i>D</i>) to accomplish this.
 </p>
+<figure>
+  <Picture
+    name="docs/adjust-points"
+    alt="Two short blue lines that end where they cross. Each has a control point at its other end. A second control point of each lies beyond the crossing, where the strand has its next corner."
+    class="border border-line"
+  />
+  <figcaption>
+    Examples of valid lines (in blue) and their corresponding control points. Note that the control points may or may not
+    coincide with the ends of the line.
+  </figcaption>
+</figure>
 <p>Lines of <a href="#infer">inferred tiles</a> can’t be picked, because they follow those of their neighbors.</p>
 
 <Heading level={3} id="relations">All relations</Heading>

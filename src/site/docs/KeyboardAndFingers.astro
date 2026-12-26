@@ -47,6 +47,7 @@ const TABLES: readonly { readonly title: string; readonly rows: readonly (readon
       [[['G'], ['Shift', 'G']], 'Go to the next or the previous strip'],
       [[['Enter']], 'Paint it'],
       [[['Backspace'], ['Delete']], 'Take its color off'],
+      [[['Esc']], 'Let go of the strip'],
     ],
   },
   {
@@ -69,6 +70,8 @@ const TABLES: readonly { readonly title: string; readonly rows: readonly (readon
         [['E'], ['Shift', 'E']],
         'Go to the points and ends of the picked lines. Enter says whether a point may move, and the arrow keys move an end.',
       ],
+      [[['Backspace'], ['Delete']], 'Let go of the last line'],
+      [[['Esc']], 'Let go of all lines, and then leave the tool'],
     ],
   },
 ];
@@ -118,6 +121,10 @@ const TABLES: readonly { readonly title: string; readonly rows: readonly (readon
     ))
   }
 </table>
+<p>
+  Once you have picked two lines in “Adjust lines”, the keyboard is on the list of relations. <kbd>Tab</kbd> leads from there
+  back to the canvas.
+</p>
 <p>
   In the pattern editor, the arrow keys also move a control point that you have reached with <kbd>Tab</kbd>. With <kbd
     >Shift</kbd

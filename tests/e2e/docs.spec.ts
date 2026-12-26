@@ -56,6 +56,37 @@ test('a link to a section opens there', async ({ page }) => {
   await expect(marked(page)).toHaveText(['Cropping']);
 });
 
+test('nothing jumps while the page opens', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Only Chromium measures it');
+  await page.goto('/docs.html');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  const shift = await page.evaluate(
+    () =>
+      new Promise<number>((resolve) => {
+        let sum = 0;
+        new PerformanceObserver((list) => {
+          for (const entry of list.getEntries()) if ('value' in entry) sum += Number(entry.value);
+        }).observe({ type: 'layout-shift', buffered: true });
+        setTimeout(() => resolve(sum), 500);
+      }),
+  );
+  expect(shift).toBeLessThan(0.01);
+});
+
+test.describe('without a script', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('the contents show all sections', async ({ page, browserName }) => {
+    test.skip(
+      browserName !== 'chromium',
+      'Playwright doesn’t tell styles in Firefox that there are no scripts',
+    );
+    await page.goto('/docs.html');
+    await expect(contents(page).getByRole('link', { name: 'Undo and redo' })).toBeVisible();
+    await expect(contents(page).getByRole('link', { name: 'Satisfying relations' })).toBeVisible();
+  });
+});
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 375, height: 667 } });
 

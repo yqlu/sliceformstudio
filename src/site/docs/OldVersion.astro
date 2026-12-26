@@ -32,7 +32,20 @@ import Heading from '../Heading.astro';
     “Confirm” is “Apply”.
   </li>
   <li>
+    The canvas fills the window, so you no longer drag its bottom edge to make it higher. The “1:1” button is now the one with
+    the percentage.
+  </li>
+  <li>
+    “Reset all strips” is now “Take off all colors”, and “Extension length” is “Extension”, in percent of the side of a regular
+    tile.
+  </li>
+  <li>
     “Export Image” is now “Save picture”. The cutting template of a color is behind the scissors, and its parameters are always
-    in view.
+    in view. “Printbed” is now “Sheet”, “Width factor” is “Scale”, and “Vertical spacing” is “Space between strips”. The sizes
+    are in mm instead of px, where 1 px was 0.28 mm.
+  </li>
+  <li>
+    In <a href="#jsonStripGen">strips from typed lengths</a>, 1 is now 1 mm on paper. In the old version it was about 0.34 mm
+    with the usual width factor of 1.2. So multiply your old lengths by 0.34 if you want strips of the same size.
   </li>
 </ul>

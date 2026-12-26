@@ -256,6 +256,22 @@ export const SCENES: readonly Scene[] = [
     part: belowBar,
   },
   {
+    name: 'docs/adjust-points',
+    open: { gallery: 'optimize_example' },
+    window: WINDOW,
+    before: async (editor) => {
+      const tool = new LinesTool(editor);
+      await tool.open();
+      await pickBoth(tool, AS_FAR_AS_CROSSINGS);
+      await zoomOnMiddle(editor, -200);
+      await moveAway(editor);
+    },
+    part: async (editor) => {
+      const { middle } = await editor.canvasBox();
+      return { x: middle.x - 200, y: middle.y - 130, width: 400, height: 260 };
+    },
+  },
+  {
     name: 'docs/adjust-met',
     open: { gallery: 'optimize_example' },
     window: WINDOW,
@@ -390,6 +406,7 @@ const lineOf = (tile: number, strand: number, from: number, to: number): Segment
 });
 const IN_ONE_LINE = [lineOf(1, 0, 0, 1), lineOf(2, 5, 13, 14)] as const;
 const ANGLE = [lineOf(1, 0, 1, 3), lineOf(1, 2, 6, 8)] as const;
+const AS_FAR_AS_CROSSINGS = [lineOf(1, 0, 1, 2), lineOf(1, 2, 7, 8)] as const;
 
 async function pickBoth(tool: LinesTool, lines: readonly [SegmentRef, SegmentRef]): Promise<void> {
   for (const line of lines) await tool.pick(EXAMPLE, line);

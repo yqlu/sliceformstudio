@@ -154,6 +154,11 @@ The new design removes many of them by itself: strips are always computed from t
 - **Breaking an edge splits the group in two** and often removes more joins than the clicked one. The rule in `breakEdge.ts` matched all 292 recorded breaks. New in phase 3: a half with exact shapes gets exact positions again if it fits together, even if the whole group was measured. That can move its tiles against each other by a quarter of a pixel at most, as when opening an old file.
 - **Three strands through one point give two slits in the same place.** Paper can't do this: the strip falls apart. The slits stay where they are, and the cutting template warns and marks them if there is less than 0.5 mm between them. A loop never starts between two such slits. The list of over/under conflicts doesn't cover it.
 
+## Left out on purpose
+
+- **Zooming and panning the drawing in the pattern editor.** It always fits the tile now, and the arrow keys move a control point by 0.5 px.
+- **Turning a tile in the palette.** New tiles stand upright, and are turned on the canvas.
+
 ## What files can contain
 
 - Version 0.2 was written in November and December 2015, sometimes with the ending `.wlpr`. Placed tiles have no crossings, so the legacy app can't open strip view for most of these files. They have no painted strips.

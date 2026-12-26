@@ -19,7 +19,8 @@ test.describe('every link of', () => {
         if (template && !(await request.get(`/slfm_files/gallery/${template}.slfm`)).ok()) return false;
         if (!hash) return true;
         const place = `id="${decodeURIComponent(hash.slice(1))}"`;
-        if (pathname === new URL(page.url()).pathname) return (await page.locator(`[${place}]`).count()) === 1;
+        if (pathname === new URL(page.url()).pathname)
+          return (await page.locator(`[${place}]`).count()) === 1;
         return (await response.text()).includes(place);
       };
       const lost: string[] = [];

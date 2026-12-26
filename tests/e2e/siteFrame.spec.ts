@@ -79,6 +79,8 @@ for (const [address, name] of [
   ['/#try', 'Try it out.'],
 ] as const) {
   test(`the old address ${address} still leads to "${name}"`, async ({ page }) => {
+    // Playwright takes pictures from the start, for which Firefox goes there before the page has its styles.
+    await page.goto('/');
     await page.goto(address);
     await expect(page.getByRole('heading', { name, exact: true })).toBeInViewport({ ratio: 1 });
   });

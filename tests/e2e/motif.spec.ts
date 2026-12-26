@@ -263,9 +263,17 @@ test.describe('the choice of motifs', () => {
     const panel = new MotifPanel(editor);
     await panel.open(DECAGON);
     const names = () => panel.region.getByRole('radio').allTextContents();
-    expect(await names()).toEqual(['Star', 'Rosette', 'Extended rosette', 'Hankin', 'Custom', 'No motif']);
+    expect(await names()).toEqual([
+      'Star',
+      'Rosette',
+      'Extended rosette',
+      'Hankin',
+      'Inferred',
+      'Custom',
+      'No motif',
+    ]);
     await panel.open(RHOMB);
-    expect(await names()).toEqual(['Hankin', 'Custom', 'No motif']);
+    expect(await names()).toEqual(['Hankin', 'Inferred', 'Custom', 'No motif']);
   });
 
   test('a tile without a motif starts with one that suits it, and a tile can lose its motif', async ({

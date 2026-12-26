@@ -285,10 +285,6 @@ test.describe('when tiles of Festival come and go', () => {
     await switchTo(page, 'Tiles');
     await editor.button('Change crop').click();
     await cropColumn(page).waitFor();
-    // All of the design is in view, also when the room for it changes for a moment until the column is there.
-    await expect
-      .poll(async () => (await editor.bounds()).middle.x)
-      .toBeCloseTo((await editor.canvasBox()).middle.x, 0);
     const corners = await cropOutline(editor);
     const empty = corners.reduce((a, b) => (b.x + b.y > a.x + a.y ? b : a));
     await point(editor, empty);

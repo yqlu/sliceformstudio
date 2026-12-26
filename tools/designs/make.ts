@@ -19,7 +19,7 @@ if (changed.length > 0) {
   console.error(`
 These have been changed, and stay as they are:
 ${changed.map((design) => `  ${siteFile(design)}`).join('\n')}
-The next version of the format would put the old designs back, so save changed ones under another name. If you
-delete a file here, the next run writes the old design again.`);
+The next version of the format would put the old designs back. So save the changed ones under another name, or take
+them out of the list in tools/designs/converted.ts. If you delete such a file, the next run writes the old design again.`);
   process.exitCode = 1;
 }

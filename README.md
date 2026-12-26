@@ -69,7 +69,7 @@ npm run designs
 
 It only has to run when the format of the files changes. `docs/file-format.md` says when that is.
 
-So don't save a changed design under the name of one of these: the next format would put the old one back. `npm test` fails if there is one, and the script names it and leaves it alone. Give it another name instead. In the gallery that can be `<id>_colored.slfm`, which is shown in place of `<id>.slfm`.
+So don't save a changed design under the name of one of these: the next format would put the old one back. `npm test` fails if there is one, and the script names it and leaves it alone. Give it another name instead, for example `<id>_colored.slfm` if the gallery has none of that name yet. Or take the old file out of the list in `tools/designs/converted.ts`. Then the design is one of your own, and `docs/file-format.md` says what to do with those when the format changes.
 
 #### Pictures of the app
 

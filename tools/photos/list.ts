@@ -27,6 +27,8 @@ export const PHOTO_SETS: readonly PhotoSet[] = [
   { photos: gallery('gallery'), widths: [640, 1000, 1500, 2100], maxHeight: 1500 },
   { photos: gallery('gallery-thumbs'), widths: [330, 500], isSquare: true },
   { photos: [jpg('index/bg-dark')], widths: [640, 1280] },
+  // The home page shows all of it, and the gallery only the part that the old one had.
+  { photos: [{ name: 'index/strata', file: 'gallery/strata.jpg' }], widths: [640, 1280, 2240] },
   { photos: [jpg('index-steps/paper-strips'), jpg('tutorial/step10')], widths: [600] },
 ];
 

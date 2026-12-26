@@ -15,6 +15,8 @@ interface Props {
 }
 
 const { name, alt, class: className } = Astro.props;
+const place = ['mx-auto h-auto max-w-full', className];
+const first = picture(name, 'light');
 ---
 
 {
@@ -32,10 +34,20 @@ const { name, alt, class: className } = Astro.props;
         muted
         playsinline
         preload="none"
-        class:list={[SHOWN_IN[mode], 'mx-auto h-auto max-w-full', className]}
+        class:list={[SHOWN_IN[mode], 'print:hidden', place]}
       />
     );
   })
 }
+{/* On paper. For a print, browsers load a lazy picture that they didn't need before, but not that of a clip. */}
+<img
+  src={first.src}
+  width={first.width / 2}
+  height={first.height / 2}
+  alt={alt}
+  loading="lazy"
+  decoding="async"
+  class:list={['hidden print:block', place]}
+/>
 
 <script src="./clips.ts"></script>

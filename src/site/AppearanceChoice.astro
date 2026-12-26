@@ -5,11 +5,11 @@ import { buttonStyle } from '../editor/ui/button.tsx';
 
 /**
  * Light or dark, in the words of the app's menu. Behind a button at the end of the top bar, and on phones at the end of the
- * menu. Without a script it could do nothing, so it isn't there.
+ * menu. Without a script, or in a browser without dark colors, it could do nothing, so it isn't there.
  */
 ---
 
-<div class="max-column:mt-1 max-column:border-line max-column:border-t max-column:pt-1 [@media(scripting:none)]:hidden">
+<div class="max-column:mt-1 max-column:border-line max-column:border-t max-column:pt-1 not-supports-[color:light-dark(red,red)]:hidden [@media(scripting:none)]:hidden">
   <button
     type="button"
     popovertarget="appearance"
@@ -30,7 +30,14 @@ import { buttonStyle } from '../editor/ui/button.tsx';
     {
       APPEARANCES.map(({ value, name }) => (
         <label class="relative grid grid-cols-[1rem_1fr] items-center gap-2 rounded-control px-2.5 py-1.5 -outline-offset-1 outline-accent hover:bg-hover has-focus-visible:outline-2 pointer-coarse:py-3">
-          <input type="radio" name="appearance" value={value} class="peer absolute inset-0 cursor-[inherit] opacity-0" />
+          {/* On the way back to a page, Chrome checks again what was checked there, unless autocomplete is off. */}
+          <input
+            type="radio"
+            name="appearance"
+            value={value}
+            autocomplete="off"
+            class="peer absolute inset-0 cursor-[inherit] opacity-0"
+          />
           <Check className="invisible size-icon peer-checked:visible" aria-hidden />
           <span class="col-start-2">{name}</span>
         </label>

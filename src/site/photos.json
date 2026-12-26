@@ -70,6 +70,7 @@
   "gallery-thumbs/iridescence": { "width": 500, "height": 500, "widths": [330, 500] },
   "gallery-thumbs/torus": { "width": 500, "height": 500, "widths": [330, 500] },
   "index/bg-dark": { "width": 1097, "height": 1094, "widths": [640, 1097] },
+  "index/strata": { "width": 2240, "height": 1680, "widths": [640, 1280, 2240] },
   "index-steps/paper-strips": { "width": 600, "height": 280, "widths": [600] },
   "tutorial/step10": { "width": 600, "height": 188, "widths": [600] }
 }

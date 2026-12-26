@@ -279,3 +279,51 @@ test('the sheet of a cutting template is white paper in dark mode too', async ({
   const { x, y, width, height } = (await sheet.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
   expect(await colorAt(editor, { x: x + width / 3, y: y + height / 2 })).toBe(CANVAS.light);
 });
+
+test.describe('in a browser that doesn’t know light-dark()', () => {
+  test.use({ colorScheme: 'dark' });
+  test.beforeEach(async ({ context }) => {
+    // For these browsers it is just a word.
+    await context.route(/\.(css|svg)$/, async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, body: (await response.text()).replaceAll('light-dark(', 'unknown(') });
+    });
+    await context.addInitScript(() => {
+      const supports = CSS.supports.bind(CSS);
+      CSS.supports = (name: string, value?: string) =>
+        !`${name}${value}`.includes('light-dark(') &&
+        (value === undefined ? supports(name) : supports(name, value));
+    });
+  });
+
+  test('the app has all its light colors, and no choice', async ({ editor, page }) => {
+    await editor.open('festival');
+    await expectCanvas(editor, 'light');
+    expect(await barColor(page)).toEqual(['#f3f5f8']);
+    const tiles = async () => shareWith(await readPicture(await editor.canvas.screenshot()), TILE.light);
+    await expect.poll(tiles).toBeGreaterThan(0.1);
+    await editor.button('Add tile').click();
+    const dialog = page.getByRole('dialog', { name: 'Add tile' });
+    await expect(dialog).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+    await expect(dialog.getByRole('button', { name: 'Add tile' })).toHaveCSS(
+      'background-color',
+      'rgb(29, 95, 209)',
+    );
+    await page.keyboard.press('Escape');
+    await page.getByLabel('More options').click();
+    await expect(page.getByRole('menuitem', { name: 'Clear the canvas' })).toBeVisible();
+    await expect(option(page, 'Dark')).toHaveCount(0);
+  });
+
+  test('so have the pages and their pictures', async ({ page }) => {
+    await page.goto('/gallery.html#festival');
+    const drawing = page.getByAltText('The tiles of Festival, with the lines on them');
+    const tiles = async () => shareWith(await readPicture(await drawing.screenshot()), TILE.light);
+    await expect.poll(tiles).toBeGreaterThan(0.1);
+    await page.goto('/docs.html');
+    await expect(page.locator('body')).toHaveCSS('background-color', CANVAS.light);
+    await expect(page.locator('body')).toHaveCSS('color', 'rgb(24, 33, 47)');
+    await expect(page.getByRole('button', { name: 'Appearance' })).toBeHidden();
+    await expect(page.locator('img[src*="-dark."]').filter({ visible: true })).toHaveCount(0);
+  });
+});

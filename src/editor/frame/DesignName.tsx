@@ -10,15 +10,15 @@ export function DesignName() {
   const hasChanges = useEditor(hasUnsavedChanges);
   const isKept = useEditor((state) => state.keptAs !== null && !state.cannotKeep);
   return (
-    <div className="relative flex h-full min-w-0 flex-1 items-center gap-2 px-1 column:px-3">
+    <div className="@container relative flex h-full min-w-0 flex-1 items-center gap-2 px-1 column:px-3">
       {/* What is on its way isn't what Save would save. */}
       {!isWaiting && <NameField name={name} />}
-      {/* On a phone there is only room for it below the name. */}
+      {/* Below the name where it would take the room that the name needs, as on phones. */}
       {hasChanges && (
-        <span className="pointer-events-none shrink-0 text-ink-muted text-small max-column:absolute max-column:bottom-1 max-column:left-3.25 max-column:leading-none max-column:peer-focus:invisible">
+        <span className="pointer-events-none shrink-0 text-ink-muted text-small @max-3xs:absolute @max-3xs:bottom-1 @max-3xs:left-3.25 column:@max-3xs:left-5.25 @max-3xs:leading-none @max-3xs:peer-focus:invisible">
           {isKept ? (
             <>
-              Kept<span className="max-column:sr-only"> in this browser</span>
+              Kept<span className="@max-3xs:sr-only"> in this browser</span>
             </>
           ) : (
             'Not saved'

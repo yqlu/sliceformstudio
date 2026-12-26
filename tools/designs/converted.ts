@@ -25,12 +25,16 @@ export const OLD_DESIGNS: readonly OldDesign[] = Object.entries(FOLDERS).flatMap
 
 export const siteFile = ({ name }: Pick<OldDesign, 'name'>): string => `static/slfm_files/${name}.slfm`;
 
-/** Whether a file has the design of the old one, and is written as the app writes files today. */
-export function isUpToDate(text: string, design: OldDesign): boolean {
+/**
+ * What a file has: the design of the old one as the app writes it today, the same in another way, or another design. Then
+ * someone has changed it in the app. What today's app can't open is outdated.
+ */
+export function compare(text: string, design: OldDesign): 'same' | 'outdated' | 'changed' {
   const opened = openCurrent(text, counter());
-  if (!opened?.ok) return false;
+  if (!opened?.ok) return 'outdated';
   // Down to the ids, because "Adjust lines" goes through what it works with in their order.
-  return textForSite(opened.value) === text && isNearly(opened.value, openOld(design));
+  if (!isNearly(opened.value, openOld(design))) return 'changed';
+  return textForSite(opened.value) === text ? 'same' : 'outdated';
 }
 
 export const convert = (design: OldDesign): string => textForSite(openOld(design));

@@ -74,14 +74,31 @@ export const LayerMarks = memo(function LayerMarks({ group, layer }: PlaceProps)
   return (
     <>
       <SelectionMark selection={selection} isJoining={highlight?.kind === 'joinable'} {...place} />
-      {highlight && !isSelected && isAboutGroup(highlight) && <OutlineMark {...place} />}
+      {highlight && !isSelected && isAboutGroup(highlight, place) && <OutlineMark {...place} />}
       {highlight && <HighlightMark highlight={highlight} {...place} />}
     </>
   );
 });
 
-/** Whether a drag from there moves or turns the group, whatever else is marked. */
-const isAboutGroup = ({ kind }: Highlight): boolean => kind !== 'joinable' && kind !== 'joinTo';
+/** Whether a drag from there moves or turns this group, whatever else is marked. */
+function isAboutGroup(highlight: Highlight, { group, index }: MarkProps): boolean {
+  const isIn = (tile: TileId) => index.hasTile(tile) && index.tile(tile).group.id === group;
+  switch (highlight.kind) {
+    case 'tile':
+    case 'vertex':
+      return isIn(highlight.tile);
+    case 'edge':
+    case 'join':
+      return isIn(highlight.edge.tile);
+    case 'joinTo':
+    case 'joinable':
+    case 'paint':
+    case 'strips':
+      return false;
+    default:
+      return assertNever(highlight);
+  }
+}
 
 const canBeIn = (group: GroupId, marked: readonly GroupId[] | 'any'): boolean =>
   marked === 'any' || marked.includes(group);

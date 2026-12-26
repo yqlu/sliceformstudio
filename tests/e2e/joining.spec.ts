@@ -468,6 +468,22 @@ test.describe('joining edges without moving tiles', () => {
     expect(await middles()).toEqual(after);
   });
 
+  test('leaves the outline to the one group that a drag would move', async ({ editor, page }) => {
+    await editor.openText(LINKED);
+    const outlined = () =>
+      editor.canvas
+        .locator('[data-group]')
+        .evaluateAll((groups) => groups.map((group) => group.querySelector(':scope > use') !== null));
+    const { middle, vertices, edges } = await editor.tileWith(4);
+    const [free, linked] = [at(edges, 0), at(edges, 1)];
+    for (const { x, y } of [middle, at(vertices, 0), free, linked]) {
+      await page.mouse.move(x, y);
+      await expect.poll(outlined).toEqual([true, false]);
+    }
+    // The other end of the link is still marked.
+    expect((await marks(editor)).map(({ color }) => color)).toEqual([RED, RED, RED]);
+  });
+
   test('isn’t possible for a cropped group, and that is said', async ({ editor, page }) => {
     await editor.openText(ONE_CROPPED);
     await flip(editor);

@@ -1,0 +1,87 @@
+---
+import type { Design } from './designs.ts';
+import { sheetOf } from './sheets.ts';
+
+/** The large picture of a design, as large as the element around it allows. Its parts change places on tall screens. */
+interface Props {
+  design: Design;
+}
+
+const { src, srcset, width, height, parts, wide, tall } = sheetOf(Astro.props.design);
+const [first, second] = parts;
+const percent = (share: number) => `${share * 100}%`;
+---
+
+<div
+  class:list={['sheet', `parts-${parts.length}`]}
+  style={{
+    '--wide': wide.ratio,
+    '--wide-most': `${wide.most}px`,
+    '--tall': tall.ratio,
+    '--tall-most': `${tall.most}px`,
+    '--columns': second && `${first?.width}fr ${second.width}fr`,
+  }}
+>
+  {
+    parts.map((part) => (
+      <div
+        data-part
+        data-photo={part.isPhoto}
+        class:list={['part', part.isPhoto && 'bg-table bg-contain bg-center bg-no-repeat']}
+        style={{ 'aspect-ratio': `${part.width} / ${part.height}` }}
+      >
+        <img
+          src={src}
+          srcset={srcset}
+          sizes={srcset && '100vw'}
+          width={width}
+          height={height}
+          alt={part.alt}
+          loading="lazy"
+          decoding="async"
+          style={{
+            width: percent(width / part.width),
+            left: percent(-part.left / part.width),
+            top: percent(-part.top / part.height),
+          }}
+        />
+      </div>
+    ))
+  }
+</div>
+
+<style>
+  .sheet {
+    display: grid;
+    grid-template-columns: var(--columns);
+    align-items: center;
+    width: min(100cqw, 100cqh * var(--wide), var(--wide-most));
+  }
+  .parts-3 .part:first-child {
+    grid-row: span 2;
+  }
+  @container (aspect-ratio < 1) {
+    .sheet {
+      grid-template-columns: none;
+      width: min(100cqw, 100cqh * var(--tall), var(--tall-most));
+    }
+    .parts-3 {
+      grid-template-columns: 1fr 1fr;
+
+      & .part:first-child {
+        grid-row: auto;
+        grid-column: span 2;
+      }
+    }
+  }
+
+  .part {
+    position: relative;
+    overflow: hidden;
+  }
+  .part img {
+    position: absolute;
+    max-width: none;
+    height: auto;
+  }
+</style>

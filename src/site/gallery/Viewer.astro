@@ -1,0 +1,110 @@
+---
+import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { buttonStyle } from '../../editor/ui/button.tsx';
+import { DESIGNS } from './designs.ts';
+import Sheet from './Sheet.astro';
+
+/** Shows one design in the whole window. The script fills in what is the same as in the list. */
+---
+
+<dialog
+  id="viewer"
+  aria-labelledby="viewer-title"
+  autofocus
+  class="m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-canvas text-ink outline-none"
+>
+  <div
+    aria-live="polite"
+    aria-atomic="true"
+    class="flex h-bar min-w-0 flex-col justify-center px-4 [grid-area:title] column:h-auto column:flex-row column:items-baseline column:justify-start column:gap-3 column:self-center"
+  >
+    <h2 id="viewer-title" class="truncate font-semibold text-title"></h2>
+    <p id="viewer-description" class="truncate text-body text-ink-muted"></p>
+  </div>
+  <div id="viewer-row" class="row" tabindex="-1">
+    {
+      DESIGNS.map((design) => (
+        <div class="place">
+          <Sheet design={design} />
+        </div>
+      ))
+    }
+  </div>
+  <button
+    id="viewer-back"
+    type="button"
+    aria-label="Previous design"
+    class={buttonStyle({ look: 'icon', className: 'm-1 [grid-area:back] column:h-auto column:w-14' })}
+  >
+    <ChevronLeft className="size-6" aria-hidden />
+  </button>
+  <a
+    id="viewer-app"
+    href="/app.html"
+    class={buttonStyle({ look: 'main', className: 'self-center justify-self-center max-column:my-2 [grid-area:app]' })}
+  >
+    View in app
+  </a>
+  <button
+    id="viewer-on"
+    type="button"
+    aria-label="Next design"
+    class={buttonStyle({ look: 'icon', className: 'm-1 [grid-area:on] column:h-auto column:w-14' })}
+  >
+    <ChevronRight className="size-6" aria-hidden />
+  </button>
+  <button
+    id="viewer-close"
+    type="button"
+    aria-label="Close"
+    class={buttonStyle({ look: 'icon', className: 'm-2 self-center justify-self-end [grid-area:close]' })}
+  >
+    <X className="size-5" aria-hidden />
+  </button>
+</dialog>
+
+<style>
+  /* The page behind must stay where it is. */
+  :global(html:has(#viewer[open])) {
+    overflow: hidden;
+  }
+
+  dialog[open] {
+    display: grid;
+    /* The buttons are at the bottom on a phone, where thumbs are. */
+    grid-template:
+      "title title close" auto
+      "row row row" minmax(0, 1fr)
+      "back app on" auto / auto minmax(0, 1fr) auto;
+  }
+  @media (width >= 48rem) {
+    dialog[open] {
+      grid-template:
+        "title title app close" auto
+        "back row row on" minmax(0, 1fr) / auto minmax(0, 1fr) auto auto;
+    }
+  }
+
+  .row {
+    position: relative;
+    display: flex;
+    grid-area: row;
+    overflow-x: auto;
+    overscroll-behavior: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    outline: none;
+  }
+  .place {
+    display: grid;
+    flex: none;
+    width: 100%;
+    padding-block: 0.5rem;
+    container-type: size;
+    place-items: center;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+</style>
+
+<script src="./viewer.ts"></script>

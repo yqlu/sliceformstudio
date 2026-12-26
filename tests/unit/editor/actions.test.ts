@@ -77,15 +77,21 @@ describe('in each mode', () => {
     'Take the color off the strip',
     'Let go of the strip',
   ];
+  const IN_TOOLS = ['Done'];
   const labelsIn = (mode: ModeKind) =>
     ACTIONS.filter((action) => existsIn(mode, action)).map(({ label }) => label);
 
-  test('all actions but those for strips exist while tiles are placed', () => {
-    const others = ACTIONS.map(({ label }) => label).filter((label) => !ON_STRIPS.includes(label));
+  test('all actions but those for strips and tools exist while tiles are placed', () => {
+    const elsewhere = [...ON_STRIPS, ...IN_TOOLS];
+    const others = ACTIONS.map(({ label }) => label).filter((label) => !elsewhere.includes(label));
     expect(labelsIn('tiles')).toEqual(others);
   });
 
   test('nothing that changes tiles exists while strips are shown', () => {
     expect(labelsIn('strips').sort()).toEqual([...EVERYWHERE, ...ON_STRIPS].sort());
+  });
+
+  test.each(['adjust', 'crop'] as const)('nothing that moves tiles exists in the tool "%s"', (tool) => {
+    expect(labelsIn(tool).sort()).toEqual([...EVERYWHERE, ...IN_TOOLS].sort());
   });
 });

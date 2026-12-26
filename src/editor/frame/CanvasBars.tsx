@@ -1,3 +1,4 @@
+import { assertNever } from '../../core/brand.ts';
 import { whenNeeded } from '../loading/whenNeeded.tsx';
 import { editorStore, useEditor } from '../store/editorStore.ts';
 import { CanvasHints } from './CanvasHints.tsx';
@@ -23,13 +24,25 @@ export const CanvasBars = () => (
   </div>
 );
 
-const BarsOfMode = () =>
-  useEditor(({ mode }) => mode.kind) === 'strips' ? (
-    <StripsBars />
-  ) : (
-    <>
-      <LinkingBar />
-      <SelectionBar />
-      <CanvasHints />
-    </>
-  );
+const TilesBars = () => (
+  <>
+    <LinkingBar />
+    <SelectionBar />
+    <CanvasHints />
+  </>
+);
+
+function BarsOfMode() {
+  const mode = useEditor((state) => state.mode.kind);
+  switch (mode) {
+    case 'tiles':
+      return <TilesBars />;
+    case 'strips':
+      return <StripsBars />;
+    case 'adjust':
+    case 'crop':
+      return null;
+    default:
+      return assertNever(mode);
+  }
+}

@@ -1,6 +1,6 @@
 import { assertNever, type EdgeIndex, type GroupId, type TileDefId, type TileId } from '../../core/brand.ts';
 import { defHasEdge, hasEdge } from '../../core/commands/edges.ts';
-import type { Design, EdgeRef } from '../../core/model/design.ts';
+import type { Design, EdgeRef, Group } from '../../core/model/design.ts';
 import { indexDesign } from '../../core/model/designIndex.ts';
 import type { StripRef } from '../../core/trace/recolor.ts';
 
@@ -34,9 +34,21 @@ export type EditorMode =
       readonly kind: 'strips';
       /** The one that the keyboard went to. The mouse and fingers need no such step. */
       readonly picked: StripRef | null;
-    };
+    }
+  /** Making lines of the motifs fit each other. */
+  | { readonly kind: 'adjust' }
+  /** Choosing what is kept of a group. */
+  | { readonly kind: 'crop'; readonly group: GroupId };
 
 export type ModeKind = EditorMode['kind'];
+
+/** What the canvas shows in each mode. The tools for lines and crops work on tiles, and need some. */
+export const SHOWN_IN = {
+  tiles: 'tiles',
+  strips: 'strips',
+  adjust: 'tiles',
+  crop: 'tiles',
+} as const satisfies Readonly<Record<ModeKind, ModeKind>>;
 
 export const NOTHING: Selection = { kind: 'none' };
 
@@ -46,8 +58,20 @@ export function keepSelection(selection: Selection, design: Design): Selection {
 }
 
 /** What is left of a mode when `after` takes the place of `before`. */
-export const afterChange = (mode: EditorMode, before: Design, after: Design): EditorMode =>
-  mode.kind === 'strips' && mode.picked && !hasSameStrips(before, after) ? { ...mode, picked: null } : mode;
+export function afterChange(mode: EditorMode, before: Design, after: Design): EditorMode {
+  switch (mode.kind) {
+    case 'tiles':
+      return mode;
+    case 'strips':
+      return mode.picked && !hasSameStrips(before, after) ? { ...mode, picked: null } : mode;
+    case 'adjust':
+      return after.groups.length > 0 ? mode : startOf(mode.kind, after);
+    case 'crop':
+      return after.groups.some(({ id }) => id === mode.group) ? mode : startOf(mode.kind, after);
+    default:
+      return assertNever(mode);
+  }
+}
 
 /** Strips have other numbers as soon as anything is different that they run through. */
 const hasSameStrips = (a: Design, b: Design): boolean =>
@@ -57,17 +81,30 @@ const hasSameStrips = (a: Design, b: Design): boolean =>
 export const withSelection = (mode: EditorMode, selection: Selection, design: Design): EditorMode =>
   mode.kind === 'tiles' ? { ...mode, selection: keepSelection(selection, design) } : mode;
 
-/** As it is when someone goes there. */
-export function startOf(kind: ModeKind): EditorMode {
+/** As it is when someone goes there with this selection. Without tiles on the canvas, the tools lead back to the palette. */
+export function startOf(kind: ModeKind, design: Design, selection: Selection = NOTHING): EditorMode {
   switch (kind) {
     case 'tiles':
       return { kind, selection: NOTHING };
     case 'strips':
       return { kind, picked: null };
+    case 'adjust':
+      return design.groups.length > 0 ? { kind } : startOf('tiles', design);
+    case 'crop': {
+      const group = selection.kind === 'group' ? selection.group : largestGroup(design)?.id;
+      return group ? { kind, group } : startOf('tiles', design);
+    }
     default:
       return assertNever(kind);
   }
 }
+
+/** The first of them, if several have as many tiles. */
+const largestGroup = ({ groups }: Design): Group | undefined =>
+  groups.reduce<Group | undefined>(
+    (largest, group) => (largest && largest.tiles.length >= group.tiles.length ? largest : group),
+    undefined,
+  );
 
 function pointsAtSomething(selection: Selection, design: Design): boolean {
   const index = indexDesign(design);

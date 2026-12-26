@@ -5,7 +5,7 @@ import { executeAll } from '../../core/commands/execute.ts';
 import { identity } from '../../core/geometry/space.ts';
 import { type Design, EMPTY_DESIGN } from '../../core/model/design.ts';
 import { withHiddenApart } from '../../core/trace/settleColors.ts';
-import { commandMessage, INFERRED_IN_USE, ONLY_STRIPS_CHANGED } from '../text/messages.ts';
+import { commandMessage, ONLY_STRIPS_CHANGED } from '../text/messages.ts';
 import {
   type Draft,
   type EditorState,
@@ -79,7 +79,6 @@ export function createEditorStore(newId: () => string): EditorStore {
       preview: withDraft(design),
       mode: withSelection(afterChange(get().mode, get().design, design), selection, design),
       panel: keepPanel(get().panel, design),
-      switches: withNeeded(get().switches, design),
       lastStep: null,
       notice: withoutRefusal(get().notice),
     });
@@ -207,7 +206,7 @@ export function createEditorStore(newId: () => string): EditorStore {
           opening: null,
           // It was about the design before.
           notice: null,
-          switches: withNeeded(DEFAULT_SWITCHES, design),
+          switches: DEFAULT_SWITCHES,
         })),
       rename: (fileName) => set({ fileName }),
       markSaved: (saved) => set(({ design }) => ({ saved: saved ?? design, lastStep: null })),
@@ -231,12 +230,7 @@ export function createEditorStore(newId: () => string): EditorStore {
           mode: panel?.kind === 'motif' && mode.kind !== 'tiles' ? startOf('tiles') : mode,
           notice: withoutRefusal(notice),
         })),
-      setSwitch: (name, isOn) => {
-        const { switches, design, refuse } = get();
-        const next = withNeeded({ ...switches, [name]: isOn }, design);
-        if (next[name] === isOn) set({ switches: next });
-        else refuse(INFERRED_IN_USE);
-      },
+      setSwitch: (name, isOn) => set(({ switches }) => ({ switches: { ...switches, [name]: isOn } })),
       say: (text, tone = 'info', action) =>
         set(({ notice }) => ({ notice: nextNotice(notice, { tone, text, action }) })),
       refuse: (text) =>
@@ -270,10 +264,4 @@ function keepPanel(panel: Panel | null, { palette }: Design): Panel | null {
   }
 }
 
-const DEFAULT_SWITCHES: Switches = { linking: false, inferredMotifs: false };
-
-/** A motif that a design uses has to be offered. */
-function withNeeded(switches: Switches, { palette }: Design): Switches {
-  const isNeeded = palette.some(({ motif }) => motif.kind === 'infer');
-  return isNeeded && !switches.inferredMotifs ? { ...switches, inferredMotifs: true } : switches;
-}
+const DEFAULT_SWITCHES: Switches = { linking: false };

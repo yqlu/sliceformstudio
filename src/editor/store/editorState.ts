@@ -66,8 +66,6 @@ export interface Switches {
    * nothing about the links that a design already has.
    */
   readonly linking: boolean;
-  /** Offer the motif that continues the strands of the neighbours. */
-  readonly inferredMotifs: boolean;
 }
 
 export interface Notice {

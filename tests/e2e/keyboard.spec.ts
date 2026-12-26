@@ -131,12 +131,11 @@ test('a menu can be used with the keyboard, and letters in it are no shortcuts',
   const zoom = await editor.zoom();
   await editor.button('More options').focus();
   await page.keyboard.press('Enter');
-  const inferred = page.getByRole('menuitemcheckbox', { name: 'Offer inferred motifs' });
-  await expect(inferred).toHaveAttribute('aria-checked', 'false');
-  await page.keyboard.press('ArrowDown');
+  const linking = page.getByRole('menuitemcheckbox', { name: 'Join edges without moving tiles' });
+  await expect(linking).toHaveAttribute('aria-checked', 'false');
   await page.keyboard.press('1');
   await page.keyboard.press('Enter');
-  await expect(inferred).toHaveAttribute('aria-checked', 'true');
+  await expect(linking).toHaveAttribute('aria-checked', 'true');
   await page.keyboard.press('Escape');
   await expect(editor.button('More options')).toBeFocused();
   expect(await editor.zoom()).toBe(zoom);

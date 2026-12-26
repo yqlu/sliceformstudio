@@ -2,7 +2,7 @@ import { type KeyboardEvent, memo, useLayoutEffect, useMemo, useRef, useState } 
 import type { TileDef } from '../../core/model/tile.ts';
 import { offeredMotifs } from '../../core/pattern/parameters.ts';
 import { TileDrawing } from '../drawing/TileDrawing.tsx';
-import { editorStore, useEditor } from '../store/editorStore.ts';
+import { editorStore } from '../store/editorStore.ts';
 import { MOTIF_NAMES } from '../text/names.ts';
 import type { DraftState, MotifDraft, MotifKind } from './draft.ts';
 import { inferredExample } from './inferred.ts';
@@ -28,10 +28,8 @@ interface MotifChoiceProps {
  * keys. A click, Enter or the space bar keeps it.
  */
 export function MotifChoice({ draft, state: { def, motif, tried } }: MotifChoiceProps) {
-  const offersInfer = useEditor(({ switches }) => switches.inferredMotifs);
   const group = useRef<HTMLDivElement>(null);
-  const infer = offersInfer || motif.kind === 'infer' || def.motif.kind === 'infer';
-  const kinds: readonly MotifKind[] = [...offeredMotifs(def.shape, { infer }), 'none'];
+  const kinds: readonly MotifKind[] = [...offeredMotifs(def.shape), 'none'];
 
   useLayoutEffect(() => {
     // On a phone, not all of them have room next to each other.

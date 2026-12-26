@@ -69,16 +69,11 @@ test.describe('an inferred motif', () => {
     readonly journalFigure6: { readonly input: string };
   }>('infer');
 
-  test('is offered with its switch, and says which copies stay empty', async ({ editor, page }) => {
+  test('is always offered, and says which copies stay empty', async ({ editor }) => {
     await editor.openText(figure.input);
     const panel = new MotifPanel(editor);
     const [SQUARE, OCTAGON] = [0, 1];
     await panel.open(SQUARE);
-    await expect(panel.motif('Star')).toBeVisible();
-    await expect(panel.motif('Inferred')).toBeHidden();
-    await editor.button('More options').click();
-    await page.getByRole('menuitemcheckbox', { name: 'Offer inferred motifs' }).click();
-    await page.keyboard.press('Escape');
 
     const squares = async () => (await editor.strandPaths()).filter(({ sides }) => sides === 4);
     const drawn = async () => (await squares()).map(({ path }) => path).join(' ');

@@ -11,7 +11,6 @@ import {
   cropMessage,
   DROP_MESSAGES,
   fileMessage,
-  INFERRED_IN_USE,
   keptMessage,
   missingJoinsMessage,
   notKeptMessage,
@@ -59,10 +58,6 @@ test('a copy says what was copied with it', () => {
   for (const others of [1, 3]) expectPlain(copiedTogetherMessage(others));
   expect(copiedTogetherMessage(1)).toMatch(/with the group that is/);
   expect(copiedTogetherMessage(3)).toMatch(/with the 3 groups that are/);
-});
-
-test('a switch that has to stay on says what needs it', () => {
-  expectPlain(INFERRED_IN_USE);
 });
 
 test('an offer counts the pairs', () => {

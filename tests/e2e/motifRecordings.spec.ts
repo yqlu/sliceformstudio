@@ -224,7 +224,6 @@ for (const [about, compared] of [
 
 test('Inferred: squares between octagons with two different stars, from the journal paper', async ({
   editor,
-  page,
 }) => {
   const { journalFigure6: figure } = recordedScenario<{
     readonly journalFigure6: {
@@ -235,9 +234,6 @@ test('Inferred: squares between octagons with two different stars, from the jour
     };
   }>('infer');
   await editor.openText(figure.input);
-  await editor.button('More options').click();
-  await page.getByRole('menuitemcheckbox', { name: 'Offer inferred motifs' }).click();
-  await page.keyboard.press('Escape');
   const panel = new MotifPanel(editor);
   await panel.open(0);
   await panel.motif('Inferred').click();

@@ -37,17 +37,12 @@ export const TEMPLATE_PARAMETERS = {
 } satisfies Readonly<Record<string, ParameterRange>>;
 
 /** The motifs that make sense for a tile, in the order in which they are listed. */
-export function offeredMotifs(
-  shape: TileShape,
-  { infer }: { readonly infer: boolean },
-): readonly Exclude<Motif['kind'], 'none'>[] {
-  return [
-    ...(isRegular(shape) ? (['star', 'rosette', 'extendedRosette'] as const) : []),
-    'hankin',
-    ...(infer ? (['infer'] as const) : []),
-    'custom',
-  ];
-}
+export const offeredMotifs = (shape: TileShape): readonly Exclude<Motif['kind'], 'none'>[] => [
+  ...(isRegular(shape) ? (['star', 'rosette', 'extendedRosette'] as const) : []),
+  'hankin',
+  'infer',
+  'custom',
+];
 
 /** What the pattern editor shows for a tile that has no motif yet. */
 export const openingMotif = (shape: TileShape): 'star' | 'hankin' => (isRegular(shape) ? 'star' : 'hankin');

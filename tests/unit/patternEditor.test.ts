@@ -183,14 +183,13 @@ interface RecordedShape {
 
 describe('what the editor offers', () => {
   test('motifs that suit the tile', () => {
-    let inferSwitch = false;
     let offers = 0;
-    for (const { action, offered, shape, where, index } of allSteps) {
-      if (index === 0) inferSwitch = false;
-      if (action.do === 'inferSwitch') inferSwitch = action.on ?? false;
+    for (const { offered, shape, where } of allSteps) {
       if (!offered) continue;
-      const kinds = offered.map((name) => MOTIF_KINDS[name]);
-      expect(offeredMotifs(shape, { infer: inferSwitch }), where).toEqual(kinds);
+      // The legacy app has a switch for inferred motifs.
+      const isRecorded = (kind: string) => kind !== 'infer';
+      const kinds = offered.map((name) => MOTIF_KINDS[name]).filter(isRecorded);
+      expect(offeredMotifs(shape).filter(isRecorded), where).toEqual(kinds);
       offers++;
     }
     expect(offers).toBe(25);
@@ -209,7 +208,7 @@ describe('what the editor offers', () => {
     ];
     const offers = shapes.map(({ vertices, isRegular }, i) => {
       const shape: TileShape = { kind: 'measured', vertices: vertices.map(([x, y]) => ({ x, y })) };
-      const kinds = offeredMotifs(shape, { infer: true });
+      const kinds = offeredMotifs(shape);
       const always = ['hankin', 'infer', 'custom'];
       expect(kinds, `shape ${i}`).toEqual(
         isRegular ? ['star', 'rosette', 'extendedRosette', ...always] : always,

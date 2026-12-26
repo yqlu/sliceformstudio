@@ -36,7 +36,7 @@ const expectPlain = (message: string) => {
 
 test('all motifs can be drawn as they are when they are chosen, but one', () => {
   const problems = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 18].flatMap((sides) =>
-    offeredMotifs(regular(sides), { infer: true }).flatMap((kind) => {
+    offeredMotifs(regular(sides)).flatMap((kind) => {
       const problem = problemOf(tile(regular(sides), defaultMotif(kind, regular(sides))));
       return problem ? [`${kind} on ${sides} sides ${problem.kind}`] : [];
     }),

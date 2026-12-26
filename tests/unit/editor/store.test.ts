@@ -478,15 +478,13 @@ describe('opening and saving', () => {
     expect(isAtStart(now())).toBe(false);
   });
 
-  test('switches start over, and a design with an inferred motif turns that one on', () => {
+  test('switches start over', () => {
     const { now } = editor();
     now().setSwitch('linking', true);
     const rampart = openDesign(galleryText('rampart'), idSource());
     // It has links, but new edges snap until someone wants more of those.
     now().open(defined(rampart.ok ? rampart.value : null, 'Rampart'), 'rampart');
-    expect(now().switches).toEqual({ linking: false, inferredMotifs: false });
-    now().open({ ...EMPTY_DESIGN, palette: [{ ...SQUARE, motif: { kind: 'infer' } }] }, 'inferred');
-    expect(now().switches).toEqual({ linking: false, inferredMotifs: true });
+    expect(now().switches).toEqual({ linking: false });
   });
 });
 
@@ -584,31 +582,15 @@ describe('a switch', () => {
   test('is up to the user, whatever joins the design has', () => {
     const { now } = editor();
     now().setSwitch('linking', true);
-    now().setSwitch('inferredMotifs', true);
     now().run(place(SQUARE));
     const { design } = now();
     now().run({ kind: 'linkEdges', link: { a: edge(design, 0, 0), b: edge(design, 0, 2) } });
-    expect(now().switches).toEqual({ linking: true, inferredMotifs: true });
+    expect(now().switches).toEqual({ linking: true });
     now().setSwitch('linking', false);
-    now().setSwitch('inferredMotifs', false);
     now().undo();
     now().redo();
-    expect(now().switches).toEqual({ linking: false, inferredMotifs: false });
+    expect(now().switches).toEqual({ linking: false });
     expect(now().notice).toBeNull();
-  });
-
-  test('for inferred motifs stays on while a tile has one, and undo can bring that back', () => {
-    const { now } = editor();
-    const give = (motif: Motif) => now().run({ kind: 'setMotifs', motifs: [{ def: SQUARE.id, motif }] });
-    give({ kind: 'infer' });
-    now().setSwitch('inferredMotifs', false);
-    expect(now().switches.inferredMotifs).toBe(true);
-    expect(now().notice).toMatchObject({ tone: 'error', text: expect.stringContaining('another motif') });
-    give({ kind: 'none' });
-    now().setSwitch('inferredMotifs', false);
-    expect(now().switches.inferredMotifs).toBe(false);
-    now().undo();
-    expect(now().switches.inferredMotifs).toBe(true);
   });
 });
 

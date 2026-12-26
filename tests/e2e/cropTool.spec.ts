@@ -263,8 +263,7 @@ test('undo ends the drag of a corner, and redo is still there', async ({ editor 
   const { middle } = await editor.canvasBox();
   await editor.drag(held, middle, {
     // Another finger can reach the button in the meantime.
-    meanwhile: () =>
-      editor.button('Undo').evaluate((button) => button instanceof HTMLElement && button.click()),
+    meanwhile: () => editor.button('Undo').dispatchEvent('click'),
   });
   expect(isSame(await cropOutline(editor), corners)).toBe(true);
   await editor.button('Redo').click();

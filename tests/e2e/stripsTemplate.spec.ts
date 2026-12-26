@@ -356,11 +356,19 @@ test('the preview pans and zooms without moving the canvas behind it', async ({ 
   await expect(zero).toHaveText('0');
   await expect(next).toHaveText('100');
 
-  // What is under the mouse stays there.
-  await page.mouse.move(start.x, start.y);
+  // What is under the mouse stays there. Browsers only know whole px, so the corner is a little beside it, and by more after zooming.
+  const mouse = { x: Math.round(start.x), y: Math.round(start.y) };
+  await page.mouse.move(mouse.x, mouse.y);
   await page.mouse.wheel(0, -500);
   await expect(next).toHaveText('50');
-  expect(far(await sheetCorner(dialog, 'start'), start)).toBeLessThan(1);
+  const [left, right] = [await sheetCorner(dialog, 'start'), await sheetCorner(dialog, 'end')];
+  const factor = (right.x - left.x) / (end.x - start.x);
+  expect(factor).toBeGreaterThan(1.5);
+  const wanted = {
+    x: mouse.x + (start.x - mouse.x) * factor,
+    y: mouse.y + (start.y - mouse.y) * factor,
+  };
+  expect(far(left, wanted)).toBeLessThan(0.5);
 
   const from = await middleOf(preview(dialog));
   const zoomed = await sheetCorner(dialog, 'start');

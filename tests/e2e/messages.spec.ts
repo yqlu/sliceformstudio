@@ -76,3 +76,13 @@ test('a phone also shows whether changes are kept', async ({ editor, page }) => 
   await expect(banner.getByText('Kept in this browser', { exact: true })).toBeInViewport({ ratio: 1 });
   expect(await nameField(page).boundingBox()).toEqual(before);
 });
+
+test('shortcuts still work after a click on a message', async ({ editor, page }) => {
+  await editor.open('girih_ii');
+  await move(editor, 60);
+  await page.keyboard.press('Control+s');
+  const message = editor.notice.getByRole('dialog');
+  await message.getByText('Saved as').click();
+  await page.keyboard.press('Control+z');
+  await expect(editor.button('Undo')).toHaveAttribute('aria-disabled', 'true');
+});

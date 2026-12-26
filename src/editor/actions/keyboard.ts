@@ -3,9 +3,9 @@ import type { EditorStore } from '../store/createEditorStore.ts';
 import { type Action, existsIn, isPossible } from './action.ts';
 import { matches } from './keys.ts';
 
-/** Where keys have a meaning of their own. */
+/** Where keys have a meaning of their own. Dialogs aren't in here, because the state knows them, and messages have the same role. */
 const OWN_KEYS =
-  'textarea, select, input:not([type=range], [type=checkbox], [type=radio]), [contenteditable=true], [role=menu], [role=listbox], [role=dialog]';
+  'textarea, select, input:not([type=range], [type=checkbox], [type=radio]), [contenteditable=true], [role=menu], [role=listbox]';
 
 /** Beside the canvas. Most keys without "mod+" are for the canvas, and would hit something that nobody looks at. */
 const PANEL = 'aside';

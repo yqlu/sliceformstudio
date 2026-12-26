@@ -5,18 +5,18 @@ import { fromMm } from '../../../core/trace/paper.ts';
 import { fieldBox, LABEL } from '../../ui/field.ts';
 import { IconButton } from '../../ui/icon-button.tsx';
 import { NumberInput } from '../../ui/number-input.tsx';
-import { changeSettings } from './changeSettings.ts';
 import { type OnCorrected, templateField } from './correction.ts';
 import { COMMON_SHEETS, commonSheet, lyingLike } from './sheets.ts';
 import { rangeInMm, shownMm } from './sizes.ts';
 
 interface SheetFieldsProps {
   readonly settings: StripSettings;
+  readonly onChange: (settings: Partial<StripSettings>) => void;
   readonly onCorrected: OnCorrected;
 }
 
 /** One of the common sheets, or any other size that someone types. */
-export function SheetFields({ settings, onCorrected }: SheetFieldsProps) {
+export function SheetFields({ settings, onChange, onCorrected }: SheetFieldsProps) {
   const id = useId();
   const { printWidth, printHeight } = settings;
   const size = { width: shownMm(printWidth), height: shownMm(printHeight) };
@@ -25,7 +25,7 @@ export function SheetFields({ settings, onCorrected }: SheetFieldsProps) {
     const sheet = COMMON_SHEETS.find((one) => one.name === name);
     if (!sheet) return;
     const { width, height } = lyingLike(size, sheet);
-    changeSettings({ printWidth: fromMm(width), printHeight: fromMm(height) });
+    onChange({ printWidth: fromMm(width), printHeight: fromMm(height) });
   };
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -50,14 +50,14 @@ export function SheetFields({ settings, onCorrected }: SheetFieldsProps) {
       <IconButton
         icon={printHeight > printWidth ? RectangleHorizontal : RectangleVertical}
         label="Turn the sheet"
-        onClick={() => changeSettings({ printWidth: printHeight, printHeight: printWidth })}
+        onClick={() => onChange({ printWidth: printHeight, printHeight: printWidth })}
       />
       <div className="flex items-center gap-2">
         <div className="w-24">
           <NumberInput
             {...templateField('Width of the sheet', 'mm', WIDTH, onCorrected)}
             value={size.width}
-            onChange={(mm) => changeSettings({ printWidth: fromMm(mm) })}
+            onChange={(mm) => onChange({ printWidth: fromMm(mm) })}
           />
         </div>
         <span aria-hidden>×</span>
@@ -65,7 +65,7 @@ export function SheetFields({ settings, onCorrected }: SheetFieldsProps) {
           <NumberInput
             {...templateField('Height of the sheet', 'mm', HEIGHT, onCorrected)}
             value={size.height}
-            onChange={(mm) => changeSettings({ printHeight: fromMm(mm) })}
+            onChange={(mm) => onChange({ printHeight: fromMm(mm) })}
           />
         </div>
       </div>

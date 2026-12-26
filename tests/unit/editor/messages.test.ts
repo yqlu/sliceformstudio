@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import type { CommandError } from '../../../src/core/commands/command.ts';
 import { openDesign } from '../../../src/core/file/openDesign.ts';
+import { parseStripInput } from '../../../src/core/trace/stripInput.ts';
 import { typedTileDef } from '../../../src/core/typed/newTileDef.ts';
 import {
   CANNOT_KEEP,
@@ -13,6 +14,7 @@ import {
   fileMessage,
   INFERRED_IN_USE,
   keptMessage,
+  LINKED_GROUP,
   missingJoinsMessage,
   notKeptMessage,
   ONLY_STRIPS_CHANGED,
@@ -20,6 +22,7 @@ import {
   PART_MISSING,
   savedMessage,
 } from '../../../src/editor/text/messages.ts';
+import { typedStripMessage } from '../../../src/editor/text/typedStripMessage.ts';
 import { typedTileMessage } from '../../../src/editor/text/typedTileMessage.ts';
 import { idSource } from '../../support/compare.ts';
 import { corpusText } from '../../support/recordings.ts';
@@ -38,7 +41,7 @@ test.each<[CommandError['kind'], RegExp]>([
   ['alreadyConnected', /same group/],
   ['notJoined', /nothing to break/],
   ['noCropArea', /three corners/],
-  ['croppedAndLinked', /If it has such edges, break them first/],
+  ['croppedAndLinked', /Break such edges first, or remove the crop/],
 ])('a command refused with %s is explained', (kind, words) => {
   expectPlain(commandMessage({ kind }));
   expect(commandMessage({ kind })).toMatch(words);
@@ -61,7 +64,8 @@ test('a copy says what was copied with it', () => {
   expect(copiedTogetherMessage(3)).toMatch(/with the 3 groups that are/);
 });
 
-test('a switch that has to stay on says what needs it', () => {
+test('what can’t be done says what is in the way', () => {
+  expectPlain(LINKED_GROUP);
   expectPlain(INFERRED_IN_USE);
 });
 
@@ -146,4 +150,25 @@ describe('a tile that can’t be made', () => {
   test('too many brackets', () => {
     expect(messageFor('('.repeat(200), '')).toMatch(/too many brackets/);
   });
+});
+
+test.each([
+  ['', /at least one strip/],
+  ['10, 20', /“10” can’t be at the start/],
+  ['[[[10, 20]], [[30]]', /ends too early/],
+  ['[[[10, 20]]]]', /bracket too many/],
+  ['[[[10]]] ; [[[20]]]', /“;” comes after the end/],
+  ['[[[10, 20]], [[30; 40]]]', /^Strip 2, part 1: “;” doesn’t belong here/],
+  ['[[[10], [20 30]]]', /^Strip 1, part 2: a comma is missing/],
+  ['[[[10]], ]', /^Strip 2: .* nothing after it/],
+  ['[[[10]], []]', /^Strip 2 has no lengths/],
+  ['[10, 20]', /^Strip 1 needs brackets of its own/],
+  ['[[10, 20]]', /^Strip 1: each part needs brackets/],
+  ['[[[10]], [[20, -4]]]', /^Strip 2, part 1: a length can’t be negative/],
+  ['[[[10, 1e999]]]', /^Strip 1, part 1: a length is too large/],
+])('what is wrong with the typed strips “%s” is said with its place', (text, words) => {
+  const read = parseStripInput(text);
+  if (read.ok) throw new Error('These strips can be read');
+  expectPlain(typedStripMessage(read.error));
+  expect(typedStripMessage(read.error)).toMatch(words);
 });

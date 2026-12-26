@@ -4,7 +4,15 @@ import type { Affine } from '../../core/geometry/space.ts';
 import type { Design } from '../../core/model/design.ts';
 import type { StripRef } from '../../core/trace/recolor.ts';
 import type { Adjusting } from './adjusting.ts';
-import { type EditorMode, type LinePick, type ModeKind, NO_LINES, NOTHING, type Selection } from './mode.ts';
+import {
+  type CropPlace,
+  type EditorMode,
+  type LinePick,
+  type ModeKind,
+  NO_LINES,
+  NOTHING,
+  type Selection,
+} from './mode.ts';
 import { sameTiles } from './sameTiles.ts';
 
 /**
@@ -159,6 +167,8 @@ export interface EditorActions {
   /** What lines are picked, or which relation is open. */
   readonly pickLines: (pick: Partial<LinePick>) => void;
   readonly setAdjusting: (adjusting: Partial<Adjusting>) => void;
+  /** Where the tool for crops goes. */
+  readonly aimCrop: (place: Partial<CropPlace>) => void;
   readonly setBrush: (color: HexColor | null) => void;
   readonly select: (selection: Selection) => void;
   readonly showDialog: (dialog: Dialog | null) => void;

@@ -28,6 +28,8 @@ interface Look {
   readonly joinTo: EdgeRef | null;
   /** The waiting edge can't be joined to the edge that is the target. */
   readonly isMisfit: boolean;
+  /** A click has just joined the edge that is there, and it doesn't react yet. The target is its tile. */
+  readonly isNewJoin: boolean;
 }
 
 /** Selecting, moving, turning, joining and breaking. */
@@ -46,11 +48,13 @@ export function tilesTool(store: EditorStore): CanvasTool {
   let justBroken: EdgeRef | null = null;
 
   function clickEdge(edge: EdgeRef, precision: Precision, isDouble: boolean): void {
-    // The second half of a double click was meant for what the first one broke, and there can be a free edge now, or another
-    // join. It only counts if somebody was quick enough to undo that.
-    const isTooLate = isDouble && justBroken !== null && !index().partner(justBroken);
+    const broken = isDouble ? justBroken : null;
     justBroken = null;
-    if (isTooLate) return;
+    // The second half of a double click was meant for what the first one broke, and there can be a free edge now, or another
+    // join.
+    if (broken && !index().partner(broken)) return;
+    // Somebody was quick enough to undo that, so this is a click like any other.
+    const isSecondHalf = isDouble && !broken;
     const { select, switches, ...state } = store.getState();
     const selection = selectionOf(state);
     const waiting = waitingEdge(selection);
@@ -64,7 +68,7 @@ export function tilesTool(store: EditorStore): CanvasTool {
     } else if (precision === 'coarse' && !isTouched(edge, selection)) {
       // The mouse shows beforehand what a click is going to break, and a finger can't.
       select({ kind: 'join', edge });
-    } else if (!isDouble) {
+    } else if (!isSecondHalf) {
       breakEdge(store, edge);
       justBroken = edge;
     }
@@ -99,25 +103,23 @@ export function tilesTool(store: EditorStore): CanvasTool {
     }
   }
 
-  function withoutJustJoined(target: CanvasTarget | null, precision: Precision): CanvasTarget | null {
-    if (target?.kind === 'edge' && precision === 'fine' && isJustJoined(index(), target.edge)) {
-      return { kind: 'tile', tile: target.edge.tile };
-    }
-    setJustJoined(null);
-    return target;
-  }
-
   function look(pointer: CanvasPointer): Look {
     const { switches, ...state } = store.getState();
-    const target = withoutJustJoined(pointer.target(), pointer.precision);
+    const target = pointer.target();
+    if (target?.kind === 'edge' && pointer.precision === 'fine' && isJustJoined(index(), target.edge)) {
+      const { tile } = target.edge;
+      return { target: { kind: 'tile', tile }, joinTo: null, isMisfit: false, isNewJoin: true };
+    }
+    setJustJoined(null);
     const waiting = waitingEdge(selectionOf(state));
     const isOnWaiting = waiting && target?.kind === 'edge' && isSameEdge(waiting, target.edge);
-    if (!waiting || isOnWaiting) return { target, joinTo: null, isMisfit: false };
+    if (!waiting || isOnWaiting) return { target, joinTo: null, isMisfit: false, isNewJoin: false };
     const reach = CLICK_REACH[pointer.precision] * pointer.screenPx;
     const joinable = joinableEdges(index(), waiting, switches.linking);
     const nearest = nearestEdge(joinable, pointer.at, reach);
     const joinTo = nearest && isCovered(scene(), nearest, pointer.at) ? null : nearest;
-    return { target, joinTo, isMisfit: joinTo === null && target?.kind === 'edge' };
+    const isMisfit = joinTo === null && target?.kind === 'edge';
+    return { target, joinTo, isMisfit, isNewJoin: false };
   }
 
   return {
@@ -141,12 +143,14 @@ export function tilesTool(store: EditorStore): CanvasTool {
       return target ? CURSORS[target.kind] : 'pan';
     },
     press: (from) => {
-      const { target, joinTo } = look(from);
+      const { target, joinTo, isNewJoin } = look(from);
       const tile = joinTo?.tile ?? (target?.kind === 'edge' ? target.edge.tile : target?.tile);
       // Right away and for good, so that what someone works on is always in front.
       if (tile) store.getState().raise(index().tile(tile).group.id);
       const press = target ? pressOn(target, from) : { click: () => store.getState().select(NOTHING) };
-      return joinTo ? { ...press, click: () => clickEdge(joinTo, from.precision, false) } : press;
+      if (joinTo) return { ...press, click: () => clickEdge(joinTo, from.precision, false) };
+      // The second half of a double click was meant for the edge as well, and that is joined already.
+      return isNewJoin ? { ...press, click: (isDouble) => !isDouble && press.click?.(false) } : press;
     },
   };
 }

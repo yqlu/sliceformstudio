@@ -14,8 +14,9 @@ export function setJustJoined(underMouse: EdgeRef | null): void {
 }
 
 export function isJustJoined(index: DesignIndex, other: EdgeRef): boolean {
-  if (!edge) return false;
-  const partner = index.partner(edge);
+  const partner = edge && index.partner(edge);
+  // Undo can have taken the join back.
+  if (!edge || !partner) return false;
   // Both edges are in the same place, unless they were linked where they are.
-  return sameEdge(edge, other) || (partner?.isLink === false && sameEdge(partner.edge, other));
+  return sameEdge(edge, other) || (!partner.isLink && sameEdge(partner.edge, other));
 }

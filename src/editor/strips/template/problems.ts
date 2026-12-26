@@ -51,15 +51,40 @@ export function fittingMessage(all: number): string {
   return all === 1 ? 'The strip fits on the sheet.' : `All ${all} strips fit on the sheet.`;
 }
 
+/** What helps against some problems. That depends on where the strips come from. */
+export interface Advice {
+  /** Two slits are nearly at the same place, and far enough apart on a larger scale. */
+  readonly nearSlits: string;
+  readonly sameSlits: string;
+  readonly tooMany: string;
+  readonly openSlits: string;
+}
+
+export const ADVICE_FOR_DESIGN: Advice = {
+  nearSlits: 'Make the scale larger, or move one of the strips that cross there a little in the motif.',
+  sameSlits: 'That happens where three strips cross at one point. Move one of them a little in the motif.',
+  tooMany: 'Make the sheet taller or the space smaller, or paint some strips in another color.',
+  openSlits:
+    'The extension is 0, so the last slits are at the very ends of the strips. Close this and make the extension larger.',
+};
+
+export const ADVICE_FOR_TYPED: Advice = {
+  nearSlits: 'Make the scale larger, or type a longer length between them.',
+  sameSlits: 'Type a longer length between them.',
+  tooMany: 'Make the sheet taller or the space smaller, or type fewer strips at a time.',
+  openSlits:
+    'A strip begins or ends with a length of 0, so it has a slit at the very end. Close this and type a longer length there.',
+};
+
 /** What is wrong and what helps. `all` is the number of strips. */
-export function problemMessage(problem: TemplateProblem, all: number): string {
+export function problemMessage(problem: TemplateProblem, all: number, advice: Advice): string {
   switch (problem.kind) {
     case 'cutThrough': {
       const { count, isByScale } = problem;
       const what = `${all === 1 ? 'The strip' : `${count} of ${all} strips`} would fall apart, because two of ${count === 1 ? 'its' : 'their'} slits are`;
       return isByScale
-        ? `${what} less than ${LEAST_PAPER} mm apart. Make the scale larger, or move one of the strips that cross there a little in the motif.`
-        : `${what} at the same place. That happens where three strips cross at one point. Move one of them a little in the motif.`;
+        ? `${what} less than ${LEAST_PAPER} mm apart. ${advice.nearSlits}`
+        : `${what} at the same place. ${advice.sameSlits}`;
     }
     case 'nothingFits': {
       const size = `${shownMm(problem.longest)} mm long`;
@@ -77,10 +102,10 @@ export function problemMessage(problem: TemplateProblem, all: number): string {
     case 'tooMany': {
       const { count } = problem;
       const what = count === 1 ? 'doesn’t fit' : 'don’t fit';
-      return `${count} of ${all} strips ${what} below the others. Make the sheet taller or the space smaller, or paint some strips in another color.`;
+      return `${count} of ${all} strips ${what} below the others. ${advice.tooMany}`;
     }
     case 'openSlits':
-      return 'The extension is 0, so the last slits are at the very ends of the strips. Close this and make the extension larger.';
+      return advice.openSlits;
     default:
       return assertNever(problem);
   }

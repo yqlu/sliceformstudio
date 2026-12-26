@@ -6,7 +6,7 @@ import { keysLabel } from '../actions/keys.ts';
 import { clearCanvas } from '../actions/tiles.ts';
 import { editorStore, useEditor } from '../store/editorStore.ts';
 import { Menu, MenuItem, MenuLink, MenuSection, MenuSwitch } from '../ui/menu.tsx';
-import { PAGES } from './pages.ts';
+import { PAGES, TYPED_STRIPS } from './pages.ts';
 
 /** What nobody should hit by accident, switches for what few designs need, and on small screens what has no room in the bar. */
 export function LoadedMenu({ trigger }: { readonly trigger: ReactElement }) {
@@ -30,6 +30,7 @@ export function LoadedMenu({ trigger }: { readonly trigger: ReactElement }) {
           <MenuSwitch isOn={inferredMotifs} onChange={(isOn) => setSwitch('inferredMotifs', isOn)}>
             Offer inferred motifs
           </MenuSwitch>
+          <MenuLink href={TYPED_STRIPS.href}>{TYPED_STRIPS.name}</MenuLink>
         </MenuSection>
         <MenuSection title="Canvas">
           <MenuItem

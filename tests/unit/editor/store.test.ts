@@ -838,19 +838,35 @@ describe('a tool', () => {
     }
   });
 
+  test('for crops lets go of the place of the keyboard once there are other tiles', () => {
+    const { now } = editor(GIRIH);
+    const { id, tiles } = group(now().design, 0);
+    const [first] = tiles;
+    now().run({ kind: 'transformGroup', group: id, toCanvas: translation(40, 0) });
+    now().setMode('crop');
+    const at = { x: 1, y: 2 };
+    now().aimCrop({ at });
+    now().undo();
+    expect(now().mode).toEqual({ kind: 'crop', group: id, at });
+    const edge = defined(indexDesign(now().design).joins(id)[0], 'join').a;
+    now().run({ kind: 'breakEdge', edge });
+    expect(first).toBeDefined();
+    expect(now().mode).toMatchObject({ kind: 'crop', at: null });
+  });
+
   test('for crops is about the group that was selected, or else the largest', () => {
     const { now } = editor(GIRIH);
     const large = group(now().design, 0).id;
     now().run(place(defined(GIRIH.palette[0], 'tile'), 900));
     const small = group(now().design, -1).id;
     now().setMode('crop');
-    expect(now().mode).toEqual({ kind: 'crop', group: large });
+    expect(now().mode).toEqual({ kind: 'crop', group: large, at: null });
     now().setMode('tiles');
     now().select({ kind: 'group', group: small });
     now().setMode('crop');
-    expect(now().mode).toEqual({ kind: 'crop', group: small });
+    expect(now().mode).toEqual({ kind: 'crop', group: small, at: null });
     // The group is gone then.
     now().undo();
-    expect(now().mode).toEqual({ kind: 'crop', group: large });
+    expect(now().mode).toEqual({ kind: 'crop', group: large, at: null });
   });
 });

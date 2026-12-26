@@ -1,9 +1,10 @@
 import { useStore } from 'zustand/react';
 import { createStore } from 'zustand/vanilla';
-import type { HexColor } from '../../core/brand.ts';
+import type { GroupId, HexColor } from '../../core/brand.ts';
 import type { EdgeRef } from '../../core/model/design.ts';
 import type { SegmentRef } from '../../core/optimize/constraint.ts';
 import type { StripKey } from '../tracing/stripView.ts';
+import type { CropAim } from './crop/aim.ts';
 import type { PickedEdge } from './joinable.ts';
 import type { CanvasTarget } from './targets.ts';
 
@@ -34,7 +35,9 @@ export type Highlight =
   /** A point or an end on the lines that someone works on, by its place among those. */
   | { readonly kind: 'spot'; readonly spot: number }
   /** The pointer or the keyboard is on this relation in the list. */
-  | { readonly kind: 'relation'; readonly id: number };
+  | { readonly kind: 'relation'; readonly id: number }
+  /** What a click, a drag or a button makes of the crop of a group. */
+  | { readonly kind: 'crop'; readonly group: GroupId; readonly aim: CropAim };
 
 const store = createStore<{ readonly current: Highlight | null }>(() => ({ current: null }));
 

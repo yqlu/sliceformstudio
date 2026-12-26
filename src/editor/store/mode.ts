@@ -1,5 +1,6 @@
 import { assertNever, type EdgeIndex, type GroupId, type TileDefId, type TileId } from '../../core/brand.ts';
 import { defHasEdge, hasEdge } from '../../core/commands/edges.ts';
+import type { Point } from '../../core/geometry/space.ts';
 import type { Design, EdgeRef, Group } from '../../core/model/design.ts';
 import { indexDesign } from '../../core/model/designIndex.ts';
 import { lineIn, type PickedLine } from '../../core/optimize/relation.ts';
@@ -39,7 +40,14 @@ export type EditorMode =
   /** Making lines of the motifs fit each other. */
   | (LinePick & { readonly kind: 'adjust' })
   /** Choosing what is kept of a group. */
-  | { readonly kind: 'crop'; readonly group: GroupId };
+  | (CropPlace & { readonly kind: 'crop' });
+
+/** Where the tool for crops is. */
+export interface CropPlace {
+  readonly group: GroupId;
+  /** The place that the keyboard went to. The mouse and fingers need no such step. */
+  readonly at: Point<'group'> | null;
+}
 
 export type ModeKind = EditorMode['kind'];
 
@@ -86,8 +94,12 @@ export function afterChange(mode: EditorMode, before: Design, after: Design): Ed
       if (mode.picked.every(isThere) && (mode.at?.kind !== 'line' || isThere(mode.at.line))) return mode;
       return { ...mode, picked: mode.picked.filter(isThere), at: null };
     }
-    case 'crop':
-      return after.groups.some(({ id }) => id === mode.group) ? mode : startOf(mode.kind, after);
+    case 'crop': {
+      const [was, is] = [before, after].map(({ groups }) => groups.find(({ id }) => id === mode.group));
+      if (!is) return startOf(mode.kind, after);
+      // With other tiles, there can be nothing at that place any more.
+      return mode.at && was?.tiles !== is.tiles ? { ...mode, at: null } : mode;
+    }
     default:
       return assertNever(mode);
   }
@@ -112,7 +124,7 @@ export function startOf(kind: ModeKind, design: Design, selection: Selection = N
       return design.groups.length > 0 ? { kind, ...NO_LINES } : startOf('tiles', design);
     case 'crop': {
       const group = selection.kind === 'group' ? selection.group : largestGroup(design)?.id;
-      return group ? { kind, group } : startOf('tiles', design);
+      return group ? { kind, group, at: null } : startOf('tiles', design);
     }
     default:
       return assertNever(kind);

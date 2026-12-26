@@ -27,6 +27,14 @@ const hasOtherLines = (now: EditorState, before: EditorState): boolean =>
   now.mode.kind === 'adjust' &&
   (now.mode !== before.mode || now.design !== before.design || now.adjusting !== before.adjusting);
 
+/** Whether the tool for crops does something else at the same place now. Its first points are only in the draft. */
+const hasOtherCrop = (now: EditorState, before: EditorState): boolean =>
+  now.mode.kind === 'crop' && (now.design !== before.design || now.draft !== before.draft);
+
+/** Whether the keyboard has gone to another place in that tool. */
+const hasOtherCropPlace = ({ mode }: EditorState, before: EditorState): boolean =>
+  mode.kind === 'crop' && before.mode.kind === 'crop' && mode.at !== null && mode.at !== before.mode.at;
+
 /** Shows the design and hands the pointer to the tool of the current mode. */
 export function Canvas() {
   const container = useRef<HTMLElement>(null);
@@ -62,7 +70,9 @@ export function Canvas() {
       if (state.opened !== before.opened) input.cancel();
       if (state.mode.kind !== before.mode.kind) input.changeTool();
       else if (looksDifferent(state, before)) input.lookAway();
-      if (state.brush !== before.brush || hasOtherLines(state, before)) input.lookAgain();
+      else if (hasOtherCropPlace(state, before)) input.lookAway();
+      if (state.brush !== before.brush || hasOtherLines(state, before) || hasOtherCrop(state, before))
+        input.lookAgain();
     });
     return () => {
       unsubscribe();
@@ -151,19 +161,22 @@ function Groups() {
   );
 }
 
+const TILES_HELP =
+  'G selects the next group, the arrow keys move it, and R turns it. E picks one of its edges. Then the arrow keys go to the edges that it fits, and Enter joins the two.';
+const CROPPING_HELP =
+  'G goes to a place for a corner of the crop, and the arrow keys to the places around it. Enter crops as far as there, and Backspace takes a corner away.';
+
 /** What screen readers say about the drawing, and which keys work on it. */
 function Summary() {
   const { index, tiles } = useEditor((state) => sceneOf(shownDesign(state)));
+  const isCropping = useMode() === 'crop';
   const count = (number: number, thing: string) => `${number} ${thing}${number === 1 ? '' : 's'}`;
   return (
     <div className="sr-only">
       <p id="canvas-summary">
         {`${count(tiles.length, 'tile')} in ${count(index.design.groups.length, 'group')}`}
       </p>
-      <p id="canvas-help">
-        G selects the next group, the arrow keys move it, and R turns it. E picks one of its edges. Then the
-        arrow keys go to the edges that it fits, and Enter joins the two.
-      </p>
+      <p id="canvas-help">{isCropping ? CROPPING_HELP : TILES_HELP}</p>
     </div>
   );
 }

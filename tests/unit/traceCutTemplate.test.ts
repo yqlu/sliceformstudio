@@ -1,3 +1,4 @@
+import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { DEFAULT_SETTINGS } from '../../src/core/model/design.ts';
 import {
@@ -9,7 +10,7 @@ import {
 } from '../../src/core/trace/cutTemplate.ts';
 import { fromMm } from '../../src/core/trace/paper.ts';
 import type { StripLengths } from '../../src/core/trace/strip.ts';
-import { parseStripInput } from '../../src/core/trace/stripInput.ts';
+import { parseStripInput, type StripInputError } from '../../src/core/trace/stripInput.ts';
 import {
   corpusText,
   DESIGNS,
@@ -43,25 +44,74 @@ interface JsonStrips {
 describe('typed strips', () => {
   const recorded = recordedScenario<JsonStrips>('json-strips');
 
-  test.each(recorded.templates)('$name', ({ json, parameters, lines }) => {
-    const strips = parseStripInput(json);
-    if (!strips.ok) throw new Error(`Refused: ${strips.error.kind}`);
-    expectCutTemplate(cutTemplate(strips.value, { ...DEFAULT_SETTINGS, ...parameters }), lines);
-  });
+  /** The legacy app took these too, and drew strips that run backwards or have no end. Nobody can cut them. */
+  const impossible = (json: string) => /-|e999/.test(json);
+
+  test.each(recorded.templates.filter(({ json }) => !impossible(json)))(
+    '$name',
+    ({ json, parameters, lines }) => {
+      const strips = parseStripInput(json);
+      if (!strips.ok) throw new Error(`Refused: ${strips.error.kind}`);
+      expectCutTemplate(cutTemplate(strips.value, { ...DEFAULT_SETTINGS, ...parameters }), lines);
+    },
+  );
 
   test.each(recorded.validateStripFormat)('$json is a list of strips: $valid', ({ json, valid }) => {
     const parsed = parseStripInput(json);
-    expect(parsed.ok).toBe(valid);
+    expect(parsed.ok).toBe(valid && !impossible(json));
     if (parsed.ok) expect(parsed.value).toEqual(JSON.parse(json));
-    else expect(parsed.error).toEqual({ kind: 'notStrips' });
   });
 
-  test.each(recorded.rejected)('$json is refused', ({ json, alert }) => {
-    // The legacy app has no message for text that isn't JSON.
-    expect(parseStripInput(json)).toEqual({
-      ok: false,
-      error: { kind: alert === null ? 'notJson' : 'notStrips' },
-    });
+  test.each(recorded.rejected)('$json is refused', ({ json }) => {
+    expect(parseStripInput(json).ok).toBe(false);
+  });
+
+  test('all of JSON that is a list of strips is read, however it is written', () => {
+    const lengths = fc.oneof(fc.nat(1000), fc.double({ min: 0, max: 100_000, noNaN: true }));
+    const list = <T>(of: fc.Arbitrary<T>) => fc.array(of, { minLength: 1, maxLength: 5 });
+    fc.assert(
+      fc.property(list(list(list(lengths))), fc.constantFrom('', ' ', '\n', '\t'), (strips, space) => {
+        // JSON has no -0.
+        const plain = JSON.parse(JSON.stringify(strips));
+        expect(parseStripInput(`\uFEFF${JSON.stringify(plain, null, space)}`)).toEqual({
+          ok: true,
+          value: plain,
+        });
+      }),
+    );
+  });
+
+  const at = (strip: number, part: number | null = null) => ({ at: { strip, part } });
+  test.each<[string, StripInputError]>([
+    ['', { kind: 'blank' }],
+    [' \n ', { kind: 'blank' }],
+    ['[]', { kind: 'blank' }],
+    ['5', { kind: 'noList', found: '5' }],
+    ['strips', { kind: 'noList', found: 'strips' }],
+    ['[[[1,2]]', { kind: 'endsEarly' }],
+    ['[[[1,2', { kind: 'endsEarly' }],
+    ['[[[1]]]]', { kind: 'afterEnd', found: ']' }],
+    ['[[[1]]] 5', { kind: 'afterEnd', found: '5' }],
+    ['[[[1],[2,;3]]]', { kind: 'unexpected', ...at(1, 2), found: ';' }],
+    ['[[[1]],[[2, 10mm]]]', { kind: 'unexpected', ...at(2, 1), found: 'mm' }],
+    ['[[[1]],[["2"]]]', { kind: 'unexpected', ...at(2, 1), found: '"' }],
+    ['[[[1,true]]]', { kind: 'unexpected', ...at(1, 1), found: 'true' }],
+    ['[[[1,[2]]]]', { kind: 'unexpected', ...at(1, 1), found: '[' }],
+    ['[[[1]],,[[2]]]', { kind: 'unexpected', ...at(2), found: ',' }],
+    ['[[[1 2]]]', { kind: 'commaMissing', ...at(1, 1) }],
+    ['[[[1][2]]]', { kind: 'commaMissing', ...at(1, 2) }],
+    ['[[[1]] [[2]]]', { kind: 'commaMissing', ...at(2) }],
+    ['[[[1]],[[2],]]', { kind: 'nothingAfterComma', ...at(2, 2) }],
+    ['[[[1,]]]', { kind: 'nothingAfterComma', ...at(1, 1) }],
+    ['[[[1]],]', { kind: 'nothingAfterComma', ...at(2) }],
+    ['[[[1]],[]]', { kind: 'empty', ...at(2) }],
+    ['[[[1],[]]]', { kind: 'empty', ...at(1, 2) }],
+    ['[1,2]', { kind: 'notInBrackets', ...at(1) }],
+    ['[[[1]],[2,3]]', { kind: 'notInBrackets', ...at(2, 1) }],
+    ['[[[1]],[[2],[3,-4]]]', { kind: 'negative', ...at(2, 2) }],
+    ['[[[1e999]]]', { kind: 'tooLarge', ...at(1, 1) }],
+  ])('what is wrong with “%s” is known by its place', (text, error) => {
+    expect(parseStripInput(text)).toEqual({ ok: false, error });
   });
 });
 

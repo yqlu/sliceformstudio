@@ -230,6 +230,7 @@ export function createEditorStore(newId: () => string): EditorStore {
           mode.kind === 'adjust' ? { mode: { ...mode, ...pick }, notice: withoutRefusal(notice) } : {},
         ),
       setAdjusting: (change) => set(({ adjusting }) => ({ adjusting: { ...adjusting, ...change } })),
+      aimCrop: (place) => set(({ mode }) => (mode.kind === 'crop' ? { mode: { ...mode, ...place } } : {})),
       setBrush: (brush) => set({ brush }),
       select: (selection) =>
         set(({ mode, design, notice }) => ({

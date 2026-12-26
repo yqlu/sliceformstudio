@@ -97,6 +97,7 @@ function isAboutGroup(highlight: Highlight, { group, index }: MarkProps): boolea
     case 'line':
     case 'spot':
     case 'relation':
+    case 'crop':
       return false;
     default:
       return assertNever(highlight);
@@ -134,6 +135,7 @@ function groupsWith(marked: Selection | Highlight, index: DesignIndex): readonly
     case 'line':
     case 'spot':
     case 'relation':
+    case 'crop':
       return [];
     default:
       return assertNever(marked);
@@ -210,6 +212,7 @@ function HighlightMark({ highlight, ...place }: MarkProps & { readonly highlight
     case 'line':
     case 'spot':
     case 'relation':
+    case 'crop':
       return null;
     default:
       return assertNever(highlight);

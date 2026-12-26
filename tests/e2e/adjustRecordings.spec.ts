@@ -1,10 +1,12 @@
 // Every run that was recorded in the old app, clicked together here by hand. It has to end at least as well.
 import { defined } from '../../src/core/brand.ts';
 import type { Design } from '../../src/core/model/design.ts';
+import { indexDesign } from '../../src/core/model/designIndex.ts';
 import { withMotifs } from '../../src/core/optimize/adjust.ts';
 import { constraintValue, DEFAULT_WEIGHTS } from '../../src/core/optimize/evaluate.ts';
 import { FOR_ONE_LINE, FOR_TWO_LINES } from '../../src/core/optimize/offers.ts';
 import { asConstraint, pointsOfWish, pointsOn, wishesIn } from '../../src/core/optimize/relation.ts';
+import { isSeen } from '../../src/editor/adjusting/inCrop.ts';
 import { RELATION_NAMES } from '../../src/editor/text/relations.ts';
 import { LegacyDesign, type RecordedRun, unwrap } from '../support/optimize.ts';
 import { corpusText, recordedScenario } from '../support/recordings.ts';
@@ -113,6 +115,12 @@ for (const run of [...runs, ...constructed]) {
     const text = run.slfm ?? corpusText(run.design);
     const legacy = new LegacyDesign(text);
     await editor.openText(text);
+    const { relations } = legacy.task(run.constraints);
+    const lines = wishesIn(legacy.design, relations).flatMap(({ wish }) => wish.segments);
+    // The old app offered what a crop cuts off too. Here, somebody who wants that turns the crop off first.
+    if (!lines.every((line) => isSeen(indexDesign(legacy.design), line))) {
+      await editor.page.getByRole('checkbox', { name: 'Crop' }).click();
+    }
     const tool = new LinesTool(editor);
     await tool.open();
     await clickThrough(editor, tool, legacy.design, run, legacy);

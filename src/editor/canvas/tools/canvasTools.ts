@@ -11,5 +11,5 @@ export const canvasTools = (store: EditorStore): Readonly<Record<ModeKind, Canva
   tiles: tilesTool(store),
   strips: stripsTool(store),
   adjust: adjustTool(store),
-  crop: cropTool(),
+  crop: cropTool(store),
 });

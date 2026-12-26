@@ -162,13 +162,17 @@ test.describe('pointing', () => {
     await page.keyboard.press('Escape');
     await expect(list.pencil('Teal')).toBeFocused();
     await expect.poll(() => list.pointedOut()).toEqual([]);
-    expect((await stripsOf(editor)).map(({ color }) => color)).not.toContain(UNPAINTED);
+    // Colors fade in.
+    await expect
+      .poll(async () => (await stripsOf(editor)).map(({ color }) => color))
+      .not.toContain(UNPAINTED);
     await page.keyboard.press('Tab');
     await expect(list.scissors('Teal')).toBeFocused();
     await expect.poll(async () => (await list.pointedOut()).length).toBe(8);
 
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('dialog')).toBeVisible();
+    // It is seen a moment before it has the keyboard. Until then, Escape brings nothing back.
+    await expect(page.locator('[role="dialog"]:focus-within')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(list.scissors('Teal')).toBeFocused();
     await expect.poll(() => list.pointedOut()).toEqual([]);

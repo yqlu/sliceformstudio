@@ -1,8 +1,8 @@
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { describe, expect, test } from 'vitest';
 import { allTiles, DesignIndex } from '../../src/core/model/designIndex.ts';
-import { PICTURE_COLORS } from '../../src/editor/files/picture.ts';
+import { CANVAS_COLORS } from '../../src/editor/files/canvasPicture.ts';
 import { stripViewOf } from '../../src/editor/tracing/stripView.ts';
 import { UNPAINTED } from '../../src/editor/tracing/swatches.ts';
 import { designIn } from '../../src/site/designFile.ts';
@@ -54,10 +54,16 @@ describe('the drawings of', () => {
   test('tiles have joined edges in green, and the line around a crop', async () => {
     const [cropped, whole] = [await draw(named('festival'), 'tiles'), await draw(named('royalty'), 'tiles')];
     for (const picture of [cropped, whole])
-      expect(picture).toMatch(new RegExp(`stroke="${PICTURE_COLORS['edge-joined']}" [^>]*d="M`));
+      expect(picture).toMatch(new RegExp(`stroke="${CANVAS_COLORS['edge-joined']}" [^>]*d="M`));
     expect(cropped).toContain('clip-path="url(#c0)"');
     expect(cropped).toContain('stroke-dasharray');
     expect(whole).not.toMatch(/clip-path|stroke-dasharray/);
+  });
+
+  test('tiles have the colors of the canvas', () => {
+    const css = readFileSync('src/editor/theme.css', 'utf8');
+    for (const [name, color] of Object.entries(CANVAS_COLORS))
+      expect(css).toContain(`--color-${name}: ${color};`);
   });
 
   test('a long band show only its middle', async () => {

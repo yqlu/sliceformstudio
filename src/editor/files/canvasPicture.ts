@@ -12,6 +12,9 @@ import { type Box, boxAround } from '../drawing/box.ts';
 import { dotsPath, matrix, polygonPath, segmentsPath, strandsPath } from '../drawing/paths.ts';
 import { PICTURE_COLORS } from './picture.ts';
 
+/** The same as in theme.css, see picture.ts. */
+export const CANVAS_COLORS = { ...PICTURE_COLORS, 'edge-joined': '#1f8048', ink: '#18212f' } as const;
+
 /** About how large a picture is shown, in px. Its lines are as wide as those of a design that is so large on the canvas. */
 const SHOWN_SIZE = 300;
 
@@ -31,7 +34,7 @@ export function canvasPicture(index: DesignIndex, part: Box): string {
   const [width, height] = [part.right - part.left, part.bottom - part.top];
   const px = lineWidths(SHOWN_SIZE / Math.max(width, height));
   const wide = (line: number): string => `stroke-width="${roundTo(line, 2)}"`;
-  const { tile, strand, 'edge-free': free, 'edge-joined': joined, ink } = PICTURE_COLORS;
+  const { tile, strand, 'edge-free': free, 'edge-joined': joined, ink } = CANVAS_COLORS;
   const strands = strandsIn(index);
   const ids = new Map(strands.all.map((shared, i) => [shared, `s${i}`]));
   const definitions = [...ids].map(([shared, id]) => `<path id="${id}" d="${strandsPath(shared.strands)}"/>`);

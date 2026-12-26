@@ -51,7 +51,7 @@
   --color-accent-hover: light-dark(#174ca8, #8db7ff);
   --color-accent-soft: light-dark(#e2ebfb, #22355a);
   --color-on-accent: light-dark(#ffffff, #0d1420);
-  --color-danger: light-dark(#b3261e, #ff9a91);
+  --color-danger: light-dark(#b3261e, #ff877d);
 
   /*
    * The drawing. A motif looks the same wherever it is drawn, also while someone changes it. Edges stand out, and strands are

@@ -180,6 +180,22 @@ test('Custom and a pattern that is added start inside a tile that isn’t regula
   await expect(panel.region).not.toContainText('red strands');
 });
 
+test('blue is only what can be grabbed or is being chosen', async ({ editor }) => {
+  await editor.open('strata');
+  const panel = new MotifPanel(editor);
+  await panel.open(STRATA_DODECAGON);
+  const strands = (look: string) => panel.drawing.locator(`[data-strands=${look}]`);
+  const starts = panel.drawing.locator('[data-starts]');
+  // With a single pattern, there is nothing to select.
+  await expect(strands('plain')).toHaveAttribute('d', /^M/);
+  await expect(strands('selected')).toHaveAttribute('d', '');
+  await expect(starts).toHaveCount(0);
+  await panel.section('Edges').click();
+  await expect(starts).toHaveAttribute('d', /^M/);
+  await panel.section('Edges').click();
+  await expect(starts).toHaveCount(0);
+});
+
 test.describe('several patterns', () => {
   test('are selected one at a time or together, and stand out in the drawing', async ({ editor, page }) => {
     await editor.open('kaleidoscope');
@@ -191,7 +207,7 @@ test.describe('several patterns', () => {
     };
     const [first, second] = [editor.button('Pattern 1 12 strands'), editor.button('Pattern 2 12 strands')];
     await expect(first).toHaveAttribute('aria-pressed', 'true');
-    expect([await count('selected'), await count('behind')]).toEqual([12, 12]);
+    expect([await count('selected'), await count('plain')]).toEqual([12, 12]);
     await expect(panel.slider('Control point 1 of pattern 1')).toBeVisible();
     await expect(panel.slider('Control point 1 of pattern 2')).toBeHidden();
 
@@ -200,15 +216,15 @@ test.describe('several patterns', () => {
     await expect(panel.slider('Control point 1 of pattern 2')).toBeVisible();
 
     await panel.region.getByRole('checkbox', { name: 'Change pattern 1 too' }).check();
-    expect([await count('selected'), await count('behind')]).toEqual([24, 0]);
+    expect([await count('selected'), await count('plain')]).toEqual([24, 0]);
     await panel.region.getByRole('checkbox', { name: 'Change pattern 2 too' }).uncheck();
     // The last one stays selected.
     await panel.region.getByRole('checkbox', { name: 'Change pattern 1 too' }).click();
     await expect(first).toHaveAttribute('aria-pressed', 'true');
 
     // The square corners near the edge belong to the second pattern.
-    const behind = panel.drawing.locator('[data-strands=behind]');
-    const onStrand = await behind.evaluate((path) => {
+    const others = panel.drawing.locator('[data-strands=plain]');
+    const onStrand = await others.evaluate((path) => {
       if (!(path instanceof SVGPathElement)) throw new Error('Not a path');
       const toWindow = path.getScreenCTM();
       if (!toWindow) throw new Error('Not in the drawing');

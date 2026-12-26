@@ -97,19 +97,25 @@ test('edges lie in front of the strands', async ({ editor, page }) => {
   }
 });
 
-test('strands have a color of their own while someone works on a motif', async ({ editor }) => {
-  await editor.openText(corpusText('old/5star_infer_v02'));
-  const color = () =>
-    editor.canvas
-      .locator('.stroke-strand')
-      .first()
-      .evaluate((strands) => getComputedStyle(strands).stroke);
-  const before = await color();
+test('a motif looks the same on the canvas, in the palette and in its panel', async ({ editor, page }) => {
+  await editor.open('festival');
+  /** The colors of all lines of a kind, wherever they are on the page. */
+  const colors = (line: string) =>
+    page.evaluate((selector) => {
+      const lines = [...document.querySelectorAll(selector)];
+      return {
+        count: lines.length,
+        colors: [...new Set(lines.map((each) => getComputedStyle(each).stroke))],
+      };
+    }, line);
+  const [strands, edges] = [await colors('.stroke-strand'), await colors('.stroke-edge-free')];
+  expect([strands.colors.length, edges.colors.length]).toEqual([1, 1]);
   const panel = new MotifPanel(editor);
   await panel.open(0);
-  await expect.poll(color).not.toBe(before);
-  await panel.cancel.click();
-  await expect.poll(color).toBe(before);
+  // The panel has the drawing and all motifs to choose from.
+  await expect.poll(async () => (await colors('.stroke-strand')).count).toBeGreaterThan(strands.count + 4);
+  expect((await colors('.stroke-strand')).colors).toEqual(strands.colors);
+  expect((await colors('.stroke-edge-free')).colors).toEqual(edges.colors);
 });
 
 test('a selected group is filled with blue', async ({ editor, page }) => {

@@ -2,6 +2,7 @@ import { assertNever } from '../../core/brand.ts';
 import { whenNeeded } from '../loading/whenNeeded.tsx';
 import { editorStore, useEditor } from '../store/editorStore.ts';
 import { CanvasHints } from './CanvasHints.tsx';
+import { CropBar } from './CropBar.tsx';
 import { LinkingBar } from './LinkingBar.tsx';
 import { SelectionBar } from './SelectionBar.tsx';
 import { ZoomBar } from './ZoomBar.tsx';
@@ -27,6 +28,7 @@ export const CanvasBars = () => (
 const TilesBars = () => (
   <>
     <LinkingBar />
+    <CropBar />
     <SelectionBar />
     <CanvasHints />
   </>

@@ -1,11 +1,12 @@
 import { memo } from 'react';
 import { freeEdges } from '../../core/commands/edges.ts';
+import { cropOf } from '../../core/crop/crop.ts';
 import type { Point } from '../../core/geometry/space.ts';
 import type { Line } from '../../core/geometry/vector.ts';
 import type { Group } from '../../core/model/design.ts';
 import type { DesignIndex } from '../../core/model/designIndex.ts';
 import { type SharedStrands, strandsIn } from '../../core/pattern/strandsIn.ts';
-import { dotsPath, matrix, segmentsPath, strandsPath } from '../drawing/paths.ts';
+import { dotsPath, matrix, polygonPath, segmentsPath, strandsPath } from '../drawing/paths.ts';
 import { groupLayers, type Layer, layerPathIds, outlineInGroup } from './groupLayers.ts';
 import { LayerMarks } from './LayerMarks.tsx';
 
@@ -15,16 +16,37 @@ interface GroupDrawingProps {
   readonly index: DesignIndex;
 }
 
-/** Moving a group only changes the matrix here. Its content isn't drawn again. */
-export const GroupDrawing = ({ group, index }: GroupDrawingProps) => (
-  <g data-group={group.id} transform={matrix(group.toCanvas)}>
-    <GroupContent group={group} index={index} />
-  </g>
-);
+/** Moving a group or its crop only changes a matrix or a path here. Its content isn't drawn again. */
+export function GroupDrawing({ group, index }: GroupDrawingProps) {
+  const crop = cropOf(group);
+  return (
+    <g data-group={group.id} transform={matrix(group.toCanvas)}>
+      {crop && (
+        <clipPath id={cropId(group)}>
+          <path d={polygonPath(crop)} />
+        </clipPath>
+      )}
+      <GroupContent group={group} index={index} isCropped={crop !== null} />
+      {crop && (
+        <path
+          d={polygonPath(crop)}
+          data-crop-line
+          className="stroke-[calc(var(--screen-px)*1.5)] stroke-ink [stroke-dasharray:calc(var(--screen-px)*6)_calc(var(--screen-px)*5)]"
+        />
+      )}
+    </g>
+  );
+}
 
-const GroupContent = memo(function GroupContent({ group, index }: GroupDrawingProps) {
+const cropId = ({ id }: Group): string => `crop-${id}`;
+
+interface GroupContentProps extends GroupDrawingProps {
+  readonly isCropped: boolean;
+}
+
+const GroupContent = memo(function GroupContent({ group, index, isCropped }: GroupContentProps) {
   return groupLayers(index, group).map((layer) => (
-    <LayerDrawing key={layer.number} layer={layer} group={group} index={index} />
+    <LayerDrawing key={layer.number} layer={layer} group={group} index={index} isCropped={isCropped} />
   ));
 }, looksTheSame);
 
@@ -33,18 +55,22 @@ const GroupContent = memo(function GroupContent({ group, index }: GroupDrawingPr
  * Strands come before them, because the drawing is about tiles.
  *
  * Colors are on the elements around the paths, so that highlights can use the same paths in other colors.
+ *
+ * Outside a crop, only the edges are left. The tiles still hide what lies under them, as they do for the pointer.
  */
-function LayerDrawing({ layer, group, index }: GroupDrawingProps & { readonly layer: Layer }) {
+function LayerDrawing({ layer, group, index, isCropped }: GroupContentProps & { readonly layer: Layer }) {
   const { tiles, joins, linked } = layer;
   const free = freeEdges(index, tiles).map(({ line }) => line);
   const ids = layerPathIds(group.id, layer.number);
   const strands = strandsIn(index);
+  const clip = isCropped ? { clipPath: `url(#${cropId(group)})` } : undefined;
   return (
     <>
-      <g className="fill-tile">
+      {isCropped && <use href={`#${ids.tiles}`} className="fill-canvas" />}
+      <g className="fill-tile" {...clip}>
         <path id={ids.tiles} d={tiles.map(outlineInGroup).join('')} />
       </g>
-      <g className="stroke-(length:--strand-width) stroke-strand">
+      <g className="stroke-(length:--strand-width) stroke-strand" {...clip}>
         {tiles.map(({ id, toGroup }) => (
           <use key={id} href={`#${strandsId(strands.of(id))}`} transform={matrix(toGroup)} />
         ))}
@@ -68,19 +94,20 @@ function LayerDrawing({ layer, group, index }: GroupDrawingProps & { readonly la
 }
 
 /**
- * A new index comes with every change, but most changes leave the tiles and joins of a group as they are: moving it, giving
- * its tiles another motif, and all that happens to other groups. The shape of a definition never changes. An inferred tile can
+ * A new index comes with every change, but most changes leave the tiles and joins of a group as they are: moving it or its crop,
+ * giving its tiles another motif, and all that happens to other groups. The shape of a definition never changes. An inferred tile can
  * have other neighbors in another group that it is linked to.
  */
 function looksTheSame(
-  { group: a, index: before }: GroupDrawingProps,
-  { group: b, index: after }: GroupDrawingProps,
+  { group: a, index: before, isCropped: wasCropped }: GroupContentProps,
+  { group: b, index: after, isCropped }: GroupContentProps,
 ): boolean {
   const joinsOf = (group: Group) => (group.kind === 'measured' ? group.joins : null);
   const [links, others] = [before.links(a.id), after.links(b.id)];
   const [strands, now] = [strandsIn(before), strandsIn(after)];
   return (
     a.id === b.id &&
+    wasCropped === isCropped &&
     a.tiles === b.tiles &&
     joinsOf(a) === joinsOf(b) &&
     links.length === others.length &&

@@ -3,7 +3,7 @@ import type { Command, Outcome } from '../../core/commands/command.ts';
 import type { Affine } from '../../core/geometry/space.ts';
 import type { Design } from '../../core/model/design.ts';
 import type { StripRef } from '../../core/trace/recolor.ts';
-import { type EditorMode, type ModeKind, NOTHING, type Selection } from './mode.ts';
+import { type CropPlace, type EditorMode, type ModeKind, NOTHING, type Selection } from './mode.ts';
 
 /**
  * Changes with the same name that follow each other are one undo step. With a string they have to be quick, as when a key
@@ -153,6 +153,8 @@ export interface EditorActions {
    */
   readonly setMode: (kind: ModeKind) => void;
   readonly pickStrip: (strip: StripRef | null) => void;
+  /** Where the tool for crops goes. */
+  readonly aimCrop: (place: Partial<CropPlace>) => void;
   readonly setBrush: (color: HexColor | null) => void;
   readonly select: (selection: Selection) => void;
   readonly showDialog: (dialog: Dialog | null) => void;

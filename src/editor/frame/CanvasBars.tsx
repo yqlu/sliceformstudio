@@ -3,6 +3,7 @@ import { whenNeeded } from '../loading/whenNeeded.tsx';
 import { editorStore, useEditor } from '../store/editorStore.ts';
 import { CanvasHints } from './CanvasHints.tsx';
 import { CropBar } from './CropBar.tsx';
+import { CropHints } from './CropHints.tsx';
 import { LinkingBar } from './LinkingBar.tsx';
 import { SelectionBar } from './SelectionBar.tsx';
 import { ZoomBar } from './ZoomBar.tsx';
@@ -42,8 +43,9 @@ function BarsOfMode() {
     case 'strips':
       return <StripsBars />;
     case 'adjust':
-    case 'crop':
       return null;
+    case 'crop':
+      return <CropHints />;
     default:
       return assertNever(mode);
   }

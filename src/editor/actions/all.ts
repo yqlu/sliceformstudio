@@ -1,4 +1,5 @@
 import type { Action } from './action.ts';
+import { CROPPING } from './cropping.ts';
 import { newDesign, openFile, save, saveAs } from './files.ts';
 import { redo, undo } from './history.ts';
 import { JOINING } from './joining.ts';
@@ -23,7 +24,8 @@ export const ACTIONS: readonly Action[] = [
   zoomOut,
   zoomToFit,
   zoomToActualSize,
-  // The arrows go to other edges while one waits, move the group that is selected, and otherwise move the view.
+  // The arrows go on from a place in the tool for crops, go to other edges while one waits, move the group that is selected, and otherwise move the view.
+  ...CROPPING,
   ...JOINING,
   ...MOVING,
   ...PANNING,

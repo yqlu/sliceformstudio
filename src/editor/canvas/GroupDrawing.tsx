@@ -7,6 +7,8 @@ import type { Group } from '../../core/model/design.ts';
 import type { DesignIndex } from '../../core/model/designIndex.ts';
 import { type SharedStrands, strandsIn } from '../../core/pattern/strandsIn.ts';
 import { dotsPath, matrix, polygonPath, segmentsPath, strandsPath } from '../drawing/paths.ts';
+import { useEditor } from '../store/editorStore.ts';
+import { CropInHand, Pale } from './crop/CropInHand.tsx';
 import { groupLayers, type Layer, layerPathIds, outlineInGroup } from './groupLayers.ts';
 import { LayerMarks } from './LayerMarks.tsx';
 
@@ -18,7 +20,10 @@ interface GroupDrawingProps {
 
 /** Moving a group or its crop only changes a matrix or a path here. Its content isn't drawn again. */
 export function GroupDrawing({ group, index }: GroupDrawingProps) {
-  const crop = cropOf(group);
+  const inTool = useEditor(({ mode }) => (mode.kind === 'crop' ? mode.group : null));
+  const isInHand = inTool === group.id;
+  // In the tool, what is cut off can still be seen.
+  const crop = isInHand ? null : cropOf(group);
   return (
     <g data-group={group.id} transform={matrix(group.toCanvas)}>
       {crop && (
@@ -34,6 +39,8 @@ export function GroupDrawing({ group, index }: GroupDrawingProps) {
           className="stroke-[calc(var(--screen-px)*1.5)] stroke-ink [stroke-dasharray:calc(var(--screen-px)*6)_calc(var(--screen-px)*5)]"
         />
       )}
+      {isInHand && <CropInHand group={group} index={index} />}
+      {inTool && !isInHand && <Pale group={group} index={index} />}
     </g>
   );
 }

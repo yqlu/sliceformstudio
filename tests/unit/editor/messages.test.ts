@@ -14,6 +14,7 @@ import {
   fileMessage,
   INFERRED_IN_USE,
   keptMessage,
+  LINKED_GROUP,
   missingJoinsMessage,
   notKeptMessage,
   ONLY_STRIPS_CHANGED,
@@ -40,7 +41,7 @@ test.each<[CommandError['kind'], RegExp]>([
   ['alreadyConnected', /same group/],
   ['notJoined', /nothing to break/],
   ['noCropArea', /three corners/],
-  ['croppedAndLinked', /If it has such edges, break them first/],
+  ['croppedAndLinked', /Break such edges first, or remove the crop/],
 ])('a command refused with %s is explained', (kind, words) => {
   expectPlain(commandMessage({ kind }));
   expect(commandMessage({ kind })).toMatch(words);
@@ -63,7 +64,8 @@ test('a copy says what was copied with it', () => {
   expect(copiedTogetherMessage(3)).toMatch(/with the 3 groups that are/);
 });
 
-test('a switch that has to stay on says what needs it', () => {
+test('what can’t be done says what is in the way', () => {
+  expectPlain(LINKED_GROUP);
   expectPlain(INFERRED_IN_USE);
 });
 

@@ -192,7 +192,9 @@ describe('a crop stays where it is in its group', () => {
     const again = exact.groups.findIndex(({ tiles }) => tiles.length > 1);
     expect(exact.groups[again]?.kind).toBe('exact');
     const spots = cropSpots(indexDesign(exact), groupAt(exact, again));
-    expect(spots.filter(({ isCorner }) => isCorner)).toHaveLength(cropAt(settled, 0)?.corners.length ?? 0);
+    const corners = defined(cropAt(exact, again) ?? undefined, 'crop').corners;
+    expect(corners).toHaveLength(cropAt(settled, 0)?.corners.length ?? 0);
+    for (const corner of corners) expect(spots.some((spot) => distance(spot.at, corner) < 1)).toBe(true);
     const lengths = (design: Design, g: number) =>
       traceDesign(design)
         .filter(({ group }) => group === groupAt(design, g))

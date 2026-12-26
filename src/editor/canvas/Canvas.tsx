@@ -22,6 +22,14 @@ const looksDifferent = (now: EditorState, before: EditorState): boolean =>
   now.mode.kind === 'strips' &&
   (shownDesign(now) !== shownDesign(before) || pickedStripOf(now) !== pickedStripOf(before));
 
+/** Whether the tool for crops does something else at the same place now. Its first points are only in the draft. */
+const hasOtherCrop = (now: EditorState, before: EditorState): boolean =>
+  now.mode.kind === 'crop' && (now.design !== before.design || now.draft !== before.draft);
+
+/** Whether the keyboard has gone to another place in that tool. */
+const hasOtherCropPlace = ({ mode }: EditorState, before: EditorState): boolean =>
+  mode.kind === 'crop' && before.mode.kind === 'crop' && mode.at !== null && mode.at !== before.mode.at;
+
 /** Shows the design and hands the pointer to the tool of the current mode. */
 export function Canvas() {
   const container = useRef<HTMLElement>(null);
@@ -57,7 +65,8 @@ export function Canvas() {
       if (state.opened !== before.opened) input.cancel();
       if (state.mode.kind !== before.mode.kind) input.changeTool();
       else if (looksDifferent(state, before)) input.lookAway();
-      if (state.brush !== before.brush) input.lookAgain();
+      else if (hasOtherCropPlace(state, before)) input.lookAway();
+      if (state.brush !== before.brush || hasOtherCrop(state, before)) input.lookAgain();
     });
     return () => {
       unsubscribe();

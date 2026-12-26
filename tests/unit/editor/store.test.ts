@@ -844,13 +844,13 @@ describe('a tool', () => {
     now().run(place(defined(GIRIH.palette[0], 'tile'), 900));
     const small = group(now().design, -1).id;
     now().setMode('crop');
-    expect(now().mode).toEqual({ kind: 'crop', group: large });
+    expect(now().mode).toEqual({ kind: 'crop', group: large, at: null });
     now().setMode('tiles');
     now().select({ kind: 'group', group: small });
     now().setMode('crop');
-    expect(now().mode).toEqual({ kind: 'crop', group: small });
+    expect(now().mode).toEqual({ kind: 'crop', group: small, at: null });
     // The group is gone then.
     now().undo();
-    expect(now().mode).toEqual({ kind: 'crop', group: large });
+    expect(now().mode).toEqual({ kind: 'crop', group: large, at: null });
   });
 });

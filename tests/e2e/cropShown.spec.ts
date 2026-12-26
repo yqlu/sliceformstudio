@@ -1,4 +1,5 @@
 import { savedText } from '../support/savedFile.ts';
+import { dashedLine } from './support/crop.ts';
 import { design, place, SQUARE } from './support/designs.ts';
 import type { EditorPage, Place } from './support/editorPage.ts';
 import { openStrips, stripsOf, switchTo } from './support/strips.ts';
@@ -9,19 +10,6 @@ import { at, colorAt, far } from './support/tileParts.ts';
 
 const cropSwitch = ({ page }: EditorPage) => page.getByRole('checkbox', { name: 'Crop' });
 const change = (editor: EditorPage) => editor.button('Change crop');
-
-/** The corners of the dashed line on the screen. Empty without one. */
-const dashed = ({ canvas }: EditorPage): Promise<readonly Place[]> =>
-  canvas.locator('[data-crop-line]').evaluateAll((paths) =>
-    paths.flatMap((path) => {
-      if (!(path instanceof SVGPathElement)) throw new Error('Not a path');
-      const toWindow = path.getScreenCTM() ?? new DOMMatrix();
-      return [...(path.getAttribute('d') ?? '').matchAll(/[ML](\S+?) ([^MLZ]+)/g)].map(([, x, y]) => {
-        const corner = new DOMPoint(Number(x), Number(y)).matrixTransform(toWindow);
-        return { x: corner.x, y: corner.y };
-      });
-    }),
-  );
 
 /** A place on a strand of the lower left tile, a dodecagon with its center on the corner of the crop, and away from its edges. */
 async function onOuterStrand(editor: EditorPage): Promise<Place> {
@@ -40,7 +28,7 @@ const WHITE = 'rgb(255, 255, 255)';
 test('the motif ends at a dashed line through the centers of the outer tiles', async ({ editor, page }) => {
   await editor.open('festival');
   await expect(page.getByText('Outside the dashed line, the motif is cropped away')).toBeVisible();
-  const corners = await dashed(editor);
+  const corners = await dashedLine(editor);
   expect(corners).toHaveLength(4);
   const middles = (await editor.groups()).flat().map(({ middle }) => middle);
   for (const corner of corners) {
@@ -52,19 +40,19 @@ test('the motif ends at a dashed line through the centers of the outer tiles', a
   // The switch brings all of it back, and stays under the pointer.
   await cropSwitch(editor).click();
   await expect(page.getByText('The crop is turned off')).toBeVisible();
-  expect(await dashed(editor)).toEqual([]);
+  expect(await dashedLine(editor)).toEqual([]);
   expect(await colorAt(editor, outside)).not.toBe(WHITE);
   await page.mouse.down();
   await page.mouse.up();
   await expect(cropSwitch(editor)).toBeChecked();
-  expect(await dashed(editor)).toEqual(corners);
+  expect(await dashedLine(editor)).toEqual(corners);
   // As if nobody had touched it.
   await expect(editor.button('Undo')).toHaveAttribute('aria-disabled', 'true');
 });
 
 test('tiles beyond the dashed line can still be joined, broken off and moved', async ({ editor }) => {
   await editor.open('festival');
-  const corners = await dashed(editor);
+  const corners = await dashedLine(editor);
   const [tiles] = await editor.groups();
   const outermost = (tiles ?? []).reduce((a, b) =>
     b.middle.x + b.middle.y > a.middle.x + a.middle.y ? b : a,
@@ -75,7 +63,7 @@ test('tiles beyond the dashed line can still be joined, broken off and moved', a
   await editor.page.mouse.click(at(shared, 0).x, at(shared, 0).y);
   await expect.poll(async () => (await editor.groups()).length).toBe(2);
   // Both parts keep the same square. The one that is broken off is a little apart, so that people can see it.
-  const both = await dashed(editor);
+  const both = await dashedLine(editor);
   expect(both).toHaveLength(8);
   for (const corner of both) expect(Math.min(...corners.map((other) => far(corner, other)))).toBeLessThan(15);
 
@@ -83,7 +71,7 @@ test('tiles beyond the dashed line can still be joined, broken off and moved', a
   const { middle } = outermost;
   const away = { x: middle.x + 120, y: middle.y };
   await editor.drag({ x: middle.x + 20, y: middle.y + 25 }, { x: away.x + 20, y: away.y + 25 });
-  const moved = await dashed(editor);
+  const moved = await dashedLine(editor);
   expect(moved.filter((corner) => Math.min(...corners.map((other) => far(corner, other))) > 100)).not.toEqual(
     [],
   );

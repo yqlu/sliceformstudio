@@ -1,8 +1,9 @@
 import { useStore } from 'zustand/react';
 import { createStore } from 'zustand/vanilla';
-import type { HexColor } from '../../core/brand.ts';
+import type { GroupId, HexColor } from '../../core/brand.ts';
 import type { EdgeRef } from '../../core/model/design.ts';
 import type { StripKey } from '../tracing/stripView.ts';
+import type { CropAim } from './crop/aim.ts';
 import type { PickedEdge } from './joinable.ts';
 import type { CanvasTarget } from './targets.ts';
 
@@ -27,7 +28,9 @@ export type Highlight =
       readonly strips: readonly StripKey[];
       /** A color that someone tries out for them. */
       readonly as?: HexColor | null;
-    };
+    }
+  /** What a click, a drag or a button makes of the crop of a group. */
+  | { readonly kind: 'crop'; readonly group: GroupId; readonly aim: CropAim };
 
 const store = createStore<{ readonly current: Highlight | null }>(() => ({ current: null }));
 

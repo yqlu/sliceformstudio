@@ -11,7 +11,7 @@ import { cross, subtract } from './vector.ts';
  */
 export function convexHull<S extends Space>(points: readonly Point<S>[]): readonly Point<S>[] {
   const sorted = [...points].sort((a, b) => a.x - b.x || a.y - b.y);
-  return withoutFlatCorners([...sideOfHull(sorted), ...sideOfHull(sorted.toReversed())]);
+  return withoutFlatCorners([...sideOfHull(sorted), ...sideOfHull(sorted.toReversed())], ROUNDING);
 }
 
 /** px². Points on one line can span a sliver, because positions in a file are up to 0.0002 px off. */
@@ -53,17 +53,23 @@ const fromEnd = <T>(items: readonly T[], back: number): T => defined(items.at(-b
 const isCorner = <S extends Space>(a: Point<S>, b: Point<S>, c: Point<S>): boolean =>
   cross(subtract(a, b), subtract(c, b)) > 0;
 
-/** One at a time and the flattest first, because its neighbours are judged by the corners that are left. */
-function withoutFlatCorners<S extends Space>(hull: readonly Point<S>[]): readonly Point<S>[] {
+/**
+ * Without corners that are nearer than `least` to the line between their neighbours. One at a time and the flattest first,
+ * because the others are judged by the corners that are left. Empty if fewer than three stay.
+ */
+export function withoutFlatCorners<S extends Space>(
+  hull: readonly Point<S>[],
+  least: number,
+): readonly Point<S>[] {
   let left = hull;
   while (left.length >= 3) {
     const heights = left.map((corner, i) => {
       const [before, after] = [left.at(i - 1), left[(i + 1) % left.length]];
       return distanceToSegment(corner, [defined(before, 'corner'), defined(after, 'corner')]);
     });
-    const least = Math.min(...heights);
-    if (least >= ROUNDING) return left;
-    left = left.toSpliced(heights.indexOf(least), 1);
+    const flattest = Math.min(...heights);
+    if (flattest >= least) return left;
+    left = left.toSpliced(heights.indexOf(flattest), 1);
   }
   return [];
 }

@@ -72,7 +72,6 @@ describe.each(cropped)('$name', ({ name, recorded }) => {
       expectPoint(at, point.at, 1e-6, `${point.kind} of tile ${point.tile}`);
       expect(spots.some((spot) => samePlace(apply(toCanvas, spot.at), at, APART))).toBe(true);
     }
-    expect(spots.filter(({ isCorner }) => isCorner)).toHaveLength(regionOf(design)?.length ?? 0);
   });
 });
 

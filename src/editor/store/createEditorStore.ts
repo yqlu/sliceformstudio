@@ -222,6 +222,7 @@ export function createEditorStore(newId: () => string): EditorStore {
         }));
       },
       pickStrip: (picked) => set(({ mode }) => (mode.kind === 'strips' ? { mode: { ...mode, picked } } : {})),
+      aimCrop: (place) => set(({ mode }) => (mode.kind === 'crop' ? { mode: { ...mode, ...place } } : {})),
       setBrush: (brush) => set({ brush }),
       select: (selection) =>
         set(({ mode, design, notice }) => ({

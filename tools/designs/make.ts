@@ -6,12 +6,15 @@
 // to date stay as they are, and so do designs in that folder that aren't from the legacy app, or that someone has changed.
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { compare, convert, OLD_DESIGNS, siteFile } from './converted.ts';
+import { compare, convert, OLD_DESIGNS, type OldDesign, siteFile } from './converted.ts';
 
-const { outdated = [], changed = [] } = Object.groupBy(OLD_DESIGNS, (design) => {
+function stateOf(design: OldDesign): ReturnType<typeof compare> {
   const file = siteFile(design);
   return existsSync(file) ? compare(readFileSync(file, 'utf8'), design) : 'outdated';
-});
+}
+
+const outdated = OLD_DESIGNS.filter((design) => stateOf(design) === 'outdated');
+const changed = OLD_DESIGNS.filter((design) => stateOf(design) === 'changed');
 for (const design of outdated) writeFileSync(siteFile(design), convert(design));
 console.log(`${OLD_DESIGNS.length} designs, ${outdated.length} of them written again`);
 

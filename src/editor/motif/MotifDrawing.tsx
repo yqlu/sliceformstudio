@@ -17,7 +17,8 @@ interface MotifDrawingProps {
   readonly strands: readonly Strand[];
   /** The patterns of a Custom motif that can be changed. */
   readonly selected: readonly number[];
-  readonly hasNumbers: boolean;
+  /** Someone chooses the edges that the selected patterns start from. */
+  readonly isAboutEdges: boolean;
   /** Someone clicked on a strand of this pattern. */
   readonly onPick: (template: number, isAdded: boolean) => void;
   readonly onMovePoint: (template: number, point: number, to: Point<'tile'>) => void;
@@ -36,11 +37,12 @@ export function MotifDrawing(props: MotifDrawingProps) {
 }
 
 /**
- * Strands that leave the tile are red. In a Custom motif, the strands of the selected patterns are blue, and so are the
- * edges that they start from.
+ * The tile as it is everywhere else. Blue is only what is selected or can be grabbed: the control points, the strands of the
+ * selected patterns if there are others, and the edges that they start from while those are being chosen. Strands that leave
+ * the tile are red.
  */
 function Drawing(props: MotifDrawingProps & { readonly size: DrawingSize }) {
-  const { def, strands, selected, hasNumbers, size, onPick, onMovePoint, onHold } = props;
+  const { def, strands, selected, isAboutEdges, size, onPick, onMovePoint, onHold } = props;
   const { shape, motif } = def;
   const templates = motif.kind === 'custom' ? motif.templates : [];
   const chosen = templates.filter((_, i) => selected.includes(i));
@@ -54,8 +56,8 @@ function Drawing(props: MotifDrawingProps & { readonly size: DrawingSize }) {
   const edges = shapeEdges(shape);
   const starts = chosen.flatMap(({ edges: some }) => edgePairs(some, edges.length).map(({ start }) => start));
   const looks = useMemo(
-    () => strands.map((strand) => lookOf(def, strand, selected)),
-    [def, strands, selected],
+    () => strands.map((strand) => lookOf(def, strand, templates.length > 1 ? selected : [])),
+    [def, strands, selected, templates.length],
   );
   const pathOf = (look: Look) => strandsPath(strands.filter((_, i) => looks[i] === look));
   return (
@@ -67,21 +69,25 @@ function Drawing(props: MotifDrawingProps & { readonly size: DrawingSize }) {
       className="size-full fill-none [stroke-linecap:round] [stroke-linejoin:round]"
     >
       <g aria-hidden transform={matrix(frame)}>
-        <path d={outlinePath(shape)} className="fill-tile stroke-edge-free" strokeWidth={1.5 * px} />
-        <path
-          d={segmentsPath(edges.filter((_, i) => starts.some((start) => start === i)))}
-          className="stroke-accent/50"
-          strokeWidth={4 * px}
-        />
+        <path d={outlinePath(shape)} className="fill-tile" />
         {LOOKS.map((look) => (
           <path
             key={look}
             data-strands={look}
             d={pathOf(look)}
             className={STROKES[look]}
-            strokeWidth={(look === 'outside' ? 2.5 : 1.75) * px}
+            strokeWidth={(look === 'outside' ? 2.5 : 1.5) * px}
           />
         ))}
+        <path d={outlinePath(shape)} className="stroke-edge-free" strokeWidth={2 * px} />
+        {isAboutEdges && (
+          <path
+            data-starts
+            d={segmentsPath(edges.filter((_, i) => starts.some((start) => start === i)))}
+            className="stroke-accent"
+            strokeWidth={4 * px}
+          />
+        )}
         {templates.map((_, i) => (
           <path
             // biome-ignore lint/suspicious/noArrayIndexKey: patterns have no name but their number
@@ -93,7 +99,7 @@ function Drawing(props: MotifDrawingProps & { readonly size: DrawingSize }) {
           />
         ))}
       </g>
-      {hasNumbers && <EdgeNumbers edges={edges.map(([a, b]) => [apply(frame, a), apply(frame, b)])} />}
+      {isAboutEdges && <EdgeNumbers edges={edges.map(([a, b]) => [apply(frame, a), apply(frame, b)])} />}
       <ControlPoints
         shape={shape}
         templates={templates}
@@ -119,11 +125,10 @@ const pointsOnTile =
   };
 
 /** The last ones are in front. */
-const LOOKS = ['behind', 'plain', 'selected', 'outside'] as const;
+const LOOKS = ['plain', 'selected', 'outside'] as const;
 type Look = (typeof LOOKS)[number];
 
 const STROKES: Readonly<Record<Look, string>> = {
-  behind: 'stroke-ink-disabled',
   plain: 'stroke-strand',
   selected: 'stroke-accent',
   outside: 'stroke-danger',
@@ -131,8 +136,7 @@ const STROKES: Readonly<Record<Look, string>> = {
 
 function lookOf(def: TileDef, strand: Strand, selected: readonly number[]): Look {
   if (leavesTile(def, strand)) return 'outside';
-  if (strand.template === undefined) return 'plain';
-  return selected.includes(strand.template) ? 'selected' : 'behind';
+  return strand.template !== undefined && selected.includes(strand.template) ? 'selected' : 'plain';
 }
 
 /** px between an edge and its number. */

@@ -471,7 +471,7 @@ test('without an extension, it warns of slits at the ends of the paper and marks
     .get('slfm_files/gallery/festival_colored.slfm')
     .then((response) => response.text());
   const file = JSON.parse(text);
-  file.stripViewParams = { ...file.stripViewParams, extension: 0 };
+  file.settings.extension = 0;
   await editor.page.route('**/slfm_files/gallery/no_extension.slfm', (route) =>
     route.fulfill({ body: JSON.stringify(file) }),
   );

@@ -21,8 +21,8 @@ import { BY_PLACE } from './ids.ts';
 import { edge, join, number, point, symmetry, tile } from './schema.ts';
 
 // Reads files of the beta that have one crop for the whole canvas, links in the groups, and strands for single tiles. Their
-// version is the same as today, so only the fields tell. Everything that is written down like today goes through the schema of
-// today, and this module looks at the rest.
+// version is the same as today, so openCurrent tells them by their fields. Everything that is written down like today goes
+// through the schema of today, and this module looks at the rest.
 
 const cropPoint = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('vertex'), tile, vertex: z.int().min(0) }),
@@ -53,10 +53,6 @@ const olderFile = z.looseObject({
   ),
   crop: z.object({ enabled: z.boolean(), points: z.array(cropPoint) }),
 });
-
-/** Whether it is a file of that time, damaged or not. */
-export const isOlderBeta = (json: unknown): boolean =>
-  typeof json === 'object' && json !== null && 'crop' in json && !('links' in json);
 
 export function readOlderBeta(json: unknown): Result<Design, Flaw> {
   const older = readAs(olderFile, json);

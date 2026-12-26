@@ -158,8 +158,9 @@ test.describe('saving', () => {
     editor,
     page,
   }) => {
-    // Reading a file loses a tile, as if there was a mistake in the code.
-    await page.addInitScript(() => {
+    await editor.open('girih_ii');
+    // From now on, reading a file loses a tile, as if there was a mistake in the code.
+    await page.evaluate(() => {
       const parse = JSON.parse;
       JSON.parse = (text: string) => {
         const value = parse(text);
@@ -167,7 +168,6 @@ test.describe('saving', () => {
         return value;
       };
     });
-    await editor.open('girih_ii');
     const { middle } = await editor.tile(0);
     await editor.drag(middle, { x: middle.x + 90, y: middle.y + 20 });
     const { name, text } = await downloadBy(page, () => editor.button('Save').click());

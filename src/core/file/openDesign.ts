@@ -2,14 +2,13 @@ import { z } from 'zod';
 import { err, ok, type Result } from '../brand.ts';
 import { parseJson } from '../json.ts';
 import type { Design } from '../model/design.ts';
-import { snapSettings } from '../model/settings.ts';
 import { type ImportError, importSlfm } from '../slfm/importSlfm.ts';
 import { settleColors } from '../trace/settleColors.ts';
 import { checkedDesign, type Flaw } from './checkedDesign.ts';
 import { FILE_VERSION } from './compactText.ts';
 import { designInFile } from './designInFile.ts';
-import { withNewIds } from './ids.ts';
-import { isOlderBeta, readOlderBeta } from './olderBeta.ts';
+import { readOlderBeta } from './olderBeta.ts';
+import { asOpened, type EarlierBeta, openCurrent } from './openCurrent.ts';
 
 export type { Flaw } from './checkedDesign.ts';
 
@@ -18,11 +17,7 @@ export type OpenError =
   /** Saved by a newer version of the app. */
   | { readonly kind: 'newerVersion'; readonly version: string | number }
   | Flaw
-  /**
-   * The app was still being tested when it saved this. The format has changed since then, or, if there is a flaw, that can
-   * also come from damage.
-   */
-  | { readonly kind: 'earlierBeta'; readonly flaw: Flaw | null };
+  | EarlierBeta;
 
 const versioned = z.object({ version: z.union([z.string(), z.number()]) });
 /** The legacy app wrote the numbers 0.2 and 0.3. */
@@ -36,6 +31,8 @@ const FIRST_TEST_VERSION = 1;
  * ids in the design come from `newId`, which must return a different string each time.
  */
 export function openDesign(text: string, newId: () => string): Result<Design, OpenError> {
+  const current = openCurrent(text, newId);
+  if (current) return current;
   const file = parseJson(text);
   if (!file.ok) return file;
   const version = versioned.safeParse(file.value).data?.version;
@@ -47,15 +44,9 @@ export function openDesign(text: string, newId: () => string): Result<Design, Op
   }
   if (version === FIRST_TEST_VERSION) return err({ kind: 'earlierBeta', flaw: null });
   if (version !== FILE_VERSION) return err({ kind: 'newerVersion', version: version ?? '' });
-  const design = isOlderBeta(file.value) ? convertedBeta(file.value) : checkedDesign(file.value);
-  if (!design.ok) return err({ kind: 'earlierBeta', flaw: design.error });
-  const opened = withNewIds({ ...design.value, settings: snapSettings(design.value.settings) }, newId);
-  return ok(settleColors(opened));
-}
-
-function convertedBeta(json: unknown): Result<Design, Flaw> {
-  const read = readOlderBeta(json);
-  return read.ok ? checkedAsSaved(read.value) : read;
+  const older = readOlderBeta(file.value);
+  const design = older.ok ? checkedAsSaved(older.value) : older;
+  return design.ok ? ok(asOpened(design.value, newId)) : err({ kind: 'earlierBeta', flaw: design.error });
 }
 
 /** For what was made of an older file. A damaged one could open otherwise, and then be refused after it was saved. */

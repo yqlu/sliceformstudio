@@ -1,6 +1,6 @@
 import { X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { editorStore, newId, useEditor } from '../store/editorStore.ts';
+import { editorStore, useEditor } from '../store/editorStore.ts';
 import { CANNOT_KEEP } from '../text/messages.ts';
 import { timeAgo } from '../text/time.ts';
 import { Button } from '../ui/button.tsx';
@@ -10,7 +10,7 @@ import { DESIGN_GRID, DesignButton } from './DesignButton.tsx';
 import { bringBack, type KeptDesign, keptDesigns, removeKept } from './keptDesigns.ts';
 import { openKept } from './openKept.ts';
 import { pictureOf } from './picture.ts';
-import { loadReader } from './readDesign.ts';
+import { openText } from './readDesign.ts';
 
 /** All designs in the storage of this browser as they are now, but not the one that is open here. */
 export function useKeptDesigns(): readonly KeptDesign[] {
@@ -78,9 +78,8 @@ function usePicture({ text }: KeptDesign): string | null {
   const [picture, setPicture] = useState<string | null>(null);
   useEffect(() => {
     let isGone = false;
-    void loadReader().then((reader) => {
-      const design = isGone ? undefined : reader?.openDesign(text, newId);
-      const svg = design?.ok ? pictureOf(design.value) : null;
+    void openText(text).then((opened) => {
+      const svg = !isGone && opened?.ok ? pictureOf(opened.value) : null;
       if (svg) setPicture(`data:image/svg+xml,${encodeURIComponent(svg)}`);
     });
     return () => {

@@ -1,4 +1,4 @@
-# Test data is compared byte for byte, so never convert line endings.
+# Test data and designs are compared byte for byte, so never convert line endings.
 tests/corpus/** -text
 tests/recordings/** -text
 tests/files/** -text

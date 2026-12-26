@@ -6,11 +6,19 @@ import { indexDesign } from '../../core/model/designIndex.ts';
 import { type FinishedSize, finishedSize } from '../../core/trace/finishedSize.ts';
 import { traceGroup } from '../../core/trace/traceGroup.ts';
 
-/** Whether crops hide something. Off, if all of them only keep their place. null if no group has one. */
-export function cropSwitch({ groups }: Design): 'on' | 'off' | null {
+export interface CropSwitch {
+  /** Whether crops hide something. Off, if all of them only keep their place. */
+  readonly isOn: boolean;
+  /** Some are on, and some are off. */
+  readonly isMixed: boolean;
+}
+
+/** null if no group has a crop. */
+export function cropSwitch({ groups }: Design): CropSwitch | null {
   const crops = groups.flatMap(({ crop }) => crop ?? []);
   if (crops.length === 0) return null;
-  return crops.some(({ isOn }) => isOn) ? 'on' : 'off';
+  const isOn = crops.some((crop) => crop.isOn);
+  return { isOn, isMixed: isOn && !crops.every((crop) => crop.isOn) };
 }
 
 /** What turns the crops of all groups on or off, or only that of one. */

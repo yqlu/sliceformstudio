@@ -66,8 +66,8 @@ export function Canvas() {
     });
     setCurrentViewport(viewport);
     const unsubscribe = editorStore.subscribe((state, before) => {
-      // What is being dragged isn't there any more.
-      if (state.opened !== before.opened) input.cancel();
+      // What is being dragged isn't there any more, or it is a corner of a crop that undo has changed.
+      if (state.opened !== before.opened || hasOtherCrop(state, before)) input.cancel();
       if (state.mode.kind !== before.mode.kind) input.changeTool();
       else if (looksDifferent(state, before)) input.lookAway();
       else if (hasOtherCropPlace(state, before)) input.lookAway();

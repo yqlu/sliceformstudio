@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { indexDesign } from '../../core/model/designIndex.ts';
 import { clearList } from '../adjusting/list.ts';
 import { hasWeights } from '../adjusting/outcome.ts';
+import { currentViewport } from '../canvas/Viewport.ts';
 import { lastRun } from '../store/adjusting.ts';
 import { editorStore, useEditor } from '../store/editorStore.ts';
 import { Button } from '../ui/button.tsx';
@@ -38,7 +39,15 @@ export function RelationList() {
       </ul>
       <RunButton />
       {relations.length > 1 && (
-        <Button look="quiet" className="mb-2 ml-0.5" onClick={() => clearList(editorStore)}>
+        <Button
+          look="quiet"
+          className="mb-2 ml-0.5"
+          onClick={() => {
+            clearList(editorStore);
+            // This button goes with the list.
+            currentViewport()?.focus();
+          }}
+        >
           Clear the list
         </Button>
       )}

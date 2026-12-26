@@ -111,6 +111,21 @@ export function pointsOfWish(design: Design, { kind, segments }: Wish<SegmentRef
   return { following: others, helping: points.filter((point) => !includes(others, point)) };
 }
 
+/** Those that are still about a point on one of these lines. A line that is gone for now can come back, so it keeps its own. */
+export function choicesOn(
+  design: Design,
+  lines: readonly PickedLine[],
+  choices: readonly PointChoice[],
+): readonly PointChoice[] {
+  if (choices.length === 0) return choices;
+  const index = indexDesign(design);
+  const found = lines.map((line) => ({ line, segment: lineIn(index, line) }));
+  const points = found.flatMap(({ segment }) => (segment ? pointsOn(design, segment) : []));
+  const gone = found.flatMap(({ line, segment }) => (segment ? [] : [line.def.id]));
+  const kept = choices.filter(({ variable }) => includes(points, variable) || gone.includes(variable.def));
+  return kept.length < choices.length ? kept : choices;
+}
+
 /** All points that a list of wishes lets move. */
 export function freePoints(
   design: Design,

@@ -18,18 +18,22 @@ export function switchCrops(isOn: boolean, only?: GroupId): void {
   else run(switchedCrops(design, isOn, only));
 }
 
-/** Whether another design is the same but for these crops, which are all on or all off there, and for its paint. */
+/**
+ * Whether another design is the same but for its paint and for these crops, which are switched there as asked for. Off means all
+ * of them. If only some were on before, it is those that come back.
+ */
 function isOnlySwitched(design: Design, other: Design, isOn: boolean, only?: GroupId): boolean {
   if (design.palette !== other.palette || design.links !== other.links) return false;
   if (design.settings !== other.settings || design.groups.length !== other.groups.length) return false;
-  return design.groups.every((group) => {
+  const pairs = design.groups.map((group) => {
+    const there = other.groups.find(({ id }) => id === group.id);
     const isMeant = !only || group.id === only;
-    const crop = group.crop && isMeant ? { ...group.crop, isOn } : group.crop;
-    return sameData(
-      { ...group, crop },
-      other.groups.find(({ id }) => id === group.id),
-    );
+    const isSwitched = isMeant && there?.crop?.isOn === isOn && group.crop?.isOn === !isOn;
+    const isLeftOn = isMeant && !isOn && there?.crop?.isOn === true;
+    const crop = group.crop && isSwitched ? { ...group.crop, isOn } : group.crop;
+    return { isSwitched, isRight: !isLeftOn && sameData({ ...group, crop }, there) };
   });
+  return pairs.some(({ isSwitched }) => isSwitched) && pairs.every(({ isRight }) => isRight);
 }
 
 /** Opens the tool with a group that has a crop, if possible the one that is selected. */

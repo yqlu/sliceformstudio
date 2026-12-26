@@ -61,7 +61,7 @@ export class LinesTool {
   }
   async isDone(): Promise<void> {
     await expect(
-      this.list.getByText(/^(All of them are met|This is as close|Nothing better|They can’t all)/),
+      this.list.getByText(/^(All of them are met|This is the closest|Nothing better|Not all of them)/),
     ).toBeVisible({ timeout: 20_000 });
   }
 

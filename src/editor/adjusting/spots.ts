@@ -7,7 +7,15 @@ import type { FreeVariable, SegmentRef, Wish } from '../../core/optimize/constra
 import { handlesOf } from '../../core/optimize/handles.ts';
 import { endsOf, type LineEnd, linesOf, type StrandPart } from '../../core/optimize/lines.ts';
 import { keepsSomething } from '../../core/optimize/offers.ts';
-import { freePoints, includes, lineIn, wishesIn, wishIn } from '../../core/optimize/relation.ts';
+import {
+  freePoints,
+  includes,
+  lineIn,
+  pointsOfWish,
+  type Relation,
+  wishesIn,
+  wishIn,
+} from '../../core/optimize/relation.ts';
 import { type Adjusting, lastRun } from '../store/adjusting.ts';
 import type { LinePick } from '../store/mode.ts';
 
@@ -81,16 +89,23 @@ const isSame = (a: Point<'canvas'>, b: Point<'canvas'>): boolean => distance(a, 
 const wishForPair = (segments: readonly [SegmentRef, SegmentRef]) =>
   [{ wish: { kind: 'parallel', weight: 1, segments } }] as const;
 
-/** What a run may move for these wishes, and what the last one had to move besides. */
+/** What a run may move for these wishes, and what the last one had to move besides, if that was for one of them. */
 export function pointsThatMove(
   design: Design,
   adjusting: Adjusting,
-  wishes: readonly { readonly wish: Wish<SegmentRef> }[],
+  wishes: readonly { readonly wish: Wish<SegmentRef>; readonly relation?: Relation }[],
 ): readonly FreeVariable[] {
   const run = lastRun(adjusting, design);
-  const helped = run?.choices === adjusting.choices ? run.result.helped : [];
+  const helped = wishes.flatMap(({ wish, relation }) =>
+    relation && run?.result.firstMoved.includes(relation.id)
+      ? pointsOfWish(design, wish).helping.filter((point) => includes(run.result.helped, point))
+      : [],
+  );
   const all = wishes.map(({ wish }) => wish);
-  return [...freePoints(design, all, adjusting.choices), ...helped];
+  return [
+    ...freePoints(design, all, adjusting.choices),
+    ...(run?.choices === adjusting.choices ? helped : []),
+  ];
 }
 
 /** Whether a line of a design from corner to corner is one in this design too. */

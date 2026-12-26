@@ -250,6 +250,27 @@ test('a corner can be dragged to another point, and the rest of the canvas moves
   ).toBe(true);
 });
 
+test('undo ends the drag of a corner, and redo is still there', async ({ editor }) => {
+  await editor.open('festival');
+  await openCropTool(editor);
+  const corners = await cropOutline(editor);
+  const [first] = corners;
+  if (!first) throw new Error('A crop was expected');
+  await click(editor, first);
+  await expect.poll(() => cropOutline(editor)).toHaveLength(corners.length - 1);
+  const left = await cropOutline(editor);
+  const held = at(left, 0);
+  const { middle } = await editor.canvasBox();
+  await editor.drag(held, middle, {
+    // Another finger can reach the button in the meantime.
+    meanwhile: () =>
+      editor.button('Undo').evaluate((button) => button instanceof HTMLElement && button.click()),
+  });
+  expect(isSame(await cropOutline(editor), corners)).toBe(true);
+  await editor.button('Redo').click();
+  expect(isSame(await cropOutline(editor), left)).toBe(true);
+});
+
 test.describe('when tiles of Festival come and go', () => {
   /** Breaks the lower right tile off, by its edge to a tile beside it. */
   async function detach(editor: EditorPage): Promise<void> {

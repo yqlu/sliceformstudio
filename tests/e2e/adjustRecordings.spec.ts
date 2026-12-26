@@ -5,9 +5,10 @@ import { indexDesign } from '../../src/core/model/designIndex.ts';
 import { withMotifs } from '../../src/core/optimize/adjust.ts';
 import { constraintValue, DEFAULT_WEIGHTS } from '../../src/core/optimize/evaluate.ts';
 import { FOR_ONE_LINE, FOR_TWO_LINES } from '../../src/core/optimize/offers.ts';
-import { asConstraint, pointsOfWish, pointsOn, wishesIn } from '../../src/core/optimize/relation.ts';
+import { asConstraint, offBy, pointsOfWish, pointsOn, wishesIn } from '../../src/core/optimize/relation.ts';
 import { isSeen } from '../../src/editor/adjusting/inCrop.ts';
 import { RELATION_NAMES } from '../../src/editor/text/relations.ts';
+import { designAt } from '../support/legacyOptimizer.ts';
 import { LegacyDesign, type RecordedRun, unwrap } from '../support/optimize.ts';
 import { corpusText, recordedScenario } from '../support/recordings.ts';
 import { openSaved } from '../support/savedFile.ts';
@@ -134,13 +135,26 @@ test('the five runs of the video, one after another on the same design', async (
   await editor.openText(text);
   const tool = new LinesTool(editor);
   await tool.open();
+  let recorded = design;
   for (const run of video.runs) {
     design = await clickThrough(editor, tool, design, run, legacy);
+    const variables = run.outcome.variables.map((variable) => legacy.variable(variable));
+    recorded = designAt(recorded, variables, run.outcome.applied);
     // As in the video, where the list begins anew each time.
     for (const _ of run.constraints) {
       await tool.rowButton(1).click();
       await tool.row(1).getByRole('button', { name: 'Remove' }).click();
     }
     await expect(tool.list).toBeHidden();
+  }
+  // No run has taken back what the ones before it did. Later runs move some of their lines a little, here as in the old app.
+  for (const [i, { constraints }] of video.runs.entries()) {
+    const { relations } = legacy.task(constraints);
+    const [mine, theirs] = [design, recorded].map((made) =>
+      wishesIn(made, relations).map(({ wish }) => unwrap(offBy(made, wish))),
+    );
+    mine?.forEach((off, k) => {
+      expect(off, `run ${i + 1}, relation ${k + 1}`).toBeLessThan((theirs?.[k] ?? 0) + 0.2);
+    });
   }
 });

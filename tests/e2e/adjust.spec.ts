@@ -5,6 +5,7 @@ import { contains } from '../../src/core/geometry/polygon.ts';
 import { apply, invert } from '../../src/core/geometry/space.ts';
 import type { Design } from '../../src/core/model/design.ts';
 import { allTiles, indexDesign } from '../../src/core/model/designIndex.ts';
+import { shapeEdges } from '../../src/core/model/shape.ts';
 import { isDrawn } from '../../src/core/model/tile.ts';
 import { withMotifs } from '../../src/core/optimize/adjust.ts';
 import type { SegmentRef } from '../../src/core/optimize/constraint.ts';
@@ -87,6 +88,82 @@ test('several relations are set first, one press works out all of them, and one 
   await expect(editor.canvas.locator('[data-before]')).not.toBeAttached();
   await editor.button('Redo').click();
   expect(await editor.strandPaths()).toEqual(after);
+});
+
+test('another list leaves alone what the one before has done', async ({ editor }) => {
+  const { design } = openCorpus('gallery/girih_ii');
+  await editor.open('girih_ii');
+  const tool = new LinesTool(editor);
+  await tool.open();
+  const lengthOf = async (line: SegmentRef | undefined, length: string, row: number) => {
+    await tool.pick(design, defined(line, 'line'));
+    await tool.offer('Length of').click();
+    await tool.row(row).getByRole('textbox').fill(length);
+  };
+  const sidesOf = (at: number) => shapeEdges(defined(design.palette[at], 'definition').shape).length;
+  const pathOf = async (sides: number) =>
+    (await editor.strandPaths()).find((tile) => tile.sides === sides)?.path;
+  const [first, second] = [sidesOf(0), sidesOf(1)];
+  const before = await pathOf(first);
+  await lengthOf(linesIn(design, 0)[0], '40', 1);
+  await tool.run();
+  const after = await pathOf(first);
+  expect(after).not.toBe(before);
+  await tool.rowButton(1).click();
+  await tool.row(1).getByRole('button', { name: 'Remove' }).click();
+  await expect(editor.notice).toContainText('The lines stay as they are');
+  const other = await pathOf(second);
+  await lengthOf(linesIn(design, 1)[0], '20', 1);
+  await tool.run();
+  expect(await pathOf(second)).not.toBe(other);
+  expect(await pathOf(first)).toBe(after);
+});
+
+test('a relation can be brought back, and the keyboard goes on where it was', async ({ editor, page }) => {
+  await editor.openText(corpusText(video.design));
+  const tool = new LinesTool(editor);
+  await tool.open();
+  const kinds = ['In one line', 'Equally long', 'Parallel'];
+  for (const [i, lines] of [IN_ONE_LINE, ANGLE, PARALLEL].entries()) {
+    await pickAll(tool, EXAMPLE, lines);
+    await tool.offer(kinds[i] ?? '').click();
+  }
+  const remove = async (number: number) => {
+    await tool.rowButton(number).focus();
+    await page.keyboard.press('Enter');
+    await tool.row(number).getByRole('button', { name: 'Remove' }).focus();
+    await page.keyboard.press('Enter');
+  };
+  // To the next row, then to what comes after the list, and to the canvas once that is empty.
+  await remove(2);
+  await expect(tool.rowButton(2)).toBeFocused();
+  await expect(tool.row(2)).toContainText('Parallel');
+  await editor.notice.getByRole('button', { name: 'Bring it back' }).click();
+  await expect(tool.row(2)).toContainText('Equally long');
+  await expect(tool.list.getByRole('listitem')).toHaveCount(3);
+  await remove(3);
+  await expect(tool.adjust).toBeFocused();
+  await remove(1);
+  await remove(1);
+  await expect(tool.list).toBeHidden();
+  await expect(editor.canvas).toBeFocused();
+});
+
+test('Escape in a message closes only that', async ({ editor, page }) => {
+  await editor.openText(corpusText(video.design));
+  const tool = new LinesTool(editor);
+  await tool.open();
+  await pickAll(tool, EXAMPLE, IN_ONE_LINE);
+  await tool.offer('In one line').click();
+  await tool.rowButton(1).click();
+  await tool.row(1).getByRole('button', { name: 'Remove' }).click();
+  const offer = editor.notice.getByRole('button', { name: 'Bring it back' });
+  await offer.focus();
+  await page.keyboard.press('Escape');
+  await expect(offer).toBeHidden();
+  await expect(tool.column).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(tool.column).toBeHidden();
 });
 
 test('the list stays while the design is open, also when the motif of a line is gone for a while', async ({
@@ -253,7 +330,7 @@ test('weights appear once relations contradict each other, and the larger one wi
   const weight = tool.row(2).getByRole('textbox', { name: 'Weight of 2' });
   await expect(weight).toBeHidden();
   await tool.run();
-  await expect(tool.list).toContainText('They can’t all be met together');
+  await expect(tool.list).toContainText('Not all of them are met');
   await weight.fill('4');
   // The result was for another list.
   await expect(tool.list).toContainText('All 2 are worked out together');

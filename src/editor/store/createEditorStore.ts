@@ -6,10 +6,11 @@ import { identity } from '../../core/geometry/space.ts';
 import { type Design, EMPTY_DESIGN } from '../../core/model/design.ts';
 import { withHiddenApart } from '../../core/trace/settleColors.ts';
 import { commandMessage, ONLY_STRIPS_CHANGED } from '../text/messages.ts';
-import { NO_RELATIONS } from './adjusting.ts';
+import { NO_RELATIONS, withOwnChoices } from './adjusting.ts';
 import {
   type Draft,
   type EditorState,
+  linePickOf,
   type Notice,
   type Panel,
   type Switches,
@@ -225,10 +226,19 @@ export function createEditorStore(newId: () => string): EditorStore {
       },
       pickStrip: (picked) => set(({ mode }) => (mode.kind === 'strips' ? { mode: { ...mode, picked } } : {})),
       pickLines: (pick) =>
-        set(({ mode, notice }) =>
-          mode.kind === 'adjust' ? { mode: { ...mode, ...pick }, notice: withoutRefusal(notice) } : {},
-        ),
-      setAdjusting: (change) => set(({ adjusting }) => ({ adjusting: { ...adjusting, ...change } })),
+        set(({ mode, notice, design, adjusting }) => {
+          if (mode.kind !== 'adjust') return {};
+          const next = { ...mode, ...pick };
+          return {
+            mode: next,
+            adjusting: withOwnChoices(adjusting, design, next.picked),
+            notice: withoutRefusal(notice),
+          };
+        }),
+      setAdjusting: (change) =>
+        set(({ mode, design, adjusting }) => ({
+          adjusting: withOwnChoices({ ...adjusting, ...change }, design, linePickOf({ mode }).picked),
+        })),
       aimCrop: (place) => set(({ mode }) => (mode.kind === 'crop' ? { mode: { ...mode, ...place } } : {})),
       setBrush: (brush) => set({ brush }),
       select: (selection) =>

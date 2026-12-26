@@ -53,13 +53,29 @@ describe('the switch for crops', () => {
 
   test('is about all groups, and one undo step', () => {
     now().open(twoCrops, 'two');
-    expect(cropSwitch(now().design)).toBe('on');
+    expect(cropSwitch(now().design)).toEqual({ isOn: true, isMixed: false });
     switchCrops(false);
     expect(cropsOf(now().design)).toEqual([false, false]);
-    expect(cropSwitch(now().design)).toBe('off');
+    expect(cropSwitch(now().design)).toEqual({ isOn: false, isMixed: false });
     expect(now().past).toHaveLength(1);
     now().undo();
     expect(cropsOf(now().design)).toEqual([true, true]);
+  });
+
+  test('says if only some crops are on, and brings back exactly those', () => {
+    const [first, second] = [groupAt(twoCrops, 0), groupAt(twoCrops, 1)];
+    now().open(all(twoCrops, ...switchedCrops(twoCrops, false, second)), 'one of two');
+    expect(cropSwitch(now().design)).toEqual({ isOn: true, isMixed: true });
+    switchCrops(false);
+    expect(cropsOf(now().design)).toEqual([false, false]);
+    switchCrops(true);
+    expect(cropsOf(now().design)).toEqual([true, false]);
+    // Turning one on isn't the other way round of turning all off.
+    now().open(all(twoCrops, ...switchedCrops(twoCrops, false, first)), 'the other one');
+    switchCrops(true, first);
+    expect(cropsOf(now().design)).toEqual([true, true]);
+    switchCrops(false);
+    expect(cropsOf(now().design)).toEqual([false, false]);
   });
 
   test('isn’t there without a crop', () => {

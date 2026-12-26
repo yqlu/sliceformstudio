@@ -15,7 +15,7 @@ interface CropRowProps {
 /** Shows a design with and without its crop. Nothing, if it has none. */
 export function CropRow({ design, count }: CropRowProps) {
   const now = cropSwitch(design);
-  const isOn = now === 'on';
+  const isOn = now?.isOn ?? false;
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new color makes no other strips
   const other = useMemo(
     () =>
@@ -28,7 +28,7 @@ export function CropRow({ design, count }: CropRowProps) {
     <div className="flex flex-col gap-1 border-line border-t p-3">
       {/* biome-ignore lint/a11y/noLabelWithoutControl: the checkbox is inside the label */}
       <label className="flex min-h-7 items-center gap-2 pointer-coarse:min-h-control">
-        <Checkbox label="Crop" isOn={isOn} onChange={switchCrops} />
+        <Checkbox label="Crop" isOn={isOn} isMixed={now?.isMixed ?? false} onChange={switchCrops} />
         <span className={LABEL}>Crop</span>
       </label>
       <p className={HELP}>

@@ -64,10 +64,10 @@ export const FIRST_MOVED = 'The first line moved too';
 export const OUTCOMES = {
   allMet: 'All of them are met.',
   othersMet: 'All of them are met whose lines are still there.',
-  closer: 'This is as close as it gets.',
+  closer: 'This is the closest that was found.',
   nothingBetter: 'Nothing better was found. Let more points move, or move one by hand first.',
   contradiction:
-    'They can’t all be met together. Give the one that matters most a larger weight, or remove one.',
+    'Not all of them are met, and this is the closest that was found. Give the one that matters most a larger weight, or remove one.',
 } as const;
 export const NOTHING_LEFT = 'None of these lines is there any more, so there is nothing to work out.';
 export const OLD_LINES = 'The thin lines show how it was, and undo takes it all back.';
@@ -81,6 +81,9 @@ export const runningText = (tries: number): string => `Still looking for a bette
 export const STOPPED = 'Stopped, so the lines stay as they are.';
 export const STOPPED_ON_LEAVING =
   'The lines weren’t adjusted, because you left before that was done. Nothing has changed.';
+export const LIST_CLEARED = 'The list is empty now. The lines stay as they are.';
+export const removedMessage = (number: number): string =>
+  `Relation ${number} is out of the list. The lines stay as they are.`;
 export const RUN_FAILED =
   'The lines couldn’t be adjusted, and nothing has changed. Try again, or reload this page.';
 

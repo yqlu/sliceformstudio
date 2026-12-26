@@ -190,6 +190,53 @@ describe('the list', () => {
     expect(now().adjusting.relations).toEqual([]);
   });
 
+  test('offers to bring back a single relation too, in its old place and with its points', () => {
+    const { store, now } = editor();
+    const [first, second, third] = [add(store, 0), add(store, 1), add(store, 2)];
+    const point = defined(pointsOn(now().design, defined(WISHES[1]?.segments[0], 'line'))[0], 'point');
+    choosePoint(store, point, false);
+    const { choices } = now().adjusting;
+    removeRelation(store, second);
+    const ids = () => now().adjusting.relations.map(({ id }) => id);
+    expect(ids()).toEqual([first, third]);
+    // What happens to the others in the meantime stays.
+    changeRelation(store, third, { weight: 3 });
+    const fourth = add(store, 0);
+    now().notice?.action?.run();
+    expect(ids()).toEqual([first, second, third, fourth]);
+    expect(now().adjusting.relations[2]?.weight).toBe(3);
+    expect(now().adjusting.choices).toEqual(choices);
+  });
+
+  test('forgets what a point may do once its lines are neither picked nor in the list', () => {
+    const { store, now, pick } = editor();
+    const { segments } = defined(WISHES[0], 'wish');
+    const pickBoth = () => {
+      for (const line of segments) pickLine(store, line);
+    };
+    const moving = () =>
+      spotsOf(now().design, now().adjusting, pick()).flatMap(({ point }) => (point ? [point.mayMove] : []));
+    pickBoth();
+    const usual = moving();
+    const change = () => {
+      for (const { point } of spotsOf(now().design, now().adjusting, pick()))
+        if (point) choosePoint(store, point.variable, !point.mayMove);
+      expect(moving()).not.toEqual(usual);
+    };
+    change();
+    now().pickLines({ picked: [], open: null, at: null });
+    pickBoth();
+    expect(moving()).toEqual(usual);
+    // With a relation, it lasts as long as that.
+    change();
+    const id = add(store, 0);
+    now().pickLines({ picked: [], open: id, at: null });
+    expect(moving()).not.toEqual(usual);
+    removeRelation(store, id);
+    pickBoth();
+    expect(moving()).toEqual(usual);
+  });
+
   test('says how each line of a relation is treated', () => {
     const { store, now } = editor();
     add(store, 0);
@@ -234,19 +281,59 @@ describe('a run', () => {
     expect(motifs(now().design)).toEqual(motifs(together.now().design));
   });
 
-  test('takes back what the one before did to a tile that it leaves alone', () => {
+  test('keeps what earlier runs did for relations that aren’t in the list any more', () => {
     const { store, now } = editor();
-    const id = add(store, 0);
+    const { start, started } = later();
+    const first = add(store, 0);
     startRun(store, atOnce);
-    expect(motifs(now().design)).not.toEqual(motifs(LEGACY.design));
-    removeRelation(store, id);
-    // Something that holds already.
-    const [line] = lines(LEGACY.design);
-    const offer = offerFor(LEGACY.design, 'keepLength', [defined(line, 'line')]);
-    if (!('wish' in offer)) throw new Error('It can keep its length');
-    addWish(store, offer.wish);
+    const one = now().design;
+    // Another list, after the first one was taken away relation by relation or all at once.
+    for (const empty of [() => removeRelation(store, first), () => clearList(store)]) {
+      now().setAdjusting({ relations: now().adjusting.runs[0]?.relations ?? [] });
+      empty();
+      add(store, 2);
+      startRun(store, start);
+      expect(started.at(-1)?.task.design).toBe(one);
+      stopRun();
+      clearList(store);
+    }
+  });
+
+  test('goes back no further than to runs that something in the list was part of', () => {
+    const { store, now } = editor();
+    const { start, started } = later();
+    const startsFrom = () => {
+      startRun(store, start);
+      stopRun();
+      return started.at(-1)?.task.design;
+    };
+    const a = add(store, 0);
     startRun(store, atOnce);
-    expect(motifs(now().design)).toEqual(motifs(LEGACY.design));
+    const afterA = now().design;
+    const b = add(store, 1);
+    startRun(store, atOnce);
+    const afterBoth = now().design;
+    expect(startsFrom()).toBe(LEGACY.design);
+    // Another weight or number is still the same relation.
+    changeRelation(store, b, { target: 50 });
+    expect(startsFrom()).toBe(LEGACY.design);
+    removeRelation(store, a);
+    expect(startsFrom()).toBe(afterA);
+    removeRelation(store, b);
+    add(store, 2);
+    expect(startsFrom()).toBe(afterBoth);
+  });
+
+  test('has its old start again once its relations are brought back', () => {
+    const { store, now } = editor();
+    const { start, started } = later();
+    add(store, 0);
+    add(store, 1);
+    startRun(store, atOnce);
+    clearList(store);
+    now().notice?.action?.run();
+    startRun(store, start);
+    expect(started.at(-1)?.task.design).toBe(LEGACY.design);
   });
 
   test('begins from the lines as they are after someone has edited tiles or motifs in between', () => {
@@ -342,6 +429,33 @@ describe('a run', () => {
       expect(now().design).toBe(LEGACY.design);
     });
   });
+});
+
+test('that a first line had to move once says nothing about the next relation of the same lines', () => {
+  const { store, now, pick } = editor();
+  const { segments } = defined(WISHES[0], 'wish');
+  const [first, second] = segments;
+  if (!first || !second) throw new Error('Two lines were expected');
+  const id = add(store, 0);
+  // As if the second line had not been enough.
+  const helped = pointsOn(now().design, first);
+  startRun(store, (task, listener) => {
+    const steps = adjustSteps(task);
+    let step = steps.next();
+    while (!step.done) step = steps.next();
+    listener.onResult({ ...step.value, firstMoved: [id], helped });
+    return () => {};
+  });
+  const ofFirst = () =>
+    spotsOf(now().design, now().adjusting, pick()).flatMap(({ point, line }) =>
+      point && line === 0 ? [point.mayMove] : [],
+    );
+  now().pickLines({ picked: [], open: id, at: null });
+  expect(ofFirst()).toEqual([true]);
+  removeRelation(store, id);
+  pickLine(store, first);
+  pickLine(store, second);
+  expect(ofFirst()).toEqual([false]);
 });
 
 describe('weights', () => {

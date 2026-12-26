@@ -8,7 +8,7 @@ import { Checkbox } from '../ui/checkbox.tsx';
 
 /** Says why the motif ends in the middle of tiles. Whoever goes on building can turn that off for a while. */
 export function CropBar() {
-  const now = useEditor(({ design }) => cropSwitch(design));
+  const now = cropSwitch(useEditor(({ design }) => design));
   const hasSelection = useEditor((state) => selectionOf(state).kind !== 'none');
   if (!now) return null;
   return (
@@ -20,14 +20,14 @@ export function CropBar() {
     >
       {/* biome-ignore lint/a11y/noLabelWithoutControl: the checkbox is inside the label */}
       <label className="flex h-control min-w-0 items-center gap-2 pl-3">
-        <Checkbox label="Crop" isOn={now === 'on'} onChange={switchCrops} />
+        <Checkbox label="Crop" isOn={now.isOn} isMixed={now.isMixed} onChange={switchCrops} />
         {/* As wide as the longer one, so that the switch stays under the pointer. */}
         <span className="grid min-w-0">
-          <Text isShown={now === 'on'}>
+          <Text isShown={now.isOn}>
             <span className="@max-[27rem]:hidden">Outside the dashed line, the motif is cropped away</span>
             <span className="@min-[27rem]:hidden">Cropped at the dashed line</span>
           </Text>
-          <Text isShown={now === 'off'}>The crop is turned off</Text>
+          <Text isShown={!now.isOn}>The crop is turned off</Text>
         </span>
       </label>
       <Button look="quiet" onClick={changeCrop}>

@@ -50,7 +50,7 @@ function whyEmpty({ design, hasFailed }: StripView): string {
   if (hasFailed) {
     return 'The strips of this design can’t be worked out. Please send the file to info@sliceformstudio.com.';
   }
-  if (cropSwitch(design) === 'on') return 'The crop leaves no strips. Turn it off, or change it in Tiles.';
+  if (cropSwitch(design)?.isOn) return 'The crop leaves no strips. Turn it off, or change it in Tiles.';
   return design.groups.length > 0
     ? 'None of these tiles has a motif, so there are no strips. Give them one with the pencil in the list of tiles.'
     : 'There are no strips yet. Put tiles on the canvas first.';

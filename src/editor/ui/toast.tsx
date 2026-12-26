@@ -57,6 +57,8 @@ const ToastList = () =>
     <Base.Root
       key={toast.id}
       toast={toast}
+      // It closes the message, and nothing else may take it for its own.
+      onKeyDown={(event) => event.key === 'Escape' && event.preventDefault()}
       className="absolute inset-x-0 top-0 rounded-popup bg-popup shadow-popup transition-opacity data-ending-style:opacity-0 data-starting-style:opacity-0"
     >
       <Base.Content className="flex items-start gap-2.5 py-2 pr-2 pl-3">

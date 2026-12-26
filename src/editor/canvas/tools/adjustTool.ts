@@ -100,8 +100,10 @@ function dragEnd(store: EditorStore, { line, end }: Spot): Drag {
   const before = linePickOf(state);
   const { index } = sceneOf(design);
   const segment = linesInWork(index, adjusting, before)[line];
+  // Undo can take the line away, or change what there is to jump to.
+  const isOver = () => store.getState().design !== design;
   const move = ({ at }: CanvasPointer) => {
-    if (!segment || !end) return;
+    if (!segment || !end || isOver()) return;
     const { tile, strand } = segment.strand;
     const placed = index.tile(tile);
     if (!isDrawn(placed.def)) return;
@@ -109,5 +111,5 @@ function dragEnd(store: EditorStore, { line, end }: Spot): Drag {
     const part = withEndAt(placed.def, { strand, from: segment.from, to: segment.to }, end, point);
     setPickedEnd(store, line, end, part[end]);
   };
-  return { move, drop: move, cancel: () => pickLines(before) };
+  return { move, drop: move, cancel: () => !isOver() && pickLines(before) };
 }

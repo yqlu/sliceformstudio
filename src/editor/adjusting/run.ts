@@ -2,7 +2,7 @@ import { useStore } from 'zustand/react';
 import { createStore } from 'zustand/vanilla';
 import type { Design } from '../../core/model/design.ts';
 import { type Adjusted, type Task, withMotifs } from '../../core/optimize/adjust.ts';
-import { type Adjusting, lastRun } from '../store/adjusting.ts';
+import { type Adjusting, startOfRun } from '../store/adjusting.ts';
 import type { EditorStore } from '../store/createEditorStore.ts';
 import type { EditorState } from '../store/editorState.ts';
 import { sameTiles } from '../store/sameTiles.ts';
@@ -43,8 +43,7 @@ export function stopRun(): void {
 }
 
 /**
- * Works out all relations together. If only the list has changed since the last run, it starts from the lines as they were
- * before that, so the result is the same as if the list had been like this at once.
+ * Works out all relations together. See startOfRun for where it begins.
  *
  * It belongs to one design and one list. Whatever changes either, or leaves the tool, ends it.
  */
@@ -52,7 +51,7 @@ export function startRun(store: EditorStore, start: Start): void {
   stopRun();
   const before = store.getState();
   const { design, adjusting } = before;
-  const from = lastRun(adjusting, design)?.start ?? design;
+  const from = startOfRun(adjusting, design);
   const { relations, choices } = adjusting;
   let stopWork = () => {};
   let isOver = false;
@@ -107,5 +106,5 @@ function take(store: EditorStore, start: Design, { motifs, ...result }: Adjusted
   if (changed.length > 0) run({ kind: 'setMotifs', motifs: changed });
   const { design: made, setAdjusting } = store.getState();
   const { relations, choices, runs } = adjusting;
-  setAdjusting({ runs: [...runs, { start, before, made, relations, choices, result }] });
+  setAdjusting({ runs: [...runs, { before, made, relations, choices, result }] });
 }

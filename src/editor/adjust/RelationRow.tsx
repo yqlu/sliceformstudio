@@ -6,6 +6,7 @@ import { offBy, type Relation, UNITS, wishIn } from '../../core/optimize/relatio
 import { changeRelation, removeRelation } from '../adjusting/list.ts';
 import { rolesOf } from '../adjusting/roles.ts';
 import { endHighlight, highlight } from '../canvas/highlights.ts';
+import { currentViewport } from '../canvas/Viewport.ts';
 import type { Run } from '../store/adjusting.ts';
 import { linePickOf } from '../store/editorState.ts';
 import { editorStore, useEditor } from '../store/editorStore.ts';
@@ -95,9 +96,12 @@ export function RelationRow({ relation, number, design, index, run, hasWeight }:
           <Button
             look="quiet"
             className="-ml-2.5 self-start text-ink"
-            onClick={() => {
+            onClick={({ currentTarget }) => {
+              const next = afterRow(currentTarget);
               unmark();
               removeRelation(editorStore, id);
+              if (next) next.focus();
+              else currentViewport()?.focus();
             }}
           >
             <Trash2 className="size-icon" aria-hidden />
@@ -107,6 +111,14 @@ export function RelationRow({ relation, number, design, index, run, hasWeight }:
       </div>
     </li>
   );
+}
+
+/** Where the keyboard goes once this row is gone: to the next one, or to what comes after the list. That goes with the last row. */
+function afterRow(button: HTMLElement): HTMLElement | null {
+  const row = button.closest('li');
+  const list = row?.parentElement;
+  if (!row || !list || list.childElementCount === 1) return null;
+  return (row.nextElementSibling ?? list.nextElementSibling)?.querySelector('button') ?? null;
 }
 
 /** For the field of a relation that needs a number. */

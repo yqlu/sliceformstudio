@@ -1,10 +1,11 @@
 import type { FreeVariable, SegmentRef, Wish } from '../../core/optimize/constraint.ts';
 import { withSegments } from '../../core/optimize/constraint.ts';
 import { sameVariable } from '../../core/optimize/handles.ts';
-import type { PickedLine, Relation } from '../../core/optimize/relation.ts';
+import { choiceFor, type PickedLine, type PointChoice, type Relation } from '../../core/optimize/relation.ts';
 import type { EditorStore } from '../store/createEditorStore.ts';
 import { linePickOf } from '../store/editorState.ts';
 import { NO_LINES } from '../store/mode.ts';
+import { LIST_CLEARED, removedMessage } from '../text/relations.ts';
 
 // Changes of the list. Nothing on the canvas moves by them, so they are no undo steps.
 
@@ -28,31 +29,46 @@ export function addRelation(
   return id;
 }
 
+/** Takes one out of the list, and offers to put it back. */
 export function removeRelation(store: EditorStore, id: number): void {
-  const { adjusting, setAdjusting, pickLines, ...state } = store.getState();
-  setAdjusting({ relations: adjusting.relations.filter((relation) => relation.id !== id) });
-  if (linePickOf(state).open === id) pickLines({ open: null });
+  const { relations } = store.getState().adjusting;
+  const number = relations.findIndex((relation) => relation.id === id) + 1;
+  takeOut(store, [id], removedMessage(number));
 }
 
-/** It can take a while to put a list together, so there is a way back. */
 export function clearList(store: EditorStore): void {
-  const { adjusting, setAdjusting, pickLines, say, opened } = store.getState();
-  setAdjusting({ relations: [], choices: [] });
-  pickLines(NO_LINES);
+  const { relations } = store.getState().adjusting;
+  takeOut(
+    store,
+    relations.map(({ id }) => id),
+    LIST_CLEARED,
+  );
+}
+
+/** It isn't an undo step, because no line moves by it. But it can take a while to set up a relation, so there is a way back. */
+function takeOut(store: EditorStore, ids: readonly number[], text: string): void {
+  const { adjusting: before, opened, setAdjusting, pickLines, say, ...state } = store.getState();
+  const { open } = linePickOf(state);
+  setAdjusting({ relations: before.relations.filter(({ id }) => !ids.includes(id)) });
+  if (open !== null && ids.includes(open)) pickLines({ open: null });
   const bringBack = () => {
     const now = store.getState();
-    // Another design has other lines, and somebody may have begun another list.
+    // Another design has other lines.
     if (now.opened !== opened) return;
     const { relations, choices } = now.adjusting;
+    const isNew = ({ id }: Relation) => before.relations.every((other) => other.id !== id);
+    // Each one in its old place, and as it is now if it has stayed there.
+    const old = before.relations.flatMap(
+      (relation) =>
+        relations.find(({ id }) => id === relation.id) ?? (ids.includes(relation.id) ? relation : []),
+    );
+    const isDecided = ({ variable }: PointChoice) => choiceFor(choices, variable) !== undefined;
     now.setAdjusting({
-      relations: [...adjusting.relations, ...relations],
-      choices: [...choices, ...adjusting.choices],
+      relations: [...old, ...relations.filter(isNew)],
+      choices: [...choices, ...before.choices.filter((choice) => !isDecided(choice))],
     });
   };
-  say('The list is empty now. The lines stay as they are.', 'info', {
-    label: 'Bring it back',
-    run: bringBack,
-  });
+  say(text, 'info', { label: 'Bring it back', run: bringBack });
 }
 
 export function changeRelation(

@@ -39,7 +39,7 @@ export interface Adjusted {
   readonly firstMoved: readonly number[];
   /** The points on those lines that moved. */
   readonly helped: readonly FreeVariable[];
-  /** Some aren't met, but would be or come closer without the others. So it matters how much weight each one has. */
+  /** Some aren't met, but come closer without the others. So it can matter how much weight each one has. */
   readonly isContradiction: boolean;
   /** Tiles that were all right before. */
   readonly broken: BrokenTiles;

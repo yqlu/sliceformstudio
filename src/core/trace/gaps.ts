@@ -30,6 +30,8 @@ export interface Place {
 /** One side of a strip between two places, walked along so that x turns to y to get to what is beside it. */
 export interface Side {
   readonly strip: number;
+  /** Strips in others can lie on it, but nothing here depends on them. */
+  readonly plane: object;
   readonly from: Place;
   readonly to: Place;
   readonly isLoose: boolean;
@@ -149,7 +151,8 @@ function partsOf(legs: readonly (readonly Leg[])[]): readonly (readonly Part[])[
     ofStrip.flatMap((leg): readonly Part[] => {
       const { places, start, end, isLoose } = leg;
       const way = ways.get(leg);
-      if (!way) return [{ places, line: leg.line, side: sidesAlong(strip, leg.line, isLoose), start, end }];
+      const sides = (line: readonly Mark[]) => sidesAlong({ strip, plane: places, isLoose }, line);
+      if (!way) return [{ places, line: leg.line, side: sides(leg.line), start, end }];
       const stops = way.line.flatMap((place, i) => ((visits.get(place) ?? 0) > 1 ? [i] : []));
       return stops.slice(1).flatMap((last, i): readonly Part[] => {
         const first = defined(stops[i], 'start');
@@ -159,7 +162,7 @@ function partsOf(legs: readonly (readonly Leg[])[]): readonly (readonly Part[])[
           {
             places,
             line: between,
-            side: sidesAlong(strip, between, isLoose),
+            side: sides(between),
             start: first === 0 ? start : null,
             end: last === way.line.length - 1 ? end : null,
           },
@@ -187,10 +190,9 @@ function topLinks(lines: readonly (readonly Mark[])[]): readonly (readonly boole
 const isBefore = (one: At, other: At): boolean => one.x < other.x || (one.x === other.x && one.y < other.y);
 
 /** Both sides of a part of a strip. What is around them follows. */
-function sidesAlong(strip: number, line: readonly Mark[], isLoose: boolean): BuiltSide {
+function sidesAlong(of: Pick<Side, 'strip' | 'plane' | 'isLoose'>, line: readonly Mark[]): BuiltSide {
   const [there, back] = [line, line.toReversed()].map(
-    (points) =>
-      ({ strip, isLoose, onward: null, gap: null, edges: edgesAlong(points) }) as unknown as BuiltSide,
+    (points) => ({ ...of, onward: null, gap: null, edges: edgesAlong(points) }) as unknown as BuiltSide,
   ) as [BuiltSide, BuiltSide];
   there.twin = back;
   back.twin = there;

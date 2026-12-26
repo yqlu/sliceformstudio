@@ -1,9 +1,13 @@
 // What a strip has behind its last crossing. `docs/strip-drawing.md` has the rule that these tests are about.
 import { describe, expect, test } from 'vitest';
 import { defined } from '../../src/core/brand.ts';
+import { isFilled, signedArea } from '../../src/core/geometry/polygon.ts';
 import type { Point } from '../../src/core/geometry/space.ts';
 import type { Design } from '../../src/core/model/design.ts';
-import { type Region, subtract, union, widen } from '../../src/core/trace/clipper.ts';
+import { boxAround, touch } from '../../src/core/trace/areas.ts';
+import { intersect, type Region, subtract, union, widen } from '../../src/core/trace/clipper.ts';
+import type { Side } from '../../src/core/trace/gaps.ts';
+import { layersOf } from '../../src/core/trace/layers.ts';
 import {
   halfWidthFor,
   outlinePieces,
@@ -121,27 +125,55 @@ test('loose ends that lie on each other are both there in full, and don’t meet
   for (const x of [47.5, 50, 52.5]) expect(visibleAt(at(x, 80))).toEqual([...left, ...right]);
 });
 
-test('a loose end lies on other strips and under them as they come', () => {
-  // The second strip ends at the bottom behind the first one. The third one passes there and doesn't touch either of them.
-  const strands: readonly (readonly XY[])[] = [
-    [
-      [0, 40],
-      [100, 40],
-    ],
-    [
-      [50, 0],
-      [50, 60],
-      [60, 100],
-    ],
-    [
-      [0, 90],
-      [44, 88],
-      [0, 80],
-    ],
+describe('a loose end where it lies on a strip that it doesn’t cross', () => {
+  // The end is at the bottom, behind the level strip. The other one turns round next to it, so that both are at (50, 86).
+  const LEVEL: readonly XY[] = [
+    [0, 40],
+    [100, 40],
   ];
-  const visibleAt = lookAt(drawTile(strands, 0.3).draw(18));
-  expect(visibleAt(at(50, 86))).toEqual([1, 2]);
+  const END: readonly XY[] = [
+    [50, 0],
+    [50, 60],
+    [60, 100],
+  ];
+  const OTHER: readonly XY[] = [
+    [0, 90],
+    [44, 88],
+    [0, 80],
+  ];
+  const topAt = (strands: readonly (readonly XY[])[]) =>
+    lookAt(drawTile(strands, 0.3).draw(18))(at(50, 86)).at(-1);
+
+  // Of two strips that cross, the later one is on top here.
+  test('is on top if it is at its last crossing, although the other strip comes later', () => {
+    expect(topAt([LEVEL, END, OTHER])).toBe(1);
+  });
+
+  test('is under it if it is at its last crossing, although the other strip comes earlier', () => {
+    expect(topAt([OTHER, END, LEVEL])).toBe(0);
+  });
 });
+
+/** Every whole px in a region. */
+function gridIn(region: Region): readonly Point<'group'>[] {
+  const [xs, ys] = [region.flat().map(({ x }) => x), region.flat().map(({ y }) => y)];
+  if (xs.length === 0) return [];
+  const [columns, rows] = [xs, ys].map((all) =>
+    steps(Math.floor(Math.min(...all)), Math.ceil(Math.max(...all)), 1),
+  );
+  return (columns ?? [])
+    .flatMap((x) => (rows ?? []).map((y) => at(x + 0.5, y + 0.5)))
+    .filter((place) => isFilled(region, place));
+}
+
+/** A side in its full width. */
+function sheetOf(side: Side, width: number) {
+  const paper = widen([lineOf(side)], halfWidthFor(width));
+  return { paper, box: boxAround(paper.flat()) };
+}
+
+const allLayers = ({ sides }: StripPieces): ReadonlyMap<Side, number> =>
+  new Map(sides.flatMap((ofStrip) => [...layersOf(ofStrip)]));
 
 const inFull = (pieces: StripPieces, strip: number, width: number): Region =>
   middleOf(pieces, strip).flatMap((line) => widen([line], halfWidthFor(width)));
@@ -167,25 +199,38 @@ describe.each([0, 0.05, 0.3, 0.8])('with ends of %s edges', (extension) => {
   ])('%s has its loose ends in full width, and no paper beyond that', (name) => {
     const design = withExtension(openExact(name), extension);
     const pieces = piecesOf(design, defined(traceDesign(design)[0], 'group'));
+    const layers = allLayers(pieces);
+    const layerOf = (side: Side) => defined(layers.get(side), 'layer');
     for (const width of [5, 11, 17, 23, 30]) {
       const outlines = outlinePieces(pieces, { thickness: width });
+      const sheets = new Map(pieces.sides.flat().map((side) => [side, sheetOf(side, width)]));
+      const sheet = (side: Side) => defined(sheets.get(side), 'sheet');
+      const full = pieces.sides.map((_, strip) => inFull(pieces, strip, width));
       const wrong = outlines.flatMap((outline, strip) => {
-        const full = inFull(pieces, strip, width);
-        const beyond = thickArea(subtract(outline, full), 0.05);
+        const beyond = thickArea(subtract(outline, defined(full[strip], 'strip')), 0.05);
         const ends = defined(pieces.sides[strip], 'strip').filter(({ isLoose }) => isLoose);
-        const paper = ends.flatMap((side) => widen([lineOf(side)], halfWidthFor(width)));
         const crossed = crossedBy(pieces, strip);
-        const above = outlines.flatMap((other, i) =>
-          i !== strip && (i > strip || crossed.has(i))
-            ? crossed.has(i)
-              ? inFull(pieces, i, width)
-              : other
-            : [],
-        );
-        const missing = thickArea(subtract(subtract(paper, outline), above), 0.05);
+        const missing = ends.map((end, i) => {
+          const { paper, box } = sheet(end);
+          const above = pieces.sides.flatMap((others, other) => {
+            if (other === strip) return [];
+            if (crossed.has(other)) return defined(full[other], 'strip');
+            const isAbove = (side: Side) => {
+              const by = layerOf(side) - layerOf(end);
+              return by > 0 || (by === 0 && other > strip);
+            };
+            const higher = others
+              .filter((side) => touch(sheet(side).box, box) && isAbove(side))
+              .flatMap((side) => sheet(side).paper);
+            return higher.length > 0 ? intersect(defined(outlines[other], 'outline'), higher) : [];
+          });
+          return `end ${i}: ${thickArea(subtract(subtract(paper, outline), above), 0.05).toFixed(1)} px²`;
+        });
         return [
           ...(beyond > 0.5 ? [`strip ${strip} has ${beyond.toFixed(1)} px² too much`] : []),
-          ...(missing > 0.5 ? [`${missing.toFixed(1)} px² of strip ${strip} are missing`] : []),
+          ...missing
+            .filter((text) => Number(text.split(' ')[2]) > 0.5)
+            .map((text) => `strip ${strip} lacks ${text}`),
         ];
       });
       expect(wrong, `${width} px`).toEqual([]);
@@ -202,6 +247,58 @@ describe.each([0, 0.05, 0.3, 0.8])('with ends of %s edges', (extension) => {
       expect(jumpsOf(draw, steps(1, 30, 1.45))).toEqual([]);
     },
   );
+});
+
+describe.each([
+  [30, 0.8],
+  [15, 0.3],
+])('at %s px and with ends of %s edges', (width, extension) => {
+  const drawn = (name: string) => {
+    const design = withExtension(openExact(name), extension);
+    const pieces = piecesOf(design, defined(traceDesign(design)[0], 'group'));
+    return { pieces, outlines: outlinePieces(pieces, { thickness: width }) };
+  };
+
+  test.each([
+    'starter/57',
+    'starter/girih',
+    'gallery/altair',
+    'gallery/medallion',
+    'gallery/fireworks_colored',
+  ])('loose ends in %s lie on each other one way round only', (name) => {
+    const { pieces, outlines } = drawn(name);
+    const visibleAt = lookAt(outlines);
+    const ends = pieces.sides
+      .flat()
+      .filter(({ isLoose, onward, twin }) => isLoose && !(onward && twin.onward));
+    const sheets = ends.map((end) => sheetOf(end, width));
+    const wrong = ends.flatMap((one, i) =>
+      ends.slice(i + 1).flatMap((other, k) => {
+        const [own, theirs] = [defined(sheets[i], 'sheet'), defined(sheets[i + 1 + k], 'sheet')];
+        if (one.strip === other.strip || !touch(own.box, theirs.box)) return [];
+        const both = intersect(own.paper, theirs.paper);
+        const tops = gridIn(both).map((place) => visibleAt(place).at(-1));
+        const shown = [one, other].map(({ strip }) => tops.filter((top) => top === strip).length);
+        return Math.min(...shown) > 2
+          ? [`strips ${one.strip} and ${other.strip}: ${shown.join(' and ')} px²`]
+          : [];
+      }),
+    );
+    expect(wrong).toEqual([]);
+  });
+
+  test.each([
+    'starter/57',
+    'starter/12filler',
+    'starter/heptagonal',
+    'starter/pentagonrhomb',
+    'gallery/nebula',
+  ])('no strip in %s shows through itself', (name) => {
+    const area = (region: Region) => region.reduce((sum, polygon) => sum + signedArea(polygon), 0);
+    drawn(name).outlines.forEach((outline, strip) => {
+      expect(area(outline) - area(union(outline, [])), `strip ${strip}`).toBeLessThan(0.5);
+    });
+  });
 });
 
 describe('groups', () => {

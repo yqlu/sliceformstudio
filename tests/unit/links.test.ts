@@ -2,7 +2,7 @@
 import { describe, expect, test } from 'vitest';
 import { defined, degrees, edgeIndex } from '../../src/core/brand.ts';
 import type { Command } from '../../src/core/commands/command.ts';
-import { polygonArea } from '../../src/core/geometry/polygon.ts';
+import { polygonArea, signedArea } from '../../src/core/geometry/polygon.ts';
 import { compose, rotation, translation } from '../../src/core/geometry/space.ts';
 import { type Design, EMPTY_DESIGN, type Join } from '../../src/core/model/design.ts';
 import { indexDesign } from '../../src/core/model/designIndex.ts';
@@ -163,12 +163,17 @@ describe('moving one group of a surface', () => {
   });
 
   test('moves its parts of the strips along, which jump at the links', () => {
-    const area = (now: Design) =>
-      traceDesign(now).map((traced) =>
-        // In which order the pieces of a strip come depends on where they are, and says nothing.
-        outlineStrips(now, traced).map((pieces) => pieces.map((polygon) => polygon.length).toSorted()),
+    // How the clipping library divides the same shape into polygons depends on where it is, and says nothing.
+    const areas = (now: Design) =>
+      traceDesign(now).flatMap((traced) =>
+        outlineStrips(now, traced).map((pieces) =>
+          pieces.reduce((sum, polygon) => sum + signedArea(polygon), 0),
+        ),
       );
-    expect(area(moved)).toEqual(area(design));
+    const before = areas(design);
+    areas(moved).forEach((area, strip) => {
+      expect(Math.abs(area - defined(before[strip], 'strip')), `strip ${strip}`).toBeLessThan(0.1);
+    });
   });
 });
 

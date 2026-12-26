@@ -3,10 +3,21 @@ import { signedArea } from '../geometry/polygon.ts';
 import type { Point } from '../geometry/space.ts';
 import { add, cross, distance, dot, scale } from '../geometry/vector.ts';
 import { BORDER, SAME } from '../tolerances.ts';
-import { type Area, areaOf, cleaned, crossesItself, halfPlane, overlap } from './areas.ts';
+import {
+  type Area,
+  areaOf,
+  type Box,
+  boxAround,
+  cleaned,
+  crossesItself,
+  halfPlane,
+  overlap,
+  touch,
+} from './areas.ts';
 import { bendsBetween, bendsInFull, closedUp } from './bends.ts';
 import { subtract as cutOut, goneRound, intersect, type Polyline, type Region, widen } from './clipper.ts';
 import { bluntEdge, outlinesOf, type Place, type Side, type StripPieces } from './gaps.ts';
+import { isUnder, type Layer, layersOf } from './layers.ts';
 import type { StripOutline } from './strip.ts';
 import { type Edge, inwards, type Mark } from './wavefront.ts';
 
@@ -28,6 +39,20 @@ interface Corner {
   readonly edges: readonly Edge[];
 }
 
+/** Sides of a strip that follow each other and have one outline. */
+interface Run {
+  readonly sides: readonly Side[];
+  readonly layerOf: (side: Side) => Layer;
+  readonly lowest: Layer;
+  readonly highest: Layer;
+}
+
+/** The outline of a run, before anything is cut out of it that only lies on it. */
+interface Drawn {
+  readonly outline: StripOutline;
+  readonly box: Box;
+}
+
 /** The positions in two lists, one from its end and one from its start, up to which both are the same. */
 interface Shared {
   readonly before: number;
@@ -41,8 +66,10 @@ interface Shared {
  * the border of the strip on top runs straight from its corner before it to the one behind it.
  */
 export class Outliner {
-  readonly #sides: StripPieces['sides'];
+  /** For each strip. */
+  readonly #runs: readonly (readonly Run[])[];
   readonly #width: number;
+  readonly #drawn = new Map<Run, Drawn>();
   readonly #steps = new Map<Side, readonly Step[]>();
   readonly #corners = new Map<Side, Shared>();
   readonly #borders = new Map<Side, readonly At[]>();
@@ -51,27 +78,63 @@ export class Outliner {
   readonly #areas = new Map<Side, Area>();
 
   constructor({ sides }: StripPieces, halfWidth: number) {
-    this.#sides = sides;
+    this.#runs = sides.map(runsOf);
     this.#width = halfWidth;
   }
 
   outline(strip: number): StripOutline {
-    const runs: Side[][] = [];
-    const sides = defined(this.#sides[strip], 'strip');
-    sides.forEach((side, i) => {
-      const before = sides[i - 1];
-      if (before?.onward === side && isInOnePiece(before)) runs.at(-1)?.push(side);
-      else runs.push([side]);
+    const runs = defined(this.#runs[strip], 'strip');
+    return runs.flatMap((run, i) => {
+      const above = [
+        // Later strips are drawn on top anyway, but a strip is drawn at once.
+        ...this.#runs.slice(0, strip).flatMap((others) => this.#above(run, others, 1)),
+        ...this.#above(run, runs.slice(0, i), 1),
+        ...this.#above(run, runs.slice(i + 1), 0),
+      ];
+      const { outline } = this.#draw(run);
+      return above.length > 0 ? cleaned(cutOut(outline, above)) : outline;
     });
-    // The first piece of a closed strip can begin at its end.
-    const last = runs.at(-1)?.at(-1);
-    if (runs.length > 1 && last && last.onward === sides[0] && isInOnePiece(last)) {
-      runs[0] = [...(runs.pop() ?? []), ...(runs[0] ?? [])];
-    }
-    return runs.flatMap((run) => this.#piece(run));
   }
 
-  /** Sides that follow each other, without the strips that lie on top of them. */
+  #draw(run: Run): Drawn {
+    const known = this.#drawn.get(run);
+    if (known) return known;
+    const outline = this.#piece(run.sides);
+    const drawn = { outline, box: boxAround(outline.flat()) };
+    this.#drawn.set(run, drawn);
+    return drawn;
+  }
+
+  /** What of others lies on a run, because it is at least so many layers higher. */
+  #above(run: Run, others: readonly Run[], least: 0 | 1): Region {
+    const near = others.filter(
+      (other) =>
+        other.highest - run.lowest >= least &&
+        touch(this.#draw(run).box, this.#draw(other).box) &&
+        other.sides[0]?.plane === run.sides[0]?.plane,
+    );
+    return near.flatMap((other) =>
+      layersIn(run).flatMap((own) =>
+        layersIn(other)
+          .filter((theirs) => theirs - own >= least)
+          .flatMap((theirs) => {
+            const parts = [
+              ...(run.lowest < run.highest ? [this.#inLayer(run, own)] : []),
+              ...(other.lowest < other.highest ? [this.#inLayer(other, theirs)] : []),
+            ];
+            return parts.reduce((region, part) => intersect(region, part), this.#draw(other).outline);
+          }),
+      ),
+    );
+  }
+
+  /** Where the sides of a run are that lie in one layer. */
+  #inLayer({ sides, layerOf }: Run, layer: Layer): Region {
+    const own = sides.filter((side) => layerOf(side) === layer);
+    return own.flatMap((side) => this.#around([side], [side.twin], () => false));
+  }
+
+  /** Sides that follow each other, without the strips that go over them. */
   #piece(sides: readonly Side[]): StripOutline {
     const back = sides.map(({ twin }) => twin).reverse();
     const outline = this.#around(sides, back, (side) => this.#endsAtBorder(side));
@@ -320,10 +383,31 @@ export class Outliner {
 
 const crossingAt = ({ crossing }: Place) => defined(crossing, 'crossing');
 
-/** Whether a strip goes under another one at the end of a side. */
-function isUnder(side: Side): boolean {
-  const under = side.to.crossing?.under;
-  return under !== undefined && (side === under || side.onward === under.twin);
+const layersIn = ({ sides, layerOf }: Run): readonly Layer[] => [...new Set(sides.map(layerOf))];
+
+function runsOf(sides: readonly Side[]): readonly Run[] {
+  const runs: Side[][] = [];
+  sides.forEach((side, i) => {
+    const before = sides[i - 1];
+    if (before?.onward === side && isInOnePiece(before)) runs.at(-1)?.push(side);
+    else runs.push([side]);
+  });
+  // The first piece of a closed strip can begin at its end.
+  const last = runs.at(-1)?.at(-1);
+  if (runs.length > 1 && last && last.onward === sides[0] && isInOnePiece(last)) {
+    runs[0] = [...(runs.pop() ?? []), ...(runs[0] ?? [])];
+  }
+  const layers = layersOf(sides);
+  const layerOf = (side: Side) => defined(layers.get(side), 'layer');
+  return runs.map((run) => {
+    const own = run.map(layerOf).sort((a, b) => a - b);
+    return {
+      sides: run,
+      layerOf,
+      lowest: defined(own[0], 'layer'),
+      highest: defined(own.at(-1), 'layer'),
+    };
+  });
 }
 
 /** Whether a strip has the same outline on both sides of the place at the end of a side. A loose end can end on top of it. */

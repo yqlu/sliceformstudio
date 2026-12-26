@@ -27,12 +27,26 @@ The border of the upper strip runs from 1 to 2 and from 3 to 4. The lower strip 
 
 ## The rule for everything else
 
-**Outside of gaps, a strip has its full width. Where two strips share a place there, the later one is on top.** This is so in two cases:
+**Outside of gaps, a strip has its full width. Where two strips share a place there, one lies on top of the other.** This is so in two cases:
 
 - **Loose ends.** That is what a strip has behind its last crossing. It has a straight end. Loose ends don't make gaps: if two of them cross, or one crosses a strip where there is no slit, that is no crossing. If a strip ends at one that has nothing but loose ends, the way there is loose as well.
 - **Sides that face the open area** around the design.
 
 At a crossing, over and under are as woven, also at the last one of a strip. So the end of the upper strip lies on the lower one, and the end of the lower one comes out from under the upper one. Next to a strip that is stopped in a gap, the border over the crossing runs from the corner of that gap to where the strip has its full width, right beside the crossing.
+
+### Who is on top
+
+Where strips lie on each other without crossing there, three layers decide:
+
+1. **At the bottom:** ends that come out from under their last crossing.
+2. **In the middle:** everything else.
+3. **On top:** ends that are on top at their last crossing.
+
+In the same layer, the later strip is on top. Within a strip, that is the later part.
+
+So nothing can lie on something that lies on it. Without layers, that happened all the time: A goes under B at their crossing, C is drawn before A, and B before C. Then A lies on C, C on B, and B on A.
+
+A layer goes from one place where the strip passes under another one to the next such place. So where it changes can't be seen.
 
 The order of strips is the one in which they are drawn, and has no meaning. The order of the groups is the one that they have on the canvas. Groups don't change each other's strips, unless they are linked where they touch.
 
@@ -62,6 +76,7 @@ All of it is in `src/core/trace`.
 | `nonPlanar.ts` | Tells where strips jump at links, and which groups lie in one plane. |
 | `wavefront.ts` | Principle 1: lets the borders of one gap move inwards, and remembers where and at which width they have stopped. |
 | `outliner.ts` | Principle 2 and the rule for everything else: draws the borders of each piece, and cuts out what is on top. |
+| `layers.ts` | Tells in which layer each part of a strip is. |
 | `bends.ts` | Finds the corners of a border where the strip bends. |
 | `areas.ts` | Compares outlines, and removes what nobody can see from them. |
 | `outline.ts` | Uses these for a design. Everything that doesn't depend on the width is kept while the slider moves. |
@@ -82,7 +97,7 @@ Half a strip is 0.1 px wider than the settings say, so that strips touch those t
 ## What isn't covered
 
 - **Three strips that cross each other in a small triangle at the rim.** Each goes under the next one. If the strips are much wider than the triangle, each one is cut out of the next, and a white place can be left between them. That doesn't happen in any design here up to 30 px.
-- **Strips that go under and come back.** The strip on top is cut out of the lower one up to its next crossing. Behind that, the order decides. With very wide strips at a sharp angle, a bit of the lower one can show there.
+- **Strips that go under and come back.** The strip on top is cut out of the lower one up to its next crossing. Behind that, the layers and the order decide. With very wide strips at a sharp angle, a bit of the lower one can show there.
 - **Borders over crossings with narrow gaps beside them** are straight, while the strips around them aren't. That can leave white slivers of up to 2 px².
 
 `tests/unit/traceClosedGaps.test.ts` checks the principles as properties, `traceLooseEnds.test.ts` the rule for everything else, and `traceWideStrips.test.ts` has designs that came out wrong once, all up to a width of 30 px. The recordings of the legacy app are compared with pieces drawn alone in `tests/support/oneByOne.ts`, because that is how it draws them.

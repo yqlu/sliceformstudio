@@ -8,7 +8,7 @@ import type { Polyline, Region } from './clipper.ts';
 
 type At = Point<'group'>;
 
-interface Box {
+export interface Box {
   readonly left: number;
   readonly right: number;
   readonly top: number;
@@ -67,7 +67,7 @@ export function crossesItself(outline: Polyline): boolean {
   );
 }
 
-function boxAround(points: Polyline): Box {
+export function boxAround(points: Polyline): Box {
   let [left, right, top, bottom] = [Infinity, -Infinity, Infinity, -Infinity];
   for (const { x, y } of points) {
     left = Math.min(left, x);
@@ -78,7 +78,7 @@ function boxAround(points: Polyline): Box {
   return { left, right, top, bottom };
 }
 
-const touch = (one: Box, other: Box): boolean =>
+export const touch = (one: Box, other: Box): boolean =>
   one.left < other.right && other.left < one.right && one.top < other.bottom && other.top < one.bottom;
 
 export const areaOf = (outline: Polyline): Area => ({ outline, box: boxAround(outline) });

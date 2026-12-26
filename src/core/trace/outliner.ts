@@ -18,7 +18,7 @@ import {
 import { bendsBetween, bendsInFull, closedUp } from './bends.ts';
 import { subtract as cutOut, goneRound, intersect, type Polyline, type Region, widen } from './clipper.ts';
 import { bluntEdge, outlinesOf, type Place, type Side, type StripPieces } from './gaps.ts';
-import { isUnder, type Layer, layersOf } from './layers.ts';
+import { isUnder, LAYER, type Layer, layersOf } from './layers.ts';
 import type { StripOutline } from './strip.ts';
 import { type Edge, inwards, type Mark } from './wavefront.ts';
 
@@ -42,6 +42,8 @@ interface Corner {
 
 /** Sides of a strip that follow each other and have one outline. */
 interface Run {
+  readonly strip: number;
+  readonly plane: object;
   readonly sides: readonly Side[];
   readonly layerOf: (side: Side) => Layer;
   readonly lowest: Layer;
@@ -69,6 +71,8 @@ interface Shared {
 export class Outliner {
   /** For each strip. */
   readonly #runs: readonly (readonly Run[])[];
+  readonly #all: readonly Run[];
+  readonly #endsOnTop: readonly Run[];
   readonly #width: number;
   readonly #drawn = new Map<Run, Drawn>();
   readonly #steps = new Map<Side, readonly Step[]>();
@@ -80,18 +84,14 @@ export class Outliner {
 
   constructor({ sides }: StripPieces, halfWidth: number) {
     this.#runs = sides.map(runsOf);
+    this.#all = this.#runs.flat();
+    this.#endsOnTop = this.#all.filter(({ highest }) => highest === LAYER.endOver);
     this.#width = halfWidth;
   }
 
   outline(strip: number): StripOutline {
-    const runs = defined(this.#runs[strip], 'strip');
-    return runs.flatMap((run, i) => {
-      const above = [
-        // Later strips are drawn on top anyway, but a strip is drawn at once.
-        ...this.#runs.slice(0, strip).flatMap((others) => this.#above(run, others, 1)),
-        ...this.#above(run, runs.slice(0, i), 1),
-        ...this.#above(run, runs.slice(i + 1), 0),
-      ];
+    return defined(this.#runs[strip], 'strip').flatMap((run) => {
+      const above = this.#above(run);
       const { outline } = this.#draw(run);
       return above.length > 0 ? without(outline, above) : outline;
     });
@@ -106,27 +106,39 @@ export class Outliner {
     return drawn;
   }
 
-  /** What of others lies on a run, because it is at least so many layers higher. */
-  #above(run: Run, others: readonly Run[], least: 0 | 1): Region {
-    const near = others.filter(
-      (other) =>
-        other.highest - run.lowest >= least &&
-        touch(this.#draw(run).box, this.#draw(other).box) &&
-        other.sides[0]?.plane === run.sides[0]?.plane,
+  /** What lies on a run and isn't drawn later anyway. */
+  #above(run: Run): Region {
+    const own = this.#draw(run);
+    const region: Polyline[] = [];
+    const add = (other: Run, least: 0 | 1) => {
+      if (other.highest - run.lowest < least || other.plane !== run.plane) return;
+      if (touch(own.box, this.#draw(other).box)) region.push(...this.#partsAbove(run, other, least));
+    };
+    for (const other of run.lowest === LAYER.endUnder ? this.#all : this.#endsOnTop) {
+      if (other.strip === run.strip) break;
+      add(other, 1);
+    }
+    // All of a strip is drawn at once.
+    let isLater = false;
+    for (const other of defined(this.#runs[run.strip], 'strip')) {
+      if (other === run) isLater = true;
+      else add(other, isLater ? 0 : 1);
+    }
+    return region;
+  }
+
+  /** What of another run is at least so many layers higher than the part of this one that it lies on. */
+  #partsAbove(run: Run, other: Run, least: 0 | 1): Region {
+    const pairs = layersIn(run).flatMap((own) =>
+      layersIn(other).flatMap((theirs) => (theirs - own >= least ? [{ own, theirs }] : [])),
     );
-    return near.flatMap((other) =>
-      layersIn(run).flatMap((own) =>
-        layersIn(other)
-          .filter((theirs) => theirs - own >= least)
-          .flatMap((theirs) => {
-            const parts = [
-              ...(run.lowest < run.highest ? [this.#inLayer(run, own)] : []),
-              ...(other.lowest < other.highest ? [this.#inLayer(other, theirs)] : []),
-            ];
-            return parts.reduce((region, part) => intersect(region, part), this.#draw(other).outline);
-          }),
-      ),
-    );
+    return pairs.flatMap(({ own, theirs }) => {
+      const parts = [
+        ...(run.lowest < run.highest ? [this.#inLayer(run, own)] : []),
+        ...(other.lowest < other.highest ? [this.#inLayer(other, theirs)] : []),
+      ];
+      return parts.reduce((region, part) => intersect(region, part), this.#draw(other).outline);
+    });
   }
 
   /** Where the sides of a run are that lie in one layer. */
@@ -402,8 +414,9 @@ function runsOf(sides: readonly Side[]): readonly Run[] {
   const layerOf = (side: Side) => defined(layers.get(side), 'layer');
   return runs.map((run) => {
     const own = run.map(layerOf).sort((a, b) => a - b);
+    const { strip, plane } = defined(run[0], 'side');
     return {
-      sides: run,
+      ...{ strip, plane, sides: run },
       layerOf,
       lowest: defined(own[0], 'layer'),
       highest: defined(own.at(-1), 'layer'),

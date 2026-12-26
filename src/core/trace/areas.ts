@@ -1,10 +1,10 @@
 import { defined } from '../brand.ts';
-import { signedArea } from '../geometry/polygon.ts';
+import { isFilled, signedArea } from '../geometry/polygon.ts';
 import { intersect } from '../geometry/segment.ts';
 import type { Point } from '../geometry/space.ts';
 import { add, cross, distance, norm, scale, subtract } from '../geometry/vector.ts';
 import { BORDER, SAME } from '../tolerances.ts';
-import type { Polyline, Region } from './clipper.ts';
+import { subtract as cutOut, type Polyline, type Region, widen } from './clipper.ts';
 
 type At = Point<'group'>;
 
@@ -35,6 +35,22 @@ export function halfPlane(from: At, to: At): Polyline {
 /** Without points that add nothing, and without polygons that nobody can see. */
 export const cleaned = (region: Region): Region =>
   region.map(withoutDetours).filter((polygon) => polygon.length > 2 && isVisible(polygon));
+
+/** What is left of an outline, cleaned. */
+export function without(outline: Region, cut: Region): Region {
+  const left = cutOut(outline, cut);
+  // Where areas that are cut out share a border, a line with no paper on either side can stay behind.
+  const alone = left.flatMap((polygon) =>
+    linesAround(polygon).filter(([from, to]) => {
+      const long = distance(from, to);
+      if (long < SAME.place) return false;
+      const aside = scale({ x: from.y - to.y, y: to.x - from.x }, SAME.place / long);
+      const middle = scale(add(from, to), 0.5);
+      return !isFilled(left, add(middle, aside)) && !isFilled(left, subtract(middle, aside));
+    }),
+  );
+  return cleaned(alone.length > 0 ? cutOut(left, widen(alone, SAME.place)) : left);
+}
 
 function withoutDetours(points: Polyline): Polyline {
   const left: At[] = [];

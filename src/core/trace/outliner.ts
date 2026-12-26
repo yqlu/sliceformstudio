@@ -13,6 +13,7 @@ import {
   halfPlane,
   overlap,
   touch,
+  without,
 } from './areas.ts';
 import { bendsBetween, bendsInFull, closedUp } from './bends.ts';
 import { subtract as cutOut, goneRound, intersect, type Polyline, type Region, widen } from './clipper.ts';
@@ -92,7 +93,7 @@ export class Outliner {
         ...this.#above(run, runs.slice(i + 1), 0),
       ];
       const { outline } = this.#draw(run);
-      return above.length > 0 ? cleaned(cutOut(outline, above)) : outline;
+      return above.length > 0 ? without(outline, above) : outline;
     });
   }
 
@@ -153,7 +154,7 @@ export class Outliner {
       ),
       ...all.flatMap((side) => (isInOnePiece(side) ? this.#inTheWay(side) : [])),
     ];
-    return cut.length > 0 ? cleaned(cutOut(outline, cut)) : outline;
+    return cut.length > 0 ? without(outline, cut) : outline;
   }
 
   /** `endsAtBorder` tells where to leave out what is under another strip. */

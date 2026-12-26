@@ -3,6 +3,7 @@ import { describe, expect, test } from 'vitest';
 import { defined } from '../../src/core/brand.ts';
 import { isFilled, signedArea } from '../../src/core/geometry/polygon.ts';
 import type { Point } from '../../src/core/geometry/space.ts';
+import { distance } from '../../src/core/geometry/vector.ts';
 import type { Design } from '../../src/core/model/design.ts';
 import { boxAround, touch } from '../../src/core/trace/areas.ts';
 import { intersect, type Region, subtract, union, widen } from '../../src/core/trace/clipper.ts';
@@ -299,6 +300,27 @@ describe.each([
       expect(area(outline) - area(union(outline, [])), `strip ${strip}`).toBeLessThan(0.5);
     });
   });
+
+  test.each(['starter/57', 'starter/girih', 'gallery/fireworks_colored', 'gallery/kaleidoscope'])(
+    'every line around the strips in %s has paper beside it',
+    (name) => {
+      drawn(name).outlines.forEach((outline, strip) => {
+        const alone = outline.flatMap((polygon) =>
+          polygon.filter((from, i) => {
+            const to = defined(polygon[(i + 1) % polygon.length], 'corner');
+            const long = distance(from, to);
+            const beside = (by: number) =>
+              at(
+                (from.x + to.x) / 2 - ((to.y - from.y) / long) * by,
+                (from.y + to.y) / 2 + ((to.x - from.x) / long) * by,
+              );
+            return long > 1 && !isFilled(outline, beside(0.03)) && !isFilled(outline, beside(-0.03));
+          }),
+        );
+        expect(alone, `strip ${strip}`).toEqual([]);
+      });
+    },
+  );
 });
 
 describe('groups', () => {

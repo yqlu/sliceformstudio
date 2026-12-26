@@ -8,7 +8,7 @@ import type { DesignIndex } from '../../core/model/designIndex.ts';
 import { type SharedStrands, strandsIn } from '../../core/pattern/strandsIn.ts';
 import { dotsPath, matrix, polygonPath, segmentsPath, strandsPath } from '../drawing/paths.ts';
 import { useEditor } from '../store/editorStore.ts';
-import { CropInHand, Pale } from './crop/CropInHand.tsx';
+import { CropInHand, NotInHand } from './crop/CropInHand.tsx';
 import { groupLayers, type Layer, layerPathIds, outlineInGroup } from './groupLayers.ts';
 import { LayerMarks } from './LayerMarks.tsx';
 
@@ -40,7 +40,7 @@ export function GroupDrawing({ group, index }: GroupDrawingProps) {
         />
       )}
       {isInHand && <CropInHand group={group} index={index} />}
-      {inTool && !isInHand && <Pale group={group} index={index} />}
+      {inTool && !isInHand && <NotInHand group={group} index={index} />}
     </g>
   );
 }

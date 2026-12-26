@@ -1,5 +1,6 @@
 import type { TileId } from '../../../core/brand.ts';
 import { withMoved } from '../../../core/crop/pick.ts';
+import { sortedBy } from '../../../core/geometry/numeric.ts';
 import { apply, invert, type Point } from '../../../core/geometry/space.ts';
 import { distance } from '../../../core/geometry/vector.ts';
 import type { Group } from '../../../core/model/design.ts';
@@ -56,8 +57,8 @@ export function cropTool(store: EditorStore): CanvasTool {
     const spot = spotUnder(group, pointer);
     const reach = CORNER_REACH[pointer.precision] * pointer.screenPx;
     const toSpot = spot ? distance(spot, here) + APART : Number.POSITIVE_INFINITY;
-    const corner = picked.find((other) => distance(other, here) <= Math.min(reach, toSpot));
-    if (corner) return aimAt(picked, corner);
+    const [corner] = sortedBy(picked, (other) => distance(other, here));
+    if (corner && distance(corner, here) <= Math.min(reach, toSpot)) return aimAt(picked, corner);
     const aim = spot && aimAt(picked, spot);
     return aim?.does === 'add' ? aim : null;
   }

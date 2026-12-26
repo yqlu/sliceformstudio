@@ -81,8 +81,16 @@ interface PaleProps extends CropInHandProps {
   readonly except?: Picked;
 }
 
+/** Another group is pale as a whole, until the pointer is on it and a click would take it in hand. */
+export function NotInHand({ group, index }: CropInHandProps) {
+  const isPointed = useHighlight(
+    (now) => now?.kind === 'tile' && index.hasTile(now.tile) && index.tile(now.tile).group.id === group.id,
+  );
+  return isPointed ? null : <Pale group={group} index={index} />;
+}
+
 /** Takes most of the color from the tiles of a group, with their edges and strands. */
-export function Pale({ group, index, except }: PaleProps) {
+function Pale({ group, index, except }: PaleProps) {
   const id = `kept-${group.id}`;
   return (
     <>

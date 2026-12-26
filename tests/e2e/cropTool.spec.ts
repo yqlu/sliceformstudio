@@ -384,7 +384,12 @@ test.describe('several groups', () => {
         .filter({ has: page.locator('[data-crop-outline]') })
         .getAttribute('data-group');
     const before = await inHand();
-    // A click there picks nothing, but takes that group in hand.
+    // A click there picks nothing, but takes that group in hand. Under the pointer, it isn't pale any more.
+    const pale = editor.canvas.locator('[data-crop-pale]');
+    await point(editor, { x: 5, y: 400 });
+    await expect(pale).toHaveCount(4);
+    await point(editor, one.middle);
+    await expect(pale).toHaveCount(3);
     await click(editor, one.middle);
     expect(await inHand()).not.toBe(before);
     expect(await cropOutline(editor)).toEqual([]);
@@ -441,6 +446,7 @@ test('all of it works with the keyboard', async ({ editor, page }) => {
   await page.keyboard.press('Enter');
   await expect(editor.canvas).toBeFocused();
   await expect(page.locator('p[aria-hidden]').getByText(/^G goes to a place/)).toBeVisible();
+  await expect(editor.canvas).toHaveAccessibleDescription(/G goes to a place for a corner of the crop/);
   // The corners of the crop come first.
   await page.keyboard.press('g');
   const [held] = await dots(editor, 'held');
@@ -500,6 +506,33 @@ test('a group that is turned is cropped where the pointer is', async ({ editor }
   const corners = [at(vertices, 0), at(edges, 1), middle];
   for (const corner of corners) await click(editor, corner);
   expect(isSame(await cropOutline(editor), corners)).toBe(true);
+});
+
+test('of corners that are close to each other, the nearest one reacts', async ({ editor, page }) => {
+  await editor.open('whirlpool');
+  await openCropTool(editor);
+  for (let i = 0; i < 7; i++) await page.keyboard.press('-');
+  const corners = await cropOutline(editor);
+  const gaps = corners.flatMap((one) =>
+    corners.filter((other) => other !== one).map((other) => far(one, other)),
+  );
+  expect(Math.min(...gaps)).toBeLessThan(10);
+  for (const corner of corners) {
+    await point(editor, corner);
+    expect(isSame(await dots(editor, 'remove'), [corner])).toBe(true);
+  }
+});
+
+test('if a crop leaves no strips, Strips says that it is the crop', async ({ editor, page }) => {
+  await editor.openText(savedText(design([SQUARE], place(SQUARE, 0, 0))));
+  await openCropTool(editor);
+  const { vertices, edges } = await editor.tile(0);
+  // A corner of the tile that no strand runs through.
+  for (const spot of [at(vertices, 1), at(edges, 0), at(edges, 1)]) await click(editor, spot);
+  await expect(numberOf(page, 'Strips')).toHaveText(/^0 of /);
+  await expect(numberOf(page, 'Finished piece')).toHaveText('–');
+  await switchTo(page, 'Strips');
+  await expect(page.getByText('The crop leaves no strips.')).toBeVisible();
 });
 
 test.describe('with a finger', () => {

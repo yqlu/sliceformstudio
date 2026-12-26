@@ -134,19 +134,22 @@ function Groups() {
   );
 }
 
+const TILES_HELP =
+  'G selects the next group, the arrow keys move it, and R turns it. E picks one of its edges. Then the arrow keys go to the edges that it fits, and Enter joins the two.';
+const CROPPING_HELP =
+  'G goes to a place for a corner of the crop, and the arrow keys to the places around it. Enter crops as far as there, and Backspace takes a corner away.';
+
 /** What screen readers say about the drawing, and which keys work on it. */
 function Summary() {
   const { index, tiles } = useEditor((state) => sceneOf(shownDesign(state)));
+  const isCropping = useMode() === 'crop';
   const count = (number: number, thing: string) => `${number} ${thing}${number === 1 ? '' : 's'}`;
   return (
     <div className="sr-only">
       <p id="canvas-summary">
         {`${count(tiles.length, 'tile')} in ${count(index.design.groups.length, 'group')}`}
       </p>
-      <p id="canvas-help">
-        G selects the next group, the arrow keys move it, and R turns it. E picks one of its edges. Then the
-        arrow keys go to the edges that it fits, and Enter joins the two.
-      </p>
+      <p id="canvas-help">{isCropping ? CROPPING_HELP : TILES_HELP}</p>
     </div>
   );
 }

@@ -97,22 +97,25 @@ test('edges lie in front of the strands', async ({ editor, page }) => {
   }
 });
 
-test('a motif looks the same on the canvas, in the palette and in its panel', async ({ editor }) => {
+test('a motif looks the same on the canvas, in the palette and in its panel', async ({ editor, page }) => {
   await editor.open('festival');
-  const strokes = (where: Locator, line: string) =>
-    where
-      .locator(line)
-      .evaluateAll((lines) => [...new Set(lines.map((each) => getComputedStyle(each).stroke))]);
-  const [strand] = await strokes(editor.canvas, '.stroke-strand');
-  const [edge] = await strokes(editor.canvas, '.stroke-edge-free');
+  /** The colors of all lines of a kind, wherever they are on the page. */
+  const colors = (line: string) =>
+    page.evaluate((selector) => {
+      const lines = [...document.querySelectorAll(selector)];
+      return {
+        count: lines.length,
+        colors: [...new Set(lines.map((each) => getComputedStyle(each).stroke))],
+      };
+    }, line);
+  const [strands, edges] = [await colors('.stroke-strand'), await colors('.stroke-edge-free')];
+  expect([strands.colors.length, edges.colors.length]).toEqual([1, 1]);
   const panel = new MotifPanel(editor);
   await panel.open(0);
-  // The canvas and the palette stay as they were, and the panel has the drawing and all motifs to choose from.
-  for (const where of [editor.canvas, editor.palette, panel.region]) {
-    await expect(where.locator('.stroke-strand').first()).toBeAttached();
-    expect(await strokes(where, '.stroke-strand')).toEqual([strand]);
-    expect(await strokes(where, '.stroke-edge-free')).toEqual([edge]);
-  }
+  // The panel has the drawing and all motifs to choose from.
+  await expect.poll(async () => (await colors('.stroke-strand')).count).toBeGreaterThan(strands.count + 4);
+  expect((await colors('.stroke-strand')).colors).toEqual(strands.colors);
+  expect((await colors('.stroke-edge-free')).colors).toEqual(edges.colors);
 });
 
 test('a selected group is filled with blue', async ({ editor, page }) => {

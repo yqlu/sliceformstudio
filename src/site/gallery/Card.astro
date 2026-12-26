@@ -1,0 +1,46 @@
+---
+import Photo from '../Photo.astro';
+import type { Design } from './designs.ts';
+import { sheetOf, thumbnail } from './sheets.ts';
+
+/** A design in the list. Without a script, its photo leads to the large picture. */
+interface Props {
+  design: Design;
+  /** For what is in view when the page opens. */
+  eager: boolean;
+}
+
+const { design, eager } = Astro.props;
+const { id, title, year, description, shows, diagrams } = design;
+---
+
+<li id={id} data-card class="text-caption">
+  <a href={sheetOf(design).src} class="group relative block rounded-popup outline-offset-2">
+    <Photo
+      name={thumbnail(design)}
+      alt={`${title}: ${shows}`}
+      sizes="(width >= 90rem) 16.25rem, (width >= 80rem) 18vw, (width >= 64rem) 22vw, (width >= 48rem) 30vw, 45vw"
+      eager={eager}
+      class="rounded-popup"
+    />
+    <span
+      aria-hidden="true"
+      class="absolute inset-x-0 bottom-3 mx-auto w-fit rounded-control bg-popup px-2.5 py-1 text-body opacity-0 shadow-popup transition-opacity group-hover:opacity-100"
+    >
+      {diagrams === undefined ? 'Click to view larger image' : 'Click to view diagrams'}
+    </span>
+  </a>
+  <h3 class="mt-2.5 font-semibold">{title} ({year})</h3>
+  <p class="text-ink-muted">{description}</p>
+  {
+    diagrams !== undefined && (
+      <a
+        data-app
+        href={`/app.html?template=${id}&strips=true`}
+        class="text-accent underline underline-offset-4 hover:text-accent-hover"
+      >
+        View in app<span class="sr-only">: {title}</span>
+      </a>
+    )
+  }
+</li>

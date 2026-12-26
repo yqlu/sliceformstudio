@@ -10,7 +10,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { mkdir, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import sharp, { type Sharp } from 'sharp';
-import { PHOTO_SETS, type PhotoSet, PREVIEW } from './list.ts';
+import { PHOTO_SETS, type PhotoSet, PREVIEW, type Square } from './list.ts';
 import { cutsIn } from './sprites.ts';
 
 interface SizeInList {
@@ -28,7 +28,8 @@ const images = process.argv[2] ?? 'public/images';
 const OUT = 'static/photos';
 const LIST = 'src/site/photos.json';
 
-async function originalsOf({ from, only }: PhotoSet): Promise<readonly Original[]> {
+async function originalsOf({ from, only, widths }: PhotoSet): Promise<readonly Original[]> {
+  if ('squares' in from) return from.squares.map((square) => cut(square, Math.max(...widths)));
   const all = 'sheet' in from ? await inSheet(from.sheet) : await inFolder(from.folder);
   return only ? all.filter(({ name }) => only.includes(basename(name))) : all;
 }
@@ -51,11 +52,22 @@ async function inSheet(sheet: string): Promise<readonly Original[]> {
   }));
 }
 
+function cut({ name, of, part }: Square, side: number): Original {
+  return {
+    name,
+    picture: () => {
+      const file = sharp(join(images, of));
+      return (part ? file.extract(part) : file).resize({ width: side, height: side, fit: 'cover' });
+    },
+  };
+}
+
 async function make(
   { name, picture }: Original,
   wanted: readonly number[],
 ): Promise<readonly [name: string, SizeInList]> {
-  const { data, info } = await picture().toBuffer({ resolveWithObject: true });
+  // Otherwise it would be a JPEG again, and lose twice.
+  const { data, info } = await picture().png({ compressionLevel: 1 }).toBuffer({ resolveWithObject: true });
   const widths = [...new Set(wanted.map((width) => Math.min(width, info.width)))];
   await mkdir(join(OUT, name, '..'), { recursive: true });
   for (const width of widths) {

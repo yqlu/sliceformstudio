@@ -1,0 +1,233 @@
+---
+import { Maximize, Pencil, Scissors, Undo2, X } from 'lucide-react';
+import Clip from '../site/Clip.astro';
+import Layout from '../site/Layout.astro';
+import Photo from '../site/Photo.astro';
+import Picture from '../site/Picture.astro';
+import ButtonIcon from '../site/tutorial/ButtonIcon.astro';
+import Step from '../site/tutorial/Step.astro';
+import Video from '../site/tutorial/Video.astro';
+
+// What is in quotes here is on the screen, and tests/e2e/tutorial.spec.ts does all steps with these names.
+---
+
+<Layout
+  title="Tutorial"
+  description="The basic workflow of creating your own design in Sliceform Studio, step by step from the first tile to a paper model."
+  address="/tutorial.html"
+>
+  <div class="mx-auto max-w-page px-4 pt-10 column:px-6 column:pt-14">
+    <div class="prose">
+      <h1>Tutorial</h1>
+      <h2 class="mt-8">Video Introduction</h2>
+      <Video id="6A_qLrI-wOE" title="Introduction to Sliceform Studio" />
+      <p>
+        The video shows an earlier version of Sliceform Studio, and the steps below are for the present one.
+      </p>
+
+      <h2>Step-by-step guide</h2>
+      <p>
+        In this tutorial, you will walk through the basic workflow of creating your own design in Sliceform Studio.
+      </p>
+      <p>
+        The pictures show the app on a computer. On a phone, the panels from the left and right side are at the
+        bottom.
+      </p>
+    </div>
+
+    <div class="mt-10">
+      <Step number={1} name="Starting options">
+        <p>
+          The various options on the start page of <a href="/app.html">the app</a> allow you to play with many different
+          tile configurations. For now, pick the fourth option, “Octagons and squares”.
+        </p>
+        <Picture
+          slot="pictures"
+          name="tutorial/start"
+          alt="The start page with six tilings of regular tiles. The mouse is on the fourth, Octagons and squares."
+          eager
+        />
+      </Step>
+
+      <Step number={2} name="Populating the canvas">
+        <p>
+          The panel on the left is called the “palette”; the larger white area is called the “canvas”. Nine octagons
+          and four squares are on it already.
+        </p>
+        <p>
+          Drag an octagon and a square out from the palette onto the canvas, to the free space on the left of the
+          others.
+        </p>
+        <Clip
+          slot="pictures"
+          name="tutorial/palette"
+          alt="Someone drags an octagon and then a square from the palette to the canvas, next to the tiles that are there."
+        />
+      </Step>
+
+      <Step number={3} name="Joining tiles">
+        <p>
+          To join two tiles together, drag an edge from one tile over another. The edges should glow blue when you
+          drag, and then turn green when they snap together. Join your octagon to the left edge of the one in the top
+          left corner, and then your square to the gap below the two.
+        </p>
+        <p>
+          You can also drag an edge straight out from the palette. Add two more octagons and another square like this,
+          until your design has a fourth column.
+        </p>
+        <p>
+          You can break edges apart again by clicking on them. Red lines show what will come apart. To put it back
+          together, click <ButtonIcon icon={Undo2} name="Undo" /> at the top of the page.
+        </p>
+        <Clip
+          slot="pictures"
+          name="tutorial/joining"
+          alt="The octagon and the square are joined to the tiling by their edges. Two octagons and a square come straight from the palette, and the tiling has a fourth column. Then an octagon is broken off and put back."
+        />
+      </Step>
+
+      <Step number={4} name="Canvas control">
+        <p>
+          Drag the tiles to move them around the canvas; drag vertices to rotate them around. Tiles that are joined
+          stay together. Undo the rotation before you go on, so that your design is straight again.
+        </p>
+        <p>
+          Pan and zoom by dragging and scrolling on the canvas respectively. You can also reset the zoom level via the <ButtonIcon
+            icon={Maximize}
+            name="Zoom to fit"
+          /> and percent buttons on the bottom left corner of the canvas: one shows your whole design, the other goes to
+          100%.
+        </p>
+        <Clip
+          slot="pictures"
+          name="tutorial/canvas"
+          alt="The whole design is moved by one of its tiles and rotated by a vertex. Undo makes it straight again. Then the canvas is zoomed in, and a button at the bottom shows the whole design again."
+        />
+      </Step>
+
+      <Step number={5} name="Editing patterns">
+        <p>
+          Every tile already has a pattern inscribed in it. Click the <ButtonIcon icon={Pencil} name="Edit motif" /> button
+          beside each tile in the palette to launch the pattern editor.
+        </p>
+        <p>
+          In the pattern editor, you can select different motifs and drag sliders to change the parameters of each
+          motif. Begin with the octagon: keep the motif “Star”, set its “Angle” to 67.5 and its “Depth” to 3, and click
+          “Apply”. You can type the numbers, too. Now the lines run straight through the octagons.
+        </p>
+        <p>
+          The squares still have their old pattern, so there is a bend wherever a line enters a square. Open the
+          pattern editor of the square, select “Inferred” and click “Apply”. An inferred tile continues the lines of
+          the tiles around it.
+        </p>
+        <Fragment slot="pictures">
+          <Picture
+            name="tutorial/octagon"
+            alt="The pattern editor of the octagon, with the motif Star, an angle of 67.5° and a depth of 3. Straight lines cross in the octagons on the canvas."
+          />
+          <Picture
+            name="tutorial/square"
+            alt="The pattern editor of the square, with the motif Inferred. On the canvas, the lines of the octagons go on straight into the squares and meet there."
+          />
+        </Fragment>
+      </Step>
+
+      <Step number={6} name="Tracing strips">
+        <p>
+          Click on “Strips” on the top of the page. Note that Sliceform Studio magically traces the patterns through
+          the tiles to create interlaced strips.
+        </p>
+        <p>“Tiles” brings you back whenever you want to change something.</p>
+        <Picture
+          slot="pictures"
+          name="tutorial/strips"
+          alt="The same design as gray strips, which go over and under each other and form eight-pointed stars."
+        />
+      </Step>
+
+      <Step number={7} name="Assigning colors">
+        <p>
+          “Paint” strips with the selected color by clicking on them. At first, that is red. Use it for all strips that
+          run from side to side.
+        </p>
+        <p>
+          Then click “Other color” and use the color picker to pick out a blue. Paint all strips that run from top to
+          bottom with it.
+        </p>
+        <Picture
+          slot="pictures"
+          name="tutorial/colors"
+          alt="The strips that run from side to side are red, and those that run from top to bottom are blue. The list on the left has 18 red and 20 blue strips."
+        />
+      </Step>
+
+      <Step number={8} name="Export image">
+        <p>
+          You can export your digital design as a PNG or SVG image: click “Save picture” at the bottom left corner,
+          choose a format, and click “Save”.
+        </p>
+        <p>
+          The design itself is kept in this browser, and you find it on the start page. To have it as a file, which you
+          can also open on another computer, click “Save” at the top of the page.
+        </p>
+        <p>If you are not interested in paper assembly, you can stop here!</p>
+        <Picture
+          slot="pictures"
+          name="tutorial/save-picture"
+          alt="The dialog Save picture, with a preview, a name, and a choice of four sizes of PNG or SVG."
+        />
+      </Step>
+
+      <Step number={9} name="Exporting strip templates">
+        <p>
+          The strips you have painted show up under their color in the side panel on the left. Click on the <ButtonIcon
+            icon={Scissors}
+            name="Cutting template"
+          /> button to see the template of all the strips assigned that color. Choose the size of your paper under “Sheet”,
+          for example “A4”, and click “Download”. Do that for each color.
+        </p>
+        <p>
+          A click on the number of strips shows all strips of a color. You can drag them from a color to another to
+          reassign colors, or click on the <ButtonIcon icon={X} name="Take the color off" /> icons to unassign colors.
+        </p>
+        <Fragment slot="pictures">
+          <Picture
+            name="tutorial/template"
+            alt="The cutting template of the red strips: 18 strips below each other on a sheet of A4, with slits and folds. Below them are their number and sizes and the fields to change them."
+          />
+          <Picture
+            name="tutorial/list"
+            alt="The list of the blue strips, with a length and a cross for each. The canvas shows these strips in blue and all others in gray."
+          />
+        </Fragment>
+      </Step>
+
+      <Step number={10} name="Physical assembly">
+        <p>
+          These templates are optimized to be used for laser cutting or die cutting paper. The black lines are slits
+          where two intersecting strips can be slotted together, while the red lines represent creases where the strip
+          should be folded.
+        </p>
+        <Photo
+          slot="pictures"
+          name="tutorial/step10"
+          alt="Four strips of a cutting template, with a blue outline, short black slits from both sides, and red lines across"
+          sizes="(width >= 38rem) 37.5rem, 100vw"
+          class="mx-auto max-w-150"
+        />
+      </Step>
+    </div>
+
+    <div class="prose">
+      <aside>
+        <p>
+          <strong>Congrats!</strong> You have successfully completed the Sliceform Studio tutorial and know how to use
+          the most essential features. Now go and play more with <a href="/app.html">the app</a>, read <a
+            href="/docs.html">the docs</a
+          > for a more in-depth discussion of the various features, or visit <a href="/gallery.html">the gallery</a> for
+          ideas! Have fun!
+        </p>
+      </aside>
+    </div>
+  </div>
+</Layout>

@@ -1,0 +1,23 @@
+---
+import Heading from '../Heading.astro';
+
+/** A step of the tutorial, with its pictures beside the text, or below it if there is no room. */
+interface Props {
+  number: number;
+  name: string;
+}
+
+const { number, name } = Astro.props;
+---
+
+<section
+  class="grid gap-x-12 gap-y-6 border-line border-t py-10 wide:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] wide:py-14"
+>
+  <div class="prose">
+    <Heading level={3} id={`step-${number}`}>Step {number}: {name}</Heading>
+    <slot />
+  </div>
+  <div class="grid content-start gap-6 [&>*]:rounded-popup [&>*]:border [&>*]:border-line">
+    <slot name="pictures" />
+  </div>
+</section>

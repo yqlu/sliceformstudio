@@ -19,7 +19,7 @@ export function film(file: string) {
     ['-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', `${PICTURES_PER_SECOND}`, '-i', 'pipe:0'],
     // The size has to be even.
     ['-vf', 'crop=trunc(iw/2)*2:trunc(ih/2)*2:0:0', '-pix_fmt', 'yuv420p', '-an'],
-    ['-c:v', 'libvpx-vp9', '-crf', '42', '-b:v', '0', '-deadline', 'good', '-cpu-used', '1', '-row-mt', '1'],
+    ['-c:v', 'libvpx-vp9', '-crf', '50', '-b:v', '0', '-deadline', 'good', '-cpu-used', '1', '-row-mt', '1'],
     ['-g', '250', file],
   ];
   const writer = spawn(program(), options.flat(), { stdio: ['pipe', 'inherit', 'inherit'] });

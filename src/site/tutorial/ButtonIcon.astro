@@ -1,0 +1,20 @@
+---
+import type { LucideIcon } from 'lucide-react';
+
+/** A button of the app that has no text on it, in the middle of a sentence. */
+interface Props {
+  icon: LucideIcon;
+  /** What the app calls it when the mouse is on it. */
+  name: string;
+}
+
+const { icon: Icon, name } = Astro.props;
+---
+
+<span
+  role="img"
+  aria-label={name}
+  title={name}
+  class="inline-flex size-6 items-center justify-center rounded-control border border-field-line bg-table align-text-bottom"
+  ><Icon className="size-icon" aria-hidden /></span
+>

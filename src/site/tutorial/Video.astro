@@ -1,0 +1,46 @@
+---
+import { Play } from 'lucide-react';
+
+/** A video on YouTube. Nothing is loaded from there before someone plays it. Without a script, it is a link to it. */
+interface Props {
+  /** What YouTube calls it in its addresses. */
+  id: string;
+  title: string;
+}
+
+const { id, title } = Astro.props;
+---
+
+<a
+  href={`https://www.youtube.com/watch?v=${id}`}
+  data-video={id}
+  data-title={title}
+  class="group flex aspect-video w-full max-w-140 flex-col items-center justify-center gap-3 rounded-popup border border-line bg-table"
+>
+  <span
+    class="flex size-16 items-center justify-center rounded-full bg-accent text-on-accent transition-colors group-hover:bg-accent-hover"
+  >
+    <Play className="size-7 translate-x-0.5" aria-hidden />
+  </span>
+  <span class="font-medium">Play “{title}”</span>{' '}
+  <span class="text-caption text-ink-muted">This loads the video from YouTube.</span>
+</a>
+
+<script>
+  for (const link of document.querySelectorAll<HTMLAnchorElement>('[data-video]')) {
+    link.addEventListener('click', (event) => {
+      // Those who want it in a tab of its own get that.
+      if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+      event.preventDefault();
+      const player = document.createElement('iframe');
+      player.src = `https://www.youtube-nocookie.com/embed/${link.dataset.video}?autoplay=1`;
+      player.title = link.dataset.title ?? '';
+      player.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
+      player.width = '560';
+      player.height = '315';
+      player.className = 'block aspect-video h-auto w-full max-w-140 rounded-popup';
+      link.replaceWith(player);
+      player.focus();
+    });
+  }
+</script>

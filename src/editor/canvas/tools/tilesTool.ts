@@ -42,13 +42,14 @@ export function tilesTool(store: EditorStore): CanvasTool {
     if (isDouble) showPanel({ kind: 'motif', def: def.id });
   }
 
-  /** Whether the last click broke a join or a link. */
-  let hasBroken = false;
+  /** What the last click broke, if it broke anything. */
+  let justBroken: EdgeRef | null = null;
 
   function clickEdge(edge: EdgeRef, precision: Precision, isDouble: boolean): void {
-    // The second half of a double click was meant for what the first one broke. There can be a free edge now, or another join.
-    const isTooLate = isDouble && hasBroken;
-    hasBroken = false;
+    // The second half of a double click was meant for what the first one broke, and there can be a free edge now, or another
+    // join. It only counts if somebody was quick enough to undo that.
+    const isTooLate = isDouble && justBroken !== null && !index().partner(justBroken);
+    justBroken = null;
     if (isTooLate) return;
     const { select, switches, ...state } = store.getState();
     const selection = selectionOf(state);
@@ -65,7 +66,7 @@ export function tilesTool(store: EditorStore): CanvasTool {
       select({ kind: 'join', edge });
     } else if (!isDouble) {
       breakEdge(store, edge);
-      hasBroken = true;
+      justBroken = edge;
     }
   }
 

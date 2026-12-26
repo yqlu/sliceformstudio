@@ -4,6 +4,10 @@ Tracing finds the middle lines of the strips, and which strip is on top at each 
 
 Strips can also be so wide that they run into each other between crossings. Two principles and one rule say what happens then.
 
+Two settings lead there. **Strip width** makes gaps close. **Extension** makes the loose ends longer, up to 0.8 edges, so that they run into each other and into other strips. This was the hardest part of the app to get right, and many mistakes only showed when both were large.
+
+**This is only about the drawing on the screen and in pictures. It never changes a cutting template.** On real paper, strips stand on their edge and have no such width.
+
 ## The two principles
 
 1. **Strips get wider until they meet. Where they have met, neither goes any further.** This is for gaps, which are closed in by crossings on all sides. There, the white area gets smaller from all sides at the same speed. What has closed keeps its borders for good.
@@ -58,6 +62,15 @@ The order of strips is the one in which they are drawn, and has no meaning. The 
 - The drawing changes smoothly with the width. It doesn't depend on the widths before. In gaps, it doesn't depend on the order of the strips either.
 - Next to a gap that closed early, a strip looks narrower than elsewhere. Its borders over the next crossings are slightly slanted, because its two sides stopped at different widths. This is the price for the first principle.
 
+## What was tried before
+
+Each of these looks simpler than the rules above, and each went wrong. So don't go back to one of them.
+
+- **Every piece drawn alone, and cut by what lies on top of it.** The app from 2017 did that. Around a gap, each strip passes over the next one and the last one over the first, so no order is right for all of them. Once a gap had closed, the strips cut each other away there and opened it again.
+- **Dividing a gap by lines from the point where it closed.** The gap stayed closed, but the drawing jumped from one width to the next, and a strip that was wide enough went on into the gap behind.
+- **Treating loose ends like gaps, so that they meet halfway with a straight cut.** The owner of the project decided against it: one simply lies on top of the other. Which one can be arbitrary, as long as it isn't contradictory.
+- **Letting the weave decide at the last crossing of a loose end, and the order of the strips everywhere else.** That is the circle of A, B and C above. With 30 px and an extension of 0.8, 1,173 pairs of ends in 78 designs lay on each other both ways round. The three layers left 58, all of them small bits next to a crossing.
+
 ## Closing width
 
 The **closing width of a gap** is the strip width, as on the slider, at which nothing white is left of it. The **closing width of a design** is the smallest one of all its gaps. `closingWidths` in `outline.ts` gives them all. Loose ends that lie in a gap don't count.
@@ -99,5 +112,9 @@ Half a strip is 0.1 px wider than the settings say, so that strips touch those t
 - **Three strips that cross each other in a small triangle at the rim.** Each goes under the next one. If the strips are much wider than the triangle, each one is cut out of the next, and a white place can be left between them. That doesn't happen in any design here up to 30 px.
 - **Strips that go under and come back.** The strip on top is cut out of the lower one up to its next crossing. Behind that, the layers and the order decide. With very wide strips at a sharp angle, a bit of the lower one can show there.
 - **Borders over crossings with narrow gaps beside them** are straight, while the strips around them aren't. That can leave white slivers of up to 2 px².
+
+## When you change something here
+
+Look at widths up to 30 px and at extensions of 0, 0.3 and 0.8, and at both together, in many designs. Move the slider slowly too: nothing may jump, and what has closed may not open again. Good ones to start with are Festival, Lucky 7 (cropped), `starter/57` (pentagons and heptagons, where loose ends contradicted each other) and `starter/girih`.
 
 `tests/unit/traceClosedGaps.test.ts` checks the principles as properties, `traceLooseEnds.test.ts` the rule for everything else, and `traceWideStrips.test.ts` has designs that came out wrong once, all up to a width of 30 px. The recordings of the legacy app are compared with pieces drawn alone in `tests/support/oneByOne.ts`, because that is how it draws them.

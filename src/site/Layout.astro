@@ -1,7 +1,7 @@
 ---
 import './site.css';
 import Footer from './Footer.astro';
-import { PREVIEW } from './photos.ts';
+import Preview from './Preview.astro';
 import TopBar from './TopBar.astro';
 
 /** What all pages around the app have in common. */
@@ -34,20 +34,7 @@ const onSite = (path: string) => new URL(path, Astro.site).href;
       ) : (
         <>
           <link rel="canonical" href={onSite(address)} />
-          <meta property="og:type" content="website" />
-          <meta property="og:site_name" content="Sliceform Studio" />
-          <meta property="og:title" content={title ?? name} />
-          <meta property="og:description" content={description} />
-          <meta property="og:url" content={onSite(address)} />
-          {PREVIEW && (
-            <>
-              <meta property="og:image" content={onSite(PREVIEW.src)} />
-              <meta property="og:image:width" content={String(PREVIEW.width)} />
-              <meta property="og:image:height" content={String(PREVIEW.height)} />
-              <meta property="og:image:alt" content={PREVIEW.alt} />
-              <meta name="twitter:card" content="summary_large_image" />
-            </>
-          )}
+          <Preview title={title ?? name} description={description} address={address} />
         </>
       )
     }

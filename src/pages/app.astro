@@ -1,5 +1,9 @@
 ---
 import Editor from '../editor/Editor.tsx';
+import Preview from '../site/Preview.astro';
+
+const description =
+  'Design Islamic star patterns from tiles and turn them into paper strips to cut and weave.';
 ---
 <!doctype html>
 <html lang="en">
@@ -7,12 +11,11 @@ import Editor from '../editor/Editor.tsx';
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Editor – Sliceform Studio</title>
-    <meta
-      name="description"
-      content="Design Islamic star patterns from tiles and turn them into paper strips to cut and weave."
-    />
+    <meta name="description" content={description} />
     <meta name="theme-color" content="#f3f5f8" />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    {/* No address, because links to a design have more in theirs. */}
+    <Preview title="Sliceform Studio" {description} address={null} />
   </head>
   <body>
     <Editor client:only="react">

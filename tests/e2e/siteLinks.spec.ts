@@ -31,12 +31,13 @@ test.describe('every link of', () => {
   }
 });
 
-test('the picture for links on other sites is there', async ({ page, request }) => {
-  await page.goto('/');
-  const picture = page.locator('meta[property="og:image"]');
-  // The photos aren't in git, and without them there is none.
-  test.skip((await picture.count()) === 0, 'Run npm run photos first');
-  const { origin, pathname } = new URL((await picture.getAttribute('content')) ?? '');
-  expect(origin).toBe('https://www.sliceformstudio.com');
-  expect((await request.get(pathname)).headers()['content-type']).toBe('image/jpeg');
-});
+for (const address of ['/', '/app.html?template=festival'])
+  test(`the picture for links on other sites to ${address} is there`, async ({ page, request }) => {
+    await page.goto(address);
+    const picture = page.locator('meta[property="og:image"]');
+    // The photos aren't in git, and without them there is none.
+    test.skip((await picture.count()) === 0, 'Run npm run photos first');
+    const { origin, pathname } = new URL((await picture.getAttribute('content')) ?? '');
+    expect(origin).toBe('https://www.sliceformstudio.com');
+    expect((await request.get(pathname)).headers()['content-type']).toBe('image/jpeg');
+  });

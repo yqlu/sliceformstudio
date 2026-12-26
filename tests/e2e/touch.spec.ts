@@ -114,16 +114,14 @@ test('a tile comes from the palette with a finger, and a swipe along the palette
   await hasStopped(list);
   expect(await sizes(editor)).toEqual([]);
 
-  // The first one has left the strip with the swipe, at least in part.
-  const last = card(editor, 'Square').last();
-  await expect(last).toBeInViewport({ ratio: 1 });
-  const square = (await drawnOn(last)).middle;
+  // It is in view however far the swipe went, and those on both sides may not be.
+  const triangle = card(editor, 'Triangle');
   const { middle } = await editor.canvasBox();
-  await editor.touch([{ from: square, to: middle }]);
+  await editor.touch([{ from: (await drawnOn(triangle)).middle, to: middle }]);
   expect(far((await editor.tile(0)).middle, middle)).toBeLessThan(0.5);
   // Held by an edge, it is joined.
   const target = at((await editor.tile(0)).edges, 0);
-  const edge = at((await drawnOn(last)).edges, 2);
+  const edge = at((await drawnOn(triangle)).edges, 2);
   await editor.touch([{ from: edge, to: target }]);
   expect(await sizes(editor)).toEqual([2]);
 });

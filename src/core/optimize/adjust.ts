@@ -52,8 +52,8 @@ export interface BrokenTiles {
   readonly leaving: readonly TileDefId[];
 }
 
-/** How many sets of motifs have been tried. */
-export type Tries = Generator<number, Adjusted, void>;
+/** Pauses after each set of motifs that was tried. */
+export type Tries = Generator<void, Adjusted, void>;
 
 /** Motifs that were found, and how good they are. */
 interface Found {
@@ -73,20 +73,14 @@ interface Found {
 export function* adjustSteps({ design, relations, choices }: Task): Tries {
   const sorted = inOneOrder(design, relations).filter((relation) => canBeMeasured(design, relation));
   const wishes = wishesIn(design, sorted).map(({ wish }) => wish);
-  let tries = 0;
-  const counted = function* (steps: ReturnType<typeof search>) {
-    let step = steps.next();
-    for (; !step.done; step = steps.next()) yield ++tries;
-    return step.value;
-  };
-
+  const budget = { left: MAX_TRIES };
   const free = freePoints(design, wishes, choices);
-  let best = yield* counted(search(design, sorted, free));
+  let best = yield* search(design, sorted, free, budget);
   const helping = wishesIn(design, best.open)
     .flatMap(({ wish }) => pointsOfWish(design, wish).helping)
     .filter((point) => !includes(free, point) && choiceFor(choices, point) !== false);
   if (helping.length > 0) {
-    const more = yield* counted(search(design, sorted, withoutDoubles([...free, ...helping])));
+    const more = yield* search(design, sorted, withoutDoubles([...free, ...helping]), budget);
     if (isBetter(more, best)) best = more;
   }
   const start = judge(design, best.free, sorted);
@@ -94,9 +88,10 @@ export function* adjustSteps({ design, relations, choices }: Task): Tries {
 
   let isContradiction = false;
   if (sorted.length > 1) {
-    for (const relation of best.open) {
-      const alone = yield* counted(search(design, [relation], best.free));
-      isContradiction ||= isBetter(alone, judge(best.design, best.free, [relation]));
+    for (const relation of best.open.slice(0, MAX_TRIES_ALONE / TRIES_ALONE)) {
+      const alone = yield* search(design, [relation], best.free, { left: TRIES_ALONE });
+      isContradiction = isBetter(alone, judge(best.design, best.free, [relation]));
+      if (isContradiction) break;
     }
   }
   const helped = movedPoints(design, best).filter((point) => includes(helping, point));
@@ -113,16 +108,33 @@ export function* adjustSteps({ design, relations, choices }: Task): Tries {
   };
 }
 
+/**
+ * For everything that is tried to meet a list. Of 250 lists that could be met, 95 in 100 took fewer than 700, and the longest
+ * 1,869. The largest motifs take a millisecond for each.
+ */
+const MAX_TRIES = 2000;
+/** The same for each relation without the others, which only has to come a little closer than with them, and for all of those. */
+const TRIES_ALONE = 400;
+const MAX_TRIES_ALONE = 1200;
+
+/** How many tries are left. */
+interface Budget {
+  left: number;
+}
+
 /** All relations at once. If that doesn't meet them all, it also starts from where a list ends that grows one by one. */
 function* search(
   design: Design,
   relations: readonly Relation[],
   free: readonly FreeVariable[],
+  budget: Budget,
 ): Generator<void, Found, void> {
-  const atOnce = judge(yield* run(design, relations, free), free, relations);
+  const atOnce = judge(yield* run(design, relations, free, budget), free, relations);
   if (atOnce.open.length === 0 || relations.length < 2) return atOnce;
   let grown = design;
-  for (const last of relations.keys()) grown = yield* run(grown, relations.slice(0, last + 1), free);
+  for (const last of relations.keys()) {
+    grown = yield* run(grown, relations.slice(0, last + 1), free, budget);
+  }
   const oneByOne = judge(grown, free, relations);
   return isBetter(oneByOne, atOnce) ? oneByOne : atOnce;
 }
@@ -131,11 +143,16 @@ function* run(
   design: Design,
   relations: readonly Relation[],
   free: readonly FreeVariable[],
+  budget: Budget,
 ): Generator<void, Design, void> {
+  if (budget.left <= 0) return design;
   const constraints = wishesIn(design, relations).map(({ wish }) => asConstraint(wish, free));
-  const steps = optimizeSteps(design, constraints);
+  const steps = optimizeSteps(design, constraints, budget.left);
   let step = steps.next();
-  for (; !step.done; step = steps.next()) yield;
+  for (; !step.done; step = steps.next()) {
+    budget.left -= 1;
+    yield;
+  }
   return step.value.ok ? withMotifs(design, step.value.value.motifs) : design;
 }
 

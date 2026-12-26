@@ -10,13 +10,15 @@ const PAUSE = 100;
 self.onmessage = ({ data }: MessageEvent<Task>) => {
   const report = (message: Report) => self.postMessage(message);
   let last = performance.now();
+  let tries = 0;
   const steps = adjustSteps(data);
   let step = steps.next();
   for (; !step.done; step = steps.next()) {
+    tries += 1;
     const now = performance.now();
     if (now - last < PAUSE) continue;
     last = now;
-    report({ tries: step.value });
+    report({ tries });
   }
   report({ result: step.value });
 };

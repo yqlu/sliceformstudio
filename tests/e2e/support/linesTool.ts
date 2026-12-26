@@ -2,7 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import { defined } from '../../../src/core/brand.ts';
 import { distanceToSegment } from '../../../src/core/geometry/segment.ts';
 import { apply, invert, type Point } from '../../../src/core/geometry/space.ts';
-import { alongEdge, distance, type Line } from '../../../src/core/geometry/vector.ts';
+import { alongEdge, type Line } from '../../../src/core/geometry/vector.ts';
 import type { Design } from '../../../src/core/model/design.ts';
 import { indexDesign } from '../../../src/core/model/designIndex.ts';
 import { isDrawn } from '../../../src/core/model/tile.ts';
@@ -22,6 +22,8 @@ export class LinesTool {
   readonly column: Locator;
   readonly list: Locator;
   readonly #editor: EditorPage;
+  /** Taps and drags with a finger, and not with the mouse. The view still moves with the mouse. */
+  usesFinger = false;
 
   constructor(editor: EditorPage) {
     this.#editor = editor;
@@ -111,20 +113,58 @@ export class LinesTool {
     throw new Error('The line can’t be brought into view');
   }
 
-  /** Clicks a line where no other one is near, and then drags its ends if only a part of it is wanted. */
-  async pick(design: Design, segment: SegmentRef): Promise<void> {
-    const whole = wholeLine(design, segment);
+  /** Puts the mouse on a line where no other one is near. */
+  async point(design: Design, line: SegmentRef): Promise<Place> {
+    const whole = wholeLine(design, line);
     await this.show(design, whole);
-    const at = placeOnlyOn(design, whole);
-    const { x, y } = (await this.#toWindow())(at);
-    await this.page.mouse.click(x, y);
-    const ends = placeOf(indexDesign(design), whole);
-    const wanted = placeOf(indexDesign(design), segment);
-    for (const i of [0, 1] as const) {
-      if (distance(ends[i], wanted[i]) < 0.01) continue;
-      const toWindow = await this.#toWindow();
-      await this.#editor.drag(toWindow(ends[i]), toWindow(wanted[i]));
-    }
+    const place = (await this.#toWindow())(placeOnlyOn(design, whole));
+    if (!this.usesFinger) await this.page.mouse.move(place.x, place.y);
+    return place;
+  }
+
+  /** Clicks a line, and then drags its ends if only a part of it is wanted. */
+  async pick(design: Design, segment: SegmentRef): Promise<void> {
+    const place = await this.point(design, segment);
+    await this.#press(place);
+    const whole = wholeLine(design, segment);
+    if (segment.from !== whole.from)
+      await this.#dragEnd(design, whole, 'from', { ...whole, from: segment.from });
+    if (segment.to !== whole.to) await this.#dragEnd(design, whole, 'to', { ...whole, to: segment.to });
+  }
+
+  /** Drags the later end of a picked line to another place on it. */
+  async dragEnd(
+    design: Design,
+    line: SegmentRef,
+    to: number,
+    meanwhile?: () => Promise<void>,
+  ): Promise<void> {
+    await this.#dragEnd(design, line, 'to', { ...line, to }, meanwhile);
+  }
+
+  async #dragEnd(
+    design: Design,
+    line: SegmentRef,
+    end: 'from' | 'to',
+    wanted: SegmentRef,
+    meanwhile?: () => Promise<void>,
+  ): Promise<void> {
+    const [index, toWindow] = [indexDesign(design), await this.#toWindow()];
+    const placeIn = (segment: SegmentRef) => toWindow(placeOf(index, segment)[end === 'from' ? 0 : 1]);
+    const [from, to] = [placeIn(line), placeIn(wanted)];
+    if (this.usesFinger) await this.#editor.touch([{ from, to }]);
+    else await this.#editor.drag(from, to, meanwhile ? { meanwhile } : {});
+  }
+
+  /** On a point that is there. */
+  async tapEnd(design: Design, line: SegmentRef, end: 'from' | 'to'): Promise<void> {
+    await this.show(design, line);
+    const toWindow = await this.#toWindow();
+    await this.#press(toWindow(placeOf(indexDesign(design), line)[end === 'from' ? 0 : 1]));
+  }
+
+  #press({ x, y }: Place): Promise<void> {
+    return this.usesFinger ? this.page.touchscreen.tap(x, y) : this.page.mouse.click(x, y);
   }
 
   /** Makes a point filled or hollow, with a click if it isn't already. */

@@ -59,11 +59,11 @@ export function AdjustMarks() {
   const moving = pointed ? [pointed.variable] : toMove ? pointsOn(design, toMove) : [];
   return (
     <g className="fill-none">
-      {isList && <OldLines />}
-      {isList && <BrokenMarks />}
+      {pick.picked.length === 0 && <OldLines />}
+      {pick.picked.length === 0 && <BrokenMarks />}
       <MovedLines index={index} points={moving} />
       <Lines index={index} lines={inBlue} look={PICKED} />
-      {line && <Lines index={index} lines={[line]} look={HOVERED} />}
+      {line && !isPicked(line, lines) && <Lines index={index} lines={[line]} look={HOVERED} />}
       {lineOfKeys && (
         <>
           <Lines index={index} lines={[lineOfKeys]} look={AROUND_KEYS} />
@@ -88,8 +88,9 @@ export function AdjustMarks() {
   );
 }
 
-const isPicked = ({ strand, from }: SegmentRef, lines: readonly SegmentRef[]): boolean =>
-  lines.some((other) => sameStrand(other.strand, strand) && other.from >= from);
+/** Whether one of these is on a line, or on a part of it. */
+const isPicked = ({ strand, from, to }: SegmentRef, lines: readonly SegmentRef[]): boolean =>
+  lines.some((other) => sameStrand(other.strand, strand) && from <= other.from && other.to <= to);
 const sameStrand = (a: StrandRef, b: StrandRef): boolean => a.tile === b.tile && a.strand === b.strand;
 
 /** Tiles that the last run has broken. */

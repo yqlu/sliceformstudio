@@ -42,7 +42,7 @@ const WISHES = [0, 1].flatMap((at) => {
 const atOnce: Start = (task, { onTries, onResult }) => {
   const steps = adjustSteps(task);
   let step = steps.next();
-  for (; !step.done; step = steps.next()) onTries(step.value);
+  for (; !step.done; step = steps.next()) onTries(1);
   onResult(step.value);
   return () => {};
 };

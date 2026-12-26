@@ -28,6 +28,7 @@ export interface OptimizeProgress {
 export function* optimizeSteps(
   design: Design,
   constraints: readonly Constraint[],
+  maxTries = MAX_TRIES,
 ): Generator<OptimizeProgress, Result<Optimized, OptimizeError>, void> {
   const objective = createObjective(design, constraints);
   if (!objective.ok) return objective;
@@ -43,14 +44,14 @@ export function* optimizeSteps(
     previous = best.total;
     const search = powell(best.at ?? start, PRECISION);
     let step = search.next();
-    while (!step.done && tried < MAX_TRIES) {
+    while (!step.done && tried < maxTries) {
       const { misfit, total } = scoreAt(step.value);
       if (misfit < before.misfit - NOISE && total < best.total) best = { at: step.value, total };
       tried += 1;
       yield { tried, best: best.total };
       step = search.next(total);
     }
-  } while (best.total < previous - PRECISION && tried < MAX_TRIES);
+  } while (best.total < previous - PRECISION && tried < maxTries);
   return ok((best.at && resultAt(best.at)) ?? { motifs: [], constraints });
 }
 

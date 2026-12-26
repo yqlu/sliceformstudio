@@ -32,7 +32,7 @@ function adjust(task: Task): Adjusted & { readonly tries: number; readonly desig
   const steps = adjustSteps(task);
   let tries = 0;
   let step = steps.next();
-  for (; !step.done; step = steps.next()) tries = step.value;
+  for (; !step.done; step = steps.next()) tries += 1;
   return { ...step.value, tries, design: withMotifs(task.design, step.value.motifs) };
 }
 const offIn = (design: Design, relations: readonly Relation[]): readonly number[] =>

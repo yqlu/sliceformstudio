@@ -53,6 +53,32 @@ for (const name of TOOLS) {
   });
 }
 
+test('the canvas has its width from the start, also while the column of a tool is still on its way', async ({
+  editor,
+  page,
+}) => {
+  let letThrough = () => {};
+  const isLetThrough = new Promise<void>((done) => {
+    letThrough = done;
+  });
+  await page.route(/(AdjustColumn|CropColumn|StripsColumn)\.[^/]+\.js$/, async (route) => {
+    await isLetThrough;
+    await route.continue();
+  });
+  await editor.openText(DESIGN);
+  const { x, width } = await editor.canvasBox();
+  for (const name of [...TOOLS, 'Strips']) {
+    await editor.button(name).click();
+    await expect(editor.palette).toBeHidden();
+    expect(await editor.canvasBox()).toMatchObject({ x, width });
+    await editor.button('Tiles').click();
+  }
+  await editor.button('Crop').click();
+  letThrough();
+  await expect(page.getByRole('region', { name: 'Crop', exact: true })).toBeVisible();
+  expect(await editor.canvasBox()).toMatchObject({ x, width });
+});
+
 test('without tiles on the canvas, the tools wait and say why', async ({ editor, page }) => {
   await editor.openText(savedText(design([SQUARE])));
   const reason = page.getByText('Put tiles on the canvas first');

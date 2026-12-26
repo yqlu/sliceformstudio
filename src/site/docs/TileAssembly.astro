@@ -1,5 +1,6 @@
 ---
 import { Copy, EllipsisVertical, Maximize, Redo2, Trash2, Undo2 } from 'lucide-react';
+import ButtonIcon from '../ButtonIcon.astro';
 import Clip from '../Clip.astro';
 import Heading from '../Heading.astro';
 import Picture from '../Picture.astro';
@@ -87,10 +88,8 @@ const clip = 'rounded-popup border border-line';
 <Heading level={4} id="planar">Joining edges without moving tiles</Heading>
 <aside>
   <p>
-    This feature is experimental. To access it, turn on “Join edges without moving tiles” in the menu <Icon
-      of={EllipsisVertical}
-      name="More options"
-    /> at the end of the top bar.
+    This feature is experimental. To access it, turn on “Join edges without moving tiles” in the
+    menu <ButtonIcon icon={EllipsisVertical} name="More options" /> at the end of the top bar.
   </p>
 </aside>
 <p>
@@ -101,8 +100,9 @@ const clip = 'rounded-popup border border-line';
 </p>
 <p>
   This is useful for creating non-planar configurations like cylinders, polyhedra and other configurations where edges are
-  identified in topologically interesting ways. Refer to <a href="/gallery.html">Rampart or Planetarium in the gallery</a> as
-  examples of this.
+  identified in topologically interesting ways. Refer to <a href="/gallery.html#rampart">Rampart</a> or <a
+    href="/gallery.html#planetarium">Planetarium</a
+  > in the gallery as examples of this.
 </p>
 <p>
   Tiles that are joined like this can still be moved on their own, and a click on such an edge breaks only that one join. A
@@ -130,10 +130,8 @@ const clip = 'rounded-popup border border-line';
   <figcaption>Using the copy feature to rapidly assemble a large symmetric configuration.</figcaption>
 </figure>
 <p>
-  To remove all tiles from the canvas at once, use “Clear the canvas” in the menu <Icon
-    of={EllipsisVertical}
-    name="More options"
-  />. The palette stays as it is.
+  To remove all tiles from the canvas at once, use “Clear the canvas” in the
+  menu <ButtonIcon icon={EllipsisVertical} name="More options" />. The palette stays as it is.
 </p>
 
 <Heading level={3} id="undo">Undo and redo</Heading>

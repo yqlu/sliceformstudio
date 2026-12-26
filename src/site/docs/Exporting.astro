@@ -1,5 +1,6 @@
 ---
 import { EllipsisVertical, ImageDown, Scissors } from 'lucide-react';
+import ButtonIcon from '../ButtonIcon.astro';
 import Heading from '../Heading.astro';
 import Picture from '../Picture.astro';
 import Icon from './Icon.astro';
@@ -20,8 +21,8 @@ const TYPED = '[[[10,20,30,40],[10,20,30,40]],[[15,25,35,45],[45,35,25,15]]]';
 
 <Heading level={3} id="exportStrip">Export strips</Heading>
 <p>
-  The strips are categorized by the colors you assigned. You can click on the <Icon of={Scissors} name="Cutting template" /> button
-  beside each color to display the cutting template corresponding to the strips assigned that color. The strips that
+  The strips are categorized by the colors you assigned. You can click on
+  the <ButtonIcon icon={Scissors} name="Cutting template" /> button beside each color to display the cutting template corresponding to the strips assigned that color. The strips that
   aren’t painted have one too.
 </p>
 <p>
@@ -54,8 +55,8 @@ const TYPED = '[[[10,20,30,40],[10,20,30,40]],[[15,25,35,45],[45,35,25,15]]]';
   Some users have requested the use of Sliceform Studio’s strip generation capabilities independent of the pattern
   generation or tracing features. If you have a particular sliceform in mind which you have already calculated the dimensions
   of each strip for, you can type them in on the page <a href="/strips.html">Strips from typed lengths</a> to generate the
-  corresponding strips. In the app, it is in the menu <Icon of={EllipsisVertical} name="More options" /> at the end of the top
-  bar.
+  corresponding strips. In the app, it is in the
+  menu <ButtonIcon icon={EllipsisVertical} name="More options" /> at the end of the top bar.
 </p>
 <p>The input format is an array of strips, where:</p>
 <ul>
@@ -67,4 +68,4 @@ const TYPED = '[[[10,20,30,40],[10,20,30,40]],[[15,25,35,45],[45,35,25,15]]]';
   <TypedStrips text={TYPED} />
   <figcaption>SVG corresponding to input: <code>{TYPED}</code></figcaption>
 </figure>
-<p>See <a href="/gallery.html">Sunflower in the gallery</a> for an example of an artwork that used this feature.</p>
+<p>See <a href="/gallery.html#sunflower">Sunflower in the gallery</a> for an example of an artwork that used this feature.</p>

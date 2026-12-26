@@ -1,8 +1,8 @@
 ---
-import { Pencil } from 'lucide-react';
+import { Pencil, X } from 'lucide-react';
+import ButtonIcon from '../ButtonIcon.astro';
 import Heading from '../Heading.astro';
 import Picture from '../Picture.astro';
-import Icon from './Icon.astro';
 import Matching from './Matching.astro';
 ---
 
@@ -86,11 +86,11 @@ import Matching from './Matching.astro';
 </p>
 <p>
   The list is not just informational, but also provides an alternate way to edit the color assignments of strips. Click on
-  the × beside a strip label to unassign colors; the strip will fade back to neutral grey. You can also drag strip labels to
+  the <ButtonIcon icon={X} name="Take the color off" /> beside a strip label to unassign colors; the strip will fade back to
+  neutral grey. You can also drag strip labels to
   another color (equivalent to clicking on that strip to paint it another color), or drag to reorder strips within the same
-  color (no difference aesthetically, but this affects the order in the cutting template). With the <Icon of={Pencil}
-    name="Change"
-  /> button beside a color, you give all of its strips another one.
+  color (no difference aesthetically, but this affects the order in the cutting template). With
+  the <ButtonIcon icon={Pencil} name="Change" /> button beside a color, you give all of its strips another one.
 </p>
 
 <Heading level={3} id="colorRules">How strips keep their color</Heading>

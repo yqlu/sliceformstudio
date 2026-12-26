@@ -2,10 +2,10 @@
 import { Pencil } from 'lucide-react';
 import { degrees } from '../../core/brand.ts';
 import { defaultMotif } from '../../core/pattern/parameters.ts';
+import ButtonIcon from '../ButtonIcon.astro';
 import Heading from '../Heading.astro';
 import Picture from '../Picture.astro';
 import CustomMotif from './CustomMotif.astro';
-import Icon from './Icon.astro';
 import Three from './Three.astro';
 import TileFigure from './TileFigure.astro';
 import Tiling from './Tiling.astro';
@@ -19,8 +19,8 @@ const RAYS = { angle: degrees(70), offset: 0.3 };
 
 <Heading level={2} id="patternDesign">Pattern design</Heading>
 <p>
-  Each tile in the palette has an associated <Icon of={Pencil} name="Edit motif" /> button beside it. Click on this to bring
-  up the pattern editor for that tile. A double-click on a tile on the canvas does the same.
+  Each tile in the palette has an associated <ButtonIcon icon={Pencil} name="Edit motif" /> button beside it. Click on this
+  to bring up the pattern editor for that tile. A double-click on a tile on the canvas does the same.
 </p>
 <figure>
   <Picture

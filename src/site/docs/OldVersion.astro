@@ -1,7 +1,7 @@
 ---
 import { EllipsisVertical } from 'lucide-react';
+import ButtonIcon from '../ButtonIcon.astro';
 import Heading from '../Heading.astro';
-import Icon from './Icon.astro';
 ---
 
 <Heading level={2} id="oldVersion">If you know the old version</Heading>
@@ -10,10 +10,8 @@ import Icon from './Icon.astro';
   <li>
     “Edit tiles and patterns” is now “Tiles”, and “Trace and export strips” is “Strips”. The palette is on the left. It has its
     “Add tile” button above it, and “Crop” and “Adjust lines” below. “Copy” and “Delete” are at the bottom of the canvas once
-    something is selected, and “Clear All” is “Clear the canvas” in the menu <Icon
-      of={EllipsisVertical}
-      name="More options"
-    /> at the end of the top bar.
+    something is selected, and “Clear All” is “Clear the canvas” in the
+    menu <ButtonIcon icon={EllipsisVertical} name="More options" /> at the end of the top bar.
   </li>
   <li>
     The “Beta features” button is gone. <a href="#cropping">Cropping</a> and <a href="#infer">inferred motifs</a> are always

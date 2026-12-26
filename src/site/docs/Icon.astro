@@ -1,15 +1,11 @@
 ---
 import type { LucideIcon } from 'lucide-react';
 
-/** The picture of a button in running text. Its name is next to it, or in `name` if the button shows none. */
+/** The picture on a button, before the name of the button in running text. A button without a name is a ButtonIcon. */
 interface Props {
   of: LucideIcon;
-  name?: string;
 }
-const { of: Drawing, name } = Astro.props;
+const { of: Drawing } = Astro.props;
 ---
 
-<Drawing
-  className="inline size-[1.125em] align-[-0.1875em]"
-  {...name ? { role: 'img', 'aria-label': name } : { 'aria-hidden': true }}
-/>
+<Drawing className="inline size-[1.125em] align-[-0.1875em]" aria-hidden />

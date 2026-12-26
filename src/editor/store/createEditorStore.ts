@@ -6,17 +6,18 @@ import { identity } from '../../core/geometry/space.ts';
 import { type Design, EMPTY_DESIGN } from '../../core/model/design.ts';
 import { withHiddenApart } from '../../core/trace/settleColors.ts';
 import { commandMessage, ONLY_STRIPS_CHANGED } from '../text/messages.ts';
+import { NO_RELATIONS } from './adjusting.ts';
 import {
   type Draft,
   type EditorState,
   type Notice,
   type Panel,
   type Switches,
-  sameTiles,
   selectionOf,
 } from './editorState.ts';
-import { afterChange, type ModeKind, NOTHING, type Selection, startOf, withSelection } from './mode.ts';
+import { afterChange, NOTHING, type Selection, SHOWN_IN, startOf, withSelection } from './mode.ts';
 import { sameStrips } from './sameStrips.ts';
+import { sameTiles } from './sameTiles.ts';
 
 /** Steps share what didn't change, but each join in a large design makes new lists of all its tiles. */
 const MAX_UNDO_STEPS = 200;
@@ -87,10 +88,10 @@ export function createEditorStore(newId: () => string): EditorStore {
     const goTo = (design: Design) => {
       const { design: before, draft } = get();
       const next = withDesign(design);
-      const here = next.mode.kind;
+      const here = SHOWN_IN[next.mode.kind];
       const there = here === 'tiles' ? 'strips' : 'tiles';
       if (!looksSame[here](before, design) || looksSame[there](before, design)) return next;
-      if (!draft?.unsaved) return { ...next, mode: startOf(there), panel: null };
+      if (!draft?.unsaved) return { ...next, mode: startOf(there, design), panel: null };
       // Whoever changes a motif would lose the panel.
       return { ...next, notice: nextNotice(next.notice, { tone: 'info', text: ONLY_STRIPS_CHANGED }) };
     };
@@ -107,7 +108,8 @@ export function createEditorStore(newId: () => string): EditorStore {
       template: null,
       opened: 0,
       view: identity(),
-      mode: startOf('tiles'),
+      mode: startOf('tiles', EMPTY_DESIGN),
+      adjusting: NO_RELATIONS,
       brush: FIRST_BRUSH,
       draft: null,
       preview: null,
@@ -189,7 +191,8 @@ export function createEditorStore(newId: () => string): EditorStore {
       open: (design, fileName, { keptAs = null, isSaved = true, template = null, mode = 'tiles' } = {}) =>
         set(({ opened }) => ({
           ...withDesign(design, NOTHING),
-          mode: startOf(mode),
+          mode: startOf(mode, design),
+          adjusting: NO_RELATIONS,
           brush: firstBrushFor(design),
           draft: null,
           preview: null,
@@ -214,9 +217,19 @@ export function createEditorStore(newId: () => string): EditorStore {
 
       setMode: (kind) => {
         if (get().mode.kind === kind || get().draft?.apply() === false) return;
-        set(({ notice }) => ({ mode: startOf(kind), panel: null, notice: withoutRefusal(notice) }));
+        set(({ design, notice, ...state }) => ({
+          mode: startOf(kind, design, selectionOf(state)),
+          panel: null,
+          notice: withoutRefusal(notice),
+        }));
       },
       pickStrip: (picked) => set(({ mode }) => (mode.kind === 'strips' ? { mode: { ...mode, picked } } : {})),
+      pickLines: (pick) =>
+        set(({ mode, notice }) =>
+          mode.kind === 'adjust' ? { mode: { ...mode, ...pick }, notice: withoutRefusal(notice) } : {},
+        ),
+      setAdjusting: (change) => set(({ adjusting }) => ({ adjusting: { ...adjusting, ...change } })),
+      aimCrop: (place) => set(({ mode }) => (mode.kind === 'crop' ? { mode: { ...mode, ...place } } : {})),
       setBrush: (brush) => set({ brush }),
       select: (selection) =>
         set(({ mode, design, notice }) => ({
@@ -227,7 +240,7 @@ export function createEditorStore(newId: () => string): EditorStore {
       showPanel: (panel) =>
         set(({ design, mode, notice }) => ({
           panel: keepPanel(panel, design),
-          mode: panel?.kind === 'motif' && mode.kind !== 'tiles' ? startOf('tiles') : mode,
+          mode: panel?.kind === 'motif' && mode.kind !== 'tiles' ? startOf('tiles', design) : mode,
           notice: withoutRefusal(notice),
         })),
       setSwitch: (name, isOn) => set(({ switches }) => ({ switches: { ...switches, [name]: isOn } })),
@@ -240,8 +253,8 @@ export function createEditorStore(newId: () => string): EditorStore {
   });
 }
 
-/** Whether two states of a design can't be told apart in a mode. */
-const looksSame: Readonly<Record<ModeKind, (a: Design, b: Design) => boolean>> = {
+/** Whether two states of a design can't be told apart, by what the canvas shows. */
+const looksSame = {
   tiles: sameTiles,
   strips: sameStrips,
 };

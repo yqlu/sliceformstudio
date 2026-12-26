@@ -6,7 +6,13 @@ import { layOutStrips } from '../../../src/core/trace/cutTemplate.ts';
 import { fromMm } from '../../../src/core/trace/paper.ts';
 import type { StripLengths } from '../../../src/core/trace/strip.ts';
 import { fileNameFrom } from '../../../src/editor/files/fileName.ts';
-import { fittingMessage, problemMessage, problemsOf } from '../../../src/editor/strips/template/problems.ts';
+import {
+  ADVICE_FOR_DESIGN,
+  ADVICE_FOR_TYPED,
+  fittingMessage,
+  problemMessage,
+  problemsOf,
+} from '../../../src/editor/strips/template/problems.ts';
 import { rulerTicks } from '../../../src/editor/strips/template/rulerTicks.ts';
 import { COMMON_SHEETS, commonSheet, lyingLike } from '../../../src/editor/strips/template/sheets.ts';
 import { rangeInMm, shownMm } from '../../../src/editor/strips/template/sizes.ts';
@@ -140,9 +146,9 @@ describe('problems', () => {
   const settings = { ...DEFAULT_SETTINGS, widthFactor: 1, printWidth: 300, printHeight: 100 };
   const short: StripLengths = [[20, 100]];
   const long: StripLengths = [[200, 154.33]];
-  const said = (strips: readonly StripLengths[], changed = settings) =>
+  const said = (strips: readonly StripLengths[], changed = settings, advice = ADVICE_FOR_DESIGN) =>
     problemsOf(layOutStrips(strips, changed), changed).map((problem) =>
-      problemMessage(problem, strips.length),
+      problemMessage(problem, strips.length, advice),
     );
 
   test('there are none if everything fits', () => {
@@ -213,6 +219,18 @@ describe('problems', () => {
     expect(said([near, [[20, 0.3, 30]]], { ...settings, widthFactor: 0.3 })).toEqual([
       expect.stringContaining('three strips cross at one point'),
     ]);
+  });
+
+  test('what helps typed strips has nothing to do with a design', () => {
+    const typed = (strip: StripLengths, changed = {}) =>
+      said([strip, strip, strip, strip], { ...settings, printHeight: 40, ...changed }, ADVICE_FOR_TYPED);
+    const all = [...typed([[20, 5, 30]], { widthFactor: 0.3 }), ...typed([[20, 0, 30]]), ...typed([[0, 20]])];
+    // Each one also has too many strips.
+    expect(all).toHaveLength(6);
+    for (const message of all) {
+      expect(message).toMatch(/\.$/);
+      expect(message).not.toMatch(/motif|color|extension/);
+    }
   });
 
   test('slits at the very end of the paper', () => {

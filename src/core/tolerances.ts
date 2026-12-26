@@ -130,6 +130,15 @@ export const MEANT_TO_TOUCH = 5;
 /** px. Two strands that are at most this far apart, for longer than the other number, run in the same place. */
 export const ON_EACH_OTHER = { apart: 0.1, along: APART } as const;
 
+/**
+ * A relation between lines that is less off than this is met. 0.05 px are 0.014 mm on paper, a strip only gets a crease from 0.6
+ * degrees on, and a ratio of lengths that is off by this changes an edge by 0.05 px.
+ */
+export const MET = { px: 0.05, degrees: 0.05, ratio: 0.05 / EDGE } as const;
+
+/** What relations have to come closer in all, by weight, to be worth moving more lines or going another way. In px and degrees. */
+export const WORTHWHILE = 0.05;
+
 /** How far things may move when a file with rounded positions gets exact ones. */
 export const RECOGNIZE = {
   /** px, for corners of tiles. */

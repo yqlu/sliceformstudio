@@ -77,15 +77,48 @@ describe('in each mode', () => {
     'Take the color off the strip',
     'Let go of the strip',
   ];
+  const IN_CROP = [
+    'Go to the next place',
+    'Go to the previous place',
+    'Go to the next place left',
+    'Go to the next place right',
+    'Go to the next place up',
+    'Go to the next place down',
+    'Crop as far as here',
+    'Take this corner away',
+    'Let go of the place',
+  ];
+  const IN_TOOLS = ['Done'];
+  const ON_LINES = [
+    'Go to the next line',
+    'Go to the previous line',
+    'Go to the line on the left',
+    'Go to the line on the right',
+    'Go to the line above',
+    'Go to the line below',
+    'Go to the next point or end',
+    'Go to the previous point or end',
+    'Pick the line, or change what the point may do',
+    'Let go of the last line',
+    'Let go of all lines',
+  ];
   const labelsIn = (mode: ModeKind) =>
     ACTIONS.filter((action) => existsIn(mode, action)).map(({ label }) => label);
 
-  test('all actions but those for strips exist while tiles are placed', () => {
-    const others = ACTIONS.map(({ label }) => label).filter((label) => !ON_STRIPS.includes(label));
+  test('all actions but those for strips and tools exist while tiles are placed', () => {
+    const elsewhere = [...ON_STRIPS, ...IN_CROP, ...ON_LINES, ...IN_TOOLS];
+    const others = ACTIONS.map(({ label }) => label).filter((label) => !elsewhere.includes(label));
     expect(labelsIn('tiles')).toEqual(others);
   });
 
   test('nothing that changes tiles exists while strips are shown', () => {
     expect(labelsIn('strips').sort()).toEqual([...EVERYWHERE, ...ON_STRIPS].sort());
+  });
+
+  test.each([
+    ['adjust', ON_LINES],
+    ['crop', IN_CROP],
+  ] as const)('nothing that moves tiles exists in the tool "%s"', (tool, own) => {
+    expect(labelsIn(tool).sort()).toEqual([...EVERYWHERE, ...IN_TOOLS, ...own].sort());
   });
 });

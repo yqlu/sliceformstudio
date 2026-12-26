@@ -1,8 +1,8 @@
-import { assertNever, defined, err, ok, type Result, type TileDefId } from '../brand.ts';
+import { defined, err, ok, type Result, type TileDefId } from '../brand.ts';
 import type { Design } from '../model/design.ts';
 import { indexDesign } from '../model/designIndex.ts';
 import { type DrawnDef, isDrawn, type Motif } from '../model/tile.ts';
-import type { Constraint, FreeVariable, SegmentRef } from './constraint.ts';
+import { type Constraint, type FreeVariable, withSegments } from './constraint.ts';
 import { evaluate } from './evaluate.ts';
 import { followStrands } from './follow.ts';
 import { sameVariable } from './handles.ts';
@@ -119,37 +119,16 @@ export function createObjective(
           motifs: [...replaced.values()]
             .filter(({ def }) => def !== varied.get(def.id))
             .map(({ def }) => ({ def: def.id, motif: def.motif })),
-          constraints: constraints.map((constraint) =>
-            withSegments(constraint, (segment) => {
+          constraints: constraints.map((constraint) => ({
+            ...withSegments(constraint, (segment) => {
               const { tile, strand } = segment.strand;
               const place = replaced.get(index.tile(tile).def.id)?.places[strand] ?? strand;
               return { ...segment, strand: { tile, strand: place } };
             }),
-          ),
+            vary: constraint.vary,
+          })),
         }
       );
     },
   });
-}
-
-function withSegments(constraint: Constraint, change: (segment: SegmentRef) => SegmentRef): Constraint {
-  switch (constraint.kind) {
-    case 'keepGradient':
-    case 'keepLength':
-    case 'gradientOf':
-    case 'lengthOf':
-      return { ...constraint, segments: [change(constraint.segments[0])] };
-    case 'parallel':
-    case 'perpendicular':
-    case 'collinear':
-    case 'equalLength':
-    case 'bisect':
-    case 'keepAngle':
-    case 'angleOf':
-    case 'lengthRatio':
-    case 'lengthDifference':
-      return { ...constraint, segments: [change(constraint.segments[0]), change(constraint.segments[1])] };
-    default:
-      return assertNever(constraint);
-  }
 }

@@ -777,3 +777,78 @@ describe('another mode', () => {
     expect(now().mode).toBe(mode);
   });
 });
+
+describe('a tool', () => {
+  const TOOLS = ['adjust', 'crop'] as const;
+
+  test.each(TOOLS)('needs tiles on the canvas: "%s"', (tool) => {
+    const { now } = editor();
+    now().setMode(tool);
+    expect(now().mode.kind).toBe('tiles');
+    now().run(place(SQUARE));
+    now().setMode(tool);
+    expect(now().mode.kind).toBe(tool);
+    // Undo takes the last one away.
+    now().undo();
+    expect(now().design.groups).toEqual([]);
+    expect(now().mode).toEqual({ kind: 'tiles', selection: NOTHING });
+  });
+
+  test.each(TOOLS)('ends with its design, and when strips are shown: "%s"', (tool) => {
+    const { now } = editor(GIRIH);
+    now().setMode(tool);
+    now().open(GIRIH, 'other');
+    expect(now().mode.kind).toBe('tiles');
+    now().setMode(tool);
+    now().setMode('strips');
+    expect(now().mode).toEqual({ kind: 'strips', picked: null });
+    now().setMode('tiles');
+    expect(now().mode.kind).toBe('tiles');
+  });
+
+  test.each(TOOLS)('stays while undo and redo change tiles, and leaves for strips: "%s"', (tool) => {
+    const { now } = editor(GIRIH);
+    now().run(place(defined(GIRIH.palette[0], 'tile'), 900));
+    now().run({ kind: 'setSettings', settings: { thickness: 9 } });
+    now().setMode(tool);
+    now().undo();
+    expect(now().mode.kind).toBe('strips');
+    now().setMode(tool);
+    for (const step of ['undo', 'redo'] as const) {
+      now()[step]();
+      expect(now().mode.kind).toBe(tool);
+    }
+  });
+
+  test('for crops lets go of the place of the keyboard once there are other tiles', () => {
+    const { now } = editor(GIRIH);
+    const { id, tiles } = group(now().design, 0);
+    const [first] = tiles;
+    now().run({ kind: 'transformGroup', group: id, toCanvas: translation(40, 0) });
+    now().setMode('crop');
+    const at = { x: 1, y: 2 };
+    now().aimCrop({ at });
+    now().undo();
+    expect(now().mode).toEqual({ kind: 'crop', group: id, at });
+    const edge = defined(indexDesign(now().design).joins(id)[0], 'join').a;
+    now().run({ kind: 'breakEdge', edge });
+    expect(first).toBeDefined();
+    expect(now().mode).toMatchObject({ kind: 'crop', at: null });
+  });
+
+  test('for crops is about the group that was selected, or else the largest', () => {
+    const { now } = editor(GIRIH);
+    const large = group(now().design, 0).id;
+    now().run(place(defined(GIRIH.palette[0], 'tile'), 900));
+    const small = group(now().design, -1).id;
+    now().setMode('crop');
+    expect(now().mode).toEqual({ kind: 'crop', group: large, at: null });
+    now().setMode('tiles');
+    now().select({ kind: 'group', group: small });
+    now().setMode('crop');
+    expect(now().mode).toEqual({ kind: 'crop', group: small, at: null });
+    // The group is gone then.
+    now().undo();
+    expect(now().mode).toEqual({ kind: 'crop', group: large, at: null });
+  });
+});

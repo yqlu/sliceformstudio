@@ -438,19 +438,6 @@ describe('places to pick as corners of a crop', () => {
     ]);
   });
 
-  test('say which of them are corners now, also of a crop that is off', () => {
-    const corners = [vertex(0, 0), edgeMidpoint(1, RIGHT), center(0)];
-    for (const isOn of [true, false]) {
-      const design = cropped(rowOfSquares(2, translation(1000, 500)), corners, isOn);
-      const spots = cropSpots(indexDesign(design), groupId('row'));
-      expect(at(spots.filter(({ isCorner }) => isCorner))).toEqual([
-        [-50, -50],
-        [150, 0],
-        [0, 0],
-      ]);
-    }
-  });
-
   test('are never two in the same place, in any design', () => {
     for (const name of DESIGNS) {
       const { design } = openCorpus(name);

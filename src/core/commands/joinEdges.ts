@@ -1,5 +1,5 @@
-import { defined, err, type GroupId, ok, type TileId } from '../brand.ts';
-import { cropOf, reaches } from '../crop/crop.ts';
+import { defined, err, ok, type TileId } from '../brand.ts';
+import { cropOf, cropStrands } from '../crop/crop.ts';
 import type { Polygon } from '../geometry/polygon.ts';
 import { lieOnEachOther, placeLine } from '../geometry/segment.ts';
 import { type Affine, apply, compose } from '../geometry/space.ts';
@@ -86,20 +86,28 @@ export function joinEdges(design: Design, { fixed, moving }: JoinEdges, newId: (
   const links = closed.length === 0 ? design.links : design.links.filter((link) => !closed.includes(link));
   const joined = { ...merged, links };
   const uncropped = [fixedGroup, movingGroup].filter((before) => !cropOf(before));
-  const seen = new Set(uncropped.flatMap(({ id }) => index.tiles(id)).map(({ id }) => id));
-  const hidesTiles = hiddenTiles(joined, group.id).some((id) => seen.has(id));
+  const seen = uncropped
+    .flatMap(({ id }) => index.tiles(id))
+    .filter(({ id }) => strandsIn(index).of(id).strands.length > 0);
+  const hidesTiles = hidesSome(
+    joined,
+    seen.map(({ id }) => id),
+  );
   return { ...ok(joined), cropChange: cropChange ?? (hidesTiles ? 'hidesTiles' : null) };
 }
 
-/** The tiles of a group that have strands, but none that the crop leaves. */
-function hiddenTiles(design: Design, id: GroupId): readonly TileId[] {
+/**
+ * Whether a crop leaves no strand of one of these tiles, if that has any. That isn't about the tiles themselves: strands can
+ * run along a border that only touches the crop, or be away from the part of a tile that the crop leaves.
+ */
+function hidesSome(design: Design, tiles: readonly TileId[]): boolean {
   const index = indexDesign(design);
-  const crop = cropOf(index.group(id));
-  if (!crop) return [];
-  return index
-    .tiles(id)
-    .filter((tile) => !reaches(crop, tile) && strandsIn(index).of(tile.id).strands.length > 0)
-    .map((tile) => tile.id);
+  return tiles.some((id) => {
+    const { group, def, toGroup } = index.tile(id);
+    const crop = cropOf(group);
+    const { strands } = strandsIn(index).of(id);
+    return crop && strands.length > 0 && cropStrands(strands, def.shape, toGroup, crop).length === 0;
+  });
 }
 
 interface Merged {

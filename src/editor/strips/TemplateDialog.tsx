@@ -1,79 +1,69 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import type { HexColor } from '../../core/brand.ts';
-import { layOutStrips } from '../../core/trace/cutTemplate.ts';
+import { roundTo } from '../../core/geometry/numeric.ts';
+import type { StripSettings } from '../../core/model/design.ts';
 import { finishedSize } from '../../core/trace/finishedSize.ts';
-import { templateSvg } from '../../core/trace/templateSvg.ts';
-import { download } from '../files/download.ts';
+import { mmOnPaper } from '../../core/trace/paper.ts';
 import { shownDesign } from '../store/editorState.ts';
 import { editorStore, useEditor } from '../store/editorStore.ts';
 import { savedMessage } from '../text/messages.ts';
 import { type StripView, stripViewOf } from '../tracing/stripView.ts';
 import { colorName } from '../tracing/swatches.ts';
-import { Dialog } from '../ui/dialog.tsx';
-import type { Correction } from './template/correction.ts';
-import { DownloadForm } from './template/DownloadForm.tsx';
-import { SheetPreview } from './template/SheetPreview.tsx';
-import { TemplateFields } from './template/TemplateFields.tsx';
-import { Numbers, Problems } from './template/TemplateReport.tsx';
+import { ADVICE_FOR_DESIGN } from './template/problems.ts';
+import { shownMm } from './template/sizes.ts';
+import { mm, NumberEntry } from './template/TemplateReport.tsx';
+import { TemplateSheet } from './template/TemplateSheet.tsx';
 import { templateName } from './template/templateName.ts';
+import { pieceName } from './texts.ts';
 
-const close = () => editorStore.getState().showDialog(null);
+const settingsNow = () => shownDesign(editorStore.getState()).settings;
 
-/** The sheet with all strips of one color, or of those without one, for a cutter. */
+/** They are part of the design, so that a template can be made again. A drag of a slider is one undo step. */
+const change = (settings: Partial<StripSettings>) =>
+  editorStore.getState().run({ kind: 'setSettings', settings }, undefined, Object.keys(settings).join());
+
+/** The sheet with all strips of one color, or of those without one. */
 export function TemplateDialog({ color }: { readonly color: HexColor | null }) {
   const view = stripViewOf(useEditor(shownDesign));
-  const { design, traced } = view;
+  const strips = stripsOf(view, color);
+  return (
+    <TemplateSheet
+      title={`Cutting template: ${color ? colorName(color) : 'strips that aren’t painted'}`}
+      note={noteOnLoops(strips.filter(({ closed }) => closed).length)}
+      strips={strips.map(({ lengths }) => lengths)}
+      settings={view.design.settings}
+      onChange={change}
+      settingsNow={settingsNow}
+      advice={ADVICE_FOR_DESIGN}
+      numbers={<FinishedPiece view={view} />}
+      fileName={templateName(editorStore.getState().fileName, color)}
+      onSaved={(fileName) => editorStore.getState().say(savedMessage('saved', fileName))}
+      onClose={() => editorStore.getState().showDialog(null)}
+    />
+  );
+}
+
+/** The size of what all strips of the design make together. */
+function FinishedPiece({ view: { design, traced } }: { readonly view: StripView }) {
   const { settings } = design;
   // biome-ignore lint/correctness/useExhaustiveDependencies: with other strips, there are other traced ones too
   const finished = useMemo(() => finishedSize(design, traced), [traced]);
-  const strips = stripsOf(view, color);
-  const lengths = strips.map((strip) => strip.lengths);
-  const placed = layOutStrips(lengths, settings);
-  const [correction, setCorrection] = useState<Correction | null>(null);
-  const correct = (message: string) =>
-    setCorrection({ message, settings: shownDesign(editorStore.getState()).settings });
-  const save = (fileName: string) => {
-    download(fileName, templateSvg(lengths, settings));
-    close();
-    editorStore.getState().say(savedMessage('saved', fileName));
-  };
+  const onPaper = (length: number) => roundTo(mmOnPaper(length, settings), 1);
   return (
-    <Dialog
-      title={`Cutting template: ${color ? colorName(color) : 'strips that aren’t painted'}`}
-      description={explanation(strips.filter(({ closed }) => closed).length)}
-      size="wide"
-      onClose={close}
-      actions={
-        <DownloadForm
-          initialName={templateName(editorStore.getState().fileName, color)}
-          correction={correction?.settings === settings ? correction : null}
-          onDownload={save}
-        />
-      }
-    >
-      <div className="flex flex-col gap-4">
-        {/* If there is room for more than that, it stays in view while the fields scroll. */}
-        <div className="z-1 -mb-2 bg-popup pb-2 [@media(height>=40rem)]:sticky [@media(height>=40rem)]:top-0">
-          <SheetPreview strips={placed} settings={settings} />
-        </div>
-        <Problems strips={placed} settings={settings} />
-        <Numbers strips={strips} finished={finished} settings={settings} />
-        <TemplateFields settings={settings} onCorrected={correct} />
-      </div>
-    </Dialog>
+    <NumberEntry name={pieceName(finished ?? { isOneOfSeveral: false, isLinked: false })}>
+      {finished
+        ? `${onPaper(finished.length)}\u00a0×\u00a0${mm(onPaper(finished.width))}, ${mm(shownMm(settings.stripHeight))}\u00a0high`
+        : '–'}
+    </NumberEntry>
   );
 }
 
 const stripsOf = ({ colors }: StripView, color: HexColor | null) =>
   colors.find((one) => one.color === color)?.strips.map(({ strip }) => strip) ?? [];
 
-function explanation(loops: number): string {
-  const lines =
-    'Black lines are slits, red lines are folds to score, and blue lines cut the strips out. Each strip stays attached at two corners.';
-  if (loops === 0) return lines;
-  const tabs =
-    loops === 1
-      ? 'One strip is a loop. It repeats its first part as a tab to glue.'
-      : `${loops} strips are loops. They repeat their first part as a tab to glue.`;
-  return `${lines} ${tabs}`;
+function noteOnLoops(loops: number): string | undefined {
+  if (loops === 0) return undefined;
+  return loops === 1
+    ? 'One strip is a loop. It repeats its first part as a tab to glue.'
+    : `${loops} strips are loops. They repeat their first part as a tab to glue.`;
 }

@@ -23,7 +23,7 @@ export function commandMessage(error: CommandError): string {
     case 'noCropArea':
       return 'A crop needs three corners that aren’t on one line.';
     case 'croppedAndLinked':
-      return 'A group can’t be cropped and also have edges that are joined without moving tiles. If it has such edges, break them first.';
+      return 'A group can’t be cropped and also have edges that are joined without moving tiles. Break such edges first, or remove the crop with “Crop” below the tiles.';
     default:
       return assertNever(error.kind);
   }
@@ -42,6 +42,10 @@ export function cropMessage(change: CropChange): string {
       return assertNever(change);
   }
 }
+
+/** Why the tool for crops has nothing to pick. */
+export const LINKED_GROUP =
+  'This group has edges that were joined without moving tiles, so it can’t be cropped. Break them first.';
 
 /** What to say after a group was copied together with the others that links connect it to. */
 export const copiedTogetherMessage = (others: number): string =>

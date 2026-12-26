@@ -40,6 +40,8 @@
    */
   --color-tile: #f8fafc;
   --color-strand: #7f8ca0;
+  /* How strands were before they were adjusted. */
+  --color-strand-before: #b9c3d1;
   --color-edge-free: #465369;
   --color-edge-joined: #1f8048;
   --color-edge-break: #d92d20;

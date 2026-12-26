@@ -144,6 +144,30 @@ test('a new join stays as it is until the mouse has left it once', async ({ edit
   expect(await sizes(editor)).toEqual([1, 1]);
 });
 
+test('after undoing a join, a click in the same place picks the edge again', async ({ editor, page }) => {
+  await editor.openText(APART);
+  const [square, decagon] = [await editor.tile(0), await editor.tile(1)];
+  const target = at(decagon.edges, 5);
+  await page.mouse.click(at(square.edges, 1).x, at(square.edges, 1).y);
+  await page.mouse.click(target.x, target.y);
+  expect(await sizes(editor)).toEqual([2]);
+  await page.keyboard.press('Control+z');
+  expect(await sizes(editor)).toEqual([1, 1]);
+  await page.mouse.down();
+  await page.mouse.up();
+  await expect(bar(editor)).toContainText('Pick one of the marked edges');
+});
+
+test('a double click on the second edge joins, and opens no motif', async ({ editor, page }) => {
+  await editor.openText(APART);
+  const [square, decagon] = [await editor.tile(0), await editor.tile(1)];
+  await page.mouse.click(at(square.edges, 1).x, at(square.edges, 1).y);
+  await page.mouse.dblclick(at(decagon.edges, 5).x, at(decagon.edges, 5).y);
+  expect(await sizes(editor)).toEqual([2]);
+  await page.waitForTimeout(300);
+  await expect(page.getByRole('region', { name: /^(Square|Decagon)$/ })).toBeHidden();
+});
+
 test('an edge that is let go somewhere else has only moved its group', async ({ editor, page }) => {
   await editor.openText(APART);
   const square = await editor.tileWith(4);
@@ -395,6 +419,18 @@ test('a click on a joined edge breaks it, and a double click breaks no more than
   expect(more).toEqual([]);
   await editor.button('Undo').click();
   expect(await sizes(editor)).toEqual([tiles.length]);
+});
+
+test('a click right after undoing a break counts again', async ({ editor, page }) => {
+  await editor.open('girih_ii');
+  const edges = at(await editor.groups(), 0).flatMap((tile) => tile.edges);
+  const joined = edges.find((edge) => edges.filter((other) => far(edge, other) < 0.5).length === 2);
+  if (!joined) throw new Error('Nothing is joined');
+  // All within the time of a double click.
+  await page.mouse.click(joined.x, joined.y);
+  await page.keyboard.press('Control+z');
+  await page.mouse.click(joined.x, joined.y);
+  expect(await sizes(editor)).toHaveLength(2);
 });
 
 test('while an edge waits, a click on a joined one breaks nothing', async ({ editor, page }) => {

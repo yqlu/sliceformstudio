@@ -1,12 +1,20 @@
+import { assertNever } from '../../core/brand.ts';
 import { whenNeeded } from '../loading/whenNeeded.tsx';
 import { editorStore, useEditor } from '../store/editorStore.ts';
 import { CanvasHints } from './CanvasHints.tsx';
+import { CropBar } from './CropBar.tsx';
+import { CropHints } from './CropHints.tsx';
 import { LinkingBar } from './LinkingBar.tsx';
 import { SelectionBar } from './SelectionBar.tsx';
 import { ZoomBar } from './ZoomBar.tsx';
 
 const StripsBars = whenNeeded(
   async () => (await import('../strips/StripsBars.tsx')).StripsBars,
+  () => editorStore.getState().setMode('tiles'),
+);
+
+const AdjustBars = whenNeeded(
+  async () => (await import('../adjust/AdjustBars.tsx')).AdjustBars,
   () => editorStore.getState().setMode('tiles'),
 );
 
@@ -23,13 +31,27 @@ export const CanvasBars = () => (
   </div>
 );
 
-const BarsOfMode = () =>
-  useEditor(({ mode }) => mode.kind) === 'strips' ? (
-    <StripsBars />
-  ) : (
-    <>
-      <LinkingBar />
-      <SelectionBar />
-      <CanvasHints />
-    </>
-  );
+const TilesBars = () => (
+  <>
+    <LinkingBar />
+    <CropBar />
+    <SelectionBar />
+    <CanvasHints />
+  </>
+);
+
+function BarsOfMode() {
+  const mode = useEditor((state) => state.mode.kind);
+  switch (mode) {
+    case 'tiles':
+      return <TilesBars />;
+    case 'strips':
+      return <StripsBars />;
+    case 'adjust':
+      return <AdjustBars />;
+    case 'crop':
+      return <CropHints />;
+    default:
+      return assertNever(mode);
+  }
+}

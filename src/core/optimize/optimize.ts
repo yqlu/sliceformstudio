@@ -5,7 +5,7 @@ import { createObjective, type Optimized, type OptimizeError } from './objective
 import { powell, type Vector } from './search.ts';
 
 /** The search ends when a round gains less than this, and looks 10 times closer along each direction. */
-const PRECISION = 0.001;
+export const PRECISION = 0.001;
 /** Constraints are measured on rounded coordinates, so a gain below this can be chance. */
 const NOISE = 1e-5;
 /** Most runs need fewer than 200 tries. This many take a few seconds on a large tile. */
@@ -28,6 +28,7 @@ export interface OptimizeProgress {
 export function* optimizeSteps(
   design: Design,
   constraints: readonly Constraint[],
+  maxTries = MAX_TRIES,
 ): Generator<OptimizeProgress, Result<Optimized, OptimizeError>, void> {
   const objective = createObjective(design, constraints);
   if (!objective.ok) return objective;
@@ -43,14 +44,14 @@ export function* optimizeSteps(
     previous = best.total;
     const search = powell(best.at ?? start, PRECISION);
     let step = search.next();
-    while (!step.done && tried < MAX_TRIES) {
+    while (!step.done && tried < maxTries) {
       const { misfit, total } = scoreAt(step.value);
       if (misfit < before.misfit - NOISE && total < best.total) best = { at: step.value, total };
       tried += 1;
       yield { tried, best: best.total };
       step = search.next(total);
     }
-  } while (best.total < previous - PRECISION && tried < MAX_TRIES);
+  } while (best.total < previous - PRECISION && tried < maxTries);
   return ok((best.at && resultAt(best.at)) ?? { motifs: [], constraints });
 }
 

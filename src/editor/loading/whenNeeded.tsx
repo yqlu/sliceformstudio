@@ -1,4 +1,4 @@
-import { type ComponentType, useEffect, useState } from 'react';
+import { type ComponentType, type ReactNode, useEffect, useState } from 'react';
 import { editorStore } from '../store/editorStore.ts';
 import { PART_MISSING } from '../text/messages.ts';
 import { addPart } from './loadAhead.ts';
@@ -7,11 +7,12 @@ import { addPart } from './loadAhead.ts';
  * Makes a component whose code is loaded once the editor is there, or when it is shown before that. It then appears as soon
  * as the code is there, while React's own `lazy` waits for 300 ms. If it doesn't arrive, because there is no connection or a
  * newer version of the site, the rest of the editor goes on without it, and the next time it is shown it tries again. Call
- * it outside of components, like `lazy`.
+ * it outside of components, like `lazy`. `meanwhile` keeps the place of something that others lie beside.
  */
 export function whenNeeded<P extends object>(
   load: () => Promise<ComponentType<P>>,
   giveUp?: () => void,
+  meanwhile: ReactNode = null,
 ): ComponentType<P> {
   let loaded: ComponentType<P> | null = null;
   const loadOnce = async () => {
@@ -32,6 +33,6 @@ export function whenNeeded<P extends object>(
         },
       );
     }, []);
-    return Part && <Part {...props} />;
+    return Part ? <Part {...props} /> : meanwhile;
   };
 }

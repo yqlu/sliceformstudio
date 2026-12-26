@@ -22,7 +22,7 @@ export function groupLayers(index: DesignIndex, group: Group): readonly Layer[] 
   const tiles = index.tiles(group.id);
   const numbers = layerNumbers(index, group);
   const joins = index.joins(group.id).map((join) => ({ ...join, layer: layerOfJoin(index, join) }));
-  return Array.from({ length: Math.max(0, ...numbers) + 1 }, (_, number) => ({
+  return Array.from({ length: layerCount(index, group) }, (_, number) => ({
     number,
     tiles: tiles.filter((_, i) => numbers[i] === number),
     joins: joins.flatMap(({ a, layer }) => (layer === number ? [edgeInGroup(index, a)] : [])),
@@ -43,6 +43,13 @@ function layerNumbers(index: DesignIndex, { id, tiles }: Group): readonly number
   knownLayers.set(tiles, numbers);
   return numbers;
 }
+
+const layerCount = (index: DesignIndex, group: Group): number =>
+  Math.max(0, ...layerNumbers(index, group)) + 1;
+
+/** The paths with the outlines of all its tiles. */
+export const outlineIds = (index: DesignIndex, group: Group): readonly string[] =>
+  Array.from({ length: layerCount(index, group) }, (_, layer) => layerPathIds(group.id, layer).tiles);
 
 export function layerOfTile(index: DesignIndex, id: TileId): number {
   const { group, position } = index.tile(id);

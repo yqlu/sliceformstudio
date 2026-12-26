@@ -115,7 +115,7 @@ function Groups() {
   const index = motion ? indexDesign(motion.drawn) : scene.index;
   // Before the first paint, so that nothing is seen at its goal already.
   useLayoutEffect(() => (motion ? play(motion) : undefined), [motion]);
-  const isAboutMotif = useEditor(({ panel }) => panel?.kind === 'motif');
+  const isAboutMotif = useEditor(({ panel, mode }) => panel?.kind === 'motif' || mode.kind !== 'tiles');
   return (
     <g className={isAboutMotif ? 'about-motif' : undefined}>
       <StrandDefinitions index={index} />

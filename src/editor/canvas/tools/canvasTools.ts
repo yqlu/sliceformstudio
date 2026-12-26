@@ -1,6 +1,8 @@
 import type { EditorStore } from '../../store/createEditorStore.ts';
 import type { ModeKind } from '../../store/mode.ts';
 import type { CanvasTool } from '../tool.ts';
+import { adjustTool } from './adjustTool.ts';
+import { cropTool } from './cropTool.ts';
 import { stripsTool } from './stripsTool.ts';
 import { tilesTool } from './tilesTool.ts';
 
@@ -8,4 +10,6 @@ import { tilesTool } from './tilesTool.ts';
 export const canvasTools = (store: EditorStore): Readonly<Record<ModeKind, CanvasTool>> => ({
   tiles: tilesTool(store),
   strips: stripsTool(store),
+  adjust: adjustTool(),
+  crop: cropTool(),
 });

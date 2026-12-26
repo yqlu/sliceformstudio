@@ -14,6 +14,7 @@ import { tileNames } from '../text/names.ts';
 import { Button } from '../ui/button.tsx';
 import { DraggedTile } from './DraggedTile.tsx';
 import { CARD_HELP, TileCard } from './TileCard.tsx';
+import { ToolButtons } from './ToolButtons.tsx';
 
 /** The tile definitions of the design: a column on the left, or a strip at the bottom of a small screen. */
 export function Palette() {
@@ -27,10 +28,10 @@ export function Palette() {
   return (
     <section
       aria-label="Tiles"
-      className="flex h-palette-strip shrink-0 border-line border-t bg-table column:h-auto column:w-palette column:flex-col column:border-t-0 column:border-r"
+      className="grid h-palette-strip shrink-0 grid-cols-[auto_1fr] grid-rows-[auto_1fr] border-line border-t bg-table column:flex column:h-auto column:w-palette column:flex-col column:border-t-0 column:border-r"
     >
       {/* This and the text below leave the same space for a scrollbar as the list, so that everything is in line. */}
-      <header className="scrollbar-thin scrollbar-gutter-both flex shrink-0 items-center justify-between overflow-hidden border-line p-2 column:border-b column:pl-3">
+      <header className="scrollbar-thin scrollbar-gutter-both flex shrink-0 items-center justify-between overflow-hidden border-line px-2 pt-2 column:border-b column:pb-2 column:pl-3">
         <h2 className="hidden font-semibold column:block">Tiles</h2>
         <Button look="quiet" onClick={() => editorStore.getState().showDialog({ kind: 'newTile' })}>
           <Plus className="size-icon" aria-hidden />
@@ -38,11 +39,11 @@ export function Palette() {
         </Button>
       </header>
       {isEmpty ? (
-        <p className="scrollbar-thin scrollbar-gutter-both self-center overflow-hidden p-3 text-ink-muted column:self-start">
+        <p className="scrollbar-thin scrollbar-gutter-both row-span-2 self-center overflow-hidden p-3 text-ink-muted column:self-start">
           No tiles yet.
         </p>
       ) : (
-        <ul className="scrollbar-thin scrollbar-gutter-both flex min-h-0 flex-1 overflow-x-auto overflow-y-hidden column:flex-col column:overflow-y-auto column:overflow-x-hidden">
+        <ul className="scrollbar-thin scrollbar-gutter-both row-span-2 flex min-h-0 flex-1 overflow-x-auto overflow-y-hidden column:flex-col column:overflow-y-auto column:overflow-x-hidden">
           {palette.map((def) => (
             <TileCard
               key={def.id}
@@ -58,6 +59,7 @@ export function Palette() {
       <p id={CARD_HELP} hidden>
         Enter adds a copy to the canvas. The space bar selects the tile, to copy or delete it.
       </p>
+      <ToolButtons />
       <DraggedTile />
     </section>
   );

@@ -1,6 +1,6 @@
 # Sliceform Studio
 
-My name is Yongquan Lu ("YQ" to most people) and I am a paper artist currently studying mathematics and computer science at MIT. Sliceform Studio (formerly Wallpaper) is a system I built with my advisor [Erik Demaine](http://erikdemaine.org) at [CSAIL](http://csail.mit.edu) to simplify the process of creating and designing sliceform paper artwork, an artform where long strips of paper are cut, folded, and slotted together to form geometric configurations.
+My name is Yongquan Lu ("YQ" to most people) and I am a paper artist and a software engineer at Google. Sliceform Studio (formerly Wallpaper) is a system I built with my advisor [Erik Demaine](http://erikdemaine.org) at [CSAIL](http://csail.mit.edu) to simplify the process of creating and designing sliceform paper artwork, an artform where long strips of paper are cut, folded, and slotted together to form geometric configurations. The bulk of this work was developed as part of my undergraduate computer science thesis at MIT.
 
 The source code is available on [Github](http://github.com/yqlu/sliceformstudio).
 
@@ -78,13 +78,13 @@ npm run test:e2e -- --project chromium
 
 The site is a folder of static files. It has to be at the root of a domain.
 
-1. Run `npm run photos`, if `static/photos` isn't there yet.
+1. Run `npm run photos`. The list of photos can have changed since the last time, and a photo that is missing leaves an empty place.
 2. Run `npm run build`.
 3. Copy everything in `dist/` to the public folder of the server, for example with sftp. That includes `.htaccess`, which some programs hide because its name starts with a dot. If you copy the folder `_astro` first, nobody gets a new page before its files are there.
 
 `.htaccess` is for Apache servers such as those of NearlyFreeSpeech.NET. It makes `/gallery` lead to `gallery.html`, shows the page for addresses that don't exist, and tells browsers what they can keep.
 
-When this version replaces the old site, make sure that its `.htaccess` replaces the old one, which sent compressed copies such as `index.html.gz` instead of the pages. Then delete what is left of the old site, including those copies.
+When this version replaces the old site, make sure that its `.htaccess` replaces the old one, which sent compressed copies such as `index.html.gz` instead of the pages. Then delete what is left of the old site, including those copies. Keep `images/gallery` and `images/gallery-diagrams`: the old gallery linked to the large photos in them, so other sites can have links to them too.
 
 ### The old app
 

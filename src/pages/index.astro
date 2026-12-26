@@ -109,11 +109,12 @@ const inHalf = '(width >= 72rem) 33.5rem, (width >= 48rem) 50vw, 100vw';
     />
   </figure>
 
-  <section class={`${section} mt-16 column:mt-24`}>
+  {/* The old page had the same ids, and links to them are out there. */}
+  <section id="contact" class={`${section} mt-16 column:mt-24`}>
     <div class="prose">
       <h2>About</h2>
       <p>
-        Sliceform Studio was built and is maintained by Yongquan ‘YQ’ Lu at <a href="https://www.csail.mit.edu/"
+        Sliceform Studio was developed by Yongquan ‘YQ’ Lu at <a href="https://www.csail.mit.edu/"
           >MIT CSAIL</a
         > under the guidance of <a href="http://erikdemaine.org/">Erik Demaine</a>. The theory behind the application
         is discussed in <a href="http://archive.bridgesmathart.org/2015/bridges2015-367.html"
@@ -132,7 +133,7 @@ const inHalf = '(width >= 72rem) 33.5rem, (width >= 48rem) 50vw, 100vw';
     </div>
   </section>
 
-  <section class={`${section} mt-16 column:mt-24 grid items-center gap-8 column:grid-cols-2 column:gap-12`}>
+  <section id="try" class={`${section} mt-16 column:mt-24 grid items-center gap-8 column:grid-cols-2 column:gap-12`}>
     <Photo
       name="gallery/planetarium"
       alt="A round hollow form of red and black paper strips"

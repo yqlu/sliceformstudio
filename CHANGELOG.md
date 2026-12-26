@@ -1,3 +1,5 @@
+The bulk of Sliceform Studio was developed as part of my undergraduate computer science thesis at MIT. I am currently a software engineer at Google.
+
 ## Unreleased
 - Rebuilt the app and the website from scratch
 - Added undo and redo

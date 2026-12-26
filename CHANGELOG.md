@@ -1,3 +1,24 @@
+## Unreleased
+- Rebuilt the app and the website from scratch
+- Added undo and redo
+- Added support for touch, small screens and the keyboard
+- Keeps your designs in the browser while you work
+- Improved precision: where tiles fit together exactly, they are placed exactly, and rounding errors no longer add up
+- Changed the format of `.slfm` files. Files of the old app still open
+- Renamed Optimization to 'Adjust lines'. You list everything that you want first, and one run works it all out
+- Moved cropping and inferred motifs out of beta. Each group of tiles has its own crop, and inferred motifs follow the tiles next to them by themselves
+- Added ability to edit several patterns of a custom motif together
+- Strips keep their color when tiles or motifs change
+- Moved the generation of strips from typed lengths to a page of its own
+
+### Bug fixes
+- Issue where wide strips were drawn with holes and jumps
+- Issue where some slits and creases were missing or in the wrong place
+- Issue where strip colors were lost after editing a motif or cropping
+- Issue where pieces of strands disappeared after cropping
+- Issue where an edge could be joined twice
+- Issue where optimization ran forever or made a pattern worse
+
 ## July 2017
 - Big rework of rendering engine to display interlaced strips properly
 

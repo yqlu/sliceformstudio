@@ -13,29 +13,14 @@ interface Props {
   class?: string;
 }
 
-const { name, alt, sizes, eager = false, class: className } = Astro.props;
-const { width, height, files } = photo(name);
+const { name, eager = false, class: className, ...rest } = Astro.props;
 ---
 
-{
-  files ? (
-    <img
-      {...files}
-      {sizes}
-      {width}
-      {height}
-      {alt}
-      loading={eager ? 'eager' : 'lazy'}
-      fetchpriority={eager ? 'high' : undefined}
-      decoding="async"
-      class:list={['block h-auto w-full bg-table', className]}
-    />
-  ) : (
-    <div
-      role="img"
-      aria-label={alt}
-      style={`aspect-ratio: ${width} / ${height}`}
-      class:list={['w-full border border-line bg-table', className]}
-    />
-  )
-}
+<img
+  {...photo(name)}
+  {...rest}
+  loading={eager ? 'eager' : 'lazy'}
+  fetchpriority={eager ? 'high' : undefined}
+  decoding="async"
+  class:list={['block h-auto w-full bg-table', className]}
+/>

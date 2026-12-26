@@ -20,6 +20,11 @@
   --text-section--line-height: 2.125rem;
   --text-page: 2.25rem;
   --text-page--line-height: 2.75rem;
+  /* The name of the site on its first page. */
+  --text-site: clamp(2.5rem, 1.75rem + 3vw, 3.75rem);
+  --text-site--line-height: 1.1;
+  --text-lead: 1.25rem;
+  --text-lead--line-height: 1.875rem;
 
   /* As wide as pages get, and as wide as text gets. */
   --spacing-page: 72rem;

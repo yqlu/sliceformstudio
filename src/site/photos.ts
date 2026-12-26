@@ -3,23 +3,24 @@ import list from './photos.json';
 
 export type PhotoName = keyof typeof list;
 
-export interface PhotoFiles {
-  readonly src: string;
-  readonly srcset: string;
-}
-
-/** The size is known even without the photos, which aren't in git: see "Photos" in the README. */
-export function photo(name: PhotoName): {
+interface PhotoFiles {
   readonly width: number;
   readonly height: number;
-  /** null if the photos aren't there. */
-  readonly files: PhotoFiles | null;
-} {
+  /** The largest one. */
+  readonly src: string;
+  readonly srcset?: string;
+}
+
+/** One of the owner's photos. They aren't in git (see "Photos" in the README), and without them it is empty, but as large. */
+export function photo(name: PhotoName): PhotoFiles {
   const { width, height, widths } = list[name];
   const file = (px: number) => `/photos/${name}-${px}.webp`;
-  const isThere = widths.every((px) => existsSync(`static${file(px)}`));
+  if (!widths.every((px) => existsSync(`static${file(px)}`))) {
+    const empty = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"/>`;
+    return { width, height, src: `data:image/svg+xml,${encodeURIComponent(empty)}` };
+  }
   const srcset = widths.map((px) => `${file(px)} ${px}w`).join(', ');
-  return { width, height, files: isThere ? { src: file(Math.max(...widths)), srcset } : null };
+  return { width, height, src: file(Math.max(...widths)), srcset };
 }
 
 /** What other sites show next to a link to this one. */
@@ -28,6 +29,6 @@ export const PREVIEW = existsSync('static/photos/preview.jpg')
       src: '/photos/preview.jpg',
       width: 1200,
       height: 630,
-      alt: 'Rows of folded red, purple and blue paper strips that cross each other and leave stars open',
+      alt: 'A sliceform of folded red, purple and blue paper strips, with stars between them',
     }
   : null;

@@ -1,0 +1,29 @@
+# For Apache, which finds this file next to the pages. See "Publishing" in README.md.
+
+# /gallery is the same as /gallery.html. Apache can also look for similar names by itself, but then it could pick a compressed
+# copy of an old page that is still there.
+Options -MultiViews
+RewriteEngine on
+RewriteCond %{REQUEST_FILENAME}.html -f
+RewriteRule ^([^/.]+)$ $1.html [L]
+
+ErrorDocument 404 /404.html
+
+AddType image/avif .avif
+AddType image/webp .webp
+AddType video/webm .webm
+
+# Astro puts a hash of the content in the names of the files in this folder, so what a browser has of them is never out of
+# date. For everything else, it asks whether there is something new.
+<IfModule mod_headers.c>
+  SetEnvIf Request_URI "^/_astro/" has_hash
+  Header set Cache-Control "no-cache"
+  Header set Cache-Control "public, max-age=31536000, immutable" env=has_hash
+</IfModule>
+
+# NearlyFreeSpeech.NET compresses by itself. This is for servers that don't.
+<IfModule mod_deflate.c>
+  <IfModule mod_filter.c>
+    AddOutputFilterByType DEFLATE text/html text/css text/javascript application/javascript image/svg+xml application/json
+  </IfModule>
+</IfModule>

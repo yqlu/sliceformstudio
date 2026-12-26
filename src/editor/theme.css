@@ -1,7 +1,22 @@
-/* Everything that decides how the editor and the other pages look. Components only use what is named here. */
+/*
+ * Everything that decides how the editor and the other pages look. Components only use what is named here. Each color has a value
+ * for light mode and one for dark mode, unless it is the same in both.
+ */
 
 /* In a panel that can show a large drawing and still has room for what is below it. */
 @custom-variant roomy (@container (height >= 18rem));
+
+/* Only in dark mode, for what a color can't say, such as which one of two pictures is there. */
+@custom-variant dark {
+  &:where(:root[data-appearance="dark"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-appearance="light"]) *) {
+      @slot;
+    }
+  }
+}
 
 @theme {
   /* None of Tailwind's own colors, sizes and shadows, so that nothing else can slip in. */
@@ -13,40 +28,49 @@
   --breakpoint-*: initial;
 
   /* The table around the drawing */
-  --color-canvas: #ffffff;
-  --color-table: #f3f5f8;
-  --color-popup: #ffffff;
-  --color-hover: #e5eaf1;
-  --color-pressed: #d6dde7;
-  --color-line: #d3dae3;
+  --color-canvas: light-dark(#ffffff, #14181f);
+  --color-table: light-dark(#f3f5f8, #1d232d);
+  --color-popup: light-dark(#ffffff, #262d39);
+  --color-hover: light-dark(#e5eaf1, #303947);
+  --color-pressed: light-dark(#d6dde7, #3b4657);
+  --color-line: light-dark(#d3dae3, #39434f);
   --color-field-line: #7d899b;
-  --color-backdrop: rgb(24 33 47 / 0.32);
+  /* Two halves of which one is on, and lies on top. */
+  --color-switch: light-dark(#d6dde7, #14181f);
+  --color-switch-on: light-dark(#ffffff, #3b4657);
+  /* On the table, around white paper. The colors that a cutter needs have to be seen there too. */
+  --color-desk: light-dark(transparent, #7d899b);
+  --color-backdrop: light-dark(rgb(24 33 47 / 0.32), rgb(0 0 0 / 0.55));
 
-  --color-ink: #18212f;
-  --color-ink-muted: #526074;
-  --color-ink-disabled: #97a1b0;
+  --color-ink: light-dark(#18212f, #e8ecf2);
+  --color-ink-muted: light-dark(#526074, #a9b4c3);
+  --color-ink-disabled: light-dark(#97a1b0, #66717f);
 
   /* What is selected, what can be grabbed, and main actions */
-  --color-accent: #1d5fd1;
-  --color-accent-hover: #174ca8;
-  --color-accent-soft: #e2ebfb;
-  --color-on-accent: #ffffff;
-  --color-danger: #b3261e;
+  --color-accent: light-dark(#1d5fd1, #6ea3ff);
+  --color-accent-hover: light-dark(#174ca8, #8db7ff);
+  --color-accent-soft: light-dark(#e2ebfb, #22355a);
+  --color-on-accent: light-dark(#ffffff, #0d1420);
+  --color-danger: light-dark(#b3261e, #ff9a91);
 
   /*
    * The drawing. A motif looks the same wherever it is drawn, also while someone changes it. Edges stand out, and strands are
    * as light as they can be and still be seen well.
    */
-  --color-tile: #f8fafc;
-  --color-strand: #7f8ca0;
+  --color-tile: light-dark(#f8fafc, #1b212a);
+  --color-strand: light-dark(#7f8ca0, #74829a);
   /* How strands were before they were adjusted. */
-  --color-strand-before: #b9c3d1;
-  --color-edge-free: #465369;
-  --color-edge-joined: #1f8048;
-  --color-edge-break: #d92d20;
+  --color-strand-before: light-dark(#b9c3d1, #465265);
+  --color-edge-free: light-dark(#465369, #b9c4d4);
+  --color-edge-joined: light-dark(#1f8048, #4fbf7f);
+  --color-edge-break: light-dark(#d92d20, #ff6b5e);
+  /* Strips are paper, so they have the same colors in both modes. Only those that are as dark as the canvas get another line. */
   --color-strip-line: #000000;
+  --color-dark-strip-line: light-dark(#000000, #d8dee8);
+  /* While something is about others. */
+  --color-strip-aside: light-dark(#dcdcdc, #465265);
   /* Where two strips can't be put together. */
-  --color-conflict: #d92d20;
+  --color-conflict: light-dark(#d92d20, #ff6b5e);
 
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
   --text-small: 0.75rem;
@@ -77,7 +101,9 @@
   --radius-control: 0.3125rem;
   --radius-popup: 0.5rem;
   /* Only for what floats above everything else. */
-  --shadow-popup: 0 0 0 1px rgb(24 33 47 / 0.1), 0 6px 20px rgb(24 33 47 / 0.14);
+  --shadow-popup:
+    0 0 0 1px light-dark(rgb(24 33 47 / 0.1), rgb(255 255 255 / 0.12)),
+    0 6px 20px light-dark(rgb(24 33 47 / 0.14), rgb(0 0 0 / 0.5));
 
   /* From here on the palette is a column, and from the next on the panel has its own place beside the canvas. */
   --breakpoint-column: 48rem;
@@ -87,11 +113,22 @@
 }
 
 :root {
+  color-scheme: light dark;
   /* Browsers have none for turning something. */
   --cursor-rotate:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath stroke='white' stroke-width='5' d='M20 12a8 8 0 1 1-2.3-5.7L20 8.5M20 4v4.5h-4.5'/%3E%3Cpath stroke='%2318212f' stroke-width='2' d='M20 12a8 8 0 1 1-2.3-5.7L20 8.5M20 4v4.5h-4.5'/%3E%3C/svg%3E")
     12 12,
     crosshair;
+}
+
+/* What someone has chosen, see appearance.ts. In a high contrast mode, the system decides. */
+@media (forced-colors: none) {
+  :root[data-appearance="light"] {
+    color-scheme: light;
+  }
+  :root[data-appearance="dark"] {
+    color-scheme: dark;
+  }
 }
 
 /* For what lies in front of the canvas, while that has the keyboard and shows it. */

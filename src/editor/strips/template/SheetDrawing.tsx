@@ -16,14 +16,14 @@ interface SheetDrawingProps {
 
 /**
  * The paper and the lines of the file, in px of the sheet. What the problems are about has a red glow, which can also be seen
- * when the strips are tiny.
+ * when the strips are tiny. Paper is white in dark mode too.
  */
 export function SheetDrawing({ strips, settings }: SheetDrawingProps) {
   const { printWidth, printHeight } = settings;
   const { tooLong, tooLow } = stripsOffSheet(strips, settings);
   const isOff = new Set([...tooLong, ...tooLow]);
   return (
-    <>
+    <g className="scheme-light">
       <rect
         width={printWidth}
         height={printHeight}
@@ -51,7 +51,7 @@ export function SheetDrawing({ strips, settings }: SheetDrawingProps) {
             className="[stroke-width:var(--strand-width)]"
           />
         ))}
-    </>
+    </g>
   );
 }
 

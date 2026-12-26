@@ -1,56 +1,129 @@
 import { readFileSync } from 'node:fs';
-import { expect, test } from 'vitest';
-import { defined } from '../../../src/core/brand.ts';
+import { describe, expect, test } from 'vitest';
+import { contrast } from '../../../src/editor/drawing/contrast.ts';
+import { FILE_COLORS } from '../../../src/editor/drawing/fileColors.ts';
+import { stripLine } from '../../../src/editor/tracing/stripLine.ts';
+import { SWATCHES, UNPAINTED } from '../../../src/editor/tracing/swatches.ts';
+import { MODES, themeColor } from '../../support/themeColors.ts';
 
-const css = readFileSync('src/editor/theme.css', 'utf8');
-/** The only one with that name, so that nothing can look different in some places. */
-const color = (name: string): string => {
-  const [found, ...others] = css.matchAll(new RegExp(`--color-${name}: (#[0-9a-f]{6});`, 'g'));
-  expect(others).toEqual([]);
-  return defined(found?.[1], `color ${name}`);
-};
-
-/** As WCAG defines it. */
-function contrast(one: string, other: string): number {
-  const luminance = (hex: string) =>
-    [0.2126, 0.7152, 0.0722].reduce((sum, weight, i) => {
-      const part = Number.parseInt(hex.slice(1 + 2 * i, 3 + 2 * i), 16) / 255;
-      return sum + weight * (part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4);
-    }, 0);
-  const [dark = 0, light = 0] = [luminance(one), luminance(other)].sort((a, b) => a - b);
-  return (light + 0.05) / (dark + 0.05);
-}
-
+type Pair = readonly [front: string, ground: string];
 const GROUNDS = ['canvas', 'table', 'popup', 'hover', 'pressed', 'accent-soft'];
 
-test.each([
-  ...['ink', 'ink-muted'].flatMap((text) => GROUNDS.map((ground) => [text, ground] as const)),
-  ['danger', 'popup'] as const,
-  ['on-accent', 'accent'] as const,
-  ['on-accent', 'accent-hover'] as const,
-  ['on-accent', 'ink'] as const,
-])('text in %s can be read on %s', (text, ground) => {
-  expect(contrast(color(text), color(ground))).toBeGreaterThan(4.5);
+test('contrast is what WCAG says', () => {
+  expect(contrast('#000000', '#FFFFFF')).toBeCloseTo(21);
+  expect(contrast('#ffffff', '#767676')).toBeCloseTo(4.54, 2);
+  expect(contrast('#1d5fd1', '#1d5fd1')).toBe(1);
 });
 
-test.each([
-  ['field-line', 'popup'],
-  ['accent', 'table'],
-  ['accent', 'canvas'],
-  ['edge-free', 'canvas'],
-  ['edge-free', 'tile'],
-  ['edge-joined', 'canvas'],
-  ['edge-break', 'canvas'],
-  // On the canvas and in the palette.
-  ['strand', 'tile'],
-  ['strand', 'table'],
-])('%s can be told from %s', (line, ground) => {
-  expect(contrast(color(line), color(ground))).toBeGreaterThan(3);
+describe.each(MODES)('in %s mode', (mode) => {
+  const between = (one: string, other: string) => contrast(themeColor(one, mode), themeColor(other, mode));
+
+  test.each([
+    ...['ink', 'ink-muted'].flatMap((text) => GROUNDS.map((ground): Pair => [text, ground])),
+    ['ink', 'switch-on'],
+    ['ink-muted', 'switch'],
+    ['accent', 'table'],
+    ['danger', 'popup'],
+    // Below the lengths that someone types on strips.html.
+    ['danger', 'table'],
+    ['on-accent', 'accent'],
+    ['on-accent', 'accent-hover'],
+    ['on-accent', 'danger'],
+    // In a tooltip
+    ['on-accent', 'ink'],
+  ] satisfies Pair[])('text in %s can be read on %s', (text, ground) => {
+    expect(between(text, ground)).toBeGreaterThan(4.5);
+  });
+
+  test.each([
+    ['field-line', 'popup'],
+    ['field-line', 'table'],
+    // What has the keyboard, and what is on
+    ['accent', 'canvas'],
+    ['accent', 'popup'],
+    ['accent', 'pressed'],
+    ['accent', 'accent-soft'],
+    ['danger', 'popup'],
+    ['edge-free', 'canvas'],
+    ['edge-free', 'tile'],
+    ['edge-joined', 'canvas'],
+    ['edge-joined', 'tile'],
+    ['edge-break', 'canvas'],
+    ['conflict', 'canvas'],
+    // On the canvas, in the palette and on the start page
+    ['strand', 'tile'],
+    ['strand', 'table'],
+    ['strand', 'canvas'],
+  ])('%s can be told from %s', (line, ground) => {
+    expect(between(line, ground)).toBeGreaterThan(3);
+  });
+
+  test('the edges of tiles stand out from the strands on them', () => {
+    expect(between('edge-free', 'tile')).toBeGreaterThan(2 * between('strand', 'tile'));
+    // Its color sets it apart too.
+    expect(between('edge-joined', 'tile')).toBeGreaterThan(1.4 * between('strand', 'tile'));
+  });
+
+  test('strips that something isn’t about stay behind the others', () => {
+    const aside = between('strip-aside', 'canvas');
+    expect(aside).toBeLessThan(2.5);
+    expect(aside).toBeGreaterThan(1.3);
+  });
+
+  test('drawings in files of their own have the colors of the page', () => {
+    for (const [name, colors] of Object.entries(FILE_COLORS)) {
+      expect(themeColor(name, mode), name).toBe(colors[MODES.indexOf(mode)]);
+    }
+  });
+
+  test('a browser can color its own bars like the bar of the page', () => {
+    const head = readFileSync('src/site/Appearance.astro', 'utf8');
+    expect(head).toContain(`content="${themeColor('table', mode)}" media="(prefers-color-scheme: ${mode})"`);
+  });
 });
 
-test('the edges of tiles stand out from the strands on them', () => {
-  const onTile = (line: string) => contrast(color(line), color('tile'));
-  expect(onTile('edge-free')).toBeGreaterThan(2 * onTile('strand'));
-  // Its color sets it apart too.
-  expect(onTile('edge-joined')).toBeGreaterThan(1.4 * onTile('strand'));
+describe('the outline of a strip', () => {
+  test.each([
+    ['a color that stands out', '#F44336', 'strip-line'],
+    ['no color', UNPAINTED, 'strip-line'],
+    ['white', '#FFFFFF', 'strip-line'],
+    ['black', '#000000', 'dark-strip-line'],
+    ['the color of the dark canvas', '#14181F', 'dark-strip-line'],
+    ['a dark blue', '#1A237E', 'dark-strip-line'],
+  ])('with %s', (_, color, line) => {
+    expect(stripLine(color)).toBe(line);
+  });
+
+  test('is only another one for dark strips in dark mode', () => {
+    expect(themeColor('strip-line', 'light')).toBe('#000000');
+    expect(themeColor('strip-line', 'dark')).toBe('#000000');
+    expect(themeColor('dark-strip-line', 'light')).toBe('#000000');
+  });
+
+  test('or its color shows every strip on the dark canvas', () => {
+    const canvas = themeColor('canvas', 'dark');
+    for (const { name, color } of SWATCHES.flat()) {
+      const best = Math.max(contrast(color, canvas), contrast(themeColor(stripLine(color), 'dark'), canvas));
+      expect(best, name).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  test('is light for few of the colors with a name', () => {
+    const light = SWATCHES.flat().filter(({ color }) => stripLine(color) === 'dark-strip-line');
+    expect(light.map(({ name }) => name)).toMatchInlineSnapshot(`
+      [
+        "Pink 900",
+        "Purple 900",
+        "Deep Purple 700",
+        "Deep Purple 900",
+        "Indigo 700",
+        "Indigo 900",
+        "Teal 900",
+        "Brown 700",
+        "Brown 900",
+        "Blue Grey 900",
+        "Grey 900",
+      ]
+    `);
+  });
 });

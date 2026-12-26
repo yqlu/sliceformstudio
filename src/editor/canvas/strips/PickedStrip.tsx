@@ -24,7 +24,7 @@ function PickedMark({ strip: { key, drawn } }: { readonly strip: ShownStrip }) {
     <>
       {/* The line of the strip itself covers the middle of these, and gets thicker with the zoom. */}
       <g className="fill-none">
-        {/* The white line sets the blue one off from other blue strips. */}
+        {/* This line has the color of the canvas, and sets the blue one off from other blue strips. */}
         <path
           d={drawn.path}
           className="stroke-canvas [stroke-width:calc(var(--screen-px)*10+var(--strip-line-width))]"

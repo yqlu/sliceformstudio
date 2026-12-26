@@ -1,17 +1,22 @@
 import { Eraser, FilePen } from 'lucide-react';
-import type { ReactElement } from 'react';
+import { type ReactElement, useSyncExternalStore } from 'react';
 import { isPossible } from '../actions/action.ts';
 import { saveAs } from '../actions/files.ts';
 import { keysLabel } from '../actions/keys.ts';
 import { clearCanvas } from '../actions/tiles.ts';
 import { editorStore, useEditor } from '../store/editorStore.ts';
-import { Menu, MenuItem, MenuLink, MenuSection, MenuSwitch } from '../ui/menu.tsx';
+import { Menu, MenuChoice, MenuItem, MenuLink, MenuSection, MenuSwitch } from '../ui/menu.tsx';
+import { APPEARANCES, appearanceNow, chooseAppearance, onAppearance } from './appearance.ts';
 import { PAGES, TYPED_STRIPS } from './pages.ts';
 
-/** What nobody should hit by accident, switches for what few designs need, and on small screens what has no room in the bar. */
+/**
+ * What nobody should hit by accident, switches for what few designs need, how the app looks, and on small screens what has no
+ * room in the bar.
+ */
 export function LoadedMenu({ trigger }: { readonly trigger: ReactElement }) {
   const { linking } = useEditor((state) => state.switches);
   const canClear = useEditor((state) => isPossible(clearCanvas, state));
+  const appearance = useSyncExternalStore(onAppearance, appearanceNow);
   const { setSwitch } = editorStore.getState();
   return (
     <Menu align="end" trigger={trigger}>
@@ -42,6 +47,9 @@ export function LoadedMenu({ trigger }: { readonly trigger: ReactElement }) {
           >
             {clearCanvas.label}
           </MenuItem>
+        </MenuSection>
+        <MenuSection title="Appearance">
+          <MenuChoice value={appearance} onChange={chooseAppearance} options={APPEARANCES} />
         </MenuSection>
       </div>
       <div className="mt-1 border-line border-t pt-1 wide:hidden">

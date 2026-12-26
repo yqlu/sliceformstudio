@@ -5,6 +5,7 @@ import { shownDesign } from '../../store/editorState.ts';
 import { editorStore, useEditor } from '../../store/editorStore.ts';
 import { paint } from '../../tracing/painting.ts';
 import { setShownStrips } from '../../tracing/shownStrips.ts';
+import { stripLine } from '../../tracing/stripLine.ts';
 import { type StripKey, stripAt, stripViewOf } from '../../tracing/stripView.ts';
 import { UNPAINTED } from '../../tracing/swatches.ts';
 import { type Highlight, useHighlight } from '../highlights.ts';
@@ -52,26 +53,26 @@ interface StripPathProps {
   readonly hasOutline: boolean;
 }
 
+const LINES = { 'strip-line': 'stroke-strip-line', 'dark-strip-line': 'stroke-dark-strip-line' };
+
 const StripPath = memo(function StripPath({ strip, path, color, hasOutline }: StripPathProps) {
   const fill = useHighlight((now) => fillOf(now, strip, color)) ?? UNPAINTED;
-  const isOutlined = useHighlight((now) =>
-    now?.kind === 'strips' ? now.strips.includes(strip) : hasOutline,
-  );
+  const isPointedOut = useHighlight((now) => (now?.kind === 'strips' ? now.strips.includes(strip) : null));
+  const isOutlined = isPointedOut ?? hasOutline;
   return (
     <path
       id={stripPathId(strip)}
       d={path}
       data-strip={strip}
-      style={{ fill }}
-      className={`transition-[fill] duration-100 motion-reduce:transition-none ${isOutlined ? 'stroke-strip-line' : ''}`}
+      style={{ fill: isPointedOut === false ? 'var(--color-strip-aside)' : fill }}
+      className={`transition-[fill] duration-100 motion-reduce:transition-none ${isOutlined ? LINES[stripLine(fill)] : ''}`}
     />
   );
 });
 
-/** The color that a strip shows right now. null for that of strips without one. */
+/** The color that a strip shows right now, unless it is about others. null for that of strips without one. */
 function fillOf(now: Highlight | null, strip: StripKey, color: HexColor | null): HexColor | null {
   if (now?.kind === 'paint' && now.strip === strip) return now.color;
-  if (now?.kind !== 'strips') return color;
-  if (!now.strips.includes(strip)) return null;
-  return now.as === undefined ? color : now.as;
+  const isTriedOut = now?.kind === 'strips' && now.as !== undefined && now.strips.includes(strip);
+  return isTriedOut ? now.as : color;
 }

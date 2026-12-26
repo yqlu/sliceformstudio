@@ -80,7 +80,7 @@ export function SheetPreview({ strips, settings }: SheetPreviewProps) {
         // biome-ignore lint/a11y/noNoninteractiveTabindex: the arrow keys move what is in it
         tabIndex={0}
         onKeyDown={onKeyDown}
-        className="relative col-start-2 row-start-2 cursor-grab touch-none overflow-hidden -outline-offset-2 active:cursor-grabbing"
+        className="relative col-start-2 row-start-2 cursor-grab touch-none overflow-hidden bg-desk -outline-offset-2 active:cursor-grabbing"
       >
         <div ref={layer} className="pointer-events-none absolute inset-0 origin-top-left">
           <svg aria-hidden className="absolute size-full overflow-visible fill-none">

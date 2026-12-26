@@ -14,7 +14,7 @@ interface RulerProps {
   readonly sheet: number;
 }
 
-/** In mm, for what is beside it right now. It is white where the sheet is. */
+/** In mm, for what is beside it right now. It has the color of the canvas where the sheet is. */
 export function Ruler({ side, zero, pxPerMm, length, sheet }: RulerProps) {
   const ticks = rulerTicks({ zero, pxPerMm, length });
   const isTop = side === 'top';

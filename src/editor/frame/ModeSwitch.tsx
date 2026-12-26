@@ -15,7 +15,7 @@ export function ModeSwitch({ className = '' }: { readonly className?: string }) 
     <fieldset
       aria-label="What the canvas shows"
       disabled={isDisabled}
-      className={`flex shrink-0 overflow-hidden rounded-control bg-pressed ${className}`}
+      className={`flex shrink-0 overflow-hidden rounded-control bg-switch ${className}`}
     >
       {MODES.map(({ kind, label }) => (
         <button
@@ -23,7 +23,7 @@ export function ModeSwitch({ className = '' }: { readonly className?: string }) 
           type="button"
           aria-pressed={shown === kind}
           onClick={() => editorStore.getState().setMode(kind)}
-          className="h-control flex-1 rounded-control border-2 border-pressed px-3 font-medium text-ink-muted -outline-offset-2 transition-colors enabled:hover:text-ink disabled:text-ink-disabled aria-pressed:bg-popup aria-pressed:text-ink"
+          className="h-control flex-1 rounded-control border-2 border-switch px-3 font-medium text-ink-muted -outline-offset-2 transition-colors enabled:hover:text-ink disabled:text-ink-disabled aria-pressed:bg-switch-on aria-pressed:text-ink"
         >
           {label}
         </button>

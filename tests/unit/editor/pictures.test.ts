@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { EMPTY_DESIGN } from '../../../src/core/model/design.ts';
-import { PICTURE_COLORS, pictureOf } from '../../../src/editor/files/picture.ts';
+import { pictureOf } from '../../../src/editor/files/picture.ts';
 import { STARTER_CATEGORIES, starterUrl } from '../../../src/editor/files/starters.ts';
 import { largeStrata } from '../../support/largeDesign.ts';
 import { corpusText } from '../../support/recordings.ts';
@@ -47,10 +47,10 @@ describe('the picture of a design', () => {
     expect(pictureOf(EMPTY_DESIGN)).toBeNull();
   });
 
-  test('has the colors of the canvas', () => {
-    const css = readFileSync('src/editor/theme.css', 'utf8');
-    for (const [name, color] of Object.entries(PICTURE_COLORS)) {
-      expect(css).toContain(`--color-${name}: ${color};`);
-    }
+  test('has every color that it uses, for light and for dark mode', () => {
+    const picture = pictureOf(openSaved(corpusText('starter/hexagons'))) ?? '';
+    const used = [...picture.matchAll(/var\((--[\w-]+)\)/g)].map(([, name = '']) => name);
+    expect(new Set(used).size).toBe(3);
+    for (const name of used) expect(count(picture, `${name}:#`)).toBe(2);
   });
 });

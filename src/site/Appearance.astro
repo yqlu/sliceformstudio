@@ -1,0 +1,34 @@
+---
+import { APPEARANCE_KEY } from '../editor/frame/appearance.ts';
+
+// For the head of every page, before its styles: whether it is light or dark. See appearance.ts for the choice.
+//
+// The script runs before anything is drawn, so that nothing flashes in the wrong colors. Without it, a page follows the
+// system. It reads the choice again when another tab has changed it, and when someone comes back to a page that the browser
+// has kept as it was. A theme-color is for browsers that color their own bars like the page, and is that of the table.
+---
+
+<meta name="color-scheme" content="light dark" />
+<meta name="theme-color" content="#f3f5f8" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#1d232d" media="(prefers-color-scheme: dark)" />
+<script is:inline define:vars={{ key: APPEARANCE_KEY }}>
+  const root = document.documentElement;
+  const [scheme, light, dark] = document.querySelectorAll('[name=color-scheme], [name=theme-color]');
+  const colors = { light: light.content, dark: dark.content };
+  const read = () => {
+    try {
+      root.dataset.appearance = localStorage.getItem(key) ?? 'system';
+    } catch {}
+  };
+  const show = () => {
+    const chosen = root.dataset.appearance;
+    scheme.content = colors[chosen] ? chosen : 'light dark';
+    light.content = colors[chosen] ?? colors.light;
+    dark.content = colors[chosen] ?? colors.dark;
+  };
+  read();
+  show();
+  new MutationObserver(show).observe(root, { attributeFilter: ['data-appearance'] });
+  addEventListener('storage', (event) => event.key === key && read());
+  addEventListener('pageshow', (event) => event.persisted && read());
+</script>

@@ -5,11 +5,9 @@ import { allTiles, DesignIndex, type PlacedTile } from '../../core/model/designI
 import { shapeVertices } from '../../core/model/shape.ts';
 import { strandsIn } from '../../core/pattern/strandsIn.ts';
 import { boxAround } from '../drawing/box.ts';
+import { colorStyle } from '../drawing/fileColors.ts';
 import { layersOf } from '../drawing/layers.ts';
 import { matrix, polygonPath, strandsPath } from '../drawing/paths.ts';
-
-/** The same as in theme.css. A picture is a document of its own, which can't use the colors of the page. */
-export const PICTURE_COLORS = { tile: '#f8fafc', strand: '#7f8ca0', 'edge-free': '#465369' } as const;
 
 /** About how large pictures are shown, in px. */
 const SHOWN_SIZE = 140;
@@ -51,7 +49,6 @@ export function pictureOf(design: Design): string | null {
   const definitions = [...ids].map(
     ([shared, id]) => `<path id="${id}" d="${strandsPath(shared.strands)}" ${LINE}/>`,
   );
-  const { tile, strand, 'edge-free': edge } = PICTURE_COLORS;
   const layers = layersOf(outlines);
   const numbers = Array.from({ length: Math.max(...layers) + 1 }, (_, number) => number);
   const isIn = (number: number) => (_: unknown, i: number) => layers[i] === number;
@@ -59,11 +56,12 @@ export function pictureOf(design: Design): string | null {
   const outlineOf = (number: number): string =>
     `<path id="t${number}" d="${outlines.filter(isIn(number)).map(polygonPath).join('')}" ${LINE}/>`;
   const layer = (number: number): string => {
-    return `<use href="#t${number}" fill="${tile}"/>
-<g stroke="${strand}" stroke-width="${strandWidth}">${tiles.filter(isIn(number)).map(strandsOf).join('')}</g>
-<use href="#t${number}" stroke="${edge}" stroke-width="${edgeWidth}"/>`;
+    return `<use href="#t${number}" fill="var(--tile)"/>
+<g stroke="var(--strand)" stroke-width="${strandWidth}">${tiles.filter(isIn(number)).map(strandsOf).join('')}</g>
+<use href="#t${number}" stroke="var(--edge-free)" stroke-width="${edgeWidth}"/>`;
   };
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox.join(' ')}" fill="none" stroke-linejoin="round">
+${colorStyle(['tile', 'strand', 'edge-free'])}
 <defs>${[...definitions, ...numbers.map(outlineOf)].join('')}</defs>
 ${numbers.map(layer).join('\n')}
 </svg>`;

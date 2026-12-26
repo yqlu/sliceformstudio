@@ -1,5 +1,6 @@
 ---
 import Editor from '../editor/Editor.tsx';
+import Appearance from '../site/Appearance.astro';
 import Preview from '../site/Preview.astro';
 
 const description =
@@ -10,9 +11,9 @@ const description =
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <Appearance />
     <title>Editor – Sliceform Studio</title>
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#f3f5f8" />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     {/* No address, because links to a design have more in theirs. */}
     <Preview title="Sliceform Studio" {description} address={null} />

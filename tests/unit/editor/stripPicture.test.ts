@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import sharp from 'sharp';
 import { describe, expect, test } from 'vitest';
 import { defined } from '../../../src/core/brand.ts';
@@ -18,6 +17,7 @@ import { type ShownStrip, stripAt, stripViewOf } from '../../../src/editor/traci
 import { UNPAINTED } from '../../../src/editor/tracing/swatches.ts';
 import { mustRun } from '../../support/commands.ts';
 import { idSource, openExact } from '../../support/compare.ts';
+import { themeColor } from '../../support/themeColors.ts';
 
 const DESIGNS = ['gallery/festival_colored', 'starter/hexagons', 'old/labyrinth_two_groups'];
 
@@ -144,8 +144,7 @@ describe('the picture', () => {
   test('has outlines only if the design has them', () => {
     const design = openExact('gallery/festival_colored');
     const without = mustRun(design, { kind: 'setSettings', settings: { outline: false } }, idSource());
-    const [, color] = /--color-strip-line: (#\w+);/.exec(readFileSync('src/editor/theme.css', 'utf8')) ?? [];
-    expect(pictureOf(design)).toContain(`stroke="${color}" stroke-width="0.5"`);
+    expect(pictureOf(design)).toContain(`stroke="${themeColor('strip-line', 'light')}" stroke-width="0.5"`);
     expect(pictureOf(without)).not.toContain('stroke');
   });
 

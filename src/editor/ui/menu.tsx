@@ -17,7 +17,7 @@ export const Menu = ({ trigger, children, align = 'start' }: MenuProps) => (
     <Base.Trigger render={trigger} />
     <Base.Portal>
       <Base.Positioner sideOffset={4} align={align} className="z-20 outline-none">
-        <Base.Popup className="min-w-48 rounded-popup bg-popup p-1 shadow-popup outline-none">
+        <Base.Popup className="max-h-(--available-height) min-w-48 overflow-y-auto rounded-popup bg-popup p-1 shadow-popup outline-none">
           {children}
         </Base.Popup>
       </Base.Positioner>
@@ -80,6 +80,26 @@ export function MenuSwitch({ isOn, onChange, help, children }: MenuSwitchProps) 
     </Base.CheckboxItem>
   );
 }
+
+interface MenuChoiceProps<T extends string> {
+  readonly value: T;
+  readonly onChange: (value: T) => void;
+  readonly options: readonly { readonly value: T; readonly name: string }[];
+}
+
+/** One of a few. The menu stays open here too. */
+export const MenuChoice = <T extends string>({ value, onChange, options }: MenuChoiceProps<T>) => (
+  <Base.RadioGroup value={value} onValueChange={onChange}>
+    {options.map((option) => (
+      <Base.RadioItem key={option.value} className={ITEM} value={option.value}>
+        <Base.RadioItemIndicator>
+          <Check className="size-icon" aria-hidden />
+        </Base.RadioItemIndicator>
+        <span className="col-start-2">{option.name}</span>
+      </Base.RadioItem>
+    ))}
+  </Base.RadioGroup>
+);
 
 export const MenuSection = ({
   title,

@@ -2,7 +2,10 @@ import type { Point } from '../../../core/geometry/space.ts';
 
 const RING = '[r:calc(var(--screen-px)*9)]';
 
-/** A ring at each place where two strips can't be put together. White on both sides, to be seen on red strips too. */
+/**
+ * A ring at each place where two strips can't be put together. On both sides it has the color of the canvas, to be seen on red
+ * strips too.
+ */
 export const ConflictMarks = ({ places }: { readonly places: readonly Point<'group'>[] }) => (
   <g className="fill-none">
     {places.map(({ x, y }) => (

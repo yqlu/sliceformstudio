@@ -1,15 +1,16 @@
 // A crop belongs to one group and stays in its place there, whatever happens to the tiles.
 import { describe, expect, test } from 'vitest';
-import { defined, edgeIndex, type GroupId } from '../../src/core/brand.ts';
+import { defined, degrees, edgeIndex, type GroupId, tileDefId } from '../../src/core/brand.ts';
 import type { Command } from '../../src/core/commands/command.ts';
 import { execute } from '../../src/core/commands/execute.ts';
 import { cropOf } from '../../src/core/crop/crop.ts';
 import { cropSpots } from '../../src/core/crop/cropSpots.ts';
-import { apply, compose, rotation, translation } from '../../src/core/geometry/space.ts';
-import { distance } from '../../src/core/geometry/vector.ts';
-import type { Crop, Design, EdgeRef } from '../../src/core/model/design.ts';
-import { type DesignIndex, indexDesign } from '../../src/core/model/designIndex.ts';
+import { apply, compose, invert, type Point, rotation, translation } from '../../src/core/geometry/space.ts';
+import { distance, midpoint } from '../../src/core/geometry/vector.ts';
+import { type Crop, type Design, type EdgeRef, EMPTY_DESIGN } from '../../src/core/model/design.ts';
+import { allTiles, type DesignIndex, indexDesign } from '../../src/core/model/designIndex.ts';
 import { shapeEdges } from '../../src/core/model/shape.ts';
+import type { Motif, TileDef } from '../../src/core/model/tile.ts';
 import { settleColors } from '../../src/core/trace/settleColors.ts';
 import { traceDesign } from '../../src/core/trace/traceDesign.ts';
 import { typedTileDef } from '../../src/core/typed/newTileDef.ts';
@@ -48,6 +49,7 @@ const setCrop = (design: Design, g: number, crop: Crop | null): Command => ({
   crop,
 });
 
+const HANKIN: Motif = { kind: 'hankin', angle: degrees(50), offset: 0 };
 const festival = openExact('gallery/festival_colored');
 const twoGroups = openExact('old/labyrinth_two_groups');
 
@@ -226,17 +228,17 @@ describe('when two groups are joined, the larger one decides', () => {
   }
 
   test.each([
-    [false, true, true],
-    [true, true, true],
-    [true, false, true],
-    [false, false, false],
-  ])('small cropped: %s, large cropped: %s', (isSmall, isLarge, _) => {
+    [false, true, 'hidesTiles'],
+    [true, true, 'oneIsLeft'],
+    [true, false, 'noneIsLeft'],
+    [false, false, null],
+  ] as const)('small cropped: %s, large cropped: %s', (isSmall, isLarge, change) => {
     const design = together(small(isSmall), large(isLarge));
     for (const moving of [0, 1] as const) {
-      const { value, lostCrop } = joined(design, moving);
+      const { value, cropChange } = joined(design, moving);
       expect(value.groups).toHaveLength(1);
       expect(cropAt(value, 0) !== null).toBe(isLarge);
-      expect(lostCrop).toBe(isSmall);
+      expect(cropChange).toBe(change);
       if (!isLarge) continue;
       // It lies on the tiles of the large group as before, wherever those have gone.
       const { id } = defined(design.groups[1]?.tiles[0], 'tile');
@@ -254,10 +256,115 @@ describe('when two groups are joined, the larger one decides', () => {
     const one = openExact('starter/hexagons');
     const copied = all(one, { kind: 'copyGroup', group: groupAt(one, 0) });
     const design = all(copied, setCrop(copied, 0, triangle(copied, groupAt(copied, 0))));
-    expect(joined(design, 0)).toMatchObject({ lostCrop: true });
+    expect(joined(design, 0)).toMatchObject({ cropChange: 'noneIsLeft' });
     expect(cropAt(joined(design, 0).value, 0)).toBeNull();
-    expect(joined(design, 1)).toMatchObject({ lostCrop: false });
+    expect(joined(design, 1)).toMatchObject({ cropChange: 'hidesTiles' });
     expect(cropAt(joined(design, 1).value, 0)).toEqual(cropAt(design, 0));
+  });
+});
+
+describe('what a join did to crops is only said if there is something to say', () => {
+  const outcome = (
+    design: Design,
+    fixed: EdgeRef,
+    moving: Extract<Command, { kind: 'joinEdges' }>['moving'],
+  ) => {
+    const joined = execute(design, { kind: 'joinEdges', fixed, moving }, newId);
+    if (!joined.ok) throw new Error(joined.error.kind);
+    return joined;
+  };
+
+  test.each(['gallery/festival_colored', 'gallery/lucky_7_colored', 'gallery/whirlpool_colored'])(
+    'nothing if a part of %s is put back where it was, whichever part moves',
+    (name) => {
+      const settled = settleColors(openExact(name));
+      const { edge, partner, broken } = withoutBorderTile(settled);
+      for (const [fixed, moving] of [
+        [edge, partner],
+        [partner, edge],
+      ] as const) {
+        const { value, cropChange } = outcome(broken, fixed, moving);
+        expect(cropChange).toBeNull();
+        expect(stripsByColor(value)).toEqual(stripsByColor(settled));
+      }
+    },
+  );
+
+  /** How many strips have which color. */
+  const stripsByColor = (design: Design) => {
+    const colors = shownStrips(design).map(({ color }) => color);
+    return [null, ...design.colors.map(({ color }) => color)].map((color) => [
+      color,
+      colors.filter((other) => other === color).length,
+    ]);
+  };
+  /** Breaks off a single tile that the crop runs through. */
+  function withoutBorderTile(design: Design) {
+    const index = indexDesign(design);
+    for (const { a: edge, b: partner } of index.joins(groupAt(design, 0))) {
+      const broken = all(design, { kind: 'breakEdge', edge });
+      const isSingle = broken.groups.some(({ tiles }) => tiles.length === 1);
+      if (isSingle && broken.groups.every(({ crop }) => crop)) return { edge, partner, broken };
+    }
+    throw new Error('No such tile');
+  }
+
+  /** A square cropped to its left half, and one to the right of it. */
+  function twoSquares(motif: Motif) {
+    const square: TileDef = { id: tileDefId('square'), shape: { kind: 'regular', sides: 4 }, motif: HANKIN };
+    const other: TileDef = { ...square, id: tileDefId('other'), motif };
+    const placed = all(
+      { ...EMPTY_DESIGN, palette: [square, other] },
+      { kind: 'placeTile', def: square.id, at: translation(0, 0) },
+      { kind: 'placeTile', def: other.id, at: translation(200, 0) },
+    );
+    const index = indexDesign(placed);
+    const [one, two] = allTiles(index).map((tile) => ({
+      tile,
+      middle: apply(index.toCanvas(tile), { x: 0, y: 0 }),
+    }));
+    /** The edge of a tile that faces a place on the canvas. */
+    const facing = (side: typeof one, x: number): EdgeRef => {
+      const { tile, middle } = defined(side, 'tile');
+      const lines = shapeEdges(tile.def.shape);
+      const far = lines.map((line) =>
+        distance(apply(index.toCanvas(tile), midpoint(line)), { x: middle.x + x, y: 0 }),
+      );
+      return { tile: tile.id, edge: edgeIndex(far.indexOf(Math.min(...far)), lines.length) };
+    };
+    const cropped = (right: number): Design => {
+      const { toCanvas } = indexDesign(placed).group(groupAt(placed, 0));
+      const corners: readonly Point<'canvas'>[] = [
+        { x: -30, y: -30 },
+        { x: -30, y: 30 },
+        { x: right, y: 30 },
+        { x: right, y: -30 },
+      ];
+      const crop = { corners: corners.map((corner) => apply(invert(toCanvas), corner)), isOn: true };
+      return all(placed, setCrop(placed, 0, crop));
+    };
+    return { cropped, right: facing(one, 25), left: facing(two, -25), other };
+  }
+
+  test('that the crop hides tiles which could be seen before, but not if it leaves a part of each', () => {
+    const { cropped, right, left } = twoSquares(HANKIN);
+    expect(stripCounts(cropped(0)).every((count) => count > 0)).toBe(true);
+    const { value, cropChange } = outcome(cropped(0), right, left);
+    expect(cropChange).toBe('hidesTiles');
+    const index = indexDesign(value);
+    const [traced] = traceDesign(value);
+    expect(index.tiles(groupAt(value, 0)).map(({ id }) => traced?.strands.get(id)?.length === 0)).toEqual([
+      false,
+      true,
+    ]);
+    expect(outcome(cropped(40), right, left).cropChange).toBeNull();
+  });
+
+  test('nothing if the tile has no strands, or is a new one from the palette', () => {
+    const { cropped, right, left } = twoSquares({ kind: 'none' });
+    expect(outcome(cropped(0), right, left).cropChange).toBeNull();
+    const { cropped: again, right: fixed, other } = twoSquares(HANKIN);
+    expect(outcome(again(0), fixed, { def: other.id, edge: edgeIndex(0, 4) }).cropChange).toBeNull();
   });
 });
 

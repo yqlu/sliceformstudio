@@ -1,12 +1,12 @@
 import { edgeIndex, err, type GroupId, groupId, ok, type Result, type TileId } from '../brand.ts';
-import { overlap } from '../geometry/overlap.ts';
+import { reaches } from '../crop/crop.ts';
 import { placeLine } from '../geometry/segment.ts';
-import { apply, type Point } from '../geometry/space.ts';
+import type { Point } from '../geometry/space.ts';
 import { direction, scale } from '../geometry/vector.ts';
-import type { Crop, Design, EdgeRef, Group, Join } from '../model/design.ts';
-import { type DesignIndex, edgeOf, indexDesign, type PlacedTile } from '../model/designIndex.ts';
+import type { Design, EdgeRef, Group, Join } from '../model/design.ts';
+import { type DesignIndex, edgeOf, indexDesign } from '../model/designIndex.ts';
 import { changeJoins, changeTiles } from '../model/group.ts';
-import { shapeEdges, shapeVertices } from '../model/shape.ts';
+import { shapeEdges } from '../model/shape.ts';
 import { measuredGroup, replaceGroup, shifted } from './changeGroup.ts';
 import type { CommandError } from './command.ts';
 import { hasEdge, sameEdge } from './edges.ts';
@@ -41,7 +41,8 @@ export function breakEdge(design: Design, edge: EdgeRef, newId: () => string): R
   const clickedStays = !reached.has(edge.tile);
   const part = (includes: (tile: TileId) => boolean, id: GroupId, by: Point<'canvas'>): Group => {
     const tiles = index.tiles(group.id).filter((tile) => includes(tile.id));
-    const crop = group.crop && isInside(group.crop, tiles) ? group.crop : null;
+    // If nothing of these tiles was left, nobody could see why.
+    const crop = tiles.some((tile) => group.crop && reaches(group.crop.corners, tile)) ? group.crop : null;
     return shifted({ ...partOf(group, includes), id, crop }, by);
   };
   const stays = part((tile) => !reached.has(tile), group.id, clickedStays ? away : scale(away, -1));
@@ -102,15 +103,6 @@ function chooseCut(atClicked: Cut, atPartner: Cut): Cut {
   if (atClicked.enclosed !== atPartner.enclosed) return atClicked.enclosed ? atPartner : atClicked;
   return atClicked.joins < atPartner.joins ? atClicked : atPartner;
 }
-
-/** Otherwise nothing of these tiles would be left, and nobody could see why. */
-const isInside = ({ corners }: Crop, tiles: readonly PlacedTile[]): boolean =>
-  tiles.some(({ def, toGroup }) =>
-    overlap(
-      shapeVertices(def.shape).map((vertex) => apply(toGroup, vertex)),
-      corners.toReversed(),
-    ),
-  );
 
 const partOf = (group: Group, includes: (tile: TileId) => boolean): Group =>
   changeJoins(

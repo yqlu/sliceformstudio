@@ -3,7 +3,7 @@ import type { Design } from '../model/design.ts';
 import { sameData } from '../model/sameData.ts';
 import { settleColors, withHiddenApart } from '../trace/settleColors.ts';
 import { breakEdge } from './breakEdge.ts';
-import type { Command, Outcome } from './command.ts';
+import type { Command, CropChange, Outcome } from './command.ts';
 import { bringToFront, clearCanvas, copyGroup, deleteGroup, placeTile, transformGroup } from './groups.ts';
 import { joinEdges } from './joinEdges.ts';
 import { joinTouching } from './joinTouching.ts';
@@ -20,7 +20,7 @@ export function executeAll(design: Design, commands: readonly Command[], newId: 
   const { design: before, hidden: hiddenBefore } = withHiddenApart(design);
   let hidden = hiddenBefore;
   let now = before;
-  let lostCrop = false;
+  let cropChange: CropChange | null = null;
   /** The design with the strands that the colors name. */
   let named = before;
   for (const command of commands) {
@@ -29,7 +29,7 @@ export function executeAll(design: Design, commands: readonly Command[], newId: 
     const result = change(now, command, newId);
     if (!result.ok) return result;
     now = result.value;
-    lostCrop ||= result.lostCrop === true;
+    cropChange = result.cropChange ?? cropChange;
     // This one puts other colors in the place of those that were apart.
     if (command.kind === 'setColors') ({ design: now, hidden } = withHiddenApart(now));
     if (namesStrands) named = now;
@@ -37,7 +37,7 @@ export function executeAll(design: Design, commands: readonly Command[], newId: 
   const after = moveColors(named, now);
   const { colors } = hasSameStrips(before, after) ? design : settleColors(after, hidden);
   const settled = { ...after, colors: sameData(colors, design.colors) ? design.colors : colors };
-  return { ...ok(isSame(settled, design) ? design : settled), lostCrop };
+  return { ...ok(isSame(settled, design) ? design : settled), cropChange };
 }
 
 /**

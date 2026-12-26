@@ -1,5 +1,5 @@
 import { assertNever } from '../../core/brand.ts';
-import type { CommandError } from '../../core/commands/command.ts';
+import type { CommandError, CropChange } from '../../core/commands/command.ts';
 import type { OpenError } from '../../core/file/openDesign.ts';
 import { timeAgo } from './time.ts';
 
@@ -29,9 +29,19 @@ export function commandMessage(error: CommandError): string {
   }
 }
 
-/** What to say when two groups were joined that both had a crop, or only the smaller one. */
-export const LOST_CROP =
-  'The smaller group had a crop. It is gone, because the larger group decides for both. Undo brings it back.';
+/** What to say when two groups were joined. It doesn't say which of them is the larger one, because they can be equally large. */
+export function cropMessage(change: CropChange): string {
+  switch (change) {
+    case 'oneIsLeft':
+      return 'Each of the two groups had a crop. Only one of them is left, and it counts for all tiles now. Undo brings the other one back.';
+    case 'noneIsLeft':
+      return 'One of the two groups had a crop, and now there is none. Undo brings it back.';
+    case 'hidesTiles':
+      return 'One of the two groups is cropped. That counts for all tiles now, so strips show only inside its crop.';
+    default:
+      return assertNever(change);
+  }
+}
 
 /** Why inferred motifs can't be turned off. */
 export const INFERRED_IN_USE = 'This design has tiles with an inferred motif. Give them another motif first.';

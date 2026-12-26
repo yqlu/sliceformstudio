@@ -7,11 +7,11 @@ import {
   changedMessage,
   commandMessage,
   copyMessage,
+  cropMessage,
   DROP_MESSAGES,
   fileMessage,
   INFERRED_IN_USE,
   keptMessage,
-  LOST_CROP,
   missingJoinsMessage,
   notKeptMessage,
   ONLY_STRIPS_CHANGED,
@@ -43,9 +43,15 @@ test.each<[CommandError['kind'], RegExp]>([
   expect(commandMessage({ kind })).toMatch(words);
 });
 
-test('a crop that is gone says how to get it back', () => {
-  expectPlain(LOST_CROP);
-  expect(LOST_CROP).toMatch(/Undo/);
+test.each([
+  ['oneIsLeft', /Only one of them is left.*Undo brings the other one back/],
+  ['noneIsLeft', /now there is none.*Undo brings it back/],
+  ['hidesTiles', /strips show only inside its crop/],
+] as const)('what a join did to crops is explained: %s', (change, words) => {
+  expectPlain(cropMessage(change));
+  expect(cropMessage(change)).toMatch(words);
+  // Two equally large groups can be joined too.
+  expect(cropMessage(change)).not.toMatch(/smaller|larger/);
 });
 
 test('a switch that has to stay on says what needs it', () => {

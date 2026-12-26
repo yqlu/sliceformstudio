@@ -1,12 +1,16 @@
-import { defined, err, ok } from '../brand.ts';
+import { defined, err, type GroupId, ok, type TileId } from '../brand.ts';
+import { cropOf, reaches } from '../crop/crop.ts';
+import type { Polygon } from '../geometry/polygon.ts';
 import { lieOnEachOther, placeLine } from '../geometry/segment.ts';
 import { type Affine, apply, compose } from '../geometry/space.ts';
-import { cross, direction, dot, type Line, midpoint, norm } from '../geometry/vector.ts';
+import { cross, direction, dot, type Line, midpoint, norm, samePlace } from '../geometry/vector.ts';
 import type { Crop, Design, EdgeRef, Group, Join, MeasuredGroup } from '../model/design.ts';
 import { type DesignIndex, edgeInGroup, edgeOf, indexDesign } from '../model/designIndex.ts';
 import { shapeEdges } from '../model/shape.ts';
+import { strandsIn } from '../pattern/strandsIn.ts';
+import { APART } from '../tolerances.ts';
 import { measuredGroup, replaceGroup } from './changeGroup.ts';
-import type { Command, CommandError, Outcome } from './command.ts';
+import type { Command, CommandError, CropChange, Outcome } from './command.ts';
 import {
   areEquallyLong,
   defHasEdge,
@@ -61,7 +65,13 @@ export function joinEdges(design: Design, { fixed, moving }: JoinEdges, newId: (
   if ('def' in moving) {
     const { tile, group } = singleTile(index.def(moving.def), fixedGroup.toCanvas, newId);
     const withCopy = { ...design, groups: [...design.groups, group] };
-    return joinEdges(withCopy, { kind: 'joinEdges', fixed, moving: { tile, edge: moving.edge } }, newId);
+    const joined = joinEdges(
+      withCopy,
+      { kind: 'joinEdges', fixed, moving: { tile, edge: moving.edge } },
+      newId,
+    );
+    // Nobody has seen strips of the copy that could be gone now.
+    return { ...joined, cropChange: null };
   }
 
   const join = { a: fixed, b: moving };
@@ -71,17 +81,32 @@ export function joinEdges(design: Design, { fixed, moving }: JoinEdges, newId: (
     const measured = measuredGroup(index, fixedGroup.id);
     return ok(replaceGroup(design, fixedGroup.id, [{ ...measured, joins: [...measured.joins, join] }]));
   }
-  const { group, closed, lostCrop } = merge(index, join);
+  const { group, closed, cropChange } = merge(index, join);
   const merged = replaceGroup(replaceGroup(design, movingGroup.id, []), fixedGroup.id, [group]);
   const links = closed.length === 0 ? design.links : design.links.filter((link) => !closed.includes(link));
-  return { ...ok({ ...merged, links }), lostCrop };
+  const joined = { ...merged, links };
+  const uncropped = [fixedGroup, movingGroup].filter((before) => !cropOf(before));
+  const seen = new Set(uncropped.flatMap(({ id }) => index.tiles(id)).map(({ id }) => id));
+  const hidesTiles = hiddenTiles(joined, group.id).some((id) => seen.has(id));
+  return { ...ok(joined), cropChange: cropChange ?? (hidesTiles ? 'hidesTiles' : null) };
+}
+
+/** The tiles of a group that have strands, but none that the crop leaves. */
+function hiddenTiles(design: Design, id: GroupId): readonly TileId[] {
+  const index = indexDesign(design);
+  const crop = cropOf(index.group(id));
+  if (!crop) return [];
+  return index
+    .tiles(id)
+    .filter((tile) => !reaches(crop, tile) && strandsIn(index).of(tile.id).strands.length > 0)
+    .map((tile) => tile.id);
 }
 
 interface Merged {
   readonly group: Group;
   /** Links whose edges lie on each other now. They are among the joins of the group. */
   readonly closed: readonly Join[];
-  readonly lostCrop: boolean;
+  readonly cropChange: Exclude<CropChange, 'hidesTiles'> | null;
 }
 
 /** Moves the group of the edge `b` against the edge `a`. */
@@ -105,11 +130,21 @@ function merge(index: DesignIndex, join: Join): Merged {
   const others = [...touching, ...closed.map(inOrder)];
   const group = mergeExactly(index, join, others) ?? mergeMeasured(index, join, place, others);
   const [stays, comes] = [index.tile(join.a.tile).group, index.tile(join.b.tile).group];
-  const isStayingLarger = stays.tiles.length >= comes.tiles.length;
-  const crop = isStayingLarger ? stays.crop : placedCrop(comes.crop, place);
-  const lost = isStayingLarger ? comes.crop : stays.crop;
-  return { group: { ...group, crop }, closed, lostCrop: lost !== null };
+  const crops = [stays.crop, placedCrop(comes.crop, place)] as const;
+  // The larger group decides.
+  const [crop, other] = stays.tiles.length >= comes.tiles.length ? crops : [crops[1], crops[0]];
+  // The parts of a broken group have the same one, and it lies on itself when they are joined again.
+  const isLost = other && !(crop && isSamePolygon(crop.corners, other.corners));
+  const cropChange = isLost ? (crop ? 'oneIsLeft' : 'noneIsLeft') : null;
+  return { group: { ...group, crop }, closed, cropChange };
 }
+
+/** Whichever corner is listed first. */
+const isSamePolygon = (a: Polygon<'group'>, b: Polygon<'group'>): boolean =>
+  a.length === b.length &&
+  a.some((_, from) =>
+    b.every((corner, i) => samePlace(corner, defined(a[(from + i) % a.length], 'corner'), APART)),
+  );
 
 const placedCrop = (crop: Crop | null, place: Affine<'group', 'group'>): Crop | null =>
   crop && { ...crop, corners: crop.corners.map((corner) => apply(place, corner)) };

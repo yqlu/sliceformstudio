@@ -60,8 +60,14 @@ export type CommandError = {
     | 'croppedAndLinked';
 };
 
+/** What joining two groups did to their crops, or to what can be seen, without anybody asking for it. */
+export type CropChange =
+  /** Both had one, and only that of the larger group is left. */
+  | 'oneIsLeft'
+  /** Only the smaller group had one, and it is gone. */
+  | 'noneIsLeft'
+  /** The crop of the larger group hides whole tiles of the other one, which wasn't cropped. */
+  | 'hidesTiles';
+
 /** What came of commands. */
-export type Outcome = Result<Design, CommandError> & {
-  /** Two groups were joined, and only the crop of the larger one is left. The other one had a crop too. */
-  readonly lostCrop?: boolean;
-};
+export type Outcome = Result<Design, CommandError> & { readonly cropChange?: CropChange | null };

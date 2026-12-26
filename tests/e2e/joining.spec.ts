@@ -266,6 +266,30 @@ const ONE_CROPPED = designText(
   },
 );
 
+/** Two joined squares that are cropped to a triangle at their left, and a third one apart from them. */
+const PAIR_CROPPED = designText(
+  [SQUARE],
+  place(SQUARE, 0, 0),
+  {
+    kind: 'joinEdges',
+    fixed: { tile: tileId('made0'), edge: edgeIndex(0, 4) },
+    moving: { def: SQUARE.id, edge: edgeIndex(2, 4) },
+  },
+  place(SQUARE, 200, 0),
+  {
+    kind: 'setCrop',
+    group: groupId('made1'),
+    crop: {
+      corners: [
+        { x: 110, y: -60 },
+        { x: 110, y: 60 },
+        { x: 30, y: 0 },
+      ],
+      isOn: true,
+    },
+  },
+);
+
 test('joining a cropped group to a larger one says that its crop is gone', async ({ editor, page }) => {
   await editor.openText(ONE_CROPPED);
   const [pair = [], single = []] = await editor.groups();
@@ -273,10 +297,45 @@ test('joining a cropped group to a larger one says that its crop is gone', async
   const right = pair.flatMap(({ edges }) => edges).sort((a, b) => b.x - a.x);
   const left = at(single, 0).edges.toSorted((a, b) => a.x - b.x);
   for (const { x, y } of [at(right, 0), at(left, 0)]) await page.mouse.click(x, y);
-  await expect(editor.notice).toContainText('The smaller group had a crop. It is gone');
+  await expect(editor.notice).toContainText('One of the two groups had a crop, and now there is none.');
   expect(await sizes(editor)).toEqual([3]);
   await editor.button('Undo').click();
   expect(await sizes(editor)).toEqual([2, 1]);
+});
+
+test('joining tiles to a larger cropped group says that its crop counts for them too', async ({
+  editor,
+  page,
+}) => {
+  await editor.openText(PAIR_CROPPED);
+  const [pair = [], single = []] = await editor.groups();
+  const right = pair.flatMap(({ edges }) => edges).sort((a, b) => b.x - a.x);
+  const left = at(single, 0).edges.toSorted((a, b) => a.x - b.x);
+  for (const { x, y } of [at(right, 0), at(left, 0)]) await page.mouse.click(x, y);
+  await expect(editor.notice).toContainText('strips show only inside its crop');
+});
+
+test('nothing is said about crops when a tile is broken off and put back', async ({ editor, page }) => {
+  await editor.open('festival_colored');
+  const before = at(await editor.groups(), 0).length;
+  const edges = at(await editor.groups(), 0).flatMap((tile) => tile.edges);
+  // The joined edge that is the farthest to the right breaks off a single tile.
+  const [joined] = edges
+    .filter((edge) => edges.filter((other) => far(edge, other) < 0.5).length === 2)
+    .sort((a, b) => b.x - a.x);
+  if (!joined) throw new Error('Nothing is joined');
+  await page.mouse.click(joined.x, joined.y);
+  expect((await sizes(editor)).toSorted((a, b) => a - b)).toEqual([1, before - 1]);
+  // The two edges have moved apart, one to each side.
+  const [near, next] = (await editor.groups())
+    .map((tiles) => tiles.flatMap((tile) => tile.edges).sort((a, b) => far(a, joined) - far(b, joined))[0])
+    .filter((edge) => edge !== undefined);
+  if (!near || !next) throw new Error('No edges');
+  for (const { x, y } of [near, next]) await page.mouse.click(x, y);
+  expect(await sizes(editor)).toEqual([before]);
+  // Messages are loaded when there is the first one.
+  await page.waitForTimeout(500);
+  await expect(editor.notice).toHaveCount(0);
 });
 
 test('an edge is told when nothing fits it', async ({ editor, page }) => {

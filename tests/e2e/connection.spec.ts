@@ -1,3 +1,4 @@
+import { corpusText } from '../support/recordings.ts';
 import { isKept, move, nameField } from './support/bar.ts';
 import { downloadBy } from './support/files.ts';
 import { arrivalOf, leaveOut } from './support/scripts.ts';
@@ -21,7 +22,18 @@ test('the page itself asks for everything that the editor needs at first', async
   await expect(editor.button('New')).toBeVisible();
   await expect(editor.button('Add tile')).toBeVisible();
   // What isn't needed at first would only be in the way.
-  expect([...named].join(' ')).not.toMatch(/openDesign|toast|LoadedMenu|Dialog|MotifPanel/);
+  expect([...named].join(' ')).not.toMatch(/openCurrent|openDesign|toast|LoadedMenu|Dialog|MotifPanel/);
+});
+
+test('a design from the gallery doesn’t wait for the code for old files', async ({ editor, page }) => {
+  const bringBack = await leaveOut(page, 'openDesign');
+  await editor.open('girih_ii');
+  expect((await editor.groups()).flat()).toHaveLength(101);
+  await editor.openText(corpusText('starter/hexagons'), 'old');
+  await expect(editor.notice).toContainText('“old” couldn’t be loaded. Check your connection');
+  await bringBack();
+  await editor.open('old');
+  expect((await editor.groups()).flat()).toHaveLength(7);
 });
 
 test('once the page is quiet, all of the editor works without a connection', async ({
@@ -31,7 +43,7 @@ test('once the page is quiet, all of the editor works without a connection', asy
 }) => {
   const allIsThere = arrivalOf(
     page,
-    ...['toast', 'writeDesign', 'LoadedMenu', 'MotifPanel'],
+    ...['toast', 'writeDesign', 'openDesign', 'LoadedMenu', 'MotifPanel'],
     ...['NewDesignDialog', 'OpenDesignDialog', 'SaveAsDialog', 'NewTileDialog'],
   );
   await editor.open('girih_ii');
@@ -54,6 +66,12 @@ test('once the page is quiet, all of the editor works without a connection', asy
   const { name } = await downloadBy(page, () => page.keyboard.press('Control+s'));
   expect(name).toBe('girih_ii.slfm');
   await expect(editor.notice).toContainText('Saved as “girih_ii.slfm”.');
+
+  const choosing = page.waitForEvent('filechooser');
+  await editor.button('Open').click();
+  await editor.button('Choose a file').click();
+  await (await choosing).setFiles('tests/corpus/starter/hexagons.slfm');
+  await expect(nameField(page)).toHaveValue('hexagons');
 });
 
 test('what can’t be loaded is missing, the rest works, and the next click tries again', async ({

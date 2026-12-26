@@ -1,4 +1,4 @@
-import { galleryText } from '../support/largeDesign.ts';
+import { corpusText } from '../support/recordings.ts';
 import type { Place } from './support/editorPage.ts';
 import { MotifPanel } from './support/motifPanel.ts';
 import { expect, test } from './support/test.ts';
@@ -334,7 +334,7 @@ test.describe('typed numbers', () => {
   });
 
   test('a value from outside the range stays until someone changes it', async ({ editor, page }) => {
-    const file = JSON.parse(galleryText('girih_ii'));
+    const file = JSON.parse(corpusText('gallery/girih_ii'));
     file.palette[0].patternParams = { index: 0, param1: 95.12345, param2: 2 };
     await editor.openText(JSON.stringify(file));
     const panel = new MotifPanel(editor);

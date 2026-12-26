@@ -47,6 +47,15 @@ If they are somewhere else, use `npm run photos -- some/folder`. The result is i
 
 `src/site/gallery/designs.ts` lists the designs in the gallery. The photo of a design is in `public/images/gallery`, or in `public/images/gallery-diagrams` if its tiles and strips are to the right of it in the same picture. The file that the app opens is in `static/slfm_files/gallery`.
 
+#### Designs
+
+The designs of the gallery and the tilings to start with are in `static/slfm_files`. They were made in the app from 2017, and the files that it saved are in `tests/corpus`. This writes them again in the format of today:
+```
+npm run designs
+```
+
+It only has to run when the format of the files changes. `docs/file-format.md` says when that is.
+
 #### Pictures of the app
 
 The pictures and clips of the app are taken by a script, so that they can be taken again when the app changes:
@@ -92,7 +101,7 @@ When this version replaces the old site, make sure that its `.htaccess` replaces
 
 ### The old app
 
-The app from 2017 is still in `public/` and `build/`. Its images aren't in this repository either and belong in `public/images`. Its links to designs in the gallery need the files of `static/slfm_files/gallery` in `public/slfm_files/gallery`.
+The app from 2017 is still in `public/` and `build/`. Its images aren't in this repository either and belong in `public/images`. Its links to designs in the gallery need the files of `tests/corpus/gallery` in `public/slfm_files/gallery`. It can't open those in `static/slfm_files`, because the new app has saved them in its own format.
 
 - `npm run legacy:start` runs it at http://localhost:9000 and builds it again whenever a file in `public/` changes.
 - `npm run legacy:build` builds it into `www/`, and `npm run legacy:serve` shows that build.

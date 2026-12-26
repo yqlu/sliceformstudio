@@ -6,13 +6,15 @@ A `.slfm` file is JSON. The new app writes version `"1.0-beta"`: the `Design` ty
 |---|---|---|
 | 0.2, 0.3 | The legacy app | `src/core/slfm`, see "What files can contain" in `legacy-findings.md` |
 | 1 | The first test versions of the new app, until 25 December 2026 | Nobody any more |
-| "1.0-beta" | `saveDesign` in `src/core/file` | `openDesign`, which also passes files of the legacy app on to `src/core/slfm` |
+| "1.0-beta" | `saveDesign` in `src/core/file` | `openCurrent`, also in `src/core/file` |
 
-The legacy app can't open files of the new one. Its versions are numbers, and those of the new one are strings.
+`openDesign` opens a file of any version and passes it on to whoever reads it. The legacy app can't open files of the new one. Its versions are numbers, and those of the new one are strings.
 
 **Beta** means that the format can still change at any time without a new version, and that a file can stop opening. `openDesign` then says `earlierBeta`, because that is more likely than damage. This ends at the launch, see "Changing the format".
 
 Since 25 December 2026, crops belong to groups, edges that are glued where they are have a list of their own (`links`), and strands are never in a file. Before that, a file had one `crop` with `points` for the whole canvas, `planarJoins` and `nonPlanarJoins` in its groups, and `ownStrands` on single tiles. `src/core/file/olderBeta.ts` still reads those, with all that is in them. `tests/files/older-beta` has such files. That module can go when the format is frozen, unless somebody still has some.
+
+The designs of the site in `static/slfm_files`, which are the gallery and the tilings to start with, are files of the current version. So opening one doesn't take the code for old files. `npm run designs` makes them from the files of the legacy app in `tests/corpus`, and a unit test says when it has to run again. Everybody opens them, so there is no window that their view could be of, and it is the plain canvas at 100%.
 
 The editor also keeps designs in the storage of the browser. Those are files too, but `compactText` writes them: without layout and without the view, because it runs every few seconds while someone works.
 
@@ -54,7 +56,7 @@ A painted strip is a list of the strands that it ran through. Each is a pair, `[
 
 ## Opening a file
 
-1. `version` decides who reads the file. One that this app doesn't know gives the error `newerVersion`: the app has to be reloaded or updated.
+1. `version` decides who reads the file. The editor tries `openCurrent` first and only loads `openDesign`, with all the code for old files, if it is something else. One that this app doesn't know gives the error `newerVersion`: the app has to be reloaded or updated.
 2. `designSchema` checks each value by itself. If one is missing, of the wrong kind or impossibly large, the error is `malformed`, with the path of the first one. The path is empty if there are too many mistakes to list.
 3. `validateDesign` checks that the parts fit together, for example that a painted strip runs through tiles that exist and that exact shapes close. Otherwise the error is `inconsistent`, with a list of problems.
 4. Settings are moved into the range of their sliders, and everything gets an id.
@@ -67,9 +69,9 @@ A file is opened completely or not at all. `designSchema` only compiles if it ha
 
 ## Changing the format
 
-**During the beta,** change the `Design` type, `designSchema` and `tests/files/version-1.slfm`. The owner has designs in files and in the browser, so either `olderBeta.ts` learns to read what they have, or they agree that it is lost.
+**During the beta,** change the `Design` type, `designSchema` and `tests/files/version-1.slfm`, and run `npm run designs`. The owner has designs in files and in the browser, so either `olderBeta.ts` learns to read what they have, or they agree that it is lost.
 
-**At the launch,** set `FILE_VERSION` to `"1.0"` and let `openDesign` return a flaw as it is. Count files of the beta as `earlierBeta` for good, like those of version 1. From that day on, `tests/files/version-1.slfm` never changes, and this applies:
+**At the launch,** set `FILE_VERSION` to `"1.0"` and let `openCurrent` return a flaw as it is. Count files of the beta as `earlierBeta` for good, like those of version 1. Then run `npm run designs`: until that is done, the designs of the site are files of the beta, and none of them opens. From that day on, `tests/files/version-1.slfm` never changes, and this applies:
 
 Raise the version for every change to what a file can contain or what it means, even for a new optional field. Without that, an older copy of the app would open the file, ignore the new field and drop it on the next save. Nothing changes for the format if only the code that reads it changes, or the limits of a slider.
 
@@ -82,3 +84,4 @@ To go from version 1.0 to 1.1:
 3. In `openDesign`, turn a file of version 1.0 into one of version 1.1 before `designSchema` reads it: a function `fromVersion1_0` in its own module, from JSON to JSON. It runs on files that nobody has checked yet, so it has to look at whatever it touches and leave the rest alone. The schema only ever knows the newest version. The version after that adds a second function, and a file of version 1.0 goes through both.
 4. Add `tests/files/version-1.1.slfm` with every field and variant. Keep `version-1.slfm` as it is: from now on, its test only checks that it opens and gives the right design.
 5. `importSlfm` makes a `Design`, not a file, so it has to fill in what is new. The compiler says where.
+6. Run `npm run designs`, so that the designs of the site don't need that function. If some of them were made in the new app by then, open those and save them again.

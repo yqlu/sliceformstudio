@@ -1,5 +1,8 @@
 // "Adjust lines" as people use it: with the mouse, a finger or the keyboard, also without a connection.
 import { defined } from '../../src/core/brand.ts';
+import { cropOf } from '../../src/core/crop/crop.ts';
+import { contains } from '../../src/core/geometry/polygon.ts';
+import { apply, invert } from '../../src/core/geometry/space.ts';
 import type { Design } from '../../src/core/model/design.ts';
 import { allTiles, indexDesign } from '../../src/core/model/designIndex.ts';
 import { isDrawn } from '../../src/core/model/tile.ts';
@@ -7,6 +10,7 @@ import { withMotifs } from '../../src/core/optimize/adjust.ts';
 import type { SegmentRef } from '../../src/core/optimize/constraint.ts';
 import { linesOf } from '../../src/core/optimize/lines.ts';
 import { wishesIn } from '../../src/core/optimize/relation.ts';
+import { placeOf } from '../../src/editor/adjusting/spots.ts';
 import { openCorpus } from '../support/compare.ts';
 import { LegacyDesign, type RecordedRun } from '../support/optimize.ts';
 import { corpusText, recordedScenario } from '../support/recordings.ts';
@@ -142,6 +146,30 @@ test('pointing at a line marks what else would move, in every copy', async ({ ed
   expect(copiesOf(second)).toBe(4);
   await tool.point(EXAMPLE, defined(first, 'line'));
   await expect(marks).toHaveCount(copiesOf(first));
+});
+
+test('what a crop has cut off can’t be picked, and its copies inside can', async ({ editor }) => {
+  const { design } = openCorpus('gallery/festival');
+  await editor.open('festival');
+  const tool = new LinesTool(editor);
+  await tool.open();
+  const index = indexDesign(design);
+  const { group } = defined(allTiles(index)[0], 'tile');
+  const crop = defined(cropOf(group), 'crop');
+  const isInside = (line: SegmentRef) =>
+    placeOf(index, line).every((end) => contains(crop, apply(invert(group.toCanvas), end)));
+  const isOutside = (line: SegmentRef) =>
+    placeOf(index, line).every((end) => !contains(crop, apply(invert(group.toCanvas), end)));
+  const lines = allTiles(index).flatMap(({ id, def }) =>
+    isDrawn(def)
+      ? linesOf(def).map(({ strand, from, to }) => ({ strand: { tile: id, strand }, from, to }))
+      : [],
+  );
+  const cutOff = defined(lines.find(isOutside), 'line outside');
+  await tool.pick(design, cutOff);
+  await expect(tool.offer('Length of')).toBeHidden();
+  await tool.pick(design, defined(lines.find(isInside), 'line inside'));
+  await expect(tool.offer('Length of')).toBeVisible();
 });
 
 test('the end of a picked line jumps from crossing to crossing, and Escape puts it back', async ({

@@ -17,6 +17,7 @@ import { useKeyboardOnCanvas } from '../keyboardFocus.ts';
 import { sceneOf } from '../scene.ts';
 import { Badges } from './Badges.tsx';
 import { tilesOf } from './brokenTiles.ts';
+import { InCrops } from './InCrops.tsx';
 import { movedPath } from './movedPath.ts';
 import { OldLines } from './OldLines.tsx';
 import { SpotMark } from './SpotMark.tsx';
@@ -139,9 +140,9 @@ function MovedLines({ index, points }: MovedLinesProps) {
       <defs>
         <path id="moved-lines" d={path} />
       </defs>
-      {copies.map(({ placed, toCanvas }) => (
-        <use key={placed.id} href="#moved-lines" transform={matrix(toCanvas)} />
-      ))}
+      <InCrops tiles={copies} name="moved-in">
+        {({ toCanvas }) => <use href="#moved-lines" transform={matrix(toCanvas)} />}
+      </InCrops>
     </g>
   );
 }

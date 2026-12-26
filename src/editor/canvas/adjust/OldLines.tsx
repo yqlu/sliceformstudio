@@ -5,6 +5,7 @@ import { matrix, segmentsPath } from '../../drawing/paths.ts';
 import { lastRun } from '../../store/adjusting.ts';
 import { useEditor } from '../../store/editorStore.ts';
 import { sceneOf } from '../scene.ts';
+import { InCrops } from './InCrops.tsx';
 
 /** How the lines were that the last run has moved. */
 export function OldLines() {
@@ -26,12 +27,9 @@ export function OldLines() {
   return (
     <g data-before className="stroke-[calc(var(--screen-px)*1.25)] stroke-strand-before">
       <defs>{[...paths].map(([key, path]) => path && <path key={key} id={`before-${key}`} d={path} />)}</defs>
-      {tiles.map(
-        ({ placed, toCanvas }) =>
-          paths.get(keyOf(placed)) && (
-            <use key={placed.id} href={`#before-${keyOf(placed)}`} transform={matrix(toCanvas)} />
-          ),
-      )}
+      <InCrops tiles={tiles.filter(({ placed }) => paths.get(keyOf(placed)))} name="before-in">
+        {({ placed, toCanvas }) => <use href={`#before-${keyOf(placed)}`} transform={matrix(toCanvas)} />}
+      </InCrops>
     </g>
   );
 }

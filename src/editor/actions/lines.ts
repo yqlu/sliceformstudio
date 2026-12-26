@@ -1,10 +1,11 @@
 import type { Point } from '../../core/geometry/space.ts';
 import { dot, midpoint, norm, subtract } from '../../core/geometry/vector.ts';
-import { indexDesign } from '../../core/model/designIndex.ts';
+import { type DesignIndex, indexDesign } from '../../core/model/designIndex.ts';
 import { isDrawn } from '../../core/model/tile.ts';
 import type { SegmentRef } from '../../core/optimize/constraint.ts';
 import { endsOf, linesOf, placesFor } from '../../core/optimize/lines.ts';
 import { lineIn, pickedIn } from '../../core/optimize/relation.ts';
+import { isSeen } from '../adjusting/inCrop.ts';
 import { choosePoint } from '../adjusting/list.ts';
 import { pickLine, setPickedEnd } from '../adjusting/pick.ts';
 import { linesInWork, placeOf, type Spot, spotsOf } from '../adjusting/spots.ts';
@@ -40,10 +41,15 @@ function spotAt(state: State): Spot | null {
     : null;
 }
 
-const linesOn = ({ placed: { id, def } }: SceneTile): readonly SegmentRef[] =>
-  isDrawn(def)
-    ? linesOf(def).map(({ strand, from, to }) => ({ strand: { tile: id, strand }, from, to }))
-    : [];
+/** Of these tiles, and only those that can be seen. */
+const linesOn = (index: DesignIndex, tiles: readonly SceneTile[]): readonly SegmentRef[] =>
+  tiles
+    .flatMap(({ placed: { id, def } }) =>
+      isDrawn(def)
+        ? linesOf(def).map(({ strand, from, to }) => ({ strand: { tile: id, strand }, from, to }))
+        : [],
+    )
+    .filter((line) => isSeen(index, line));
 
 function goTo(line: SegmentRef): void {
   const { design, pickLines } = editorStore.getState();
@@ -67,7 +73,8 @@ const goToLine = (label: string, keys: string, step: Step): Action =>
     keys: [keys],
     run: () => {
       const state = editorStore.getState();
-      const lines = sceneOf(state.design).tiles.flatMap(linesOn);
+      const { index, tiles } = sceneOf(state.design);
+      const lines = linesOn(index, tiles);
       const now = lineAt(state);
       if (now) {
         const isHere = ({ strand, from }: SegmentRef) =>
@@ -111,7 +118,7 @@ function nextInDirection(state: State, towards: Point<'canvas'>): void {
   const { index, tiles } = sceneOf(state.design);
   const near = tiles.filter(({ middle, radius }) => norm(subtract(middle, from)) < radius + NEAR);
   let best: { readonly line: SegmentRef; readonly far: number } | null = null;
-  for (const line of near.flatMap(linesOn)) {
+  for (const line of linesOn(index, near)) {
     const way = subtract(midpoint(placeOf(index, line)), from);
     const along = dot(way, towards);
     const beside = Math.abs(way.x * towards.y - way.y * towards.x);

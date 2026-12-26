@@ -8,6 +8,7 @@ import type { SegmentRef } from '../../../core/optimize/constraint.ts';
 import { nearestLine } from '../../../core/optimize/lines.ts';
 import { segmentsOf } from '../../../core/pattern/strand.ts';
 import { strandsIn } from '../../../core/pattern/strandsIn.ts';
+import { isInCrop } from '../../adjusting/inCrop.ts';
 import type { Scene, SceneTile } from '../scene.ts';
 
 /**
@@ -19,7 +20,9 @@ export function lineUnder(
   at: Point<'canvas'>,
   reach: number,
 ): SegmentRef | 'inferred' | null {
-  const near = tiles.filter(({ middle, radius }) => distance(middle, at) <= radius + reach);
+  const near = tiles.filter(
+    ({ middle, radius, placed: { group } }) => distance(middle, at) <= radius + reach && isInCrop(group, at),
+  );
   const under = near.findLastIndex(({ placed, toCanvas }) =>
     contains(shapeVertices(placed.def.shape), apply(invert(toCanvas), at)),
   );

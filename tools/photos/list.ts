@@ -15,6 +15,7 @@ export const PHOTO_SETS: readonly PhotoSet[] = [
   { from: { sheet: 'gallery-thumbs' }, widths: [250] },
   { from: { folder: 'index' }, widths: [640, 1280], only: ['bg-dark'] },
   { from: { folder: 'index-steps' }, widths: [600], only: ['paper-strips'] },
+  { from: { folder: 'tutorial' }, widths: [600], only: ['step10'] },
 ];
 
 /** What other sites show next to a link to this one. Few of them know WebP. */

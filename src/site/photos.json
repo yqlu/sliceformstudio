@@ -74,5 +74,6 @@
   "gallery-thumbs/whirlpool": { "width": 250, "height": 250, "widths": [250] },
   "gallery-thumbs/wreath": { "width": 250, "height": 250, "widths": [250] },
   "index/bg-dark": { "width": 1097, "height": 1094, "widths": [640, 1097] },
-  "index-steps/paper-strips": { "width": 600, "height": 280, "widths": [600] }
+  "index-steps/paper-strips": { "width": 600, "height": 280, "widths": [600] },
+  "tutorial/step10": { "width": 600, "height": 188, "widths": [600] }
 }

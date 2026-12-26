@@ -2,6 +2,7 @@ import { assertNever, type EdgeIndex, type GroupId, type TileDefId, type TileId 
 import { defHasEdge, hasEdge } from '../../core/commands/edges.ts';
 import type { Design, EdgeRef, Group } from '../../core/model/design.ts';
 import { indexDesign } from '../../core/model/designIndex.ts';
+import { lineIn, type PickedLine } from '../../core/optimize/relation.ts';
 import type { StripRef } from '../../core/trace/recolor.ts';
 
 /** What copy, delete and join work on. */
@@ -36,11 +37,20 @@ export type EditorMode =
       readonly picked: StripRef | null;
     }
   /** Making lines of the motifs fit each other. */
-  | { readonly kind: 'adjust' }
+  | (LinePick & { readonly kind: 'adjust' })
   /** Choosing what is kept of a group. */
   | { readonly kind: 'crop'; readonly group: GroupId };
 
 export type ModeKind = EditorMode['kind'];
+
+/** What someone works on while adjusting lines. */
+export interface LinePick {
+  /** At most two. The first one stays, and the second one follows. */
+  readonly picked: readonly PickedLine[];
+  /** The relation in the list that is open, by its id. None while lines are picked. */
+  readonly open: number | null;
+}
+export const NO_LINES: LinePick = { picked: [], open: null };
 
 /** What the canvas shows in each mode. The tools for lines and crops work on tiles, and need some. */
 export const SHOWN_IN = {
@@ -64,8 +74,11 @@ export function afterChange(mode: EditorMode, before: Design, after: Design): Ed
       return mode;
     case 'strips':
       return mode.picked && !hasSameStrips(before, after) ? { ...mode, picked: null } : mode;
-    case 'adjust':
-      return after.groups.length > 0 ? mode : startOf(mode.kind, after);
+    case 'adjust': {
+      if (after.groups.length === 0) return startOf(mode.kind, after);
+      const picked = mode.picked.filter((line) => lineIn(indexDesign(after), line) !== null);
+      return picked.length < mode.picked.length ? { ...mode, picked } : mode;
+    }
     case 'crop':
       return after.groups.some(({ id }) => id === mode.group) ? mode : startOf(mode.kind, after);
     default:
@@ -89,7 +102,7 @@ export function startOf(kind: ModeKind, design: Design, selection: Selection = N
     case 'strips':
       return { kind, picked: null };
     case 'adjust':
-      return design.groups.length > 0 ? { kind } : startOf('tiles', design);
+      return design.groups.length > 0 ? { kind, ...NO_LINES } : startOf('tiles', design);
     case 'crop': {
       const group = selection.kind === 'group' ? selection.group : largestGroup(design)?.id;
       return group ? { kind, group } : startOf('tiles', design);

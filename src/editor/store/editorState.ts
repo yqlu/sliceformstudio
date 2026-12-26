@@ -3,7 +3,9 @@ import type { Command, Outcome } from '../../core/commands/command.ts';
 import type { Affine } from '../../core/geometry/space.ts';
 import type { Design } from '../../core/model/design.ts';
 import type { StripRef } from '../../core/trace/recolor.ts';
-import { type EditorMode, type ModeKind, NOTHING, type Selection } from './mode.ts';
+import type { Adjusting } from './adjusting.ts';
+import { type EditorMode, type LinePick, type ModeKind, NO_LINES, NOTHING, type Selection } from './mode.ts';
+import { sameTiles } from './sameTiles.ts';
 
 /**
  * Changes with the same name that follow each other are one undo step. With a string they have to be quick, as when a key
@@ -93,6 +95,7 @@ export interface SessionState {
   /** What part of the canvas is on the screen. Not up to date in the middle of a gesture, see Viewport. */
   readonly view: Affine<'canvas', 'screen'>;
   readonly mode: EditorMode;
+  readonly adjusting: Adjusting;
   /** The color that a click on a strip gives it. null takes its color off. */
   readonly brush: HexColor | null;
   readonly draft: Draft | null;
@@ -153,6 +156,9 @@ export interface EditorActions {
    */
   readonly setMode: (kind: ModeKind) => void;
   readonly pickStrip: (strip: StripRef | null) => void;
+  /** What lines are picked, or which relation is open. */
+  readonly pickLines: (pick: Partial<LinePick>) => void;
+  readonly setAdjusting: (adjusting: Partial<Adjusting>) => void;
   readonly setBrush: (color: HexColor | null) => void;
   readonly select: (selection: Selection) => void;
   readonly showDialog: (dialog: Dialog | null) => void;
@@ -175,6 +181,9 @@ export const shownDesign = ({ preview, design }: Pick<EditorState, 'preview' | '
 export const selectionOf = ({ mode }: Pick<EditorState, 'mode'>): Selection =>
   mode.kind === 'tiles' ? mode.selection : NOTHING;
 
+export const linePickOf = ({ mode }: Pick<EditorState, 'mode'>): LinePick =>
+  mode.kind === 'adjust' ? mode : NO_LINES;
+
 export const pickedStripOf = ({ mode }: Pick<EditorState, 'mode'>): StripRef | null =>
   mode.kind === 'strips' ? mode.picked : null;
 
@@ -193,11 +202,6 @@ export const hasUnsavedChanges = ({
 export const sameContent = (a: Design, b: Design): boolean =>
   a === b || (sameTiles(a, b) && a.colors === b.colors && a.settings === b.settings);
 
-/** Whether only paint and the look of strips are different, if anything is. That can't be seen on tiles. */
-// A command only replaces the parts that it changes, and undo brings the old ones back.
-export const sameTiles = (a: Design, b: Design): boolean =>
-  a.palette === b.palette && sameGroups(a.groups, b.groups) && a.links === b.links;
-
 /** Nobody has opened or made anything yet. The first design may be on its way. */
 export const hasNothing = (state: EditorState): boolean => {
   const { palette, groups } = shownDesign(state);
@@ -205,9 +209,3 @@ export const hasNothing = (state: EditorState): boolean => {
 };
 
 export const isAtStart = (state: EditorState): boolean => hasNothing(state) && state.opening === null;
-
-function sameGroups(a: Design['groups'], b: Design['groups']): boolean {
-  if (a === b) return true;
-  const inB = new Set(b);
-  return a.length === b.length && a.every((group) => inB.has(group));
-}

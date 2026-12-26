@@ -6,17 +6,18 @@ import { identity } from '../../core/geometry/space.ts';
 import { type Design, EMPTY_DESIGN } from '../../core/model/design.ts';
 import { withHiddenApart } from '../../core/trace/settleColors.ts';
 import { commandMessage, INFERRED_IN_USE, ONLY_STRIPS_CHANGED } from '../text/messages.ts';
+import { NO_RELATIONS } from './adjusting.ts';
 import {
   type Draft,
   type EditorState,
   type Notice,
   type Panel,
   type Switches,
-  sameTiles,
   selectionOf,
 } from './editorState.ts';
 import { afterChange, NOTHING, type Selection, SHOWN_IN, startOf, withSelection } from './mode.ts';
 import { sameStrips } from './sameStrips.ts';
+import { sameTiles } from './sameTiles.ts';
 
 /** Steps share what didn't change, but each join in a large design makes new lists of all its tiles. */
 const MAX_UNDO_STEPS = 200;
@@ -109,6 +110,7 @@ export function createEditorStore(newId: () => string): EditorStore {
       opened: 0,
       view: identity(),
       mode: startOf('tiles', EMPTY_DESIGN),
+      adjusting: NO_RELATIONS,
       brush: FIRST_BRUSH,
       draft: null,
       preview: null,
@@ -191,6 +193,7 @@ export function createEditorStore(newId: () => string): EditorStore {
         set(({ opened }) => ({
           ...withDesign(design, NOTHING),
           mode: startOf(mode, design),
+          adjusting: NO_RELATIONS,
           brush: firstBrushFor(design),
           draft: null,
           preview: null,
@@ -222,6 +225,11 @@ export function createEditorStore(newId: () => string): EditorStore {
         }));
       },
       pickStrip: (picked) => set(({ mode }) => (mode.kind === 'strips' ? { mode: { ...mode, picked } } : {})),
+      pickLines: (pick) =>
+        set(({ mode, notice }) =>
+          mode.kind === 'adjust' ? { mode: { ...mode, ...pick }, notice: withoutRefusal(notice) } : {},
+        ),
+      setAdjusting: (change) => set(({ adjusting }) => ({ adjusting: { ...adjusting, ...change } })),
       setBrush: (brush) => set({ brush }),
       select: (selection) =>
         set(({ mode, design, notice }) => ({

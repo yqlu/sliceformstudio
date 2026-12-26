@@ -10,6 +10,6 @@ import { tilesTool } from './tilesTool.ts';
 export const canvasTools = (store: EditorStore): Readonly<Record<ModeKind, CanvasTool>> => ({
   tiles: tilesTool(store),
   strips: stripsTool(store),
-  adjust: adjustTool(),
+  adjust: adjustTool(store),
   crop: cropTool(),
 });

@@ -101,12 +101,25 @@ const StripsDrawing = whenNeeded(
   async () => (await import('./strips/StripsDrawing.tsx')).StripsDrawing,
   notWithoutCode,
 );
+const AdjustMarks = whenNeeded(
+  async () => (await import('./adjust/AdjustMarks.tsx')).AdjustMarks,
+  notWithoutCode,
+);
 const StripsMessages = whenNeeded(
   async () => (await import('./strips/StripsMessages.tsx')).StripsMessages,
   notWithoutCode,
 );
 const useMode = () => useEditor(({ mode }) => mode.kind);
-const Drawing = () => (useMode() === 'strips' ? <StripsDrawing /> : <Groups />);
+function Drawing() {
+  const mode = useMode();
+  if (mode === 'strips') return <StripsDrawing />;
+  return (
+    <>
+      <Groups />
+      {mode === 'adjust' && <AdjustMarks />}
+    </>
+  );
+}
 const Texts = () => (useMode() === 'strips' ? <StripsMessages /> : <Summary />);
 
 function Groups() {

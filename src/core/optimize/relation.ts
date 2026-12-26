@@ -41,6 +41,12 @@ export function lineIn(index: DesignIndex, { segment, def }: PickedLine): Segmen
   return part && { strand: { tile, strand: part.strand }, from: part.from, to: part.to };
 }
 
+/** A line picked in the design as it is. null if its tile has no lines of its own. */
+export function pickedIn(index: DesignIndex, segment: SegmentRef): PickedLine | null {
+  const { def } = index.tile(segment.strand.tile);
+  return isDrawn(def) ? { segment, def } : null;
+}
+
 /** What a relation wants of the lines as they are now. null if one of them is gone. */
 export function wishIn(index: DesignIndex, relation: Relation): Wish<SegmentRef> | null {
   const found = withSegments(relation, (line) => lineIn(index, line));

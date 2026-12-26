@@ -2,6 +2,7 @@ import { useStore } from 'zustand/react';
 import { createStore } from 'zustand/vanilla';
 import type { HexColor } from '../../core/brand.ts';
 import type { EdgeRef } from '../../core/model/design.ts';
+import type { SegmentRef } from '../../core/optimize/constraint.ts';
 import type { StripKey } from '../tracing/stripView.ts';
 import type { PickedEdge } from './joinable.ts';
 import type { CanvasTarget } from './targets.ts';
@@ -27,7 +28,13 @@ export type Highlight =
       readonly strips: readonly StripKey[];
       /** A color that someone tries out for them. */
       readonly as?: HexColor | null;
-    };
+    }
+  /** A click picks this line, or lets go of it. */
+  | { readonly kind: 'line'; readonly line: SegmentRef }
+  /** A point or an end on the lines that someone works on, by its place among those. */
+  | { readonly kind: 'spot'; readonly spot: number }
+  /** The pointer or the keyboard is on this relation in the list. */
+  | { readonly kind: 'relation'; readonly id: number };
 
 const store = createStore<{ readonly current: Highlight | null }>(() => ({ current: null }));
 

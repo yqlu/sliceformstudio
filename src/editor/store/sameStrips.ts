@@ -4,7 +4,7 @@ import { allTiles, indexDesign } from '../../core/model/designIndex.ts';
 import { sameData } from '../../core/model/sameData.ts';
 import { shapeEdges } from '../../core/model/shape.ts';
 import { strandsIn } from '../../core/pattern/strandsIn.ts';
-import { sameTiles } from './editorState.ts';
+import { sameTiles } from './sameTiles.ts';
 
 /** Whether strips look the same in two states of a design. Tiles without strands can't be seen there. */
 export const sameStrips = (a: Design, b: Design): boolean =>

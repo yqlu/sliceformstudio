@@ -37,6 +37,8 @@ export interface Adjusted {
   readonly motifs: Optimized['motifs'];
   /** The relations whose first line had to move too, by their ids. */
   readonly firstMoved: readonly number[];
+  /** The points on those lines that moved. */
+  readonly helped: readonly FreeVariable[];
   /** Some aren't met, but would be or come closer without the others. So it matters how much weight each one has. */
   readonly isContradiction: boolean;
   /** Tiles that were all right before. */
@@ -97,14 +99,15 @@ export function* adjustSteps({ design, relations, choices }: Task): Tries {
       isContradiction ||= isBetter(alone, judge(best.design, best.free, [relation]));
     }
   }
-  const moved = movedPoints(design, best).filter((point) => includes(helping, point));
+  const helped = movedPoints(design, best).filter((point) => includes(helping, point));
   return {
     motifs: best.design.palette.flatMap(({ id, motif }, i) =>
       motif === design.palette[i]?.motif ? [] : [{ def: id, motif }],
     ),
     firstMoved: wishesIn(design, sorted).flatMap(({ relation, wish }) =>
-      pointsOfWish(design, wish).helping.some((point) => includes(moved, point)) ? [relation.id] : [],
+      pointsOfWish(design, wish).helping.some((point) => includes(helped, point)) ? [relation.id] : [],
     ),
+    helped,
     isContradiction,
     broken: brokenBy(design, best.design),
   };

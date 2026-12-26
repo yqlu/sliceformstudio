@@ -3,6 +3,8 @@ import type { Place } from '../../tests/e2e/support/editorPage.ts';
 import { boxOf } from './scene.ts';
 
 export const PICTURES_PER_SECOND = 25;
+/** ms. The app does more after a press or a release than after a move, and the clip doesn't show how long that takes. */
+const REACTION = 150;
 
 /** Moves the mouse for a clip, as slowly as people can follow, and has a picture taken at each step. */
 export class Hand {
@@ -29,10 +31,12 @@ export class Hand {
   }
   async press(): Promise<void> {
     await this.#page.mouse.down();
+    await this.#page.waitForTimeout(REACTION);
     await this.wait(0.2);
   }
   async release(): Promise<void> {
     await this.#page.mouse.up();
+    await this.#page.waitForTimeout(REACTION);
     await this.wait(0.2);
   }
   async click(target: Place | Locator, seconds?: number): Promise<void> {

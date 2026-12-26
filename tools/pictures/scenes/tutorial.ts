@@ -11,7 +11,7 @@ import {
   stripsByDirection,
   takeTilesOut,
 } from '../../../tests/e2e/support/tutorial.ts';
-import { type Box, boxOf, type Scene } from '../scene.ts';
+import { type Box, belowBar, besideColumn, boxOf, canvasAndPanel, type Scene } from '../scene.ts';
 
 /** px. All pictures that aren't larger have this width, so that they look alike on the page. */
 const WIDTH = 704;
@@ -23,7 +23,6 @@ const CANVAS = { width: 200 + WIDTH, height: 500 };
 const STRIPS = { width: 200 + WIDTH, height: 680 };
 /** There is room for the panel next to the canvas. */
 const PATTERNS = { width: 1024, height: 720 };
-const CANVAS_AND_PANEL = { x: 200, y: 48, width: 824, height: 672 };
 
 const open = { tiling: 'Octagons and squares' };
 
@@ -75,7 +74,7 @@ export const SCENES: readonly Scene[] = [
       await toFourColumns(editor);
       await editor.button('Zoom to fit').click();
     },
-    part: async () => ({ ...LEFT, x: 200 }),
+    part: besideColumn,
     clip: async (hand, editor) => {
       const { middle } = await editor.bounds();
       const onTile = shifted(middle, { x: 20 });
@@ -106,7 +105,7 @@ export const SCENES: readonly Scene[] = [
       await editor.button('Zoom to fit').click();
       await setOctagon(editor);
     },
-    part: async () => CANVAS_AND_PANEL,
+    part: canvasAndPanel,
   },
   {
     name: 'tutorial/square',
@@ -119,21 +118,21 @@ export const SCENES: readonly Scene[] = [
       await editor.button('Apply').click();
       await setSquare(editor);
     },
-    part: async () => CANVAS_AND_PANEL,
+    part: canvasAndPanel,
   },
   {
     name: 'tutorial/strips',
     open,
     window: STRIPS,
     before: toStrips,
-    part: async () => ({ ...STRIPS, x: 200, y: 0, width: WIDTH }),
+    part: besideColumn,
   },
   {
     name: 'tutorial/colors',
     open,
     window: STRIPS,
     before: toColors,
-    part: async () => ({ x: 0, y: 48, width: STRIPS.width, height: STRIPS.height - 48 }),
+    part: belowBar,
   },
   {
     name: 'tutorial/save-picture',
@@ -153,7 +152,7 @@ export const SCENES: readonly Scene[] = [
       await toColors(editor);
       await new ColorList(editor).caret('Blue').click();
     },
-    part: async () => ({ x: 0, y: 48, width: STRIPS.width, height: 400 }),
+    part: async (editor) => ({ ...(await belowBar(editor)), height: 400 }),
   },
   {
     name: 'tutorial/template',

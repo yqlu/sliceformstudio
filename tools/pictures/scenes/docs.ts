@@ -8,7 +8,7 @@ import { LinesTool } from '../../../tests/e2e/support/linesTool.ts';
 import { switchTo } from '../../../tests/e2e/support/strips.ts';
 import { far, shifted } from '../../../tests/e2e/support/tileParts.ts';
 import { fifthOfPenrose, fileOf, rowsOfStars, siteDesign } from '../designs.ts';
-import { aroundTiles, type Box, boxOf, type Scene } from '../scene.ts';
+import { aroundTiles, type Box, belowBar, boxOf, canvasAndPanel, type Scene } from '../scene.ts';
 
 /** About as wide as text is on the page, so that hardly anything gets smaller. The palette is still beside the canvas. */
 const WINDOW = { width: 780, height: 560 };
@@ -119,7 +119,7 @@ export const SCENES: readonly Scene[] = [
     (state): Scene => ({
       name: `docs/break-${state}`,
       open: { tiling: 'Hexagons' },
-      window: { width: 980, height: 540 },
+      window: { width: 1080, height: 540 },
       before: async (editor) => {
         await zoomOnMiddle(editor, 120);
         const { bottom, middle } = await editor.bounds();
@@ -191,11 +191,7 @@ export const SCENES: readonly Scene[] = [
       await editor.pencil(0).click();
       await moveAway(editor);
     },
-    part: async (editor) => {
-      const { x } = await boxOf(editor.canvas);
-      const below = await belowBar(editor);
-      return { ...below, x, width: below.width - x };
-    },
+    part: canvasAndPanel,
   },
   {
     name: 'docs/inferred',
@@ -329,13 +325,6 @@ async function dialog({ page }: EditorPage): Promise<Box> {
     width: Math.floor(width) - 3,
     height: Math.floor(height) - 3,
   };
-}
-
-/** The window without the bar at the top. */
-async function belowBar({ page }: EditorPage): Promise<Box> {
-  const { width, height } = page.viewportSize() ?? WINDOW;
-  const bar = await boxOf(page.getByRole('banner'));
-  return { x: 0, y: bar.height, width, height: height - bar.height };
 }
 
 /** The tiles stay in the palette. */

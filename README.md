@@ -57,6 +57,10 @@ npm run pictures
 
 `npm run pictures -- docs` takes only those of the docs, and `npm run pictures -- docs/strips` a single one. Each picture is a scene in `tools/pictures/scenes`: what is open, what happens, and which part of the window to take. To add one, add its scene, run the script, and show it with `<Picture name="docs/strips" alt="..." />`, or `<Clip>` if it is a clip. Then look at it, because the script can't tell whether it shows the right thing.
 
+All of them take about a minute and a half. A picture that nothing has changed in comes out as exactly the same file, so git only shows those that look different. If the app has changed so much that a scene can't find something any more, the script says which one, and still takes all others. The text in the pictures has the font of the system that they are taken on.
+
+Everything the scenes need is in this repository: they open designs of the gallery, start from a tiling and do what a person would do, or build a design in `tools/pictures/designs.ts`.
+
 ### Testing
 
 ```

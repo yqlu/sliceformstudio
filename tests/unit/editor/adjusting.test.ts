@@ -1,13 +1,21 @@
+import * as fc from 'fast-check';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { defined, degrees } from '../../../src/core/brand.ts';
+import { assertNever, defined, degrees } from '../../../src/core/brand.ts';
 import type { Design } from '../../../src/core/model/design.ts';
 import { allTiles, indexDesign } from '../../../src/core/model/designIndex.ts';
-import { isDrawn } from '../../../src/core/model/tile.ts';
+import { isDrawn, type Motif } from '../../../src/core/model/tile.ts';
 import { adjustSteps, type Task } from '../../../src/core/optimize/adjust.ts';
 import type { SegmentRef, Wish } from '../../../src/core/optimize/constraint.ts';
 import { linesOf } from '../../../src/core/optimize/lines.ts';
-import { offerFor } from '../../../src/core/optimize/offers.ts';
-import { offBy, pickedIn, pointsOn, type Relation, wishesIn } from '../../../src/core/optimize/relation.ts';
+import { FOR_ONE_LINE, FOR_TWO_LINES, offerFor } from '../../../src/core/optimize/offers.ts';
+import {
+  lineIn,
+  offBy,
+  pickedIn,
+  pointsOn,
+  type Relation,
+  wishesIn,
+} from '../../../src/core/optimize/relation.ts';
 import {
   addRelation,
   changeRelation,
@@ -19,7 +27,7 @@ import { hasWeights, outcomeOf } from '../../../src/editor/adjusting/outcome.ts'
 import { pickLine, setPickedEnd } from '../../../src/editor/adjusting/pick.ts';
 import { rolesOf } from '../../../src/editor/adjusting/roles.ts';
 import { isRunning, type Start, startRun, stopRun } from '../../../src/editor/adjusting/run.ts';
-import { spotsOf } from '../../../src/editor/adjusting/spots.ts';
+import { isLineIn, spotsOf } from '../../../src/editor/adjusting/spots.ts';
 import { createEditorStore, type EditorStore } from '../../../src/editor/store/createEditorStore.ts';
 import { hasUnsavedChanges, linePickOf } from '../../../src/editor/store/editorState.ts';
 import { offText, STOPPED_ON_LEAVING } from '../../../src/editor/text/relations.ts';
@@ -405,3 +413,125 @@ describe('after a later edit', () => {
     expect(rowOff(now().design, relation)).toBeLessThan(0.01);
   });
 });
+
+test('whatever someone does in between, everything that is shown can be worked out, and undo leads back', () => {
+  const designs = [
+    'extra/optimize_example',
+    'gallery/girih_ii',
+    'gallery/festival',
+    'old/5star_infer_v02',
+  ].map((name) => openCorpus(name).design);
+  const number = fc.nat({ max: 10_000 });
+  fc.assert(
+    fc.property(
+      fc.constantFrom(...designs),
+      fc.array(fc.tuple(fc.constantFrom(...ACTS), number, number), { minLength: 5, maxLength: 25 }),
+      (design, acts) => {
+        const { store, now, pick } = editor(design);
+        const all = allTiles(indexDesign(design)).flatMap(({ id, def }) =>
+          isDrawn(def)
+            ? linesOf(def).map(({ strand, from, to }) => ({ strand: { tile: id, strand }, from, to }))
+            : [],
+        );
+        for (const [act, a, b] of acts) {
+          const { design: before, past } = now();
+          doIt(store, act, a, b, all);
+          // What the column and the canvas show.
+          const { design: after, adjusting } = now();
+          spotsOf(after, adjusting, pick());
+          outcomeOf(after, adjusting);
+          hasWeights(after, adjusting);
+          for (const relation of adjusting.relations) rolesOf(after, adjusting, relation);
+          if (act !== 'undo' && act !== 'redo' && after !== before) {
+            expect(now().past.length).toBe(past.length + 1);
+            now().undo();
+            expect(now().design).toBe(before);
+            now().redo();
+            expect(now().design).toBe(after);
+          }
+        }
+      },
+    ),
+    { numRuns: 25 },
+  );
+});
+
+const ACTS = [
+  'pick',
+  'pick',
+  'pick',
+  'end',
+  'offer',
+  'offer',
+  'point',
+  'run',
+  'motif',
+  'undo',
+  'redo',
+  'remove',
+] as const;
+
+function doIt(
+  store: EditorStore,
+  act: (typeof ACTS)[number],
+  a: number,
+  b: number,
+  all: readonly SegmentRef[],
+) {
+  const { design, adjusting, run, undo, redo, ...state } = store.getState();
+  const pick = linePickOf(state);
+  const index = indexDesign(design);
+  const at = <T>(items: readonly T[], i: number): T | undefined => items[i % Math.max(1, items.length)];
+  switch (act) {
+    case 'pick': {
+      const line = at(all, a);
+      // The motif can have other lines by now.
+      if (line && isLineIn(index, line)) pickLine(store, line);
+      break;
+    }
+    case 'end': {
+      const segment = pick.picked[0] && lineIn(index, pick.picked[0]);
+      if (segment && segment.to - segment.from > 1) setPickedEnd(store, 0, 'to', segment.to - 1);
+      break;
+    }
+    case 'offer': {
+      const lines = pick.picked.flatMap((line) => lineIn(index, line) ?? []);
+      const [first, second] = lines;
+      if (!first) break;
+      const kinds = second ? FOR_TWO_LINES : FOR_ONE_LINE;
+      const kind = defined(at(kinds, a), 'kind').kind;
+      const offer = offerFor(design, kind, second ? [first, second] : [first]);
+      if ('wish' in offer) addWish(store, offer.wish);
+      break;
+    }
+    case 'point': {
+      const spot = at(spotsOf(design, adjusting, pick), a);
+      if (spot?.point) choosePoint(store, spot.point.variable, !spot.point.mayMove);
+      break;
+    }
+    case 'run':
+      if (adjusting.relations.length > 0) startRun(store, atOnce);
+      break;
+    case 'motif': {
+      const def = defined(at(design.palette, a), 'definition');
+      const angle = degrees(20 + (b % 60));
+      const motif: Motif =
+        'angle' in def.motif ? { ...def.motif, angle } : b % 3 ? def.motif : { kind: 'none' };
+      run({ kind: 'setMotifs', motifs: [{ def: def.id, motif }] });
+      break;
+    }
+    case 'undo':
+      undo();
+      break;
+    case 'redo':
+      redo();
+      break;
+    case 'remove': {
+      const relation = at(adjusting.relations, a);
+      if (relation) removeRelation(store, relation.id);
+      break;
+    }
+    default:
+      assertNever(act);
+  }
+}

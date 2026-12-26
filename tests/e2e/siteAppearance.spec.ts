@@ -195,7 +195,8 @@ test.describe('with motion', () => {
     const before = await state();
     await page.emulateMedia({ colorScheme: 'dark' });
     await expect.poll(async () => (await state()).currentTime).toBeGreaterThan(before.currentTime);
-    expect(await state()).toMatchObject({ paused: false, isDark: true, place: before.place });
+    // Until the picture above it has loaded, a browser counts its line as a part of it. Then everything below is 1 px higher.
+    await expect.poll(state).toMatchObject({ paused: false, isDark: true, place: before.place });
     const isPlaying = (clip: HTMLVideoElement) => !clip.paused;
     expect(await page.locator('video').filter({ visible: false }).first().evaluate(isPlaying)).toBe(false);
 

@@ -49,8 +49,14 @@ export interface LinePick {
   readonly picked: readonly PickedLine[];
   /** The relation in the list that is open, by its id. None while lines are picked. */
   readonly open: number | null;
+  /** What the keyboard went to. The mouse and fingers need no such step. */
+  readonly at: PlaceOfKeys | null;
 }
-export const NO_LINES: LinePick = { picked: [], open: null };
+export type PlaceOfKeys =
+  | { readonly kind: 'line'; readonly line: PickedLine }
+  /** A point or an end on the lines that someone works on, by its place among those. */
+  | { readonly kind: 'spot'; readonly spot: number };
+export const NO_LINES: LinePick = { picked: [], open: null, at: null };
 
 /** What the canvas shows in each mode. The tools for lines and crops work on tiles, and need some. */
 export const SHOWN_IN = {
@@ -76,8 +82,9 @@ export function afterChange(mode: EditorMode, before: Design, after: Design): Ed
       return mode.picked && !hasSameStrips(before, after) ? { ...mode, picked: null } : mode;
     case 'adjust': {
       if (after.groups.length === 0) return startOf(mode.kind, after);
-      const picked = mode.picked.filter((line) => lineIn(indexDesign(after), line) !== null);
-      return picked.length < mode.picked.length ? { ...mode, picked } : mode;
+      const isThere = (line: PickedLine) => lineIn(indexDesign(after), line) !== null;
+      if (mode.picked.every(isThere) && (mode.at?.kind !== 'line' || isThere(mode.at.line))) return mode;
+      return { ...mode, picked: mode.picked.filter(isThere), at: null };
     }
     case 'crop':
       return after.groups.some(({ id }) => id === mode.group) ? mode : startOf(mode.kind, after);

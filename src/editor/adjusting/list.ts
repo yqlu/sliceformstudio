@@ -8,6 +8,8 @@ import { NO_LINES } from '../store/mode.ts';
 
 // Changes of the list. Nothing on the canvas moves by them, so they are no undo steps.
 
+let made = 0;
+
 /** Puts what someone wants of the picked lines at the end of the list. Returns its id. */
 export function addRelation(
   store: EditorStore,
@@ -15,7 +17,7 @@ export function addRelation(
   lines: readonly PickedLine[],
 ): number {
   const { adjusting, setAdjusting, pickLines } = store.getState();
-  const id = 1 + Math.max(0, ...adjusting.relations.map((relation) => relation.id));
+  const id = ++made;
   const own = withSegments(wish, (segment) => {
     const line = lines.find((picked) => picked.segment === segment);
     if (!line) throw new Error('A relation of lines that aren’t picked');
@@ -30,6 +32,27 @@ export function removeRelation(store: EditorStore, id: number): void {
   const { adjusting, setAdjusting, pickLines, ...state } = store.getState();
   setAdjusting({ relations: adjusting.relations.filter((relation) => relation.id !== id) });
   if (linePickOf(state).open === id) pickLines({ open: null });
+}
+
+/** It can take a while to put a list together, so there is a way back. */
+export function clearList(store: EditorStore): void {
+  const { adjusting, setAdjusting, pickLines, say, opened } = store.getState();
+  setAdjusting({ relations: [], choices: [] });
+  pickLines(NO_LINES);
+  const bringBack = () => {
+    const now = store.getState();
+    // Another design has other lines, and somebody may have begun another list.
+    if (now.opened !== opened) return;
+    const { relations, choices } = now.adjusting;
+    now.setAdjusting({
+      relations: [...adjusting.relations, ...relations],
+      choices: [...choices, ...adjusting.choices],
+    });
+  };
+  say('The list is empty now. The lines stay as they are.', 'info', {
+    label: 'Bring it back',
+    run: bringBack,
+  });
 }
 
 export function changeRelation(

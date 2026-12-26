@@ -5,12 +5,13 @@ import { type LineEnd, linesOf, type StrandPart } from '../../core/optimize/line
 import { lineIn, type PickedLine, pickedIn } from '../../core/optimize/relation.ts';
 import type { EditorStore } from '../store/createEditorStore.ts';
 import { linePickOf } from '../store/editorState.ts';
+import type { LinePick } from '../store/mode.ts';
 
 /**
  * The first one stays, and the second one follows. One that is picked already is let go, and a third one takes the place of
  * the second.
  */
-export function pickLine(store: EditorStore, segment: SegmentRef): void {
+export function pickLine(store: EditorStore, segment: SegmentRef, at: LinePick['at'] = null): void {
   const { design, pickLines, ...state } = store.getState();
   const { picked } = linePickOf(state);
   const index = indexDesign(design);
@@ -18,7 +19,7 @@ export function pickLine(store: EditorStore, segment: SegmentRef): void {
   if (!line) return;
   const others = picked.filter((other) => !isSameLine(index, other, segment));
   const isNew = others.length === picked.length;
-  pickLines({ picked: isNew ? [...others.slice(0, 1), line] : others, open: null });
+  pickLines({ picked: isNew ? [...others.slice(0, 1), line] : others, open: null, at });
 }
 
 /** Whether both are on the same straight piece of a strand. One of them can be shorter. */

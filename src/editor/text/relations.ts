@@ -1,6 +1,10 @@
+import type { TileDefId } from '../../core/brand.ts';
+import type { Design } from '../../core/model/design.ts';
+import type { BrokenTiles } from '../../core/optimize/adjust.ts';
 import type { ConstraintKind } from '../../core/optimize/constraint.ts';
 import type { WhyNot } from '../../core/optimize/offers.ts';
-import { UNITS } from '../../core/optimize/relation.ts';
+import { isMet, UNITS } from '../../core/optimize/relation.ts';
+import { tileNameIn } from './names.ts';
 
 /** With a space at the end if a number follows. */
 export const RELATION_NAMES: Readonly<Record<ConstraintKind, string>> = {
@@ -40,3 +44,61 @@ export const LINE_GONE = 'Its line is gone';
 
 /** What to say when someone picks a line that has no motif of its own. */
 export const INFERRED_LINE = 'This line continues the one in the next tile. Pick that one instead.';
+
+/** How far off a relation is, and how far it was before the last run if that was about it. */
+export function offText(kind: ConstraintKind, off: number, was: number | null): string {
+  const nowMet = isMet(kind, off);
+  const now = nowMet ? 'Met' : `${amount(kind, off)} off`;
+  if (was === null) return now;
+  const wasMet = isMet(kind, was);
+  if (nowMet) return wasMet ? now : `${now}, was ${amount(kind, was)} off`;
+  if (wasMet) return `${now}, was met`;
+  // Digits that nobody sees make no difference.
+  if (amount(kind, was) === amount(kind, off)) return `${now}, as before`;
+  return `${amount(kind, was)} off → ${now}`;
+}
+
+export const FIRST_MOVED = 'The first line moved too';
+
+/** What to say below the button. */
+export const OUTCOMES = {
+  allMet: 'All of them are met.',
+  closer: 'This is as close as it gets.',
+  nothingBetter: 'Nothing better was found. Let more points move, or move one by hand first.',
+  contradiction:
+    'They can’t all be met together. Give the one that matters most a larger weight, or remove one.',
+} as const;
+export const OLD_LINES = 'The thin lines show how it was, and undo takes it all back.';
+
+export const waitingText = (relations: number): string =>
+  relations === 1
+    ? 'Nothing moves until you press the button. You can add more relations first.'
+    : `All ${relations} are worked out together. Until then, nothing moves.`;
+
+export const runningText = (tries: number): string => `Still looking for a better place, ${tries} tries.`;
+export const STOPPED = 'Stopped. Nothing has changed.';
+export const STOPPED_ON_LEAVING =
+  'The lines weren’t adjusted, because you left before that was done. Nothing has changed.';
+export const RUN_FAILED =
+  'The lines couldn’t be adjusted, and nothing has changed. Try again, or reload this page.';
+
+/** Which tiles aren't all right any more after a run, and why. */
+export function brokenText(design: Design, { emptied, leaving }: BrokenTiles): string {
+  const tiles =
+    emptied.length === 1
+      ? 'An inferred tile is empty now, because the strands around it can’t go on in it.'
+      : `${emptied.length} inferred tiles are empty now, because the strands around them can’t go on in them.`;
+  const names = design.palette
+    .filter(({ id }) => leaving.includes(id))
+    .map((def) => tileNameIn(design, def).toLowerCase());
+  const strands = `Some strands of the ${names.join(' and the ')} leave their tile now.`;
+  return [...(emptied.length > 0 ? [tiles] : []), ...(names.length > 0 ? [strands] : [])].join(' ');
+}
+
+/** Says that a motif belongs to all copies of a tile. null if there is only one. */
+export function copiesText(design: Design, def: TileDefId): string | null {
+  const copies = design.groups.flatMap(({ tiles }) => tiles.filter((tile) => tile.def === def)).length;
+  const tile = design.palette.find(({ id }) => id === def);
+  if (!tile || copies < 2) return null;
+  return `All ${copies} copies of the ${tileNameIn(design, tile).toLowerCase()} change together.`;
+}

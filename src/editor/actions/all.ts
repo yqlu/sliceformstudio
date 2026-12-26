@@ -2,6 +2,7 @@ import type { Action } from './action.ts';
 import { newDesign, openFile, save, saveAs } from './files.ts';
 import { redo, undo } from './history.ts';
 import { JOINING } from './joining.ts';
+import { LINES } from './lines.ts';
 import { STRIPS } from './strips.ts';
 import { clearCanvas, copySelection, deleteSelection, MOVING, selectNothing } from './tiles.ts';
 import { leaveTool } from './tools.ts';
@@ -23,9 +24,10 @@ export const ACTIONS: readonly Action[] = [
   zoomOut,
   zoomToFit,
   zoomToActualSize,
-  // The arrows go to other edges while one waits, move the group that is selected, and otherwise move the view.
+  // The arrows go to other edges or lines while one waits, move the group that is selected, and otherwise move the view.
   ...JOINING,
   ...MOVING,
+  ...LINES,
   ...PANNING,
   ...STRIPS,
   // After all that Escape lets go of in a tool.

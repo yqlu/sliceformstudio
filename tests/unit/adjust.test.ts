@@ -188,6 +188,12 @@ describe('relations that contradict each other', () => {
 
   test('are told apart from one that just can’t be met', () => {
     expect(adjust({ design, relations, choices: [] }).isContradiction).toBe(true);
+    // With the same weight, whatever one of them gains is lost for the other. So nothing moves.
+    const equal = relations.map((relation) => ({ ...relation, weight: 1 }));
+    expect(adjust({ design, relations: equal, choices: [] })).toMatchObject({
+      motifs: [],
+      isContradiction: true,
+    });
     const alone = find('length of 30 px between two crossings');
     const task = open(alone).task(alone.constraints);
     const result = adjust(task);

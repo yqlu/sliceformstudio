@@ -3,9 +3,9 @@ import { distance, type Line } from '../../core/geometry/vector.ts';
 import type { Design } from '../../core/model/design.ts';
 import { type DesignIndex, indexDesign } from '../../core/model/designIndex.ts';
 import { isDrawn } from '../../core/model/tile.ts';
-import type { FreeVariable, SegmentRef } from '../../core/optimize/constraint.ts';
+import type { FreeVariable, SegmentRef, Wish } from '../../core/optimize/constraint.ts';
 import { handlesOf } from '../../core/optimize/handles.ts';
-import { endsOf, type LineEnd } from '../../core/optimize/lines.ts';
+import { endsOf, type LineEnd, linesOf, type StrandPart } from '../../core/optimize/lines.ts';
 import { keepsSomething } from '../../core/optimize/offers.ts';
 import { freePoints, includes, lineIn, wishesIn, wishIn } from '../../core/optimize/relation.ts';
 import { type Adjusting, lastRun } from '../store/adjusting.ts';
@@ -39,7 +39,12 @@ export function spotsOf(design: Design, adjusting: Adjusting, pick: LinePick): r
   const kind = adjusting.relations.find(({ id }) => id === pick.open)?.kind;
   // With one line, nobody knows yet whether it is going to follow another one.
   const hasPoints = isPicked ? lines.length === 2 : kind !== undefined && !keepsSomething(kind);
-  const free = hasPoints ? pointsThatMove(design, adjusting, lines, isPicked) : [];
+  const [first, second] = lines;
+  // Whatever they are going to have in common, the second one follows.
+  const next = isPicked && first && second ? wishForPair([first, second]) : [];
+  const free = hasPoints
+    ? pointsThatMove(design, adjusting, [...wishesIn(design, adjusting.relations), ...next])
+    : [];
   return lines.flatMap((segment, line) => {
     const handles = hasPoints ? handlesOf(design, segment) : null;
     const points = handles?.ok ? handles.value : [];
@@ -73,20 +78,26 @@ export function spotsOf(design: Design, adjusting: Adjusting, pick: LinePick): r
 /** px. Handles and ends are worked out in the same way, so they only differ by rounding. */
 const isSame = (a: Point<'canvas'>, b: Point<'canvas'>): boolean => distance(a, b) < 0.01;
 
-function pointsThatMove(
+const wishForPair = (segments: readonly [SegmentRef, SegmentRef]) =>
+  [{ wish: { kind: 'parallel', weight: 1, segments } }] as const;
+
+/** What a run may move for these wishes, and what the last one had to move besides. */
+export function pointsThatMove(
   design: Design,
   adjusting: Adjusting,
-  lines: readonly SegmentRef[],
-  isPicked: boolean,
+  wishes: readonly { readonly wish: Wish<SegmentRef> }[],
 ): readonly FreeVariable[] {
-  const wishes = wishesIn(design, adjusting.relations).map(({ wish }) => wish);
-  const [first, second] = lines;
-  // Whatever they are going to have in common, the second one follows.
-  const next =
-    isPicked && first && second ? [{ kind: 'parallel', weight: 1, segments: [first, second] } as const] : [];
   const run = lastRun(adjusting, design);
   const helped = run?.choices === adjusting.choices ? run.result.helped : [];
-  return [...freePoints(design, [...wishes, ...next], adjusting.choices), ...helped];
+  const all = wishes.map(({ wish }) => wish);
+  return [...freePoints(design, all, adjusting.choices), ...helped];
+}
+
+/** Whether a line of a design from corner to corner is one in this design too. */
+export function isLineIn(index: DesignIndex, { strand: { tile, strand }, from, to }: SegmentRef): boolean {
+  const def = index.hasTile(tile) ? index.tile(tile).def : null;
+  const isSame = (line: StrandPart) => line.strand === strand && line.from === from && line.to === to;
+  return def !== null && isDrawn(def) && linesOf(def).some(isSame);
 }
 
 export function placeOf(

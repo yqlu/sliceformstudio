@@ -22,6 +22,11 @@ const looksDifferent = (now: EditorState, before: EditorState): boolean =>
   now.mode.kind === 'strips' &&
   (shownDesign(now) !== shownDesign(before) || pickedStripOf(now) !== pickedStripOf(before));
 
+/** Whether the mouse can be on another line now, or on a point that wasn't there. */
+const hasOtherLines = (now: EditorState, before: EditorState): boolean =>
+  now.mode.kind === 'adjust' &&
+  (now.mode !== before.mode || now.design !== before.design || now.adjusting !== before.adjusting);
+
 /** Shows the design and hands the pointer to the tool of the current mode. */
 export function Canvas() {
   const container = useRef<HTMLElement>(null);
@@ -57,7 +62,7 @@ export function Canvas() {
       if (state.opened !== before.opened) input.cancel();
       if (state.mode.kind !== before.mode.kind) input.changeTool();
       else if (looksDifferent(state, before)) input.lookAway();
-      if (state.brush !== before.brush) input.lookAgain();
+      if (state.brush !== before.brush || hasOtherLines(state, before)) input.lookAgain();
     });
     return () => {
       unsubscribe();
@@ -105,6 +110,10 @@ const AdjustMarks = whenNeeded(
   async () => (await import('./adjust/AdjustMarks.tsx')).AdjustMarks,
   notWithoutCode,
 );
+const AdjustTexts = whenNeeded(
+  async () => (await import('./adjust/AdjustTexts.tsx')).AdjustTexts,
+  notWithoutCode,
+);
 const StripsMessages = whenNeeded(
   async () => (await import('./strips/StripsMessages.tsx')).StripsMessages,
   notWithoutCode,
@@ -120,7 +129,11 @@ function Drawing() {
     </>
   );
 }
-const Texts = () => (useMode() === 'strips' ? <StripsMessages /> : <Summary />);
+function Texts() {
+  const mode = useMode();
+  if (mode === 'strips') return <StripsMessages />;
+  return mode === 'adjust' ? <AdjustTexts /> : <Summary />;
+}
 
 function Groups() {
   const scene = useEditor((state) => sceneOf(shownDesign(state)));

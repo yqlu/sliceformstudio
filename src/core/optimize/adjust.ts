@@ -81,7 +81,6 @@ export function* adjustSteps({ design, relations, choices }: Task): Tries {
   };
 
   const free = freePoints(design, wishes, choices);
-  const start = judge(design, [], sorted);
   let best = yield* counted(search(design, sorted, free));
   const helping = wishesIn(design, best.open)
     .flatMap(({ wish }) => pointsOfWish(design, wish).helping)
@@ -90,6 +89,7 @@ export function* adjustSteps({ design, relations, choices }: Task): Tries {
     const more = yield* counted(search(design, sorted, withoutDoubles([...free, ...helping])));
     if (isBetter(more, best)) best = more;
   }
+  const start = judge(design, best.free, sorted);
   if (!isBetter(best, start)) best = start;
 
   let isContradiction = false;

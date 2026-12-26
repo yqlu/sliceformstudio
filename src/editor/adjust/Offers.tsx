@@ -1,5 +1,5 @@
 import { ChevronRight } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Design } from '../../core/model/design.ts';
 import type { DesignIndex } from '../../core/model/designIndex.ts';
 import type { SegmentRef } from '../../core/optimize/constraint.ts';
@@ -14,9 +14,12 @@ import {
 import { isMet, lineIn, type PickedLine, pickedIn } from '../../core/optimize/relation.ts';
 import { addRelation } from '../adjusting/list.ts';
 import { currentViewport } from '../canvas/Viewport.ts';
-import { editorStore } from '../store/editorStore.ts';
+import { linePickOf } from '../store/editorState.ts';
+import { editorStore, useEditor } from '../store/editorStore.ts';
 import { amount, RELATION_NAMES, WHY_NOT } from '../text/relations.ts';
 import { targetFieldId } from './RelationRow.tsx';
+
+const POSSIBLE = 'button[aria-disabled=false]';
 
 interface OffersProps {
   readonly design: Design;
@@ -27,6 +30,14 @@ interface OffersProps {
 /** What the picked lines can have in common. A click puts it in the list, and nothing moves yet. */
 export function Offers({ design, index, picked }: OffersProps) {
   const [hasRare, setHasRare] = useState(false);
+  const isPair = picked.length > 1;
+  const list = useRef<HTMLUListElement>(null);
+  const isByKeyboard = useEditor((state) => linePickOf(state).at !== null);
+  useEffect(() => {
+    // After the second line, there is nothing else to do on the canvas.
+    if (isByKeyboard && isPair) list.current?.querySelector<HTMLElement>(POSSIBLE)?.focus();
+    else list.current?.scrollIntoView({ block: 'nearest' });
+  }, [isByKeyboard, isPair]);
   // Each picked line with its place in the design as it is now, so that the relation remembers the right motif.
   const lines = picked.flatMap((line) => {
     const segment = lineIn(index, line);
@@ -40,7 +51,7 @@ export function Offers({ design, index, picked }: OffersProps) {
     .map(({ kind }) => offerFor(design, kind, segments));
   return (
     <div className="border-line border-t py-1">
-      <ul className="grid grid-cols-2 column:grid-cols-1">
+      <ul ref={list} className="grid grid-cols-2 column:grid-cols-1">
         {offers.map((offer) => (
           <li key={offer.kind}>
             <OfferButton offer={offer} lines={lines} />

@@ -11,6 +11,11 @@ const StripsBars = whenNeeded(
   () => editorStore.getState().setMode('tiles'),
 );
 
+const AdjustBars = whenNeeded(
+  async () => (await import('../adjust/AdjustBars.tsx')).AdjustBars,
+  () => editorStore.getState().setMode('tiles'),
+);
+
 /** At the bottom of the canvas. What doesn't fit beside the zoom goes above it. */
 export const CanvasBars = () => (
   // biome-ignore lint/a11y/noStaticElementInteractions: a click on a button leaves the keyboard on the canvas
@@ -40,6 +45,7 @@ function BarsOfMode() {
     case 'strips':
       return <StripsBars />;
     case 'adjust':
+      return <AdjustBars />;
     case 'crop':
       return null;
     default:

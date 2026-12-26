@@ -12,7 +12,7 @@ For more information about the theory behind the application, please refer to [t
 
 To the best of my knowledge, the techniques I am exploring were first developed by artists such as [Chris Palmer and Jeff Rutzky](https://www.youtube.com/watch?v=2TNUxWVgZTs), and have since been popularized by others such as [Christiane Bettens](https://www.flickr.com/photos/melisande-origami/sets/72157613125224450).
 
-I owe the concept of the pattern editor to [Craig Kaplan](http://www.cgl.uwaterloo.ca/~csk/)'s work on [Taprats](http://www.cgl.uwaterloo.ca/~csk/washington/taprats).
+I owe the concept of the pattern editor to [Craig Kaplan](https://isohedral.ca/)'s work on [Taprats](https://archive.bridgesmathart.org/2000/bridges2000-105.html).
 
 ### Running the app locally
 

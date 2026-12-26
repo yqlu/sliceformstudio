@@ -28,6 +28,7 @@ const cropped = recordings.filter(({ recorded }) => recorded.traced.cut !== null
  */
 const FLAT_CORNERS: Readonly<Record<string, number>> = {
   'gallery/hibiscus_buggy': 5,
+  'extra/hibiscus_colored': 5,
   'Select All and Reset.': 2,
   'Points in both groups, then only in the first.': 4,
 };
@@ -45,7 +46,7 @@ const NOW_FOUND: Readonly<Record<string, readonly string[]>> = {
 };
 
 test('the corpus has cropped designs in it', () => {
-  expect(cropped).toHaveLength(20);
+  expect(cropped).toHaveLength(23);
 });
 
 describe.each(cropped)('$name', ({ name, recorded }) => {
@@ -98,6 +99,7 @@ test('which cropped designs also need nearly parallel segments merged', () => {
     'gallery/girih_i_colored',
     'gallery/hibiscus',
     'gallery/hibiscus_buggy',
+    'extra/hibiscus_colored',
   ]);
 });
 

@@ -220,7 +220,7 @@ describe('tracing does not depend on where a group is', () => {
   });
 
   test('the corpus has cropped designs in it', () => {
-    expect(cropped).toHaveLength(20);
+    expect(cropped).toHaveLength(23);
   });
 
   // Rounding decides on which side of a crop line a strand starts, so here lengths are only nearly equal.

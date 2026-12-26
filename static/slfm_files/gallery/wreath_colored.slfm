@@ -1,0 +1,70 @@
+{
+  "version": "1.0-beta",
+  "palette": [
+    {
+      "shape": {"kind":"regular","sides":20},
+      "motif": {
+        "kind": "custom",
+        "templates": [
+          {"edges":{"kind":"every","interval":2,"start":0,"span":6},"startOffset":0,"endOffset":0,"symmetry":"mirrorExtend","controlPoints":[]},
+          {
+            "edges": {"kind":"every","interval":2,"start":1,"span":4},
+            "startOffset": 0,
+            "endOffset": 0,
+            "symmetry": "mirrorExtend",
+            "controlPoints": [
+              {"x":-0.22470949305664722,"y":0.2647648252102246},
+              {"x":-0.515726677169286,"y":0.2752050623315976},
+              {"x":1.2703907739288232,"y":5.772311978781691}
+            ]
+          }
+        ]
+      },
+      "turn": 3.141592653589793
+    }
+  ],
+  "groups": [
+    {
+      "kind": "exact",
+      "toCanvas": {"a":1,"b":-2.403747312256844e-17,"c":2.403747312256844e-17,"d":1,"e":622.9999701910491,"f":-15.944099599015146},
+      "crop": null,
+      "ring": {"order":10,"denominator":1},
+      "tiles": [{"def":"0","rotation":0,"vertex0":[0,0,0,0,0,0,0,0]}]
+    }
+  ],
+  "links": [],
+  "colors": [
+    {
+      "color": "#F44336",
+      "strips": [
+        [["0.0",0]],
+        [["0.0",2]],
+        [["0.0",4]],
+        [["0.0",6]],
+        [["0.0",8]],
+        [["0.0",10]],
+        [["0.0",12]],
+        [["0.0",14]],
+        [["0.0",16]],
+        [["0.0",18]]
+      ]
+    },
+    {
+      "color": "#4CAF50",
+      "strips": [
+        [["0.0",1]],
+        [["0.0",3]],
+        [["0.0",5]],
+        [["0.0",7]],
+        [["0.0",9]],
+        [["0.0",11]],
+        [["0.0",13]],
+        [["0.0",15]],
+        [["0.0",17]],
+        [["0.0",19]]
+      ]
+    }
+  ],
+  "settings": {"thickness":5,"extension":0.34,"outline":true,"stripHeight":15,"widthFactor":1.2,"interSpacing":15,"printWidth":2880,"printHeight":1620},
+  "view": {"a":1,"b":0,"c":0,"d":1,"e":0,"f":0}
+}

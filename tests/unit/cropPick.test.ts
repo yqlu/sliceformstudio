@@ -79,7 +79,8 @@ test('the crop goes through the outer centers in most of the cropped designs of 
   const linked = ['cathedral', 'festival', 'fireworks', 'foliage', 'girih_i', 'hibiscus', 'lucky_7'];
   for (const { name, index, id, corners } of cropped) {
     const isUsual =
-      linked.some((usual) => name.startsWith(`gallery/${usual}`)) || name === 'old/garden_cropped_v02';
+      linked.some((usual) => name.startsWith(`gallery/${usual}`) || name === `extra/${usual}_colored`) ||
+      name === 'old/garden_cropped_v02';
     const picked = defined(throughOuterCenters(index, id) ?? undefined, 'picked');
     expect(isSamePicked(picked, corners), name).toBe(isUsual);
   }

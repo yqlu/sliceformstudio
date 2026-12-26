@@ -142,8 +142,8 @@ const PAINTED = DESIGNS.filter(isPainted);
 /** Its crop is lost, because its points no longer lie on a corner. So its strips are longer than when saved. */
 const LOST_ITS_CROP = 'old/double7_stale_crop';
 
-test('there are 26 painted designs', () => {
-  expect(PAINTED).toHaveLength(26);
+test('there are 33 painted designs', () => {
+  expect(PAINTED).toHaveLength(33);
 });
 
 describe.each(PAINTED)('%s', (name) => {

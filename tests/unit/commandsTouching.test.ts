@@ -121,6 +121,6 @@ test('no design from the gallery, the starters or the old computer misses any', 
   // Four pairs of edges in old/irregular_v02 are 2 to 3.5 px apart. They weren't joined because its tiles don't fit, and
   // there is no saying whether they should be.
   const names = [...DESIGNS, 'broken/lost_position_v02'];
-  expect(names).toHaveLength(93);
+  expect(names).toHaveLength(100);
   expect(names.filter((name) => missingJoins(openExact(name)).length > 0)).toEqual([]);
 });

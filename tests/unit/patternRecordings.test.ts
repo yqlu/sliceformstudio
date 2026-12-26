@@ -43,10 +43,10 @@ describe.each(DESIGNS)('%s', (name) => {
 
 test('the designs use every kind of motif', () => {
   expect(Object.fromEntries(drawn)).toEqual({
-    Star: 72,
-    Hankin: 86,
-    Rosette: 26,
-    Custom: 96,
-    'Extended Rosette': 3,
+    Star: 74,
+    Hankin: 91,
+    Rosette: 29,
+    Custom: 107,
+    'Extended Rosette': 4,
   });
 });

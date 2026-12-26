@@ -23,7 +23,7 @@ export function commandMessage(error: CommandError): string {
     case 'noCropArea':
       return 'A crop needs three corners that aren’t on one line.';
     case 'croppedAndLinked':
-      return 'A group can’t be cropped and also have edges that are joined without moving tiles. Take the crop off, or break those edges first.';
+      return 'A group can’t be cropped and also have edges that are joined without moving tiles. If it has such edges, break them first.';
     default:
       return assertNever(error.kind);
   }
@@ -42,6 +42,12 @@ export function cropMessage(change: CropChange): string {
       return assertNever(change);
   }
 }
+
+/** What to say after a group was copied together with the others that links connect it to. */
+export const copiedTogetherMessage = (others: number): string =>
+  others === 1
+    ? 'Copied with the group that is joined to it.'
+    : `Copied with the ${others} groups that are joined to it.`;
 
 /** Why inferred motifs can't be turned off. */
 export const INFERRED_IN_USE = 'This design has tiles with an inferred motif. Give them another motif first.';

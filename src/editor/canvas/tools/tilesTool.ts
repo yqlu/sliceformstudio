@@ -42,7 +42,14 @@ export function tilesTool(store: EditorStore): CanvasTool {
     if (isDouble) showPanel({ kind: 'motif', def: def.id });
   }
 
+  /** Whether the last click broke a join or a link. */
+  let hasBroken = false;
+
   function clickEdge(edge: EdgeRef, precision: Precision, isDouble: boolean): void {
+    // The second half of a double click was meant for what the first one broke. There can be a free edge now, or another join.
+    const isTooLate = isDouble && hasBroken;
+    hasBroken = false;
+    if (isTooLate) return;
     const { select, switches, ...state } = store.getState();
     const selection = selectionOf(state);
     const waiting = waitingEdge(selection);
@@ -57,8 +64,8 @@ export function tilesTool(store: EditorStore): CanvasTool {
       // The mouse shows beforehand what a click is going to break, and a finger can't.
       select({ kind: 'join', edge });
     } else if (!isDouble) {
-      // The first click moves the tiles, and then the second one can be on another join.
       breakEdge(store, edge);
+      hasBroken = true;
     }
   }
 

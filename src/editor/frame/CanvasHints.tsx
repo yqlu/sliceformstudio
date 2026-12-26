@@ -13,11 +13,11 @@ export const CanvasHints = () => (
   </>
 );
 
-/** For as long as there are several tiles and none is joined. Once an edge waits, the bar for the selection goes on. */
+/** For as long as there are several tiles and none is joined or linked. Once an edge waits, the bar for the selection goes on. */
 function JoiningHint() {
   const isNeeded = useEditor((state) => {
-    const { groups } = state.design;
-    const isJoined = groups.some(({ tiles }) => tiles.length > 1);
+    const { groups, links } = state.design;
+    const isJoined = links.length > 0 || groups.some(({ tiles }) => tiles.length > 1);
     return groups.length > 1 && !isJoined && waitingEdge(selectionOf(state)) === null;
   });
   if (!isNeeded) return null;

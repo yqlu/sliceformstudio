@@ -71,7 +71,7 @@ export function joinByEdge(store: EditorStore, edge: EdgeRef, from: CanvasPointe
       const join = joinCommand(fixed, edge, switches.linking);
       const move = { kind: 'transformGroup', group: group.id, toCanvas: placeAt(pointer) } as const;
       // From there it goes to the edge, or stays if joining doesn't move anything.
-      if (joinEdges(store, join, switches.linking ? { after: move } : { start: move })) setJustJoined(fixed);
+      if (joinEdges(store, join, switches.linking ? { after: move } : { start: move })) setJustJoined(edge);
     },
     cancel: moving.cancel,
   };

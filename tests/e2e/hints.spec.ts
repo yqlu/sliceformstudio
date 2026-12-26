@@ -38,6 +38,20 @@ test('how tiles are joined is said once there are two, until the first join', as
   await expect(hint).toBeHidden();
 });
 
+test('that is over too once two tiles are joined without moving them', async ({ editor, page }) => {
+  await editor.openText(THREE);
+  const hint = page.getByText(JOINING);
+  await expect(hint).toBeVisible();
+  await editor.button('More options').click();
+  await page.getByRole('menuitemcheckbox', { name: 'Join edges without moving tiles' }).click();
+  await page.keyboard.press('Escape');
+  const [square, triangle] = [await editor.tileWith(4), await editor.tileWith(3)];
+  for (const { x, y } of [at(square.edges, 1), at(triangle.edges, 0)]) await page.mouse.click(x, y);
+  await expect(editor.button('Undo')).toBeEnabled();
+  await expect(bar(editor)).toBeEmpty();
+  await expect(hint).toBeHidden();
+});
+
 test('the keys for the canvas are shown to those who use the keyboard', async ({ editor, page }) => {
   await editor.openText(THREE);
   const keys = (text: string | RegExp) => page.locator('p[aria-hidden]').getByText(text);

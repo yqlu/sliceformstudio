@@ -11,6 +11,7 @@ import { type Design, type EdgeRef, EMPTY_DESIGN } from '../../../src/core/model
 import { allTiles, edgeInGroup, indexDesign } from '../../../src/core/model/designIndex.ts';
 import { shapeEdges } from '../../../src/core/model/shape.ts';
 import {
+  isKeptApartByCrop,
   joinableEdges,
   joinCommand,
   nearestEdge,
@@ -53,6 +54,45 @@ describe('the edges that one can be joined to', () => {
       }),
       { seed: 20150729, numRuns: 60 },
     );
+  });
+
+  test('can be kept apart by nothing but a crop and links', () => {
+    const newId = idSource('new');
+    const square = defined(EXACT_TILES[1], 'square');
+    const place = (x: number, def = square.id): Command => ({
+      kind: 'placeTile',
+      def,
+      at: translation(x, 0),
+    });
+    const run = (design: Design, ...commands: readonly Command[]) =>
+      commands.reduce((now, command) => mustRun(now, command, newId), design);
+    const placed = run({ ...EMPTY_DESIGN, palette: [square, RECTANGLE] }, place(0), place(200), place(400));
+    const edgeOf = (design: Design, g: number, edge = 0): EdgeRef => ({
+      tile: defined(design.groups[g]?.tiles[0], 'tile').id,
+      edge: edgeIndex(edge, 4),
+    });
+    const corners = [
+      { x: -90, y: -90 },
+      { x: -90, y: 90 },
+      { x: 90, y: 0 },
+    ];
+    const [cropped, linked] = [0, 1];
+    const design = run(
+      placed,
+      { kind: 'setCrop', group: defined(placed.groups[cropped], 'group').id, crop: { corners, isOn: true } },
+      { kind: 'linkEdges', link: { a: edgeOf(placed, linked), b: edgeOf(placed, 2) } },
+    );
+    const isKept = (now: Design, picked: PickedEdge, linking: boolean) =>
+      isKeptApartByCrop(indexDesign(now), picked, linking);
+    for (const linking of [false, true]) {
+      expect(isKept(design, edgeOf(design, cropped), linking)).toBe(true);
+      // The linked ones can still be joined to each other.
+      expect(isKept(design, edgeOf(design, linked, 1), linking)).toBe(false);
+    }
+    // One that fits is enough, and other lengths have nothing to do with crops.
+    const more = run(design, place(600), place(800, RECTANGLE.id));
+    expect(isKept(more, edgeOf(more, cropped), false)).toBe(false);
+    expect(isKept(more, edgeOf(more, 4), false)).toBe(false);
   });
 
   test('are found again after a change', () => {

@@ -12,12 +12,12 @@ import {
   selectNothing,
   turnRight,
 } from '../actions/tiles.ts';
-import { joinableEdges, type PickedEdge } from '../canvas/joinable.ts';
+import { isKeptApartByCrop, joinableEdges, type PickedEdge } from '../canvas/joinable.ts';
 import { sceneOf } from '../canvas/scene.ts';
 import { selectionOf } from '../store/editorState.ts';
 import { editorStore, useEditor } from '../store/editorStore.ts';
 import type { Selection } from '../store/mode.ts';
-import { editMotifLabel, tileNameIn } from '../text/names.ts';
+import { editMotifLabel, groupLabel, tileNameIn } from '../text/names.ts';
 import { Button } from '../ui/button.tsx';
 import { IconButton } from '../ui/icon-button.tsx';
 
@@ -48,20 +48,22 @@ export function SelectionBar() {
 function labelFor(selection: Selection, index: DesignIndex, linking: boolean): string | null {
   const nextStep = (picked: PickedEdge) => {
     if (joinableEdges(index, picked, linking).length > 0) return 'Pick one of the marked edges';
+    if (!isKeptApartByCrop(index, picked, linking)) return 'No edge on the canvas fits this one';
     const isCropped = 'tile' in picked && cropOf(index.tile(picked.tile).group) !== null;
     return linking && isCropped
-      ? 'In a cropped group, edges can’t be joined without moving tiles'
-      : 'No edge on the canvas fits this one';
+      ? 'This group is cropped, so its edges can’t be joined without moving tiles'
+      : 'A group can’t be cropped and have edges joined without moving tiles';
   };
   switch (selection.kind) {
     case 'none':
       return null;
     case 'tileDef':
       return `${tileNameIn(index.design, index.def(selection.def))} in the palette`;
-    case 'group': {
-      const { length } = index.tiles(selection.group);
-      return length === 1 ? '1 tile' : `Group of ${length} tiles`;
-    }
+    case 'group':
+      return groupLabel(
+        index.tiles(selection.group).length,
+        index.surface(selection.group).groups.length - 1,
+      );
     case 'edge':
       return selection.onto ? 'Press Enter to join these two edges' : nextStep(selection.edge);
     case 'paletteEdge':

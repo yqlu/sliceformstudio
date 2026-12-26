@@ -7,6 +7,18 @@ import { ACCENT, at, beyond, card, far, marks, middlesOf, moved, RED, shifted } 
 /** A square on the left and a turned decagon on the right, with room between them. */
 const APART = designText([SQUARE, DECAGON], place(SQUARE, 0, 0, 20), place(DECAGON, 260, 40, 7));
 
+const linkOf = (a: string, b: string) => ({
+  kind: 'linkEdges' as const,
+  link: { a: { tile: tileId(a), edge: edgeIndex(1, 4) }, b: { tile: tileId(b), edge: edgeIndex(3, 4) } },
+});
+/** The same, with an edge of each joined where they are. */
+const LINKED = designText(
+  [SQUARE, DECAGON],
+  place(SQUARE, 0, 0, 20),
+  place(DECAGON, 260, 40, 7),
+  linkOf('made0', 'made2'),
+);
+
 const sizes = async (editor: EditorPage) => (await editor.groups()).map((tiles) => tiles.length);
 const bar = (editor: EditorPage) => editor.page.getByRole('group', { name: 'Selection' });
 /** How far the nearest pair of edges of two tiles is apart. */
@@ -290,6 +302,27 @@ const PAIR_CROPPED = designText(
   },
 );
 
+/** A cropped square, and two that are linked to each other. */
+const CROPPED_AND_LINKED = designText(
+  [SQUARE],
+  place(SQUARE, 0, 0),
+  {
+    kind: 'setCrop',
+    group: groupId('made1'),
+    crop: {
+      corners: [
+        { x: -60, y: -60 },
+        { x: -60, y: 60 },
+        { x: 60, y: 0 },
+      ],
+      isOn: true,
+    },
+  },
+  place(SQUARE, 200, 0),
+  place(SQUARE, 400, 0),
+  linkOf('made2', 'made4'),
+);
+
 test('joining a cropped group to a larger one says that its crop is gone', async ({ editor, page }) => {
   await editor.openText(ONE_CROPPED);
   const [pair = [], single = []] = await editor.groups();
@@ -442,12 +475,61 @@ test.describe('joining edges without moving tiles', () => {
     const [pair = [], single = []] = await editor.groups();
     const cropped = at(at(single, 0).edges, 0);
     await page.mouse.click(cropped.x, cropped.y);
-    await expect(bar(editor)).toContainText('In a cropped group, edges can’t be joined without moving tiles');
+    await expect(bar(editor)).toContainText('This group is cropped, so its edges can’t be joined without');
     const [other] = pair.flatMap(({ edges }) => edges).sort((a, b) => a.x - b.x);
     if (!other) throw new Error('No edge');
     await page.mouse.click(other.x, other.y);
-    await expect(editor.notice).toContainText('Take the crop off');
+    await expect(editor.notice).toContainText('A group can’t be cropped and also have edges that are joined');
     await expect(editor.button('Undo')).toBeDisabled();
+  });
+
+  test('keeps a group from being joined to a cropped one, and the bar says that', async ({
+    editor,
+    page,
+  }) => {
+    await editor.openText(CROPPED_AND_LINKED);
+    const [cropped] = await editor.groups();
+    const edge = at(at(cropped ?? [], 0).edges, 0);
+    await page.mouse.click(edge.x, edge.y);
+    await expect(bar(editor)).toContainText(
+      'A group can’t be cropped and have edges joined without moving tiles',
+    );
+  });
+
+  test('a double click takes a link away and picks nothing', async ({ editor, page }) => {
+    await editor.openText(LINKED);
+    const { edges } = await editor.tileWith(4);
+    const linked = at(edges, 1);
+    await page.mouse.dblclick(linked.x, linked.y);
+    await expect(editor.canvas.locator('.stroke-edge-joined path:last-child[d]:not([d=""])')).toHaveCount(0);
+    await expect(bar(editor)).toBeEmpty();
+    // A single click still picks it, and another one lets go of it.
+    await page.mouse.move(linked.x + 60, linked.y + 60);
+    await page.waitForTimeout(600);
+    await page.mouse.click(linked.x, linked.y);
+    await expect(bar(editor)).toContainText('Pick one of the marked edges');
+  });
+
+  test('a link made by dragging stays as it is until the mouse has left it once', async ({
+    editor,
+    page,
+  }) => {
+    await editor.openText(APART);
+    await flip(editor);
+    await page.keyboard.press('Escape');
+    const [square, decagon] = [await editor.tileWith(4), await editor.tileWith(10)];
+    const end = shifted(at(decagon.edges, 5), { x: -8, y: 4 });
+    await editor.drag(at(square.edges, 1), end);
+    const isRed = async () => (await marks(editor)).some(({ color }) => color === RED);
+    await expect(editor.button('Undo')).toBeEnabled();
+    await page.mouse.move(end.x - 1, end.y);
+    expect(await isRed()).toBe(false);
+    // Later than a double click.
+    await page.waitForTimeout(600);
+    await page.mouse.click(end.x, end.y);
+    await page.mouse.move(square.middle.x, square.middle.y);
+    await page.mouse.move(end.x, end.y);
+    expect(await isRed()).toBe(true);
   });
 
   test('a linked group moves alone, and its copy takes the other along', async ({ editor, page }) => {
@@ -462,7 +544,8 @@ test.describe('joining edges without moving tiles', () => {
     expect(far((await editor.tileWith(4)).middle, shifted(square.middle, { x: -40, y: 30 }))).toBeLessThan(1);
     await page.keyboard.press('d');
     expect(await sizes(editor)).toEqual([1, 1, 1, 1]);
-    await expect(bar(editor)).toContainText('1 tile');
+    await expect(bar(editor)).toContainText('1 tile, joined to another group');
+    await expect(editor.notice).toContainText('Copied with the group that is joined to it.');
     await editor.button('Undo').click();
     expect(await sizes(editor)).toEqual([1, 1]);
   });

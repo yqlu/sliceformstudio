@@ -12,7 +12,7 @@ import { currentViewport } from '../canvas/Viewport.ts';
 import { type EditorState, selectionOf } from '../store/editorState.ts';
 import { editorStore } from '../store/editorStore.ts';
 import { NOTHING, type Selection } from '../store/mode.ts';
-import { commandMessage } from '../text/messages.ts';
+import { commandMessage, copiedTogetherMessage } from '../text/messages.ts';
 import { tileNameIn } from '../text/names.ts';
 import { announce } from '../ui/announcements.tsx';
 import type { Action } from './action.ts';
@@ -33,8 +33,9 @@ export const copySelection: Action = {
   onlyOnce: true,
   isEnabled: isSelected('group', 'tileDef'),
   run: () => {
-    const { run, ...state } = editorStore.getState();
+    const { run, say, ...state } = editorStore.getState();
     const selection = selectionOf(state);
+    let others = 0;
     // What is new comes last.
     if (selection.kind === 'tileDef') {
       run({ kind: 'duplicateTileDef', def: selection.def }, ({ palette }) => ({
@@ -43,13 +44,16 @@ export const copySelection: Action = {
       }));
     } else if (selection.kind === 'group') {
       const { group, tile } = selection;
-      const position = tile && indexDesign(state.design).tile(tile).position;
+      const index = indexDesign(state.design);
+      const position = tile && index.tile(tile).position;
+      others = index.surface(group).groups.length - 1;
       run({ kind: 'copyGroup', group }, ({ groups }) => {
         const copy = defined(groups.at(-1), 'copy');
         return { kind: 'group', group: copy.id, tile: copy.tiles[position ?? 0]?.id };
       });
     }
-    announce('Copied');
+    if (others > 0) say(copiedTogetherMessage(others));
+    else announce('Copied');
   },
 };
 

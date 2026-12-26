@@ -6,6 +6,7 @@ import {
   CANNOT_KEEP,
   changedMessage,
   commandMessage,
+  copiedTogetherMessage,
   copyMessage,
   cropMessage,
   DROP_MESSAGES,
@@ -37,7 +38,7 @@ test.each<[CommandError['kind'], RegExp]>([
   ['alreadyConnected', /same group/],
   ['notJoined', /nothing to break/],
   ['noCropArea', /three corners/],
-  ['croppedAndLinked', /Take the crop off/],
+  ['croppedAndLinked', /If it has such edges, break them first/],
 ])('a command refused with %s is explained', (kind, words) => {
   expectPlain(commandMessage({ kind }));
   expect(commandMessage({ kind })).toMatch(words);
@@ -52,6 +53,12 @@ test.each([
   expect(cropMessage(change)).toMatch(words);
   // Two equally large groups can be joined too.
   expect(cropMessage(change)).not.toMatch(/smaller|larger/);
+});
+
+test('a copy says what was copied with it', () => {
+  for (const others of [1, 3]) expectPlain(copiedTogetherMessage(others));
+  expect(copiedTogetherMessage(1)).toMatch(/with the group that is/);
+  expect(copiedTogetherMessage(3)).toMatch(/with the 3 groups that are/);
 });
 
 test('a switch that has to stay on says what needs it', () => {

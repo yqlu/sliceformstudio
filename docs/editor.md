@@ -21,7 +21,7 @@ Other documents go deeper: `strip-drawing.md` for how strips are drawn, `paint-r
 1. There is one order, that of the lists in the design. A later group covers an earlier one, and a later tile covers an earlier one in its group. Drawing, highlights, clicks, pictures and files all follow it.
 2. What someone presses comes to the front at once and stays there. That is no undo step, and doesn't count as unsaved.
 3. What is new comes to the front: tiles that are added or copied, a group that was just joined, and the smaller part of one that was broken.
-4. Marks belong to their tile. Whatever covers the tile covers its marks too. Only the lines and points of "Adjust lines" and "Crop" lie above all tiles, because those tools are about them.
+4. Marks belong to their tile. Whatever covers the tile covers its marks too. Only the lines and points of "Adjust lines" lie above all tiles.
 
 ### Pointing says what a press is about
 

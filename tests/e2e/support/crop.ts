@@ -39,4 +39,8 @@ export const numberOf = (page: Page, term: 'Strips' | 'Finished piece'): Locator
 export async function openCropTool(editor: EditorPage): Promise<void> {
   await editor.button('Crop').click();
   await cropColumn(editor.page).waitFor();
+  // Until the column is there, the canvas can be wider for a moment, and then everything on it moves.
+  await editor.page.evaluate(
+    () => new Promise((then) => requestAnimationFrame(() => requestAnimationFrame(then))),
+  );
 }

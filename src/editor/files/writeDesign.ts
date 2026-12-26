@@ -1,6 +1,6 @@
 import { compactText } from '../../core/file/compactText.ts';
 import { withIdsByPlace } from '../../core/file/ids.ts';
-import { openDesign } from '../../core/file/openDesign.ts';
+import { openCurrent } from '../../core/file/openCurrent.ts';
 import { saveDesign } from '../../core/file/saveDesign.ts';
 import type { Affine } from '../../core/geometry/space.ts';
 import type { Design } from '../../core/model/design.ts';
@@ -24,6 +24,7 @@ export function writeDesign(design: Design, view: Affine<'canvas', 'screen'>): W
 
 function opensAs(design: Design, text: string): boolean {
   let next = 0;
-  const opened = openDesign(text, () => `${next++}`);
-  return opened.ok && sameData(withIdsByPlace(opened.value), withIdsByPlace(design));
+  const opened = openCurrent(text, () => `${next++}`);
+  if (!opened?.ok) return false;
+  return sameData(withIdsByPlace(opened.value), withIdsByPlace(design));
 }

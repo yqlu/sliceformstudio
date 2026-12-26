@@ -15,6 +15,7 @@ import type { StripLengths, StripOutline } from '../../src/core/trace/strip.ts';
 import type { StrandTable } from '../../src/core/trace/traceGroup.ts';
 import { expectLengths, LENGTH_TOLERANCE } from '../support/compare.ts';
 import { withFoundStrip, withNewExtension } from '../support/crop.ts';
+import { outlinesOneByOne } from '../support/oneByOne.ts';
 import { cornersNowKept, type EditorStep, importMotif } from '../support/pattern.ts';
 import {
   corpusText,
@@ -39,7 +40,7 @@ import {
   withCrop,
   withGroups,
 } from '../support/trace.ts';
-import { expectOutlines, outlinesOneByOne } from '../support/traceOutlines.ts';
+import { expectOutlines } from '../support/traceOutlines.ts';
 
 type Groups = readonly (readonly RecordedStrip[])[];
 

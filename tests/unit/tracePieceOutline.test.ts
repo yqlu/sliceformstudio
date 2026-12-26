@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { contains } from '../../src/core/geometry/polygon.ts';
 import { widen } from '../../src/core/trace/clipper.ts';
-import { pieceOutliner } from '../../src/core/trace/pieceOutline.ts';
 import { extendSections, type StripPoint } from '../../src/core/trace/sections.ts';
+import { pieceOutliner } from '../support/oneByOne.ts';
 import type { XY } from '../support/recordings.ts';
 import { outlineDistance } from '../support/trace.ts';
 

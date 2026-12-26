@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest';
+import { outlinesOneByOne } from '../support/oneByOne.ts';
 import { corpusText, DESIGNS, recordedDesign } from '../support/recordings.ts';
 import { openStored, traceAll } from '../support/trace.ts';
-import { expectRecordedOutlines, outlinesOneByOne } from '../support/traceOutlines.ts';
+import { expectRecordedOutlines } from '../support/traceOutlines.ts';
 
 test.each(DESIGNS)('%s has the recorded outlines', (name) => {
   const { design, storedStrands } = openStored(corpusText(name));

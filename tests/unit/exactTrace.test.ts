@@ -10,10 +10,11 @@ import { indexDesign } from '../../src/core/model/designIndex.ts';
 import { recolorStrips } from '../../src/core/trace/recolor.ts';
 import type { Strip, TracedGroup } from '../../src/core/trace/strip.ts';
 import { expectLengths, LENGTH_TOLERANCE, openExact } from '../support/compare.ts';
+import { outlinesOneByOne } from '../support/oneByOne.ts';
 import { corpusText, DESIGNS, recordedDesign, recordedOutlines } from '../support/recordings.ts';
 import { writtenLike } from '../support/sameStrips.ts';
 import { generatedStrands, openStored, traceAll } from '../support/trace.ts';
-import { expectOutlines, outlinesOneByOne, REDRAWN } from '../support/traceOutlines.ts';
+import { expectOutlines, REDRAWN } from '../support/traceOutlines.ts';
 
 interface Tolerances {
   /** px */

@@ -38,6 +38,27 @@ export const PRESET = {
   sine: 1e-6,
 } as const;
 
+/**
+ * For the borders of strips that meet while they get wider. Where they do that depends on the width, so there is no distance
+ * that they always keep, and these are as small as rounding allows.
+ */
+export const BORDER = {
+  /** Anything with less is 0, but for the last digits of a calculation. */
+  nothing: 1e-9,
+  /** Sine of the angle between two directions. With less, they are parallel. */
+  parallel: 1e-6,
+  /** px. Two widths that differ by less are the same. */
+  width: 1e-6,
+  /** px. Two that are this close have met. Places in rounded files are up to 0.0024 px off. */
+  met: 0.005,
+  /** Radians. In rounded files, borders that are meant to be parallel are up to this far from it. */
+  nearlyParallel: 0.01,
+  /** Radians. With less between them, two borders that face each other meet everywhere at once. */
+  facing: 1e-3,
+  /** px². What is smaller can't be seen, but its outline can. */
+  visible: 0.01,
+} as const;
+
 /** px. Positions are kept with 6 decimals, so what is on a line can be nearly this far from it. */
 export const ROUNDING = 1e-5;
 

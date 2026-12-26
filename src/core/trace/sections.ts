@@ -96,6 +96,21 @@ function goOn(section: Section, next: Section): Section {
   return [...section, ...(samePlace(end.at, start.at, APART) ? next.slice(1) : next)];
 }
 
+/** Cuts points of a strip apart where it jumps from one tile to another. `isNonPlanar` says whether it can do that at a point. */
+export function splitAtJumps(
+  points: readonly StripPoint[],
+  isNonPlanar: (point: StripPoint) => boolean,
+): readonly (readonly StripPoint[])[] {
+  const isJump = (one: StripPoint | undefined, other: StripPoint) =>
+    one?.kind === 'end' &&
+    other.kind === 'end' &&
+    one.tile !== other.tile &&
+    isNonPlanar(one) &&
+    isNonPlanar(other);
+  const starts = points.flatMap((point, i) => (i === 0 || isJump(points[i - 1], point) ? [i] : []));
+  return starts.map((start, i) => points.slice(start, starts[i + 1]));
+}
+
 /**
  * Paper that sticks out past the crossing at the end of an open strip, so that there is room for the slit.
  * `extension` is in edge units.

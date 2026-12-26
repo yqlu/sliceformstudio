@@ -3,7 +3,7 @@ import { type Polygon, polygonEdges } from '../geometry/polygon.ts';
 import type { Point } from '../geometry/space.ts';
 import { cross, direction, distance, dot } from '../geometry/vector.ts';
 import type { Design } from '../model/design.ts';
-import { piecesOf } from './outline.ts';
+import { middleLines } from './outline.ts';
 import type { TracedGroup } from './strip.ts';
 
 /** px of the design. */
@@ -18,13 +18,7 @@ export interface FinishedSize {
  * drawn with doesn't count. null if there are no strips.
  */
 export const finishedSize = (design: Design, traced: readonly TracedGroup[]): FinishedSize | null =>
-  largestBox(
-    traced.map((group) =>
-      piecesOf(design, group)
-        .strips.flat()
-        .flatMap(({ line }) => line),
-    ),
-  );
+  largestBox(traced.map((group) => middleLines(design, group)));
 
 /**
  * The smallest box around the points of a group, whichever way it is turned. With several groups, it is the largest of

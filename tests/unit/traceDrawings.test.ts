@@ -2,16 +2,14 @@
 // what it made of them is quoted here.
 import { describe, expect, test } from 'vitest';
 import { defined, edgeIndex } from '../../src/core/brand.ts';
-import { contains } from '../../src/core/geometry/polygon.ts';
-import { distanceToSegment } from '../../src/core/geometry/segment.ts';
+import { contains, isFilled } from '../../src/core/geometry/polygon.ts';
 import type { CropPoint, Design } from '../../src/core/model/design.ts';
 import { outlineStrips } from '../../src/core/trace/outline.ts';
-import type { StripOutline } from '../../src/core/trace/strip.ts';
 import type { StrandTable } from '../../src/core/trace/traceGroup.ts';
+import { outlinesOneByOne } from '../support/oneByOne.ts';
 import type { XY } from '../support/recordings.ts';
 import { outlineDistance, traceAll } from '../support/trace.ts';
 import { type DrawnTile, drawDesign } from '../support/traceDrawing.ts';
-import { outlinesOneByOne } from '../support/traceOutlines.ts';
 
 type Polylines = readonly (readonly XY[])[];
 
@@ -102,20 +100,28 @@ describe('what covers the end of a strip', () => {
     ];
   };
 
-  test.each([
-    ['nothing else', []],
-    ['one on the right', [vBeside(1)]],
-    ['one on the left', [vBeside(-1)]],
-  ])('the strand at the same place, not another one that ends just beside it: %s', (_, tip) => {
-    const { strips, outlines } = trace(croppedInTheMiddle([LEFT, RIGHT, ...tip], []));
-    // The crop line cuts the third strand twice. Only its end near the other two crosses anything.
-    expect(strips.map(({ extended }) => extended)).toEqual([
-      { start: false, end: true },
-      { start: false, end: true },
-      ...tip.map(() => ({ start: false, end: true })),
-    ]);
+  test('the strand at the same place', () => {
+    const { strips, outlines } = trace(croppedInTheMiddle([LEFT, RIGHT], []));
+    expect(strips.every(({ extended }) => extended.end)).toBe(true);
     expect(outlineDistance(defined(outlines[0], 'outline'), under)).toBeLessThan(0.002);
     expect(outlineDistance(defined(outlines[1], 'outline'), over)).toBeLessThan(0.002);
+  });
+
+  test.each([
+    ['right', 1],
+    ['left', -1],
+  ] as const)('nothing, where more than two are in one place: one more on the %s', (_, side) => {
+    const { strips, outlines } = trace(croppedInTheMiddle([LEFT, RIGHT, vBeside(side)], []));
+    // The crop line cuts the third strand twice. Only its end near the other two crosses anything.
+    expect(strips.map(({ extended }) => extended.end)).toEqual([true, true, true]);
+    expect(strips.map(({ extended }) => extended.start)).toEqual([false, false, false]);
+    // Each is there in full, so the last one is on top.
+    const seen = Array.from({ length: 24 }, (_, i) => {
+      const angle = (Math.PI * (i + 0.5)) / 12;
+      const at = { x: 40 + 1.5 * Math.cos(angle), y: 50 + 1.5 * Math.sin(angle) };
+      return outlines.flatMap((outline, strip) => (isFilled(outline, at) ? [strip] : []));
+    });
+    expect(seen.filter((strips) => String(strips) !== '0,1,2')).toEqual([]);
   });
 
   test('on a long crop line, not a strand that ends 1.2 px beside', () => {
@@ -175,21 +181,18 @@ describe('what covers the end of a strip', () => {
         [],
       ),
     );
-    // It is cut in two there, because it goes under, and sticks out by 15 px.
+    // Nothing is on top of it there, so it is in one piece, and sticks out by 15 px.
     expect(strips.map(({ path, over, extended }) => ({ path, over, extended }))).toEqual([
       { path: '0:0', over: false, extended: { start: false, end: true } },
     ]);
-    const inFull = [
-      [67.4, 0, 67.4, 10.667, 97.92, 51.36, 102.08, 48.24, 72.6, 8.933, 72.6, 0],
-      [97.92, 51.36, 106.92, 63.36, 111.08, 60.24, 102.08, 48.24],
-    ];
+    const inFull = [[67.4, 0, 67.4, 10.667, 106.92, 63.36, 111.08, 60.24, 72.6, 8.933, 72.6, 0]];
     expect(outlineDistance(defined(outlines[0], 'outline'), inFull)).toBeLessThan(0.002);
   });
 
   test('a strip that passes over one point twice', () => {
-    // It starts and ends at (0, 50) and goes over both times, because it crosses one strip in between. Both parts
-    // are cut out of the third strand there. The legacy app takes them for one line, and also cuts out what is
-    // between the end of one and the start of the other.
+    // It starts and ends at (0, 50) and goes over both times, because it crosses one strip in between. With the third strand,
+    // more than two are there, so none is on top, and each is there in full. The legacy app takes the start and the end for one
+    // line, and also cuts out what is between them.
     const { strips, outlines } = trace(
       drawDesign([
         square(0, 0, [
@@ -235,10 +238,8 @@ describe('what covers the end of a strip', () => {
       ]),
     );
     expect(strips.map(({ path }) => path)).toEqual(['0:0 1:0 2:0 3:0 0:1', '0:2', '1:1']);
-    expect(roundedOutline(outlines[1])).toEqual([
-      [0.3, 53.4, -8.8, 62.4, -12.4, 58.8, -7.9, 54.2, -0.6, 52.8],
-      [42.3, 1.2, 32.1, 21.5, 7.9, 45.8, 0.6, 47.2, -0.3, 46.6, 27.9, 18.5, 37.7, -1.2],
-    ]);
+    const inFull = [[-12.4, 58.8, 27.9, 18.5, 37.7, -1.2, 42.3, 1.2, 32.1, 21.5, -8.8, 62.4]];
+    expect(outlineDistance(defined(outlines[1], 'outline'), inFull)).toBeLessThan(0.1);
   });
 });
 
@@ -522,17 +523,6 @@ describe('strips that the legacy app cuts wrongly', () => {
     ]);
   });
 });
-
-/** Without corners on a straight line, which can be left where a piece was put together from two. */
-const roundedOutline = (outline: StripOutline = []): readonly (readonly number[])[] =>
-  outline.map((polygon) =>
-    polygon
-      .filter((corner, i) => {
-        const [before, after] = [polygon.at(i - 1), polygon[(i + 1) % polygon.length]];
-        return !before || !after || distanceToSegment(corner, [before, after]) > 0.01;
-      })
-      .flatMap(({ x, y }) => [Number(x.toFixed(1)), Number(y.toFixed(1))]),
-  );
 
 test('a loop that crosses one strip twice goes under it once', () => {
   // The loop runs around the corner that four tiles share, 40 px away from it.
@@ -822,15 +812,19 @@ describe('strands that return to the edge they started from', () => {
       ...[[36.056], [40], [36.056, 36.056], [40]],
       [36.056, 36.056],
     ]);
-    // It crosses itself at (100, 50). There, the part that goes under is cut on both sides of the other one, which
-    // runs from the bottom left to the top right.
-    const expected = [
-      [
-        ...[132.6, 74.9, 100, 53.1, 104.7, 50, 127.4, 65.1, 127.4, 34.9],
-        ...[67.4, 74.9, 67.4, 25.1, 100, 46.9, 95.3, 50, 72.6, 34.9, 72.6, 65.1, 132.6, 25.1],
-      ],
+    // It crosses itself at (100, 50). There, the outline follows the part on top, which runs from the bottom left to the top
+    // right, as far as it lies on the other one.
+    const corners = [
+      ...[132.6, 74.9, 100, 53.1, 104.7, 50, 127.4, 65.1, 127.4, 34.9],
+      ...[67.4, 74.9, 67.4, 25.1, 100, 46.9, 95.3, 50, 72.6, 34.9, 72.6, 65.1, 132.6, 25.1],
     ];
-    expect(outlineDistance(defined(traced.outlines[0], 'outline'), expected)).toBeLessThan(0.1);
+    const outline = defined(traced.outlines[0], 'outline').flat();
+    const missing = corners.flatMap((x, i) => {
+      const y = corners[i + 1];
+      if (i % 2 === 1 || y === undefined) return [];
+      return outline.some((at) => Math.hypot(at.x - x, at.y - y) < 0.1) ? [] : [[x, y]];
+    });
+    expect(missing).toEqual([]);
   });
 
   test('a petal alone at the outside sticks out where it crosses itself', () => {

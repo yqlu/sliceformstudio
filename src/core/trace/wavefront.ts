@@ -1,17 +1,16 @@
 import { defined } from '../brand.ts';
 import type { Point } from '../geometry/space.ts';
 import { cross, dot } from '../geometry/vector.ts';
+import { BORDER } from '../tolerances.ts';
 
 type At = Point<'group'>;
 
-/** A straight part of the border of a face. It moves inwards at 1 px for each px of half a strip width, or stays. */
+/** A straight part of the border of a gap. It moves inwards at 1 px for each px of half a strip width. */
 export interface Edge {
-  /** Of length 1. The face is on the side to which x turns to get to y. */
+  /** Of length 1. The gap is on the side to which x turns to get to y. */
   readonly along: At;
   readonly from: Mark;
   readonly to: Mark;
-  /** The end of a strip stays where it is, however wide the strip is. */
-  readonly moves: boolean;
 }
 
 /** A place, and the half width at which borders have got there. The same object wherever borders share it. */
@@ -30,19 +29,24 @@ class Corner {
   readonly before: Edge;
   readonly after: Edge;
   readonly speed: At;
-  /** It points into the face, so it can run into a border. */
-  readonly isTip: boolean;
+  /** Radians, from one border to the next. Towards the gap is positive. */
+  readonly turn: number;
   /** What it could run into, earliest first. */
   hits: readonly Hit[] = [];
   #last: Mark;
 
-  constructor(from: Mark, before: Edge, after: Edge) {
+  constructor(from: Mark, before: Edge, after: Edge, turn = turnBetween(before, after)) {
     this.from = from;
     this.before = before;
     this.after = after;
     this.#last = from;
     this.speed = speedBetween(before, after);
-    this.isTip = cross(before.along, after.along) < -PARALLEL;
+    this.turn = turn;
+  }
+
+  /** It points into the gap, so it can run into a border. */
+  get isTip(): boolean {
+    return this.turn < -BORDER.parallel;
   }
 
   at(width: number): Mark {
@@ -61,6 +65,16 @@ interface Hit {
   readonly on: MovingEdge;
   /** It has missed all borders of the edge, as they were after that many changes. */
   missedAt: number;
+}
+
+/** Two borders in a row between which a tip pushes itself, or the same one twice if it runs into the middle of it. */
+type Opening = readonly [Border, Border];
+
+/** Where two borders meet that weren't next to each other, and what was between them. */
+interface Meeting {
+  readonly from: Mark;
+  readonly meet: Mark;
+  readonly to: Mark;
 }
 
 /** An edge, and what of it still moves. */
@@ -86,58 +100,57 @@ class Border {
     this.edge = edge;
     this.start = start;
     this.end = end;
-    const long = dot(edge.along, end.place(now)) - dot(edge.along, start.place(now));
+    const long = this.long(now);
     const grows = dot(edge.along, end.speed) - dot(edge.along, start.speed);
-    this.closes = grows < -1e-9 ? now + Math.max(0, long) / -grows : Number.POSITIVE_INFINITY;
+    this.closes = grows < -BORDER.nothing ? now + Math.max(0, long) / -grows : Number.POSITIVE_INFINITY;
+  }
+
+  long(width: number): number {
+    return dot(this.edge.along, this.end.place(width)) - dot(this.edge.along, this.start.place(width));
   }
 }
 
-/** Sine. With less between them, two borders are parallel. */
-const PARALLEL = 1e-6;
-/** px. What is this close is in one place. Places in rounded files are up to 0.0024 px off. */
-const NEAR = 0.005;
+/** Towards the gap, across an edge. */
+export const inwards = ({ along }: Edge): At => ({ x: -along.y, y: along.x });
 
-/** px towards the face, across an edge. */
-const inwards = ({ along }: Edge): At => ({ x: -along.y, y: along.x });
-const paceOf = ({ moves }: Edge): number => (moves ? 1 : 0);
+function turnBetween({ along: a }: Edge, { along: b }: Edge): number {
+  const turn = Math.atan2(cross(a, b), dot(a, b));
+  // Two that face each other have closed what is between them.
+  return turn < BORDER.nearlyParallel - Math.PI ? turn + 2 * Math.PI : turn;
+}
 
 function speedBetween(a: Edge, b: Edge): At {
   const [n, m] = [inwards(a), inwards(b)];
   const turned = cross(n, m);
-  if (Math.abs(turned) < PARALLEL) {
-    // Two that face each other have met, and stay.
-    return dot(n, m) > 0 ? { x: n.x * paceOf(a), y: n.y * paceOf(a) } : { x: 0, y: 0 };
-  }
-  const [p, q] = [paceOf(a), paceOf(b)];
-  return { x: (p * m.y - q * n.y) / turned, y: (q * n.x - p * m.x) / turned };
+  if (Math.abs(turned) < BORDER.parallel) return dot(n, m) > 0 ? n : { x: 0, y: 0 };
+  return { x: (m.y - n.y) / turned, y: (n.x - m.x) / turned };
 }
 
 /**
- * How the white area of a face between strips shrinks while the strips get wider. Its borders move inwards. Where two have met,
+ * How the white area of a gap between strips shrinks while the strips get wider. Its borders move inwards. Where two have met,
  * they stay for good, and the rest goes on without that place.
  *
  * It is worked out as far as someone asks for. What comes out for a width doesn't depend on what was asked for before.
  */
 export class Wavefront {
-  readonly #edges: readonly Edge[];
   /** What each edge has been at first. */
   readonly #first = new Map<Edge, Border>();
   readonly #moving = new Set<Border>();
-  readonly #byEdge: ReadonlyMap<Edge, MovingEdge>;
+  readonly #byEdge = new Map<Edge, MovingEdge>();
   #now = 0;
+  #steps = 0;
   #lastChange = 0;
   /** Corners know what they run into up to here. */
   #horizon = 8;
   /** What it has fallen into stays apart. Several rings can still become one. */
   readonly #hasOneRing: boolean;
-  /** Something didn't work out from here on. */
-  #fails = Number.POSITIVE_INFINITY;
+  /** Something is wrong, and strips stay as wide as they are now. */
+  #isStuck = false;
 
-  /** Each ring is a closed border of the face, in order. */
+  /** Each ring is a closed border of the gap, in order. */
   constructor(rings: readonly (readonly Edge[])[]) {
-    this.#edges = rings.flat();
     this.#hasOneRing = rings.length === 1;
-    this.#byEdge = new Map(this.#edges.map((edge) => [edge, { edge, borders: new Set(), changes: 0 }]));
+    for (const edge of rings.flat()) this.#byEdge.set(edge, { edge, borders: new Set(), changes: 0 });
     for (const ring of rings) {
       const corners = ring.map((edge, i) => new Corner(edge.from, ring.at(i - 1) ?? edge, edge));
       const borders = ring.map((edge, i) =>
@@ -151,38 +164,19 @@ export class Wavefront {
     }
   }
 
-  /** Whether it can be worked out for strips of this half width. */
-  reaches(width: number): boolean {
-    if (this.#fails <= width) return false;
-    if (width > this.#horizon) {
-      while (width > this.#horizon) this.#horizon *= 2;
-      for (const { start } of this.#moving) this.#look(start);
-    }
-    for (let left = 60 * this.#edges.length + 60; ; left -= 1) {
-      const next = this.#next();
-      if (!next || next.width > width) break;
-      this.#now = Math.max(this.#now, next.width);
-      if (left <= 0) {
-        this.#fails = this.#now;
-        return false;
-      }
-      if (next.tip) this.#split(next.border, next.tip);
-      else this.#close(next.border);
-    }
-    this.#now = Math.max(this.#now, width);
-    return true;
-  }
-
-  /** The half width at which nothing white is left, for a face that has an end on all sides. null if it can't be worked out. */
+  /** The half width at which nothing white is left. null if that can't be worked out. */
   closesAt(): number | null {
     for (let width = this.#horizon; this.#moving.size > 0; width *= 2) {
-      if (width > FARTHEST || !this.reaches(width)) return null;
+      this.#goTo(width);
+      if (width > FARTHEST || this.#isStuck) return null;
     }
     return this.#lastChange;
   }
 
   /** Where the area that an edge has covered ends, from the start of the edge to its end. */
-  pathOf(edge: Edge, width: number): readonly Mark[] {
+  pathOf(edge: Edge, halfWidth: number): readonly Mark[] {
+    this.#goTo(halfWidth);
+    const width = this.#isStuck ? Math.min(this.#now, halfWidth) : halfWidth;
     const path: Mark[] = [edge.from];
     const add = (mark: Mark) => {
       if (path.at(-1) !== mark) path.push(mark);
@@ -202,6 +196,27 @@ export class Wavefront {
     if (first) follow(first);
     add(edge.to);
     return path;
+  }
+
+  /** Works out everything up to a width. */
+  #goTo(width: number): void {
+    if (width <= this.#now || this.#isStuck) return;
+    if (width > this.#horizon) {
+      while (width > this.#horizon) this.#horizon *= 2;
+      for (const { start } of this.#moving) this.#look(start);
+    }
+    for (;;) {
+      const next = this.#next();
+      if (!next || next.width > width) break;
+      this.#now = Math.max(this.#now, next.width);
+      // Each border closes once, and each tip runs into something once.
+      this.#steps += 1;
+      this.#isStuck = this.#steps > 3 * this.#byEdge.size;
+      if (this.#isStuck) return;
+      if (next.into) this.#split(next.border, next.into);
+      else this.#close(next.border);
+    }
+    this.#now = width;
   }
 
   #start(edge: Edge, start: Corner, end: Corner): Border {
@@ -228,89 +243,72 @@ export class Wavefront {
   /** Finds what a corner can run into. */
   #look(corner: Corner): void {
     if (!corner.isTip) return;
-    const { from, speed } = corner;
-    const hits: Hit[] = [];
-    for (const on of this.#byEdge.values()) {
-      const { edge } = on;
-      if (edge === corner.before || edge === corner.after) continue;
-      const n = inwards(edge);
-      const closing = paceOf(edge) - dot(n, speed);
-      if (closing < 1e-9) continue;
-      const away = dot(n, from) - dot(n, edge.from) - paceOf(edge) * from.width;
-      if (away < -NEAR) continue;
-      const width = from.width + Math.max(0, away) / closing;
-      if (width <= this.#horizon) hits.push({ width, on, missedAt: -1 });
-    }
+    const hits = [...this.#byEdge.values()].flatMap((on) => this.#hitOn(on, corner) ?? []);
     corner.hits = hits.sort((a, b) => a.width - b.width);
   }
 
-  /** What happens next: a border closes, or a tip runs into one. */
-  #next(): { readonly width: number; readonly border: Border; readonly tip: Border | null } | null {
-    let first: { width: number; border: Border; tip: Border | null } | null = null;
+  #hitOn(on: MovingEdge, { before, after, from, speed }: Corner): Hit | null {
+    const { edge } = on;
+    if (edge === before || edge === after) return null;
+    const n = inwards(edge);
+    const closing = 1 - dot(n, speed);
+    if (closing < BORDER.nothing) return null;
+    const away = dot(n, from) - dot(n, edge.from) - from.width;
+    if (away < -BORDER.met) return null;
+    const width = from.width + Math.max(0, away) / closing;
+    return width <= this.#horizon ? { width, on, missedAt: -1 } : null;
+  }
+
+  /** What happens next: a border closes, or its start is a tip that runs into others. */
+  #next(): { readonly width: number; readonly border: Border; readonly into: Opening | null } | null {
+    let first: { width: number; border: Border; into: Opening | null } | null = null;
     for (const border of this.#moving) {
-      if (!first || border.closes < first.width) first = { width: border.closes, border, tip: null };
+      if (!first || border.closes < first.width) first = { width: border.closes, border, into: null };
     }
-    for (const tip of this.#moving) {
-      for (const hit of tip.start.hits) {
+    for (const border of this.#moving) {
+      for (const hit of border.start.hits) {
         const { width, on } = hit;
         // One that closes at the same time comes first.
-        if (first && width > first.width - 1e-9) break;
-        if (width < this.#now - 1e-6 || hit.missedAt === on.changes) continue;
-        const border = this.#borderAt(tip, on, width);
-        if (!border) {
+        if (first && width > first.width - BORDER.nothing) break;
+        if (width < this.#now - BORDER.width || hit.missedAt === on.changes) continue;
+        const into = this.#openingFor(border, on, width);
+        if (!into) {
           hit.missedAt = on.changes;
           continue;
         }
-        first = { width, border, tip };
+        first = { width, border, into };
         break;
       }
     }
     return first && Number.isFinite(first.width) ? first : null;
   }
 
-  /** The part of an edge that a tip runs into. */
-  #borderAt(tip: Border, { edge, borders }: MovingEdge, width: number): Border | undefined {
-    const { before, start: corner } = tip;
-    const at = dot(edge.along, corner.place(width));
-    const reaches = ({ start, end }: Border) =>
-      at >= dot(edge.along, start.place(width)) - NEAR && at <= dot(edge.along, end.place(width)) + NEAR;
-    // Where a tip begins, others can begin as well, such as the ends of strips. It meets one of them there if both fit together,
-    // unless they have just parted.
-    const meetsAtOnce = (border: Border) => {
-      const { start, end } = border;
-      if (start.from === corner.from || end.from === corner.from) return false;
-      if (!this.#isAt(start, corner)) return !this.#isAt(end, corner);
-      return border !== before && border.before !== tip && this.#fitTogether(border, tip);
-    };
-    const isAtOnce = width - corner.from.width < 1e-6;
+  /** Where the tip at the start of a border runs into what is left of an edge. */
+  #openingFor(tip: Border, { edge, borders }: MovingEdge, width: number): Opening | null {
+    const at = dot(edge.along, tip.start.place(width));
     for (const border of borders) {
-      if (!reaches(border) || (isAtOnce && !meetsAtOnce(border))) continue;
-      if (!this.#hasOneRing || ringOf(tip).includes(border)) return border;
+      const past = at - dot(edge.along, border.start.place(width));
+      const left = dot(edge.along, border.end.place(width)) - at;
+      if (past < -BORDER.met || left < -BORDER.met || (this.#hasOneRing && !ringOf(tip).includes(border)))
+        continue;
+      if (past > BORDER.met && left > BORDER.met) return [border, border];
+      if (past <= BORDER.met && fitsInto(tip, border)) return [border.before, border];
+      if (left <= BORDER.met && fitsInto(tip, border.after)) return [border, border.after];
     }
-    return undefined;
+    return null;
   }
 
-  /** Whether two corners are in one place now. */
-  #isAt(one: Corner, other: Corner): boolean {
-    const [a, b] = [one.place(this.#now), other.place(this.#now)];
-    return Math.hypot(a.x - b.x, a.y - b.y) < 2 * NEAR;
-  }
-
-  /** Whether the corners at the start of two borders can swap the borders before them. */
-  #fitTogether(one: Border, other: Border): boolean {
-    return this.#fits(one.before, other) && this.#fits(other.before, one);
-  }
-
-  /** Both ends of a border meet. */
-  #close(border: Border): void {
-    const { before, after } = border;
+  /** Nothing is left of a border. Those beside it meet, at one of its ends if they aren't in one place. */
+  #close(border: Border, meet = border.start.at(this.#now)): void {
+    const { before, after, start, end } = border;
     if (before === after || before === border) {
       this.#finish(border);
       return;
     }
-    const mark = border.start.at(this.#now);
-    this.#stop(border, [mark]);
-    this.#tidy(this.#connect(before, after, [mark], [mark]));
+    const from = start.at(this.#now);
+    const to = border.long(this.#now) < BORDER.met ? from : end.at(this.#now);
+    this.#stop(border, [from, to]);
+    this.#tidy(this.#connect(before, after, { from, meet, to }, start.turn + end.turn));
   }
 
   /** Nothing is left inside of a ring. */
@@ -320,29 +318,13 @@ export class Wavefront {
     }
   }
 
-  /** Whether all corners of a ring are in one place. Because of rounding, it can have passed that already, and would grow again. */
-  #isClosed(border: Border): boolean {
-    const at = border.start.at(this.#now);
-    for (let next = border.after; next !== border; next = next.after) {
-      const other = next.start.at(this.#now);
-      if (Math.hypot(at.x - other.x, at.y - other.y) > 2 * NEAR) return false;
-    }
-    return true;
-  }
-
-  /** A tip runs into a border. That divides what is left of the face, or makes one ring of two. */
-  #split(border: Border, tip: Border): void {
+  /** The tip at the start of a border runs into others. That divides what is left of the gap, or makes one ring of two. */
+  #split(tip: Border, [last, next]: Opening): void {
     const { before, start: corner } = tip;
     const mark = corner.at(this.#now);
-    let [one, other] = [border, border];
-    const canStart = this.#isAt(border.start, corner) && border.before !== tip;
-    const canEnd = this.#isAt(border.end, corner) && border.after !== before;
-    // Where the border is only a point yet, both are possible.
-    if (canStart && (!canEnd || this.#fitTogether(border, tip))) {
-      one = border.before;
-    } else if (canEnd) {
-      other = border.after;
-    } else {
+    let [one, other] = [last, next];
+    if (one === other) {
+      const border = one;
       const middle = new Corner(mark, border.edge, border.edge);
       one = this.#start(border.edge, border.start, middle);
       other = this.#start(border.edge, middle, border.end);
@@ -355,29 +337,19 @@ export class Wavefront {
       link(one, other);
       this.#stop(border, [one, mark, other]);
     }
-    const first = this.#connect(before, other, [mark], [mark]);
-    const second = this.#connect(one, tip, [mark], [mark]);
+    const at = { from: mark, meet: mark, to: mark };
+    const first = this.#connect(before, other, at);
+    const second = this.#connect(one, tip, at);
     this.#tidy(first);
     if (!second.became) this.#tidy(second);
   }
 
-  /** Whether two borders still reach a common corner a moment later. */
-  #fits(before: Border, after: Border): boolean {
-    const later = this.#now + NEAR;
-    const at = new Corner(after.start.at(this.#now), before.edge, after.edge).place(later);
-    const [a, b] = [before.edge.along, after.edge.along];
-    return (
-      dot(a, at) <= dot(a, before.end.place(later)) + 1e-7 &&
-      dot(b, at) >= dot(b, after.start.place(later)) - 1e-7
-    );
-  }
-
   /**
-   * Two borders that weren't next to each other are now. `trail` leads from the place where they meet back to where the first
-   * one has ended so far, and `lead` from there to where the second one has begun. Returns what the first one is now.
+   * Two borders that weren't next to each other are now. The first one has ended at `from` so far, and the second one has begun
+   * at `to`. Returns what the first one is now.
    */
-  #connect(before: Border, after: Border, trail: readonly Mark[], lead: readonly Mark[]): Border {
-    const corner = new Corner(defined(trail[0], 'place'), before.edge, after.edge);
+  #connect(before: Border, after: Border, { from, meet, to }: Meeting, turn?: number): Border {
+    const corner = new Corner(meet, before.edge, after.edge, turn);
     const one = this.#start(before.edge, before.start, corner);
     const other = this.#start(after.edge, corner, after.end);
     if (before.before === after) {
@@ -387,40 +359,44 @@ export class Wavefront {
       link(other, after.after);
     }
     link(one, other);
-    this.#stop(before, [one, ...trail]);
-    this.#stop(after, [...lead, other]);
+    this.#stop(before, [one, meet, from]);
+    this.#stop(after, [to, meet, other]);
     return one;
   }
 
   /** Looks after what has just been connected at the end of a border. */
   #tidy(one: Border): void {
     const other = one.after;
-    if (other === one || other.after === one || this.#isClosed(one)) this.#finish(one);
-    else if (passes(one.edge, other.edge)) this.#pass(other, one);
-    else if (passes(other.edge, one.edge)) this.#pass(one, other);
-    else this.#look(one.end);
-  }
-
-  /** The end of a strip stays, and a border that moves the same way passes it. Then nothing of it is left at once. */
-  #pass(slow: Border, fast: Border): void {
-    const [start, end] = [slow.start.at(this.#now), slow.end.at(this.#now)];
-    const { before, after } = slow;
-    this.#stop(slow, [start, end]);
-    if (before === after) {
-      this.#stop(before, [before.start.at(this.#now), before.end.at(this.#now)]);
-      return;
+    if (other === one || other.after === one) {
+      this.#finish(one);
+    } else if (one.end.turn > Math.PI - BORDER.facing) {
+      // They face each other, so there is nothing between them as far as the shorter one goes.
+      if (one.long(this.#now) < other.long(this.#now)) this.#close(one);
+      else this.#close(other, other.end.at(this.#now));
+    } else {
+      this.#look(one.end);
     }
-    const isStraightOn = Math.abs(cross(before.edge.along, after.edge.along)) < PARALLEL;
-    const middle = { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2, width: this.#now };
-    const meet = isStraightOn ? middle : fast === before ? end : start;
-    const trail = meet === start ? [start] : [meet, start];
-    const lead = meet === end ? [end] : [meet, end];
-    this.#tidy(this.#connect(before, after, trail, lead));
   }
 }
 
-const passes = (a: Edge, b: Edge): boolean =>
-  a.moves && !b.moves && Math.abs(cross(a.along, b.along)) < PARALLEL && dot(a.along, b.along) > 0;
+/**
+ * Several corners can be in one place. A tip runs into the one that has it in the white area between its two borders. Those that
+ * begin in one place part there.
+ */
+function fitsInto(tip: Border, border: Border): boolean {
+  if (border.start.from === tip.start.from || border.before === tip || border === tip.before) return false;
+  const white = angleBetween(border.edge.along, turnedBack(border.before.edge.along));
+  const solid = angleBetween(turnedBack(tip.before.edge.along), tip.edge.along);
+  const first = angleBetween(border.edge.along, turnedBack(tip.before.edge.along));
+  return first + solid < white + BORDER.nearlyParallel;
+}
+
+const turnedBack = ({ x, y }: At): At => ({ x: -x, y: -y });
+/** From one direction to another, towards the gap. Slightly less than a full turn is none. */
+function angleBetween(from: At, to: At): number {
+  const angle = Math.atan2(cross(from, to), dot(from, to));
+  return angle < -BORDER.nearlyParallel ? angle + 2 * Math.PI : angle;
+}
 
 function ringOf(border: Border): readonly Border[] {
   const ring = [border];

@@ -1,17 +1,20 @@
 /*
  * Everything that decides how the editor and the other pages look. Components only use what is named here. Each color has a value
- * for light mode and one for dark mode, unless it is the same in both.
+ * for light mode and one for dark mode, unless it is the same in both. tools/lightColors.ts gives the light ones to browsers that
+ * don't know light-dark(). It only looks at whole colors, so that is only used for those.
  */
 
 /* In a panel that can show a large drawing and still has room for what is below it. */
 @custom-variant roomy (@container (height >= 18rem));
 
-/* Only in dark mode, for what a color can't say, such as which one of two pictures is there. */
+/* Only in dark mode, for what a color can't say, such as which one of two pictures is there. Paper is always light. */
 @custom-variant dark {
-  &:where(:root[data-appearance="dark"] *) {
-    @slot;
+  @media screen {
+    &:where(:root[data-appearance="dark"] *) {
+      @slot;
+    }
   }
-  @media (prefers-color-scheme: dark) {
+  @media screen and (prefers-color-scheme: dark) {
     &:where(:root:not([data-appearance="light"]) *) {
       @slot;
     }
@@ -31,6 +34,8 @@
   --color-canvas: light-dark(#ffffff, #14181f);
   --color-table: light-dark(#f3f5f8, #1d232d);
   --color-popup: light-dark(#ffffff, #262d39);
+  --color-popup-line: light-dark(rgb(24 33 47 / 0.1), rgb(255 255 255 / 0.12));
+  --color-popup-shadow: light-dark(rgb(24 33 47 / 0.14), rgb(0 0 0 / 0.5));
   --color-hover: light-dark(#e5eaf1, #303947);
   --color-pressed: light-dark(#d6dde7, #3b4657);
   --color-line: light-dark(#d3dae3, #39434f);
@@ -101,9 +106,7 @@
   --radius-control: 0.3125rem;
   --radius-popup: 0.5rem;
   /* Only for what floats above everything else. */
-  --shadow-popup:
-    0 0 0 1px light-dark(rgb(24 33 47 / 0.1), rgb(255 255 255 / 0.12)),
-    0 6px 20px light-dark(rgb(24 33 47 / 0.14), rgb(0 0 0 / 0.5));
+  --shadow-popup: 0 0 0 1px var(--color-popup-line), 0 6px 20px var(--color-popup-shadow);
 
   /* From here on the palette is a column, and from the next on the panel has its own place beside the canvas. */
   --breakpoint-column: 48rem;
@@ -121,8 +124,11 @@
     crosshair;
 }
 
-/* What someone has chosen, see appearance.ts. In a high contrast mode, the system decides. */
-@media (forced-colors: none) {
+/*
+ * What someone has chosen, see appearance.ts. In a high contrast mode, the system decides. Browsers print in light mode as long
+ * as nobody says otherwise.
+ */
+@media screen and (forced-colors: none) {
   :root[data-appearance="light"] {
     color-scheme: light;
   }

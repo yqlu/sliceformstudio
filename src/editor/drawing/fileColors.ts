@@ -16,11 +16,12 @@ type FileColor = keyof typeof FILE_COLORS;
 /**
  * For the beginning of an SVG file. Everything in it can then have fill="var(--tile)" and so on. An <img> has the mode of the
  * page that it is on, also if someone has chosen that. Safari only does that since the end of 2026, and until then it takes
- * the mode of the system.
+ * the mode of the system. Browsers that can't show the page in dark mode have only the light colors here too.
  */
 export function colorStyle(names: readonly FileColor[]): string {
   const [light, dark] = [0, 1].map((mode) =>
     names.map((name) => `--${name}:${FILE_COLORS[name][mode]}`).join(';'),
   );
-  return `<style>svg{${light}}@media(prefers-color-scheme:dark){svg{${dark}}}</style>`;
+  const inDark = '@supports(color:light-dark(red,red)){@media(prefers-color-scheme:dark)';
+  return `<style>svg{${light}}${inDark}{svg{${dark}}}}</style>`;
 }

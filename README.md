@@ -49,7 +49,7 @@ If they are somewhere else, use `npm run photos -- some/folder`. The result is i
 
 #### Gallery
 
-Most designs in the gallery have a photo, a drawing of their tiles and one of their strips. `npm run photos` cuts the photo and its thumbnail out of the original, and `npm run build` draws the tiles and strips from the design file, with the code of the app. So when you change a photo, a design or how the app draws, the gallery follows.
+Most designs in the gallery have a photo, a drawing of their tiles and one of their strips. `npm run photos` cuts the photo and its thumbnail out of the original, and `npm run build` draws the tiles and strips from the design file, with the code of the app. So when you change a photo, a design or how the app draws, the gallery follows. To change a design from the old gallery, see "Designs" below.
 
 To add a design:
 1. Put its photo into `public/images/gallery`, as large as you have it.
@@ -68,6 +68,8 @@ npm run designs
 ```
 
 It only has to run when the format of the files changes. `docs/file-format.md` says when that is.
+
+So don't save a changed design under the name of one of these: the next format would put the old one back. `npm test` fails if there is one, and the script names it and leaves it alone. Give it another name instead. In the gallery that can be `<id>_colored.slfm`, which is shown in place of `<id>.slfm`.
 
 #### Pictures of the app
 

@@ -6,7 +6,7 @@ import { keysLabel } from '../actions/keys.ts';
 import { clearCanvas } from '../actions/tiles.ts';
 import { editorStore, useEditor } from '../store/editorStore.ts';
 import { Menu, MenuChoice, MenuItem, MenuLink, MenuSection, MenuSwitch } from '../ui/menu.tsx';
-import { APPEARANCES, appearanceNow, chooseAppearance, onAppearance } from './appearance.ts';
+import { APPEARANCES, appearanceNow, canBeDark, chooseAppearance, onAppearance } from './appearance.ts';
 import { PAGES, TYPED_STRIPS } from './pages.ts';
 
 /**
@@ -48,9 +48,11 @@ export function LoadedMenu({ trigger }: { readonly trigger: ReactElement }) {
             {clearCanvas.label}
           </MenuItem>
         </MenuSection>
-        <MenuSection title="Appearance">
-          <MenuChoice value={appearance} onChange={chooseAppearance} options={APPEARANCES} />
-        </MenuSection>
+        {canBeDark() && (
+          <MenuSection title="Appearance">
+            <MenuChoice value={appearance} onChange={chooseAppearance} options={APPEARANCES} />
+          </MenuSection>
+        )}
       </div>
       <div className="mt-1 border-line border-t pt-1 wide:hidden">
         <MenuSection title="Pages">

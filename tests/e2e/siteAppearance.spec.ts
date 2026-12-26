@@ -16,6 +16,11 @@ const other = (mode: Mode): Mode => (mode === 'light' ? 'dark' : 'light');
 /** As if someone had chosen it on an earlier visit. */
 const choose = (page: Page, mode: Mode) =>
   page.addInitScript((value) => localStorage.setItem('sliceform-studio/appearance', value), mode);
+const placeOf = async (part: Locator) => {
+  const box = await part.boundingBox();
+  if (!box) throw new Error('It is not on the screen');
+  return box;
+};
 /** The share of px with about this color. Pictures of the app are compressed. */
 const share = async (part: Locator, color: readonly [number, number, number]) =>
   shareOf(await readPicture(await part.screenshot()), (found) =>
@@ -45,6 +50,50 @@ test('the choice is in the top bar, and is the same one as in the app', async ({
   await expectMode(page, 'light');
   await button(page).click();
   await expect(option(page, 'Light')).toBeChecked();
+});
+
+test('after the way back to a page, the choice that counts is checked, and any other can be picked', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName === 'firefox', 'Playwright loses a page that Firefox takes out of its memory');
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/gallery.html');
+  await button(page).click();
+  await option(page, 'Dark').check();
+  await page.goto('/app.html');
+  await page.getByLabel('More options').click();
+  await page.getByRole('menuitemradio', { name: 'Light' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-appearance', 'light');
+  await page.goBack();
+  await expectMode(page, 'light');
+  await button(page).click();
+  await expect(option(page, 'Light')).toBeChecked();
+  await option(page, 'Dark').check();
+  await expectMode(page, 'dark');
+});
+
+test('the ring around the button is whole', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/gallery.html');
+  await page.getByRole('banner').getByRole('link', { name: 'Changelog' }).focus();
+  await page.keyboard.press('Tab');
+  await expect(button(page)).toBeFocused();
+  const { x, y, width, height } = await placeOf(button(page));
+  // It is 2 px wide, with 1 px between them. Its corners are round.
+  const [across, down] = [
+    { x: x + 6, width: width - 12 },
+    { y: y + 6, height: height - 12 },
+  ];
+  for (const side of [
+    { ...across, y: y - 3, height: 2 },
+    { ...across, y: y + height + 1, height: 2 },
+    { ...down, x: x - 3, width: 2 },
+    { ...down, x: x + width + 1, width: 2 },
+  ]) {
+    const picture = await readPicture(await page.screenshot({ clip: side }));
+    expect(shareOf(picture, ([red, , blue]) => blue - red > 100)).toBeGreaterThan(0.9);
+  }
 });
 
 test.describe('on a phone', () => {
@@ -97,11 +146,14 @@ for (const mode of MODES) {
           if (/^\/_astro\/.*\.(avif|webm)$/.test(pathname)) asked.add(pathname);
         });
         await page.goto(address);
-        const shown = page.locator(':is(img[src^="/_astro/"], video)').filter({ visible: true });
+        const all = page.locator(':is(img[src^="/_astro/"], video)');
+        const shown = all.filter({ visible: true });
         for (const picture of await shown.all()) await picture.scrollIntoViewIfNeeded();
         const count = await shown.count();
         expect(count).toBeGreaterThan(3);
-        await expect(page.locator(':is(img[src^="/_astro/"], video)')).toHaveCount(2 * count);
+        // One for each mode, and of a clip another one for paper.
+        const clips = await shown.and(page.locator('video')).count();
+        await expect(all).toHaveCount(2 * count + clips);
         await expect.poll(() => asked.size).toBeGreaterThanOrEqual(count);
         expect([...asked].filter((name) => name.includes('-dark.') !== (mode === 'dark'))).toEqual([]);
       });
@@ -153,4 +205,31 @@ test.describe('with motion', () => {
     await page.emulateMedia({ colorScheme: 'light' });
     await expect.poll(state).toMatchObject({ currentTime, paused: true, isDark: false });
   });
+});
+
+test.describe('on paper, a page is light with light pictures', () => {
+  test.skip(({ browserName }) => browserName !== 'chromium', 'Only Chromium can pretend to print');
+
+  for (const [name, system, chosen] of [
+    ['where someone has chosen dark', 'light', 'dark'],
+    ['where the system is dark', 'dark', 'system'],
+  ] as const) {
+    test(name, async ({ page }) => {
+      await page.addInitScript((value) => localStorage.setItem('sliceform-studio/appearance', value), chosen);
+      await page.emulateMedia({ colorScheme: system });
+      await page.goto('/tutorial.html');
+      await expectMode(page, 'dark');
+      // Browsers print with the light colors if a page leaves that to them.
+      await page.emulateMedia({ media: 'print', colorScheme: 'light' });
+      await expectMode(page, 'light');
+      const shown = page.locator(':is(img[src^="/_astro/"], video)').filter({ visible: true });
+      await expect(shown.first()).toBeVisible();
+      const names = await shown.evaluateAll((all) =>
+        all.map((one) => `${one.tagName} ${one.getAttribute('src')}`),
+      );
+      // A clip is its first picture there.
+      expect(names.filter((one) => one.includes('-dark.') || one.startsWith('VIDEO'))).toEqual([]);
+      expect(names.length).toBeGreaterThan(8);
+    });
+  }
 });

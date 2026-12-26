@@ -12,6 +12,9 @@ export const APPEARANCE_KEY = 'sliceform-studio/appearance';
 // What counts for a page is the attribute data-appearance of its root, which style sheets see too. The script in
 // Appearance.astro puts it there before anything is drawn, and again when another tab stores another choice.
 
+/** If not, everything is light, and nobody can choose. */
+export const canBeDark = (): boolean => CSS.supports('color', 'light-dark(red, red)');
+
 export function appearanceNow(): Appearance {
   const now = document.documentElement.dataset.appearance;
   return APPEARANCES.find(({ value }) => value === now)?.value ?? 'system';

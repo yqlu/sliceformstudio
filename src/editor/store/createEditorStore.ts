@@ -5,7 +5,7 @@ import { executeAll } from '../../core/commands/execute.ts';
 import { identity } from '../../core/geometry/space.ts';
 import { type Design, EMPTY_DESIGN } from '../../core/model/design.ts';
 import { withHiddenApart } from '../../core/trace/settleColors.ts';
-import { commandMessage, ONLY_STRIPS_CHANGED } from '../text/messages.ts';
+import { commandMessage, cropMessage, ONLY_STRIPS_CHANGED } from '../text/messages.ts';
 import { NO_RELATIONS, withOwnChoices } from './adjusting.ts';
 import {
   type Draft,
@@ -82,7 +82,7 @@ export function createEditorStore(newId: () => string): EditorStore {
       mode: withSelection(afterChange(get().mode, get().design, design), selection, design),
       panel: keepPanel(get().panel, design),
       lastStep: null,
-      notice: withoutRefusal(get().notice),
+      notice: get().notice?.isAboutChange ? null : withoutRefusal(get().notice),
     });
 
     /** Goes to an earlier or a later design, and to where the difference can be seen. */
@@ -149,6 +149,10 @@ export function createEditorStore(newId: () => string): EditorStore {
           future: [],
           lastStep: name === undefined ? null : { name, at },
         });
+        if (result.cropChange) {
+          const text = cropMessage(result.cropChange);
+          set(({ notice }) => ({ notice: nextNotice(notice, { tone: 'info', text, isAboutChange: true }) }));
+        }
         return result;
       },
 

@@ -33,17 +33,17 @@ export function commandMessage(error: CommandError): string {
   }
 }
 
-/** What to say when two groups were joined. */
+/** What to say after groups were joined or taken apart. */
 export function cropMessage(change: CropChange): string {
   switch (change) {
+    case 'turnedOff':
+      return 'The crop was turned off because the tiles changed. You can turn it on again at the bottom.';
     case 'oneIsLeft':
-      return 'Both groups were cropped, and the joined group picked one. Undo brings the other one back.';
+      return 'Both groups were cropped. The joined group picked one, and it is turned off. Undo brings both back.';
     case 'noneIsLeft':
       return 'The crop on the smaller group was lost due to the join. Undo brings it back.';
     case 'noneOfEqualIsLeft':
       return 'The crop on one of the two equally large groups was lost due to the join. Undo brings it back.';
-    case 'hidesTiles':
-      return 'After the join, the crop applies to the combined group, so strips show only inside its crop.';
     default:
       return assertNever(change);
   }

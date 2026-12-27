@@ -30,7 +30,7 @@ export interface Seam {
   readonly shape: SeamShape | null;
 }
 
-/** The seam for what someone picked. `docs/editor.md` has the rules. null if there is none, or if nothing is picked. */
+/** The seam for what someone picked. `docs/tiles-and-groups.md` has the rules. null if there is none, or if nothing is picked. */
 export function seamFor(index: DesignIndex, { edges, shape }: Cut): Seam | null {
   const net = netWith(index, edges[0]?.tile);
   if (!net) return null;

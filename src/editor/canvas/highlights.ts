@@ -1,6 +1,7 @@
 import { useStore } from 'zustand/react';
 import { createStore } from 'zustand/vanilla';
 import type { GroupId, HexColor } from '../../core/brand.ts';
+import type { Cut } from '../../core/commands/seam.ts';
 import type { EdgeRef } from '../../core/model/design.ts';
 import type { SegmentRef } from '../../core/optimize/constraint.ts';
 import type { StripKey } from '../tracing/stripView.ts';
@@ -12,14 +13,14 @@ import type { CanvasTarget } from './targets.ts';
 export type Highlight =
   /** It reacts to a click or a drag. A tile stands for its whole group. */
   | CanvasTarget
-  /** A click breaks this join, and others if it takes more to separate the tiles. */
+  /** A click takes two tiles apart here, because there is only one way to do that. */
   | { readonly kind: 'join'; readonly edge: EdgeRef }
   /** A click joins the waiting edge to this one. */
   | { readonly kind: 'joinTo'; readonly edge: EdgeRef }
   /** A click selects this gap, by one of the edges around it. */
   | { readonly kind: 'gap'; readonly edge: EdgeRef }
-  /** A click picks this joined edge for the seam, or lets go of it, and then these are picked. */
-  | { readonly kind: 'seam'; readonly edge: EdgeRef; readonly picked: readonly EdgeRef[] }
+  /** What is picked for a seam after a click. null if that lets go of the last one. */
+  | { readonly kind: 'seam'; readonly group: GroupId; readonly cut: Cut | null }
   /** While someone drags by an edge: that edge, what it can be joined to, and what it would be joined to right now. */
   | { readonly kind: 'joinable'; readonly picked: PickedEdge; readonly to: EdgeRef | null }
   /**

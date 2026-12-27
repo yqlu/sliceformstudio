@@ -79,8 +79,8 @@ const defOf = (tile: TileId | undefined, index: DesignIndex): TileDefId | null =
 
 function tileUnderPointer(highlight: Highlight | null): TileId | undefined {
   // While an edge is dragged, the tile that it belongs to is what matters.
-  // Those aren't about the tile whose edge they are named by.
-  if (!highlight || highlight.kind === 'gap' || highlight.kind === 'seam') return undefined;
+  // A gap isn't about the tile whose edge it is named by.
+  if (!highlight || highlight.kind === 'gap') return undefined;
   if ('edge' in highlight) return highlight.edge.tile;
   return 'tile' in highlight ? highlight.tile : undefined;
 }

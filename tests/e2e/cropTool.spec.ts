@@ -21,7 +21,7 @@ import type { EditorPage, Place } from './support/editorPage.ts';
 import { downloadBy } from './support/files.ts';
 import { switchTo } from './support/strips.ts';
 import { expect, test } from './support/test.ts';
-import { at, colorAt, drawnOn, far, shifted } from './support/tileParts.ts';
+import { at, colorAt, detach, drawnOn, far, shifted } from './support/tileParts.ts';
 
 const REAL_CROPS = [
   ...[
@@ -271,13 +271,11 @@ test('undo ends the drag of a corner, and redo is still there', async ({ editor 
 });
 
 test.describe('when tiles of Festival come and go', () => {
-  /** Breaks the lower right tile off, by its edge to a tile beside it. */
-  async function detach(editor: EditorPage): Promise<void> {
+  /** Takes the lower right tile off. */
+  async function detachCorner(editor: EditorPage): Promise<void> {
     const tiles = (await editor.groups()).flat();
     const corner = tiles.reduce((a, b) => (b.middle.x + b.middle.y > a.middle.x + a.middle.y ? b : a));
-    const edges = tiles.filter((tile) => tile !== corner).flatMap((tile) => tile.edges);
-    const shared = corner.edges.filter((edge) => edges.some((other) => far(edge, other) < 0.5));
-    await click(editor, at(shared, 0));
+    await detach(editor, corner);
     await expect.poll(async () => (await editor.groups()).length).toBe(2);
   }
   const stripsHelp = (page: Page) => page.getByText(/^\d+ strips\. Without the crop there are \d+\.$/);
@@ -285,7 +283,7 @@ test.describe('when tiles of Festival come and go', () => {
   test('the square stays, with an empty corner that a click takes away', async ({ editor, page }) => {
     await editor.open('festival');
     const before = await dashedLine(editor);
-    await detach(editor);
+    await detachCorner(editor);
     const single = at(await editor.groups(), 1);
     await click(editor, shifted(at(single, 0).middle, { x: 10, y: 15 }));
     await page.keyboard.press('Delete');
@@ -324,7 +322,7 @@ test.describe('when tiles of Festival come and go', () => {
   test('all strips are as before once a detached tile is back', async ({ editor, page }) => {
     await editor.open('festival');
     const before = await saved(page);
-    await detach(editor);
+    await detachCorner(editor);
     const [large, single] = await editor.groups();
     const loose = at(single ?? [], 0);
     // The edge that lies next to one of the others.

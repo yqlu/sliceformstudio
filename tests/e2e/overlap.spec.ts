@@ -4,7 +4,7 @@ import { contains } from '../../src/core/geometry/polygon.ts';
 import { DECAGON, design, designText, place, SQUARE } from './support/designs.ts';
 import type { EditorPage, Place, TileOnScreen } from './support/editorPage.ts';
 import { expect, test } from './support/test.ts';
-import { ACCENT, at, colorAt, far, GRAY, marks, shifted } from './support/tileParts.ts';
+import { ACCENT, at, colorAt, detach, far, GRAY, marks, shifted } from './support/tileParts.ts';
 
 /** Three decagons around a corner need more than a full turn, so the last one covers a part of the second. */
 function crowded(): string {
@@ -78,19 +78,16 @@ test('what is dragged hides the edge that it would be joined to', async ({ edito
   expect((await sidesOf(editor))[0]).toBe(10);
 });
 
-test('the smaller part of what someone breaks is in front', async ({ editor, page }) => {
+test('the smaller part of what someone breaks is in front', async ({ editor }) => {
   await editor.open('girih_ii');
   const tiles = at(await editor.groups(), 0);
   const { left } = await editor.bounds();
-  // A tile at the left end, and an edge that it shares.
+  // A tile at the left end.
   const outer = at(
     tiles.toSorted((a, b) => a.middle.x - left - (b.middle.x - left)),
     0,
   );
-  const others = tiles.filter((tile) => tile !== outer).flatMap(({ edges }) => edges);
-  const joined = outer.edges.find((edge) => others.some((other) => far(edge, other) < 0.5));
-  if (!joined) throw new Error('It isn’t joined');
-  await page.mouse.click(joined.x, joined.y);
+  await detach(editor, outer);
   await expect.poll(async () => (await editor.groups()).length).toBe(2);
   const sizes = (await editor.groups()).map((group) => group.length);
   expect(sizes[1]).toBeLessThan(sizes[0] ?? 0);

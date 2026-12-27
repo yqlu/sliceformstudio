@@ -4,7 +4,7 @@ import { expect, test } from 'vitest';
 import { colorGroupId, defined, degrees, edgeIndex, type GroupId } from '../../../src/core/brand.ts';
 import type { Command } from '../../../src/core/commands/command.ts';
 import { areEquallyLong } from '../../../src/core/commands/edges.ts';
-import { seamThrough } from '../../../src/core/commands/seam.ts';
+import { seamFor } from '../../../src/core/commands/seam.ts';
 import { cropOf } from '../../../src/core/crop/crop.ts';
 import { cropSpots } from '../../../src/core/crop/cropSpots.ts';
 import { fill, gapsLike } from '../../../src/core/gap/filler.ts';
@@ -122,8 +122,13 @@ function commandFor(
     }
     case 'seam': {
       const joins = group ? index.joins(group.id) : [];
-      const picked = [q, r, s].slice(0, 1 + (t % 3)).flatMap((k) => pick(joins, k)?.a ?? []);
-      const seam = seamThrough(index, picked);
+      const count = 1 + (t % 3);
+      const edges = [q, r, s].slice(0, count).flatMap((k) => pick(joins, k)?.a ?? []);
+      const tiles = [q, r, s]
+        .slice(0, count)
+        .flatMap((k) => pick(group ? index.tiles(group.id) : [], k)?.id ?? []);
+      const shape = pick([undefined, 'loop', 'across'] as const, r);
+      const seam = seamFor(index, s % 2 ? { kind: 'around', tiles } : { kind: 'along', edges, shape });
       return seam && { kind: 'breakSeam', edges: seam.joins.map(({ a }) => a) };
     }
     case 'unlink': {

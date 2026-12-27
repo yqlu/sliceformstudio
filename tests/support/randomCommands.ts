@@ -10,7 +10,7 @@ import {
   tileId,
 } from '../../src/core/brand.ts';
 import type { Command } from '../../src/core/commands/command.ts';
-import { seamThrough } from '../../src/core/commands/seam.ts';
+import { seamFor } from '../../src/core/commands/seam.ts';
 import { cropSpots } from '../../src/core/crop/cropSpots.ts';
 import { type Affine, compose, identity, rotation, translation } from '../../src/core/geometry/space.ts';
 import type { Design, EdgeRef } from '../../src/core/model/design.ts';
@@ -166,7 +166,7 @@ export function commandFrom(design: Design, { kind, n, flag, by }: Choice): Comm
     case 'breakSeam': {
       const picked = [p, q].map((k) => real(flag ? edges : joined, k, noEdge));
       const areJoined = picked.every((edge) => index.hasTile(edge.tile) && index.partner(edge));
-      const seam = areJoined && r % 4 > 0 ? seamThrough(index, picked) : null;
+      const seam = areJoined && r % 4 > 0 ? seamFor(index, { kind: 'along', edges: picked }) : null;
       return { kind, edges: seam?.joins.map(({ a, b }, i) => (i % 2 ? a : b)) ?? picked };
     }
     case 'joinTouching':

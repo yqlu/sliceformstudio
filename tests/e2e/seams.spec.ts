@@ -1,27 +1,12 @@
-import { edgeIndex, tileId } from '../../src/core/brand.ts';
-import type { Command } from '../../src/core/commands/command.ts';
-import { designText, place, SQUARE } from './support/designs.ts';
+import { readFileSync } from 'node:fs';
+import { BOTTOM, RIGHT, squares, TOP } from './support/designs.ts';
 import type { EditorPage, Place } from './support/editorPage.ts';
 import { expect, test } from './support/test.ts';
-import { at, marks, RED, shifted } from './support/tileParts.ts';
+import { at, detach, RED, shifted } from './support/tileParts.ts';
 
 const SIZE = 4;
-/** Edges of a square that isn't turned. */
-const [BOTTOM, LEFT, TOP, RIGHT] = [0, 1, 2, 3];
-/** 4 rows of 4 squares, from the upper left. */
-const GRID = designText(
-  [SQUARE],
-  place(SQUARE, 0, 0),
-  ...Array.from({ length: SIZE * SIZE - 1 }, (_, i): Command => {
-    const isFirst = (i + 1) % SIZE === 0;
-    const onto = isFirst ? i + 1 - SIZE : i;
-    return {
-      kind: 'joinEdges',
-      fixed: { tile: tileId(`made${2 * onto}`), edge: edgeIndex(isFirst ? BOTTOM : RIGHT, 4) },
-      moving: { def: SQUARE.id, edge: edgeIndex(isFirst ? TOP : LEFT, 4) },
-    };
-  }),
-);
+const GRID = squares(SIZE, SIZE);
+const ROW = squares(3, 1);
 
 const bar = (editor: EditorPage) => editor.page.getByRole('group', { name: 'Selection' });
 const sizes = async (editor: EditorPage) =>
@@ -29,44 +14,51 @@ const sizes = async (editor: EditorPage) =>
 /** The edge on the right of a square. */
 const right = async (editor: EditorPage, column: number, row: number): Promise<Place> =>
   at((await editor.tile(0, row * SIZE + column)).edges, RIGHT);
-/** How many edges are red, and how many of those are dashed. */
-async function red(editor: EditorPage): Promise<readonly [all: number, dashed: number]> {
-  const all = (await marks(editor)).filter(({ color }) => color === RED).flatMap(({ edges }) => edges);
-  const dashed = await editor.canvas
-    .locator('[data-group] > path')
-    .evaluateAll((paths) =>
-      paths
-        .filter(
-          (path) =>
-            getComputedStyle(path).strokeDasharray !== 'none' && getComputedStyle(path).stroke !== 'none',
-        )
-        .map((path) => (path.getAttribute('d') ?? '').split('L').length - 1),
-    );
-  return [all.length, dashed.reduce((sum, edges) => sum + edges, 0)];
+/** How many edges are red, by whether they are solid or dashed. */
+async function red(editor: EditorPage): Promise<{ readonly solid: number; readonly dashed: number }> {
+  const all = await editor.canvas.locator('[data-group] > path').evaluateAll(
+    (paths, color) =>
+      paths.flatMap((path) => {
+        const { stroke, strokeDasharray } = getComputedStyle(path);
+        const edges = (path.getAttribute('d') ?? '').split('L').length - 1;
+        return stroke === color ? [{ edges, isDashed: strokeDasharray !== 'none' }] : [];
+      }),
+    RED,
+  );
+  const count = (isDashed: boolean) =>
+    all.reduce((sum, path) => sum + (path.isDashed === isDashed ? path.edges : 0), 0);
+  return { solid: count(false), dashed: count(true) };
 }
+const middleOf = async (editor: EditorPage, column: number, row: number): Promise<Place> =>
+  (await editor.tile(0, row * SIZE + column)).middle;
+const click = (editor: EditorPage, { x, y }: Place) => editor.page.mouse.click(x, y);
+/** Long enough that the next click isn't the second half of a double click. */
+const pause = (editor: EditorPage) => editor.page.waitForTimeout(550);
 
-test('clicks with Shift pick a seam, and the button breaks it in one step', async ({ editor, page }) => {
+test('a click on a joined edge selects it and suggests a cut, and “Break” makes it', async ({
+  editor,
+  page,
+}) => {
   await editor.openText(GRID);
   const [first, second] = [await right(editor, 1, 2), await right(editor, 2, 0)];
+  // It looks like that before the click as well.
   await page.mouse.move(first.x, first.y);
-  // What a click without Shift detaches.
-  await expect.poll(async () => (await red(editor))[1]).toBe(0);
-  await expect.poll(async () => (await red(editor))[0]).toBeGreaterThan(0);
-  // Without moving the mouse.
-  await page.keyboard.down('Shift');
-  await expect.poll(() => red(editor)).toEqual([4, 4]);
-  await page.mouse.click(first.x, first.y);
+  await expect.poll(() => red(editor)).toEqual({ solid: 1, dashed: 3 });
+  await expect(bar(editor)).toBeEmpty();
+  await click(editor, first);
   await expect(bar(editor)).toContainText('Splits the group into 8 and 8 tiles');
-  await page.keyboard.up('Shift');
-  expect(await sizes(editor)).toEqual([16]);
-
-  // From now on it takes no Shift. Another edge moves the upper end over by one.
-  await page.mouse.move(second.x, second.y);
-  await expect.poll(async () => (await red(editor))[1]).toBeGreaterThan(0);
-  await page.mouse.click(second.x, second.y);
-  await expect(bar(editor)).toContainText(/Splits the group into (9 and 7|10 and 6) tiles/);
+  expect(await red(editor)).toEqual({ solid: 1, dashed: 3 });
   expect(await sizes(editor)).toEqual([16]);
   await expect(editor.button('Undo')).toBeDisabled();
+
+  // Only what is picked is solid, and what is between is a suggestion like the rest.
+  await page.mouse.move(second.x, second.y);
+  await expect(page.getByText(/^A click makes it \d+ and \d+ tiles\.$/)).toBeVisible();
+  await expect.poll(async () => (await red(editor)).solid).toBe(2);
+  await click(editor, second);
+  await expect(bar(editor)).toContainText(/Splits the group into (9 and 7|10 and 6) tiles/);
+  expect((await red(editor)).solid).toBe(2);
+  expect(await sizes(editor)).toEqual([16]);
 
   await editor.button('Break').click();
   await expect.poll(async () => (await sizes(editor)).length).toBe(2);
@@ -76,82 +68,141 @@ test('clicks with Shift pick a seam, and the button breaks it in one step', asyn
   await expect(editor.button('Undo')).toBeDisabled();
 });
 
-test('another click lets go of an edge, and a double click picks it only once', async ({ editor, page }) => {
+test('another click lets go of an edge, but a double click doesn’t', async ({ editor, page }) => {
   await editor.openText(GRID);
   const edge = await right(editor, 0, 1);
-  await editor.canvas.focus();
-  await page.mouse.dblclick(edge.x, edge.y, { delay: 20 });
-  // That broke a tile off, as without a seam, so this is still so.
-  await expect.poll(async () => (await sizes(editor)).length).toBe(2);
-  await editor.button('Undo').click();
-  await expect.poll(() => sizes(editor)).toEqual([16]);
-
-  // Right after that.
-  await page.keyboard.down('Shift');
   await page.mouse.dblclick(edge.x, edge.y);
-  await page.keyboard.up('Shift');
   await expect(bar(editor)).toContainText('Splits the group into 12 and 4 tiles');
-  // Not as the third click of the two.
-  await page.waitForTimeout(550);
-  await page.mouse.click(edge.x, edge.y);
-  await expect(bar(editor)).toContainText('Pick joined edges for the seam to run through');
-  await expect(editor.button('Break')).toBeDisabled();
+  await pause(editor);
+  await click(editor, edge);
+  await expect(bar(editor)).toBeEmpty();
+  expect(await sizes(editor)).toEqual([16]);
+  // Nothing is offered again before the mouse has been somewhere else.
+  await expect.poll(() => red(editor)).toEqual({ solid: 0, dashed: 0 });
+  await pause(editor);
+  await click(editor, edge);
+  await expect(bar(editor)).toContainText('12 and 4 tiles');
   await page.keyboard.press('Escape');
   await expect(bar(editor)).toBeEmpty();
 });
 
-test('the button for a group begins a seam without Shift, and the group can be moved meanwhile', async ({
-  editor,
-  page,
-}) => {
+test('after an edge, clicks on tiles say what comes off', async ({ editor, page }) => {
   await editor.openText(GRID);
-  const { middle } = await editor.tile(0, 5);
-  await page.mouse.click(middle.x, middle.y);
-  await editor.button('Break along a seam').click();
-  await expect(bar(editor)).toContainText('Pick joined edges for the seam to run through');
-  const edge = await right(editor, 1, 1);
-  await page.mouse.click(edge.x, edge.y);
-  await expect(bar(editor)).toContainText('8 and 8 tiles');
-  await editor.drag(middle, shifted(middle, { x: 40, y: 10 }));
-  await expect(bar(editor)).toContainText('8 and 8 tiles');
-  await expect.poll(async () => (await red(editor))[0]).toBe(4);
-  // On a tile, a click is about the group again.
-  const now = (await editor.tile(0, 5)).middle;
-  await page.waitForTimeout(550);
-  await page.mouse.click(now.x, now.y);
-  await expect(bar(editor)).toContainText('Group of 16 tiles');
+  await click(editor, await right(editor, 1, 2));
+  await expect(page.getByText('Click more edges to cut along, or the tiles to take off.')).toBeVisible();
+  await click(editor, await middleOf(editor, 2, 1));
+  await expect(bar(editor)).toContainText('Splits the group into 15 and 1 tiles');
+  await click(editor, await middleOf(editor, 1, 1));
+  await expect(bar(editor)).toContainText('Splits the group into 14 and 2 tiles');
+  // Nothing about a border is suggested.
+  await expect.poll(async () => (await red(editor)).dashed).toBe(0);
+  expect((await red(editor)).solid).toBe(6);
+  await editor.button('Break').click();
+  await expect.poll(() => sizes(editor)).toEqual([2, 14]);
 });
 
-test('the keyboard picks, moves and breaks a seam', async ({ editor, page }) => {
+test('a loop closes by itself around a bow tie, and a button opens it again', async ({ editor }) => {
+  await editor.openText(readFileSync('static/slfm_files/starter/812filler.slfm', 'utf8'));
+  const bowTie = (await editor.groups()).flat().find(({ vertices }) => vertices.length === 6);
+  if (!bowTie) throw new Error('There is no bow tie');
+  for (const edge of bowTie.edges.slice(0, 3)) await click(editor, edge);
+  await expect(bar(editor)).toContainText('Splits the group into 12 and 1 tiles');
+  expect(await red(editor)).toEqual({ solid: 3, dashed: 3 });
+  await editor.button('Run to the outline').click();
+  await expect(bar(editor)).not.toContainText('12 and 1 tiles');
+  await editor.button('Close the loop').click();
+  await expect(bar(editor)).toContainText('12 and 1 tiles');
+  await editor.button('Break').click();
+  await expect.poll(() => sizes(editor)).toEqual([1, 12]);
+});
+
+test('a loop can also be closed where the app wouldn’t', async ({ editor }) => {
+  await editor.openText(GRID);
+  // Around the four tiles in the middle, but for two edges. The outline is as near.
+  const tiles = (await editor.groups())[0] ?? [];
+  for (const [column, row, edge] of [
+    ...[[1, 1, TOP] as const, [2, 1, TOP] as const, [2, 1, RIGHT] as const],
+    ...[[2, 2, RIGHT] as const, [2, 2, BOTTOM] as const, [1, 2, BOTTOM] as const],
+  ])
+    await click(editor, at(at(tiles, row * SIZE + column).edges, edge));
+  await expect(bar(editor)).not.toContainText('12 and 4 tiles');
+  await editor.button('Close the loop').click();
+  await expect(bar(editor)).toContainText('Splits the group into 12 and 4 tiles');
+  expect(await red(editor)).toEqual({ solid: 6, dashed: 2 });
+});
+
+test('“Detach this tile” takes off the tile that was clicked', async ({ editor }) => {
+  await editor.openText(GRID);
+  await detach(editor, await editor.tile(0, SIZE + 1));
+  await expect.poll(() => sizes(editor)).toEqual([1, 15]);
+  await editor.button('Undo').click();
+  await expect.poll(() => sizes(editor)).toEqual([16]);
+});
+
+test('if there is only one way to take tiles apart, a click does it at once', async ({ editor, page }) => {
+  await editor.openText(ROW);
+  const edge = await right(editor, 1, 0);
+  await page.mouse.move(edge.x, edge.y);
+  await expect.poll(() => red(editor)).toEqual({ solid: 1, dashed: 0 });
+  await click(editor, edge);
+  await expect.poll(() => sizes(editor)).toEqual([1, 2]);
+  await expect(bar(editor)).toBeEmpty();
+});
+
+test('the group can be moved while a seam is picked, and a click on something else ends that', async ({
+  editor,
+}) => {
+  await editor.openText(GRID);
+  await click(editor, await right(editor, 1, 1));
+  await expect(bar(editor)).toContainText('8 and 8 tiles');
+  const middle = await middleOf(editor, 1, 1);
+  await editor.drag(middle, shifted(middle, { x: 40, y: 10 }));
+  await expect(bar(editor)).toContainText('8 and 8 tiles');
+  const { left, top } = await editor.bounds();
+  const beside = { x: left - 20, y: top + 10 };
+  await editor.page.mouse.move(beside.x, beside.y);
+  await expect.poll(() => red(editor)).toEqual({ solid: 1, dashed: 3 });
+  await click(editor, beside);
+  await expect(bar(editor)).toBeEmpty();
+});
+
+test('the keyboard picks edges and tiles, moves them, and breaks', async ({ editor, page }) => {
   await editor.openText(GRID);
   await editor.canvas.focus();
   await page.keyboard.press('g');
   await page.keyboard.press('b');
-  await expect(bar(editor)).toContainText('Pick joined edges');
-  await page.keyboard.press('ArrowRight');
-  await expect(bar(editor)).toContainText('8 and 8 tiles');
+  await expect(bar(editor)).toContainText('Splits the group into');
   await page.keyboard.press('b');
+  await expect.poll(async () => (await red(editor)).solid).toBe(2);
   await page.keyboard.press('Backspace');
-  await expect(bar(editor)).toContainText('8 and 8 tiles');
+  await expect.poll(async () => (await red(editor)).solid).toBe(1);
+  // Without the last one, it is about the group again.
+  await page.keyboard.press('Backspace');
+  await expect(bar(editor)).toContainText('Group of 16 tiles');
+
+  await page.keyboard.press('t');
+  await expect(bar(editor)).toContainText('15 and 1 tiles');
+  await page.keyboard.press('ArrowRight');
+  await expect(bar(editor)).toContainText('15 and 1 tiles');
+  await page.keyboard.press('t');
+  await expect(bar(editor)).toContainText('14 and 2 tiles');
   await page.keyboard.press('Enter');
-  await expect.poll(() => sizes(editor)).toEqual([8, 8]);
+  await expect.poll(() => sizes(editor)).toEqual([2, 14]);
 });
 
 test.describe('with fingers', () => {
   test.skip(({ browserName }) => browserName === 'firefox', 'Playwright has no fingers there');
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
-  test('a touched edge can become a seam, and other taps go on with it', async ({ editor, page }) => {
+  test('taps do what clicks do', async ({ editor, page }) => {
     await editor.openText(GRID);
-    const [first, second] = [await right(editor, 1, 2), await right(editor, 0, 0)];
-    await page.touchscreen.tap(first.x, first.y);
-    await expect(editor.button('Break this join')).toBeVisible();
-    await editor.button('Break along a seam').tap();
+    const tap = ({ x, y }: Place) => page.touchscreen.tap(x, y);
+    await tap(await right(editor, 1, 2));
     await expect(bar(editor)).toContainText('8 and 8 tiles');
-    await page.touchscreen.tap(second.x, second.y);
-    await expect(bar(editor)).not.toContainText('8 and 8 tiles');
     expect(await sizes(editor)).toEqual([16]);
+    await tap(await middleOf(editor, 1, 1));
+    await expect(bar(editor)).toContainText('15 and 1 tiles');
     await editor.button('Break').tap();
-    await expect.poll(async () => (await sizes(editor)).length).toBe(2);
+    await expect.poll(() => sizes(editor)).toEqual([1, 15]);
   });
 });

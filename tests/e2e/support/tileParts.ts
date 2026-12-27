@@ -48,6 +48,12 @@ export async function colorAt(editor: EditorPage, { x, y }: Place): Promise<stri
   }, png.toString('base64'));
 }
 
+/** Takes a tile off its group, as someone does who doesn't care for its edges. */
+export async function detach(editor: EditorPage, { middle }: TileOnScreen): Promise<void> {
+  await editor.page.mouse.click(middle.x, middle.y);
+  await editor.button('Detach this tile').click();
+}
+
 /** What some paths draw as lines, if anything. */
 const linesOf = (paths: Locator): Promise<readonly Mark[]> =>
   paths.evaluateAll((all) =>

@@ -5,7 +5,6 @@ import type { Design } from '../../core/model/design.ts';
 import { indexDesign } from '../../core/model/designIndex.ts';
 import { shapeVertices } from '../../core/model/shape.ts';
 import { freePlace } from '../canvas/freePlace.ts';
-import { breakEdge } from '../canvas/joinAndBreak.ts';
 import { boundsOf, sceneOf } from '../canvas/scene.ts';
 import { turnGroup } from '../canvas/turnGroup.ts';
 import { currentViewport } from '../canvas/Viewport.ts';
@@ -88,19 +87,6 @@ function deleteTileDef(def: TileDefId): void {
   };
   say(commandMessage({ kind: 'tileDefInUse' }), 'error', { label: 'Show them', run: show });
 }
-
-export const breakSelection: Action = {
-  label: 'Break this join',
-  keys: [],
-  modes: ['tiles'],
-  isEnabled: isSelected('join'),
-  run: () => {
-    const selection = selectionOf(editorStore.getState());
-    if (selection.kind !== 'join') return;
-    breakEdge(editorStore, selection.edge);
-    announce('Join broken');
-  },
-};
 
 export const selectNothing: Action = {
   label: 'Select nothing',

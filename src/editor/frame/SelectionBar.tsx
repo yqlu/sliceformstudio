@@ -1,4 +1,4 @@
-import { Copy, Pencil, RotateCw, SquarePlus, SquareSplitHorizontal, Trash2, Unlink, X } from 'lucide-react';
+import { Copy, Pencil, RotateCw, SquarePlus, Trash2, Unlink, X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { assertNever } from '../../core/brand.ts';
 import { cropOf } from '../../core/crop/crop.ts';
@@ -8,22 +8,15 @@ import type { DesignIndex } from '../../core/model/designIndex.ts';
 import type { TileDef } from '../../core/model/tile.ts';
 import { ActionButton } from '../actions/ActionButton.tsx';
 import { fillAlike, fillGap } from '../actions/gaps.ts';
-import { beginSeam, breakPicked } from '../actions/seams.ts';
-import {
-  addToCanvas,
-  breakSelection,
-  copySelection,
-  deleteSelection,
-  selectNothing,
-  turnRight,
-} from '../actions/tiles.ts';
+import { breakPicked, detachTile, switchShape } from '../actions/seams.ts';
+import { addToCanvas, copySelection, deleteSelection, selectNothing, turnRight } from '../actions/tiles.ts';
 import { isKeptApartByCrop, joinableEdges, type PickedEdge } from '../canvas/joinable.ts';
 import { sceneOf } from '../canvas/scene.ts';
 import { seamOf } from '../canvas/seams.ts';
 import { selectionOf } from '../store/editorState.ts';
 import { editorStore, useEditor } from '../store/editorStore.ts';
 import type { Selection } from '../store/mode.ts';
-import { editMotifLabel, gapName, groupLabel, seamLabel, tileNameIn } from '../text/names.ts';
+import { editMotifLabel, gapName, groupLabel, SPLITS, seamLabel, tileNameIn } from '../text/names.ts';
 import { Button } from '../ui/button.tsx';
 import { IconButton } from '../ui/icon-button.tsx';
 
@@ -67,7 +60,7 @@ function labelFor(selection: Selection, index: DesignIndex, linking: boolean): R
       return `${tileNameIn(index.design, index.def(selection.def))} in the palette`;
     case 'group':
       return (
-        <GroupLabel
+        <Label
           text={groupLabel(
             index.tiles(selection.group).length,
             index.surface(selection.group).groups.length - 1,
@@ -78,26 +71,26 @@ function labelFor(selection: Selection, index: DesignIndex, linking: boolean): R
       return selection.onto ? 'Press Enter to join these two edges' : nextStep(selection.edge);
     case 'paletteEdge':
       return nextStep(selection);
-    case 'join':
-      return 'Joined edges';
     case 'gap': {
       const gap = gapAt(index, selection.edge);
       return gap && gapName(gap);
     }
     case 'seam':
-      return seamLabel(selection.picked.length, seamOf(index, selection.picked));
+      return <Label text={seamLabel(selection.cut, seamOf(index, selection.cut))} />;
     default:
       return assertNever(selection);
   }
 }
 
-/** Beside the buttons of a narrow bar, there is only room for how many tiles it has. */
-function GroupLabel({ text }: { readonly text: string }) {
-  const [, start = '', rest = text] = /^(Group of )(.+)$/.exec(text) ?? [];
+/** Beside the buttons of a narrow bar, there is only room for the numbers. */
+const LONG_STARTS = ['Group of ', SPLITS];
+
+function Label({ text }: { readonly text: string }) {
+  const start = LONG_STARTS.find((long) => text.startsWith(long)) ?? '';
   return (
     <>
       <span className="@max-[27rem]:sr-only">{start}</span>
-      {rest}
+      {text.slice(start.length)}
     </>
   );
 }
@@ -127,23 +120,10 @@ function Buttons({ selection, index }: ButtonsProps) {
         <>
           {selection.tile && <EditMotif def={index.tile(selection.tile).def} index={index} />}
           <ActionButton action={turnRight} icon={RotateCw} side="top" />
-          {index.joins(selection.group).length > 0 && (
-            <ActionButton action={beginSeam} icon={SquareSplitHorizontal} side="top" />
+          {selection.tile && index.joins(selection.group).length > 0 && (
+            <ActionButton action={detachTile} icon={Unlink} side="top" />
           )}
           <CopyAndDelete />
-          <Cancel />
-        </>
-      );
-    case 'join':
-      return (
-        <>
-          <Button look="quiet" onClick={breakSelection.run}>
-            <Unlink className="size-icon" aria-hidden />
-            {breakSelection.label}
-          </Button>
-          {index.partner(selection.edge)?.isLink === false && (
-            <ActionButton action={beginSeam} icon={SquareSplitHorizontal} side="top" />
-          )}
           <Cancel />
         </>
       );
@@ -164,16 +144,23 @@ function Buttons({ selection, index }: ButtonsProps) {
         </>
       );
     }
-    case 'seam':
+    case 'seam': {
+      const seam = seamOf(index, selection.cut);
       return (
         <>
-          <Button look="quiet" disabled={!seamOf(index, selection.picked)} onClick={breakPicked.run}>
+          {seam?.shape && (
+            <Button look="quiet" onClick={switchShape.run}>
+              {seam.shape === 'loop' ? 'Run to the outline' : 'Close the loop'}
+            </Button>
+          )}
+          <Button look="quiet" disabled={!seam} onClick={breakPicked.run}>
             <Unlink className="size-icon" aria-hidden />
             {breakPicked.label}
           </Button>
           <Cancel />
         </>
       );
+    }
     case 'edge':
     case 'paletteEdge':
       return <Cancel />;

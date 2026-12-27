@@ -1,14 +1,19 @@
 import { assertNever } from '../../core/brand.ts';
+import { useHighlight } from '../canvas/highlights.ts';
 import { waitingEdge } from '../canvas/joinable.ts';
-import { selectionOf } from '../store/editorState.ts';
+import { sceneOf } from '../canvas/scene.ts';
+import { seamOf } from '../canvas/seams.ts';
+import { selectionOf, shownDesign } from '../store/editorState.ts';
 import { useEditor } from '../store/editorStore.ts';
 import type { Selection } from '../store/mode.ts';
+import { partsLabel } from '../text/names.ts';
 import { KeysLine, NextStep } from '../ui/hint.tsx';
 
 /** What to do next with what is on the canvas. */
 export const CanvasHints = () => (
   <>
     <JoiningHint />
+    <SeamHint />
     <KeysHint />
   </>
 );
@@ -24,6 +29,22 @@ function JoiningHint() {
   return <NextStep>Click on two tile edges to join them, or drag one edge onto the other.</NextStep>;
 }
 
+/** While someone says where to split a group: what that would be after a click, or what can be picked. */
+function SeamHint() {
+  const { index } = useEditor((state) => sceneOf(shownDesign(state)));
+  const isPicking = useEditor((state) => selectionOf(state).kind === 'seam');
+  const next = useHighlight((now) => (now?.kind === 'seam' ? now.cut : null));
+  if (!isPicking) return null;
+  const seam = next && seamOf(index, next);
+  return (
+    <NextStep>
+      {seam
+        ? `A click makes it ${partsLabel(seam)}.`
+        : 'Click more edges to cut along, or the tiles to take off.'}
+    </NextStep>
+  );
+}
+
 function KeysHint() {
   const text = useEditor((state) => (state.design.groups.length > 0 ? keysFor(selectionOf(state)) : null));
   return text === null ? null : <KeysLine>{text}</KeysLine>;
@@ -34,14 +55,13 @@ function keysFor({ kind }: Selection): string {
     case 'none':
     case 'tileDef':
     case 'paletteEdge':
-    case 'join':
       return 'G selects a group. The arrow keys move the view.';
     case 'group':
-      return 'The arrow keys move it, R turns it, E picks one of its edges, B breaks it along a seam, and G goes to the next group.';
+      return 'The arrow keys move it, R turns it, E picks one of its edges, B picks a joined edge to break it along, and G goes to the next group.';
     case 'gap':
       return 'Enter fills it, Shift and Enter all gaps of this shape, and F goes to the next gap.';
     case 'seam':
-      return 'The arrow keys move the last edge, B picks another one, Backspace lets go of it, and Enter breaks the seam.';
+      return 'B picks another edge and T a tile, the arrow keys move it, Backspace lets go of it, and Enter breaks the group.';
     case 'edge':
       return 'The arrow keys go to the edges that it fits, and E goes to the next edge of the group.';
     default:

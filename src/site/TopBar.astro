@@ -31,9 +31,9 @@ const { address } = Astro.props;
     <div
       id="pages"
       popover
-      class="inset-x-0 top-bar bottom-auto m-0 max-h-[calc(100dvh-var(--spacing-bar))] w-full border-0 border-line border-b bg-table p-1 text-ink shadow-popup column:static column:flex column:w-auto column:overflow-visible column:border-0 column:p-0 column:shadow-none"
+      class="inset-x-0 top-bar bottom-auto m-0 max-h-[calc(100dvh-var(--spacing-bar))] w-full border-0 border-line border-b bg-table p-1 text-ink shadow-popup column:static column:flex column:w-auto column:gap-1 column:overflow-visible column:border-0 column:p-0 column:shadow-none"
     >
-      <nav aria-label="Pages" class="column:flex">
+      <nav aria-label="Pages" class="grid gap-1 column:flex">
         {
           SITE_PAGES.map(({ name, href }) => (
             <a

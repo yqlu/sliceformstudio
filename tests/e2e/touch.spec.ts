@@ -2,7 +2,7 @@ import type { Locator } from '@playwright/test';
 import { DECAGON, designText, place, SQUARE, TRIANGLE } from './support/designs.ts';
 import type { EditorPage, Place } from './support/editorPage.ts';
 import { expect, test } from './support/test.ts';
-import { ACCENT, at, beyond, card, drawnOn, far, marks, moved, RED, shifted } from './support/tileParts.ts';
+import { ACCENT, at, beyond, card, drawnOn, far, marks, moved, shifted } from './support/tileParts.ts';
 
 test.skip(({ browserName }) => browserName !== 'chromium', 'Only Chromium has fingers for tests');
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
@@ -68,26 +68,20 @@ test('an edge can be dragged to another one', async ({ editor }) => {
   expect(await sizes(editor)).toEqual([2]);
 });
 
-test('a joined edge needs a second tap or the button to break', async ({ editor, page }) => {
+test('a tap takes two tiles apart that only one edge holds together, but not right after joining them', async ({
+  editor,
+  page,
+}) => {
   await editor.openText(TWO);
   const [square, decagon] = [await editor.tile(0), await editor.tile(1)];
   await tap(editor, at(square.edges, 1));
-  await tap(editor, at(decagon.edges, 5));
-  await page.waitForTimeout(600);
-  const joined = at((await editor.tile(0, 0)).edges, 5);
-
-  // A double tap doesn't, because it can be meant for a tile.
-  await tap(editor, joined);
-  await tap(editor, joined);
+  const onto = at(decagon.edges, 5);
+  await tap(editor, onto);
+  // The second half of a double tap was meant for the join.
+  await tap(editor, onto);
   expect(await sizes(editor)).toEqual([2]);
-  expect((await marks(editor)).map(({ color }) => color)).toEqual([RED]);
   await page.waitForTimeout(600);
-  await tap(editor, joined);
-  expect(await sizes(editor)).toEqual([1, 1]);
-
-  await editor.button('Undo').tap();
-  await tap(editor, joined);
-  await editor.button('Break this join').tap();
+  await tap(editor, onto);
   expect(await sizes(editor)).toEqual([1, 1]);
 });
 

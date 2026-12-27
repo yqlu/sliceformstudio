@@ -44,7 +44,6 @@ export class PointerInput {
   /** The last one that was let go beside the canvas, or on something in front of it. */
   #lastElsewhere: PointerEvent | null = null;
   #isSpaceHeld = false;
-  #isShiftHeld = false;
   /** The mouse or the pen is pressed and moves the view. So nothing is about to happen to what is under it. */
   #isPanning = false;
   /** The tool that was told last where the pointer is. */
@@ -58,28 +57,21 @@ export class PointerInput {
     const { signal } = this.#listening;
     container.addEventListener('pointerdown', (event) => this.#down(event), { signal });
     container.addEventListener('pointermove', (event) => this.#move(event), { signal });
-    container.addEventListener('pointerleave', () => this.#hover(null), { signal });
+    // A finger that is lifted leaves too, but it was never there to hover.
+    container.addEventListener(
+      'pointerleave',
+      (event) => event.pointerType !== 'touch' && this.#hover(null),
+      {
+        signal,
+      },
+    );
     // These can happen anywhere in the window.
     window.addEventListener('pointerup', (event) => this.#up(event), { signal });
     window.addEventListener('pointercancel', (event) => this.#lost(event), { signal });
-    window.addEventListener(
-      'blur',
-      () => {
-        this.#releaseSpace();
-        this.#setShift(false);
-      },
-      { signal },
-    );
+    window.addEventListener('blur', () => this.#releaseSpace(), { signal });
     // Before any shortcut.
     window.addEventListener('keydown', (event) => this.#keyDown(event), { signal, capture: true });
-    window.addEventListener(
-      'keyup',
-      ({ key }) => {
-        if (key === ' ') this.#releaseSpace();
-        if (key === 'Shift') this.#setShift(false);
-      },
-      { signal },
-    );
+    window.addEventListener('keyup', ({ key }) => key === ' ' && this.#releaseSpace(), { signal });
     // Before anything else hears of them.
     const before = { signal, capture: true };
     window.addEventListener('pointerdown', (event) => this.#downAnywhere(event), before);
@@ -145,7 +137,6 @@ export class PointerInput {
   }
 
   #down(event: PointerEvent): void {
-    this.#isShiftHeld = event.shiftKey;
     // Whatever is pressed is where the design has it.
     endMotion();
     if (event.pointerType === 'touch') {
@@ -174,7 +165,6 @@ export class PointerInput {
   }
 
   #move(event: PointerEvent): void {
-    this.#isShiftHeld = event.shiftKey;
     const active = this.#active;
     if (!active) {
       if (event.pointerType === 'touch') return;
@@ -253,7 +243,6 @@ export class PointerInput {
   }
 
   #keyDown(event: KeyboardEvent): void {
-    if (event.key === 'Shift') this.#setShift(true);
     if (this.#active) {
       if (event.key === 'Escape') this.cancel();
       // A shortcut could change what is pressed or being dragged.
@@ -267,12 +256,6 @@ export class PointerInput {
       this.#showCursor('pan');
       this.lookAgain();
     }
-  }
-  /** A click with Shift does something else, so the marks change too. */
-  #setShift(isHeld: boolean): void {
-    if (this.#isShiftHeld === isHeld) return;
-    this.#isShiftHeld = isHeld;
-    this.lookAgain();
   }
   #releaseSpace(): void {
     if (!this.#isSpaceHeld) return;
@@ -299,8 +282,7 @@ export class PointerInput {
     const at: Point<'canvas'> = viewport.toCanvas(event);
     const precision = precisionOf(event);
     const target = () => targetAt(this.#options.scene(), at, reachAt(viewport.zoom, precision));
-    const withShift = this.#isShiftHeld;
-    return { at, target, precision, screenPx: 1 / viewport.zoom, withShift, event };
+    return { at, target, precision, screenPx: 1 / viewport.zoom, event };
   }
 }
 

@@ -1,4 +1,4 @@
-import { degrees, tileDefId } from '../../../src/core/brand.ts';
+import { degrees, edgeIndex, tileDefId, tileId } from '../../../src/core/brand.ts';
 import type { Command } from '../../../src/core/commands/command.ts';
 import { execute } from '../../../src/core/commands/execute.ts';
 import { compose, rotation, translation } from '../../../src/core/geometry/space.ts';
@@ -52,3 +52,23 @@ export function design(palette: readonly TileDef[], ...commands: readonly Comman
 
 /** The text of a file with such a design. */
 export const designText = (...made: Parameters<typeof design>): string => savedText(design(...made));
+
+/** Edges of a square that isn't turned. */
+export const [BOTTOM, LEFT, TOP, RIGHT] = [0, 1, 2, 3] as const;
+
+/** Rows of squares that are joined to each other, from the upper left. */
+export const squares = (columns: number, rows: number): string =>
+  designText(
+    [SQUARE],
+    place(SQUARE, 0, 0),
+    ...Array.from({ length: columns * rows - 1 }, (_, i): Command => {
+      const isFirst = (i + 1) % columns === 0;
+      // Every command before made a tile and a group.
+      const onto = tileId(`made${2 * (isFirst ? i + 1 - columns : i)}`);
+      return {
+        kind: 'joinEdges',
+        fixed: { tile: onto, edge: edgeIndex(isFirst ? BOTTOM : RIGHT, 4) },
+        moving: { def: SQUARE.id, edge: edgeIndex(isFirst ? TOP : LEFT, 4) },
+      };
+    }),
+  );

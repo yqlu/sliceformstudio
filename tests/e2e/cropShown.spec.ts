@@ -4,7 +4,7 @@ import { design, place, SQUARE } from './support/designs.ts';
 import type { EditorPage, Place } from './support/editorPage.ts';
 import { openStrips, stripsOf, switchTo } from './support/strips.ts';
 import { expect, test } from './support/test.ts';
-import { at, colorAt, far } from './support/tileParts.ts';
+import { at, colorAt, detach, far } from './support/tileParts.ts';
 
 // How a design with a crop looks outside of the tool that makes it.
 
@@ -57,10 +57,7 @@ test('tiles beyond the dashed line can still be joined, broken off and moved', a
   const outermost = (tiles ?? []).reduce((a, b) =>
     b.middle.x + b.middle.y > a.middle.x + a.middle.y ? b : a,
   );
-  // By its edge to a tile beside it, which is on the crop line or beyond.
-  const edges = (tiles ?? []).filter((tile) => tile !== outermost).flatMap((tile) => tile.edges);
-  const shared = outermost.edges.filter((edge) => edges.some((other) => far(edge, other) < 0.5));
-  await editor.page.mouse.click(at(shared, 0).x, at(shared, 0).y);
+  await detach(editor, outermost);
   await expect.poll(async () => (await editor.groups()).length).toBe(2);
   // Both parts keep the same square. The one that is broken off is a little apart, so that people can see it.
   const both = await dashedLine(editor);

@@ -65,7 +65,10 @@ test('nothing is marked while the middle button or the space bar moves the view'
   await isMarked(false);
 });
 
-test('pointing near a joined edge shows all joins that a click breaks', async ({ editor, page }) => {
+test('pointing near a joined edge shows all joins that would be broken along with it', async ({
+  editor,
+  page,
+}) => {
   await editor.open();
   await editor.button('Decagons').click();
   const joins = editor.canvas.locator('.stroke-edge-joined path').first();
@@ -82,14 +85,15 @@ test('pointing near a joined edge shows all joins that a click breaks', async ({
   const joined = at(inner.edges, 0);
   const near = beyond(inner, joined, 7);
   await pointAt(editor, near);
-  const [mark, ...others] = await marks(editor);
-  expect(mark?.color).toBe(RED);
-  expect(others).toEqual([]);
-  const places = new Set(mark?.edges.map(({ x, y }) => `${Math.round(x)} ${Math.round(y)}`));
+  const marked = await marks(editor);
+  expect(new Set(marked.map(({ color }) => color))).toEqual(new Set([RED]));
+  const red = marked.flatMap(({ edges }) => edges);
+  const places = new Set(red.map(({ x, y }) => `${Math.round(x)} ${Math.round(y)}`));
   expect(places.size).toBeGreaterThan(1);
-  expect(Math.min(...(mark?.edges ?? []).map((edge) => far(edge, joined)))).toBeLessThan(0.5);
+  expect(Math.min(...red.map((edge) => far(edge, joined)))).toBeLessThan(0.5);
 
   await page.mouse.click(near.x, near.y);
+  await editor.button('Break').click();
   await expect.poll(async () => (await editor.groups()).length).toBe(2);
   const all = editor.canvas.locator('.stroke-edge-joined path:first-child');
   const left = await all.evaluateAll((paths) =>

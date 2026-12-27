@@ -1,5 +1,5 @@
 import type { TileDefId } from '../../core/brand.ts';
-import type { Seam } from '../../core/commands/seam.ts';
+import type { Cut, Seam } from '../../core/commands/seam.ts';
 import type { Gap } from '../../core/gap/gaps.ts';
 import type { Design } from '../../core/model/design.ts';
 import { isRegular, shapeEdges } from '../../core/model/shape.ts';
@@ -47,13 +47,20 @@ export function groupLabel(tiles: number, others: number): string {
 
 export const gapName = ({ edges }: Gap): string => `Gap with ${edges.length} sides`;
 
-/** What a seam does. `picked` is how many edges someone has picked for it. */
-export function seamLabel(picked: number, seam: Seam | null): string {
-  if (picked === 0) return 'Pick joined edges for the seam to run through';
-  if (!seam) return 'No seam runs through all of these edges';
-  const sizes = seam.parts.map(({ size }) => size);
-  if (sizes.length > 3) return `Splits the group into ${sizes.length} parts`;
-  return `Splits the group into ${sizes.slice(0, -1).join(', ')} and ${sizes.at(-1)} tiles`;
+/** What a seam makes of a group, such as "12 and 1 tiles". */
+export function partsLabel({ parts }: Seam): string {
+  const sizes = parts.map(({ size }) => size);
+  if (sizes.length > 3) return `${sizes.length} parts`;
+  return `${sizes.slice(0, -1).join(', ')} and ${sizes.at(-1)} tiles`;
+}
+
+export const SPLITS = 'Splits the group into ';
+
+export function seamLabel(cut: Cut, seam: Seam | null): string {
+  if (seam) return `${SPLITS}${partsLabel(seam)}`;
+  return cut.kind === 'around'
+    ? 'These are all tiles of the group'
+    : 'No seam runs through all of these edges';
 }
 
 /** For the pencils. */

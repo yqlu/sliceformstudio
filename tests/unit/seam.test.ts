@@ -1,7 +1,7 @@
 import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
-import { defined, edgeIndex, tileDefId } from '../../src/core/brand.ts';
-import { type Seam, seamThrough } from '../../src/core/commands/seam.ts';
+import { defined, edgeIndex, type TileId, tileDefId } from '../../src/core/brand.ts';
+import { type Cut, hasOneWayApart, type Seam, seamFor } from '../../src/core/commands/seam.ts';
 import { identity, translation } from '../../src/core/geometry/space.ts';
 import { distance, midpoint } from '../../src/core/geometry/vector.ts';
 import { type Design, type EdgeRef, EMPTY_DESIGN, type Join } from '../../src/core/model/design.ts';
@@ -46,8 +46,9 @@ const edgeOf = (column: number, row: number, edge: number): EdgeRef => ({
   edge: edgeIndex(edge, 4),
 });
 
+const along = (...edges: readonly EdgeRef[]): Cut => ({ kind: 'along', edges });
 const seamOf = (index: DesignIndex, ...picked: readonly EdgeRef[]): Seam =>
-  defined(seamThrough(index, picked), 'seam');
+  defined(seamFor(index, along(...picked)), 'seam');
 const namesOf = (index: DesignIndex, joins: readonly Join[]) =>
   joins
     .map(({ a }) => midpoint(edgeInGroup(index, a)))
@@ -122,9 +123,9 @@ describe('in a square of 6 by 6 tiles, a seam', () => {
   });
 
   test('isn’t there without an edge, or for one that isn’t joined', () => {
-    expect(seamThrough(INDEX, [])).toBeNull();
-    expect(seamThrough(INDEX, [edgeOf(0, 0, LEFT)])).toBeNull();
-    expect(seamThrough(INDEX, [right(2, 2), edgeOf(0, 0, LEFT)])).toBeNull();
+    expect(seamFor(INDEX, along())).toBeNull();
+    expect(seamFor(INDEX, along(edgeOf(0, 0, LEFT)))).toBeNull();
+    expect(seamFor(INDEX, along(right(2, 2), edgeOf(0, 0, LEFT)))).toBeNull();
   });
 
   test('gets over a gap for nothing', () => {
@@ -134,6 +135,170 @@ describe('in a square of 6 by 6 tiles, a seam', () => {
     const seam = seamOf(index, right(2, 4));
     expect(sizesOf(seam)).toEqual([18, 17]);
     expect(seam.joins).toHaveLength(5);
+  });
+});
+
+/** All joined edges of a tile. */
+const edgesAround = (index: DesignIndex, tile: TileId): readonly EdgeRef[] =>
+  index
+    .joins(index.tile(tile).group.id)
+    .flatMap(({ a, b }) => (a.tile === tile ? [a] : b.tile === tile ? [b] : []));
+
+describe('a loop', () => {
+  /** From the upper left, clockwise around 2 by 2 tiles in the middle. */
+  const around = [
+    ...[below(2, 1), below(3, 1), right(3, 2), right(3, 3)],
+    ...[below(3, 3), below(2, 3), right(1, 3), right(1, 2)],
+  ];
+  const at = (...places: readonly number[]) => places.map((place) => defined(around[place], 'edge'));
+
+  test('closes by itself once the way back is shorter than the way out', () => {
+    // Two edges could as well be a part of a seam across the group.
+    expect(seamOf(INDEX, ...at(0, 1)).shape).toBe('across');
+    const seam = seamOf(INDEX, ...at(0, 1, 2, 3, 4, 5));
+    expect(seam.shape).toBe('loop');
+    expectEdges(seam, ...around);
+    expect(sizesOf(seam)).toEqual([32, 4]);
+    expect(seam.picked).toHaveLength(6);
+  });
+
+  test('is only made of what is picked if that is all of it, and then there is nothing to choose', () => {
+    const seam = seamOf(INDEX, ...around);
+    expectEdges(seam, ...around);
+    expect(seam.picked).toHaveLength(8);
+    expect(seam.shape).toBeNull();
+  });
+
+  test('stays a seam across the group if someone wants that, and the other way round', () => {
+    const edges = at(0, 1, 2, 3, 4);
+    const across = defined(seamFor(INDEX, { kind: 'along', edges, shape: 'across' }), 'seam');
+    expect(across.shape).toBe('across');
+    expect(across.joins.length).toBeGreaterThan(8);
+    const two = defined(seamFor(INDEX, { kind: 'along', edges: at(0, 5), shape: 'loop' }), 'loop');
+    expect(two.shape).toBe('loop');
+    // Between the two rows of edges, and back.
+    expect(sizesOf(two)[1]).toBeLessThanOrEqual(4);
+  });
+
+  test('isn’t suggested for edges in a line', () => {
+    for (const rows of [
+      [1, 2, 3],
+      [0, 3, 5],
+      [2, 3, 4, 5],
+    ])
+      expect(seamOf(INDEX, ...rows.map((row) => right(2, row))).shape).not.toBe('loop');
+  });
+
+  test('comes around a bow tie between octagons and dodecagons from the third edge on, and at the latest with the fifth', () => {
+    const design = openExact('starter/812filler');
+    const index = indexDesign(design);
+    const bowTies = enclosedTiles(index).filter((id) => index.tile(id).def.shape.kind !== 'regular');
+    expect(bowTies).toHaveLength(4);
+    /** All ways to click on so many of six edges, one after another. */
+    const orders = (count: number, had: readonly number[] = []): readonly (readonly number[])[] =>
+      had.length === count
+        ? [had]
+        : [0, 1, 2, 3, 4, 5].flatMap((i) => (had.includes(i) ? [] : orders(count, [...had, i])));
+    const share = (count: number): number => {
+      const right = bowTies.flatMap((tile) => {
+        const edges = edgesAround(index, tile);
+        return orders(count).map((order) => {
+          const seam = seamOf(index, ...order.map((i) => defined(edges[i], 'edge')));
+          return seam.parts.length === 2 && seam.parts[1]?.size === 1 && seam.parts[1].has(tile);
+        });
+      });
+      return right.filter(Boolean).length / right.length;
+    };
+    expect(share(3)).toBeGreaterThan(0.85);
+    expect(share(4)).toBeGreaterThan(0.9);
+    expect(share(5)).toBe(1);
+  });
+});
+
+describe('around tiles, a seam', () => {
+  const tileOf = (column: number, row: number): TileId => tileAt(GRID, 0, row * SIZE + column).id;
+  const around = (...tiles: readonly TileId[]) => seamFor(INDEX, { kind: 'around', tiles });
+
+  test('is their border, and nothing about it is suggested', () => {
+    const seam = defined(around(tileOf(2, 2), tileOf(3, 2)), 'seam');
+    expect(sizesOf(seam)).toEqual([34, 2]);
+    expect(seam.joins).toHaveLength(6);
+    expect(seam.picked).toEqual(seam.joins);
+    expect(seam.shape).toBeNull();
+    expect(sizesOf(defined(around(tileOf(0, 0)), 'corner'))).toEqual([35, 1]);
+  });
+
+  test('leaves tiles apart that aren’t next to each other', () => {
+    expect(sizesOf(defined(around(tileOf(1, 1), tileOf(4, 4)), 'seam'))).toEqual([34, 1, 1]);
+  });
+
+  test('isn’t there for no tile, or for all of them', () => {
+    expect(around()).toBeNull();
+    expect(around(...INDEX.tiles(groupAt(GRID, 0)).map(({ id }) => id))).toBeNull();
+  });
+});
+
+describe('there is only one way to take two tiles apart', () => {
+  const start = (...edges: readonly (readonly [tile: number, onto: number, own: number])[]): DesignIndex => {
+    const newId = idSource('new');
+    const empty: Design = { ...EMPTY_DESIGN, palette: [SQUARE] };
+    const first = mustRun(empty, { kind: 'placeTile', def: SQUARE.id, at: identity() }, newId);
+    return indexDesign(
+      edges.reduce((design, [tile, onto, own]) => {
+        const fixed = { tile: tileAt(design, 0, tile).id, edge: edgeIndex(onto, 4) };
+        const moving = { def: SQUARE.id, edge: edgeIndex(own, 4) };
+        return mustRun(design, { kind: 'joinEdges', fixed, moving }, newId);
+      }, first),
+    );
+  };
+  const isOneWay = (index: DesignIndex) =>
+    index
+      .joins(groupAt(index.design, 0))
+      .map(({ a, b }) => [hasOneWayApart(index, a), hasOneWayApart(index, b)]);
+
+  test('if nothing else holds them together', () => {
+    const row = start([0, RIGHT, LEFT], [1, RIGHT, LEFT]);
+    expect(isOneWay(row)).toEqual([
+      [true, true],
+      [true, true],
+    ]);
+  });
+
+  test('but not in a ring', () => {
+    const ring = start([0, RIGHT, LEFT], [1, BOTTOM, TOP], [2, LEFT, RIGHT]);
+    expect(isOneWay(ring)).toHaveLength(4);
+    expect(isOneWay(ring).flat()).not.toContain(true);
+  });
+
+  test('if they share several edges and nothing else', () => {
+    // A square in the corner of an L.
+    const piece: TileDef = {
+      id: tileDefId('corner'),
+      shape: {
+        kind: 'exact',
+        angles: [1, 1, 1, 1, 1, 3].map((num) => ({ num, den: 2 })),
+        lengths: [1, 2, 2, 1, 1, 1].map((integer) => ({ integer, cosines: [], denominator: 1 })),
+      },
+      motif: { kind: 'none' },
+    };
+    const newId = idSource('new');
+    const empty: Design = { ...EMPTY_DESIGN, palette: [SQUARE, piece] };
+    let design = mustRun(empty, { kind: 'placeTile', def: piece.id, at: identity() }, newId);
+    const fixed = { tile: tileAt(design, 0, 0).id, edge: edgeIndex(4, 6) };
+    const moving = { def: SQUARE.id, edge: edgeIndex(BOTTOM, 4) };
+    design = mustRun(design, { kind: 'joinEdges', fixed, moving }, newId);
+    expect(isOneWay(indexDesign(design))).toEqual([
+      [true, true],
+      [true, true],
+    ]);
+  });
+
+  test('for a link, but not for a free edge', () => {
+    const newId = idSource('made');
+    const link = { a: edgeOf(0, 0, LEFT), b: edgeOf(5, 0, RIGHT) };
+    const linked = indexDesign(mustRun(GRID, { kind: 'linkEdges', link }, newId));
+    expect(hasOneWayApart(linked, link.a)).toBe(true);
+    expect(hasOneWayApart(linked, edgeOf(0, 1, LEFT))).toBe(false);
   });
 });
 
@@ -226,7 +391,7 @@ test('there is nearly always a seam through any few edges, also with gaps in the
         const joins =
           design.groups.map(({ id }) => index.joins(id)).sort((a, b) => b.length - a.length)[0] ?? [];
         const picked = places.map((place) => defined(joins[place % joins.length], 'join').a);
-        const seam = seamThrough(index, picked);
+        const seam = seamFor(index, along(...picked));
         all++;
         if (!seam) {
           none++;

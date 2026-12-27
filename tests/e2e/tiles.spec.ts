@@ -34,12 +34,11 @@ test('what a press is about is marked: the group in gray, and edges and corners 
   const red = 'rgb(217, 45, 32)';
   // Solid, or see-through.
   const blue = /^(rgb\(29, 95, 209\)|oklab\(0\.5)/;
-  expect(
-    await colorAt(
-      edges.find((edge) => uses(edge) === 2),
-      'stroke',
-    ),
-  ).toBe(red);
+  // Where a click would cut: that edge, and what is suggested along with it.
+  const joined = edges.find((edge) => uses(edge) === 2);
+  await page.mouse.move(joined?.x ?? 0, joined?.y ?? 0);
+  await expect(mark).toHaveCount(2);
+  for (const shape of await mark.all()) await expect(shape).toHaveCSS('stroke', red);
   expect(
     await colorAt(
       edges.find((edge) => uses(edge) === 1),

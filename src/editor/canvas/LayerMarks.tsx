@@ -3,6 +3,7 @@ import { memo, type ReactNode } from 'react';
 import { assertNever, type GroupId, type TileDefId, type TileId } from '../../core/brand.ts';
 import { joinsBrokenAt } from '../../core/commands/breakEdge.ts';
 import { hasEdge } from '../../core/commands/edges.ts';
+import type { Cut } from '../../core/commands/seam.ts';
 import { gapsLike } from '../../core/gap/filler.ts';
 import { type Gap, gapAt } from '../../core/gap/gaps.ts';
 import { placeLine } from '../../core/geometry/segment.ts';
@@ -12,7 +13,7 @@ import type { EdgeRef, Join } from '../../core/model/design.ts';
 import { type DesignIndex, edgeInGroup, edgeKey } from '../../core/model/designIndex.ts';
 import { shapeVertices } from '../../core/model/shape.ts';
 import { isDrawn, type TileDef } from '../../core/model/tile.ts';
-import { dotsPath, polygonPath, segmentsPath } from '../drawing/paths.ts';
+import { polygonPath, segmentsPath } from '../drawing/paths.ts';
 import { selectionOf, shownDesign } from '../store/editorState.ts';
 import { editorStore, useEditor } from '../store/editorStore.ts';
 import { NOTHING, type Selection } from '../store/mode.ts';
@@ -40,8 +41,8 @@ const line = cva('[stroke-linecap:round]', {
       picked: 'stroke-accent stroke-[calc(var(--edge-width)+var(--screen-px)*6)]',
       joinable: 'stroke-accent/75 stroke-[calc(var(--edge-width)+var(--screen-px)*4)]',
       break: 'stroke-edge-break stroke-[calc(var(--edge-width)+var(--screen-px)*5)]',
-      /** What a click would add to a seam. */
-      wouldBreak:
+      /** What the app suggests for a seam. */
+      suggested:
         'stroke-edge-break stroke-[calc(var(--edge-width)+var(--screen-px)*3)] [stroke-dasharray:calc(var(--screen-px)*2)_calc(var(--screen-px)*9)]',
       /** Around the gaps that the same tile fills. */
       alike:
@@ -87,7 +88,10 @@ export const LayerMarks = memo(function LayerMarks({ group, layer }: PlaceProps)
   const isSelected = selection.kind === 'group';
   return (
     <>
-      <SelectionMark selection={selection} isJoining={highlight?.kind === 'joinable'} {...place} />
+      {/* While the pointer is on something for a seam, all of it looks as after a click. */}
+      {!(selection.kind === 'seam' && highlight?.kind === 'seam') && (
+        <SelectionMark selection={selection} isJoining={highlight?.kind === 'joinable'} {...place} />
+      )}
       {highlight && !isSelected && isAboutGroup(highlight, place) && <OutlineMark {...place} />}
       {highlight && <HighlightMark highlight={highlight} {...place} />}
     </>
@@ -130,6 +134,7 @@ function groupsWith(marked: Selection | Highlight, index: DesignIndex): readonly
     case 'none':
       return [];
     case 'group':
+    case 'seam':
       return [marked.group];
     case 'tile':
     case 'vertex':
@@ -142,8 +147,6 @@ function groupsWith(marked: Selection | Highlight, index: DesignIndex): readonly
     case 'joinTo':
     case 'gap':
       return ofTile(marked.edge.tile);
-    case 'seam':
-      return 'group' in marked ? [marked.group] : ofTile(marked.edge.tile);
     case 'edge':
     case 'paletteEdge':
     case 'tileDef':
@@ -192,12 +195,10 @@ function SelectionMark({ selection, isJoining, ...place }: SelectionMarkProps) {
       );
     case 'paletteEdge':
       return <JoinableMarks picked={selection} {...place} />;
-    case 'join':
-      return <JoinMark edge={selection.edge} {...place} />;
     case 'gap':
       return <SelectedGapMark edge={selection.edge} {...place} />;
     case 'seam':
-      return <SeamMark picked={selection.picked} {...place} />;
+      return <SeamMark cut={selection.cut} {...place} />;
     default:
       return assertNever(selection);
   }
@@ -218,7 +219,7 @@ function HighlightMark({ highlight, ...place }: MarkProps & { readonly highlight
     case 'gap':
       return <GapUnderPointer edge={highlight.edge} {...place} />;
     case 'seam':
-      return <NextSeamMark edge={highlight.edge} picked={highlight.picked} {...place} />;
+      return highlight.cut && <SeamMark cut={highlight.cut} {...place} />;
     case 'joinable': {
       const { picked, to } = highlight;
       const { index, group } = place;
@@ -354,7 +355,7 @@ const EdgeMark = ({ edge, look, ...place }: MarkProps & EdgeLineProps) =>
     <EdgeLine edge={edge} look={look} index={place.index} />
   ) : null;
 
-/** All that a click on a joined edge breaks. */
+/** All that a click breaks if there is only one way to take two tiles apart. */
 const JoinMark = memo(function JoinMark({ edge, ...place }: MarkProps & { readonly edge: EdgeRef }) {
   const { index, group, layer } = place;
   const [link] = index.partner(edge)?.isLink ? joinsBrokenAt(index, edge) : [];
@@ -407,60 +408,39 @@ const SelectedGapMark = memo(function SelectedGapMark({ edge, ...place }: GapMar
   );
 });
 
-interface SeamMarkProps extends MarkProps {
-  readonly picked: readonly EdgeRef[];
-}
+const PICKED_AREA = 'fill-edge-break/14';
 
 const joinsHere = (joins: readonly Join[], { index, layer }: MarkProps): readonly Line<'group'>[] =>
   joins.filter((join) => layerOfJoin(index, join) === layer).map(({ a }) => edgeInGroup(index, a));
 
-/** The dot of an edge that is picked. */
-function PickedDots({ picked, ...place }: SeamMarkProps) {
-  const joins = picked.flatMap((edge): readonly Join[] => {
-    const partner = place.index.partner(edge);
-    return partner ? [{ a: edge, b: partner.edge }] : [];
-  });
-  const dots = dotsPath(joinsHere(joins, place).map(midpoint));
-  return (
-    <g className="[stroke-linecap:round]">
-      <path d={dots} className="stroke-[calc(var(--edge-width)+var(--screen-px)*12)] stroke-edge-break" />
-      <path d={dots} className="stroke-[calc(var(--edge-width)+var(--screen-px)*6)] stroke-canvas" />
-    </g>
-  );
-}
-
-/** All that "Break" breaks. If there is no such seam, only the dots. */
-const SeamMark = memo(function SeamMark({ picked, ...place }: SeamMarkProps) {
-  const seam = seamOf(place.index, picked);
+/** Where "Break" splits a group: solid what someone picked, and dashed what the app suggests. */
+const SeamMark = memo(function SeamMark({ cut, ...place }: MarkProps & { readonly cut: Cut }) {
+  const { index } = place;
+  const seam = seamOf(index, cut);
+  const picked = seam?.picked ?? pickedJoins(index, cut);
+  const isPicked = new Set(picked.map(({ a }) => edgeKey(a)));
+  const suggested = seam?.joins.filter(({ a }) => !isPicked.has(edgeKey(a))) ?? [];
+  const tiles = cut.kind === 'around' ? cut.tiles.filter((tile) => isHere(tile, place)) : [];
   return (
     <>
-      <path d={segmentsPath(joinsHere(seam?.joins ?? [], place))} className={line({ look: 'break' })} />
-      <PickedDots picked={picked} {...place} />
+      {tiles.length > 0 && (
+        <path d={tiles.map((tile) => outlineInGroup(index.tile(tile))).join('')} className={PICKED_AREA} />
+      )}
+      {[suggested, picked].map((joins, i) => {
+        const lines = joinsHere(joins, place);
+        const look = i === 0 ? 'suggested' : 'break';
+        return lines.length > 0 && <path key={look} d={segmentsPath(lines)} className={line({ look })} />;
+      })}
     </>
   );
 });
 
-/** What a click on an edge adds to the seam. */
-const NextSeamMark = memo(function NextSeamMark({
-  edge,
-  picked,
-  ...place
-}: SeamMarkProps & { readonly edge: EdgeRef }) {
-  const { index, group } = place;
-  const now = useEditor((state) => {
-    const selection = selectionOf(state);
-    return selection.kind === 'seam' && selection.group === group ? selection.picked : null;
+/** If no seam runs through all of them. */
+const pickedJoins = (index: DesignIndex, cut: Cut): readonly Join[] =>
+  (cut.kind === 'along' ? cut.edges : []).flatMap((a) => {
+    const partner = index.partner(a);
+    return partner ? [{ a, b: partner.edge }] : [];
   });
-  if (!index.hasTile(edge.tile) || index.tile(edge.tile).group.id !== group) return null;
-  const broken = new Set(now ? seamOf(index, now)?.joins.map(({ a }) => edgeKey(a)) : []);
-  const added = (seamOf(index, picked)?.joins ?? []).filter(({ a }) => !broken.has(edgeKey(a)));
-  return (
-    <>
-      <path d={segmentsPath(joinsHere(added, place))} className={line({ look: 'wouldBreak' })} />
-      <PickedDots picked={[edge]} {...place} />
-    </>
-  );
-});
 
 /** The two edges can be far away from each other, so a line shows which ones belong together. */
 function LinkMark({ link: { a, b }, ...place }: MarkProps & { readonly link: Join }) {

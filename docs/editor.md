@@ -11,7 +11,7 @@ Other documents go deeper: `strip-drawing.md` for how strips are drawn, `paint-r
 - **Blue** is what is selected, what can be grabbed or joined, and main actions. Nothing else is blue.
 - **What the pointer is on** is gray in lists and bars. On the canvas, a group gets a dark outline, and a corner or a free edge turns blue, because it can be grabbed.
 - **Green** edges are joined.
-- **Red** is what a click or the button for a seam would break, and what is wrong.
+- **Red** is what a click or “Break” would break, and what is wrong.
 - **Yellow** tiles are inferred. They have no motif that all copies share, so they shouldn't look like those that have one. It is the light yellow of the app from 2017, and a dark one in dark mode. When other tiles turn blue because they are selected, these turn a stronger yellow, as they did then: blue on yellow would be a dirty green. The outline and the handles of the group are blue for all of its tiles.
 - A motif looks the same everywhere: in the palette, on the canvas, in the panel, in previews and in every tool. Edges of tiles stand out and lie in front, and strands are lighter.
 - Strips are paper, so they have exactly the color that someone picked, in light and in dark mode. In dark mode, a strip that is about as dark as the canvas gets a light outline. That depends on its own color only, not on what is next to it. Light mode has no such rule.
@@ -30,7 +30,7 @@ Other documents go deeper: `strip-drawing.md` for how strips are drawn, `paint-r
 - Dragging by a free edge is about that edge. It selects nothing, and until it is let go, blue edges are only those that it can be joined to.
 - Corners, free edges and joins add a mark of their own.
 - Nothing is marked that nothing happens to.
-- A finger can't hover and covers what it points at. So what hovering shows has to be found out in another way with fingers, for example by a first touch that shows what the second one does.
+- A finger can't hover and covers what it points at. So what hovering shows has to be found out in another way with fingers, for example by a first touch that selects something and a button for what to do with it.
 
 ### Four kinds of drag, which look different
 
@@ -46,8 +46,7 @@ Other documents go deeper: `strip-drawing.md` for how strips are drawn, `paint-r
 - The group of the edge that was picked first goes to the other one. With "Join edges without moving tiles", nothing moves, and the edges are only linked.
 - Tiles that snap together or apart move there in 250 ms. The design changes at once, and only the drawing is behind. So another press, undo or any other change ends the motion.
 - Nothing moves like that for undo, for links, or if the system asks for less motion.
-- A new join under the mouse stays green for 500 ms and counts as a part of its tile, because a click in that time is the second half of a double click. After that it is a join like any other, also if the mouse hasn't moved: it turns red, and a click breaks it. If the mouse leaves it and comes back, that is so at once. A click breaks whatever is red, however soon it comes after another one.
-- Breaking detaches as little as possible, and what would come off is red before the click.
+- A new join under the mouse stays green for 500 ms and counts as a part of its tile, because a click in that time is the second half of a double click. After that it is a join like any other, also if the mouse hasn't moved: it turns red, and a click does something to it. If the mouse leaves it and comes back, that is so at once. A click does what the marks say, however soon it comes after another one.
 
 ### Filling gaps
 
@@ -59,17 +58,23 @@ A tile that fills a gap has its sides and angles from the tiles around it, so no
 4. Pointing at a gap marks it, and a click selects it. That adds nothing yet. The bar at the bottom fills it, or all gaps of the group with the same shape at once, which are marked too. Turned ones have the same shape, and mirrored ones don't, because a tile can't be flipped.
 5. If the palette has a tile of that shape, that one is used, and of several the last one. Otherwise a new one comes to the palette, without a motif. Either way it is selected there afterwards.
 
-### Breaking along a seam
+### Taking tiles apart
 
-A click on a joined edge detaches as little as possible. To say where a group is split, pick a seam.
+A click selects what it is on, and a joined edge is no exception. It only does more if there is nothing to choose. **Edges say where to cut, and tiles say what comes off.**
 
-1. A click with Shift on a joined edge begins a seam, and so does the button for the selected group. As long as there is one, every click on a joined edge of the group picks it, or lets go of it if it was picked. Nothing breaks by that.
-2. The seam runs through all edges that are picked. If they separate the tiles by themselves, it has no others.
-3. Otherwise, it is completed. It takes the shortest way from one picked edge to the next, and of several that are equally short the straightest. At both ends it goes straight on, in the direction of the last edge, to the outline of the group. A gap on the way costs nothing.
-4. Which edge comes after which depends on where they are: a new one goes where it makes the way between the picked ones the least longer. If the seam would have to cross itself to get to an edge, that one has a branch, with the shortest way from both of its ends to the seam or the outline. Then there are more than two parts.
-5. The seam is red, because that is what the button breaks. Picked edges have a dot. While the pointer is on another edge, what a click would add is dashed.
-6. "Break" splits the group at all red edges at once, in one undo step. Every red edge has another part on each side. The largest part keeps its place in the order, and the smallest one comes to the front.
-7. Links are no part of a seam. They stay, as when a single edge is broken.
+1. If the edges that two tiles share are all that holds them together, there is only one way to take them apart, and a click on such an edge does it. So it is for two tiles that were just joined, and for a link, which just goes. In finished designs, nearly no edge is like that.
+2. A click on any other joined edge selects it, and suggests a **seam** through it. Nothing breaks by that. Now edges and tiles of the group can be picked, and another click on one lets go of it. Edges and tiles don't mix: the first one of the other kind begins again. Whoever lets go of the last one ends it, and so does Escape or a click on anything else.
+3. **Tiles that are picked come off**, along the border around all of them. Nothing about that is a guess.
+4. **Along edges**, the seam runs through all that are picked. If they separate the tiles by themselves, it has no others. Otherwise the app suggests the rest: the shortest way from one picked edge to the next, and of several that are equally short the straightest. At both ends it goes straight on, in the direction of the last edge, to the outline of the group. A gap on the way costs nothing.
+5. **A seam can also be a loop.** From three edges on, it closes by itself if the way back is shorter than both ends together, and not longer than what is there between the picked edges. That is a guess, and not always right. So whenever both are possible, the bar has a button for the other one. What someone has chosen there holds until the seam is gone.
+6. Which edge comes after which depends on where they are: a new one goes where it makes the way between the picked ones the least longer. If the seam would have to cross itself to get to an edge, that one has a branch, with the shortest way from both of its ends to the seam or the outline. Then there are more than two parts.
+7. **Solid is what someone picked, and dashed is what the app suggests,** also between two picked edges, because the next one can change that. While the pointer is on an edge or a tile, all of this looks as it will after a click, and the line above the bar says how many tiles each part would have. What was just clicked is an exception: until the pointer has been somewhere else, the marks show what is picked, and not what one more click would take away.
+8. "Break" splits the group at all red edges at once, in one undo step. Every red edge has another part on each side. The largest part keeps its place in the order, and the smallest one comes to the front. The rest can fall apart as well, and the bar says so beforehand.
+9. Links are no part of a seam. They stay.
+10. "Detach this tile" in the bar takes off the tile that was clicked, without a seam.
+11. Mouse and fingers do the same. A finger can't hover, but it sees the seam before anything breaks.
+
+**Why a cut straight across is suggested first, and not the smallest piece:** the two were compared in a simulation on 167 designs, with someone who always picks the best edge. For pieces of two or three tiles, it makes no difference. For a single one, "Detach this tile" is as quick. But a cut across takes one edge like this instead of two. And however wrong the first suggestion is, any number of tiles comes off with one click on each of them.
 
 ### Other things that hold everywhere
 

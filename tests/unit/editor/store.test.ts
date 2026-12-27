@@ -359,7 +359,11 @@ describe('the selection', () => {
       expect(selectionOf(now())).toEqual(stayed ? { kind: 'group', group: id, tile } : NOTHING);
       now().undo();
     }
-    now().select({ kind: 'join', edge: moving });
+    now().select({
+      kind: 'seam',
+      group: defined(now().design.groups[0], 'group').id,
+      cut: { kind: 'along', edges: [moving] },
+    });
     now().run({ kind: 'breakEdge', edge: fixed });
     expect(selectionOf(now())).toEqual(NOTHING);
     // Where the keyboard wants to join an edge to has to be there too.

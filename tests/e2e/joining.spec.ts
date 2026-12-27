@@ -1,5 +1,5 @@
 import { edgeIndex, groupId, tileId } from '../../src/core/brand.ts';
-import { DECAGON, designText, place, RECTANGLE, SQUARE, TRIANGLE } from './support/designs.ts';
+import { DECAGON, designText, place, RECTANGLE, SQUARE, squares, TRIANGLE } from './support/designs.ts';
 import type { EditorPage, Place } from './support/editorPage.ts';
 import { expect, test } from './support/test.ts';
 import {
@@ -7,6 +7,7 @@ import {
   at,
   beyond,
   card,
+  detach,
   drawnOn,
   far,
   marks,
@@ -479,21 +480,33 @@ test('joining tiles to a larger cropped group says that its crop counts for them
 
 test('nothing is said about crops when a tile is broken off and put back', async ({ editor, page }) => {
   await editor.open('festival_colored');
-  const before = at(await editor.groups(), 0).length;
-  const edges = at(await editor.groups(), 0).flatMap((tile) => tile.edges);
-  // The joined edge that is the farthest to the right breaks off a single tile.
+  const tiles = at(await editor.groups(), 0);
+  const before = tiles.length;
+  const edges = tiles.flatMap((tile) => tile.edges);
+  // The joined edge that is the farthest to the right, and the tile beyond it.
   const [joined] = edges
     .filter((edge) => edges.filter((other) => far(edge, other) < 0.5).length === 2)
     .sort((a, b) => b.x - a.x);
   if (!joined) throw new Error('Nothing is joined');
-  await page.mouse.click(joined.x, joined.y);
+  const [outer] = tiles
+    .filter((tile) => tile.edges.some((edge) => far(edge, joined) < 0.5))
+    .sort((a, b) => b.middle.x - a.middle.x);
+  await detach(editor, at(outer ? [outer] : [], 0));
   expect((await sizes(editor)).toSorted((a, b) => a - b)).toEqual([1, before - 1]);
-  // The two edges have moved apart, one to each side.
-  const [near, next] = (await editor.groups())
-    .map((tiles) => tiles.flatMap((tile) => tile.edges).sort((a, b) => far(a, joined) - far(b, joined))[0])
-    .filter((edge) => edge !== undefined);
-  if (!near || !next) throw new Error('No edges');
-  for (const { x, y } of [near, next]) await page.mouse.click(x, y);
+  // Further away, so that the two edges can be told from each other.
+  const tile = at((await editor.groups()).find((group) => group.length === 1) ?? [], 0);
+  const by = { x: 80, y: 0 };
+  await editor.drag(tile.middle, shifted(tile.middle, by));
+  const parts = (await editor.groups()).toSorted((a, b) => a.length - b.length);
+  for (const [group, place] of [
+    [parts[0], shifted(joined, by)],
+    [parts[1], joined],
+  ] as const) {
+    const [edge] = (group ?? [])
+      .flatMap(({ edges: own }) => own)
+      .sort((a, b) => far(a, place) - far(b, place));
+    await page.mouse.click(edge?.x ?? 0, edge?.y ?? 0);
+  }
   expect(await sizes(editor)).toEqual([before]);
   // Messages are loaded when there is the first one.
   await page.waitForTimeout(500);
@@ -507,30 +520,23 @@ test('an edge is told when nothing fits it', async ({ editor, page }) => {
   await expect(bar(editor)).toContainText('No compatible edge on the canvas found');
 });
 
-test('a click on a joined edge breaks it, and a double click breaks no more than one', async ({
+test('a click on an edge that alone holds two tiles together breaks it, and a double click no more than one', async ({
   editor,
   page,
 }) => {
-  await editor.open('girih_ii');
-  const tiles = at(await editor.groups(), 0);
-  const edges = tiles.flatMap((tile) => tile.edges);
-  const joined = edges.find((edge) => edges.filter((other) => far(edge, other) < 0.5).length === 2);
-  if (!joined) throw new Error('Nothing is joined');
+  await editor.openText(squares(4, 1));
+  const joined = at((await editor.tile(0, 1)).edges, 3);
   await page.mouse.move(joined.x, joined.y);
   expect((await marks(editor)).map(({ color }) => color)).toEqual([RED]);
   await page.mouse.dblclick(joined.x, joined.y);
-  const [first = 0, second = 0, ...more] = await sizes(editor);
-  expect(first + second).toBe(tiles.length);
-  expect(more).toEqual([]);
+  expect(await sizes(editor)).toEqual([2, 2]);
   await editor.button('Undo').click();
-  expect(await sizes(editor)).toEqual([tiles.length]);
+  expect(await sizes(editor)).toEqual([4]);
 });
 
 test('a click right after undoing a break counts again', async ({ editor, page }) => {
-  await editor.open('girih_ii');
-  const edges = at(await editor.groups(), 0).flatMap((tile) => tile.edges);
-  const joined = edges.find((edge) => edges.filter((other) => far(edge, other) < 0.5).length === 2);
-  if (!joined) throw new Error('Nothing is joined');
+  await editor.openText(squares(4, 1));
+  const joined = at((await editor.tile(0, 1)).edges, 3);
   // All within the time of a double click.
   await page.mouse.click(joined.x, joined.y);
   await page.keyboard.press('Control+z');

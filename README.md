@@ -109,6 +109,25 @@ To add a design:
 4. Run `npm run photos`, and commit the new `src/site/photos.json`.
 5. Look at it at `/gallery.html#<id>`.
 
+#### Drawings that lie on a photo
+
+The home page has a photo of Royalty that turns into a drawing of the same strips, exactly where the paper is. This makes such a drawing from a photo and its design:
+
+```
+npm run overlays
+```
+
+`npm run overlays -- undergrowth` makes only that one, and with a folder after the name, it takes the photos from there. The result is in `overlays`, which git ignores because the photos are in it: the drawing as `<id>.svg`, and `<id>.html`, a page of its own with the photo, the drawing and the line between them. Open it in a browser to see how well they fit.
+
+To add one:
+
+1. Add it to `tools/overlays/list.ts`, without `places`. The design has to be in the gallery, and painted. `papers` says which color the paper of each painted color has in the photo.
+2. Run the script. It makes a picture of the photo and one of the design, both with a grid.
+3. Find four places in both, such as the middles of stars, and put them into `places`. By eye is enough.
+4. Run it again. It finds the upper edges of the paper by itself, and says how many px the drawing is away from them.
+
+If the pattern looks the same when it is turned, check that the right colors lie on each other. The site only changes when you copy a drawing to it. Royalty's is `src/site/home/royalty-strips.svg`.
+
 #### Designs
 
 The designs of the gallery and the tilings to start with are in `static/slfm_files`. They were first saved in the pre-1.0 file schema, and those files are in `tests/corpus`. This writes them again in the current 1.0 schema:

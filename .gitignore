@@ -13,3 +13,6 @@ playwright-report
 # The author's photos, and the sizes of them that the site needs
 /photos
 static/photos
+
+# Pages with these photos in them
+/overlays

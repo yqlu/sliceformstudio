@@ -32,6 +32,7 @@
     "test:e2e": "playwright test",
     "designs": "node tools/designs/make.ts",
     "photos": "node tools/photos/make.ts",
+    "overlays": "node tools/overlays/make.ts",
     "pictures": "node tools/pictures/take.ts"
   },
   "dependencies": {

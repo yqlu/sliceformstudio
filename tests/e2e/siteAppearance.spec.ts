@@ -91,8 +91,13 @@ test('the ring around the button is whole', async ({ page }) => {
     { ...down, x: x - 3, width: 2 },
     { ...down, x: x + width + 1, width: 2 },
   ]) {
-    const picture = await readPicture(await page.screenshot({ clip: side }));
-    expect(shareOf(picture, ([red, , blue]) => blue - red > 100)).toBeGreaterThan(0.9);
+    // It is there a frame later.
+    await expect
+      .poll(async () => {
+        const picture = await readPicture(await page.screenshot({ clip: side }));
+        return shareOf(picture, ([red, , blue]) => blue - red > 100);
+      })
+      .toBeGreaterThan(0.9);
   }
 });
 

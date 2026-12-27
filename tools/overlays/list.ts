@@ -14,6 +14,8 @@ export interface Overlay {
   readonly groundFrom?: number;
   /** Behind the drawn strips. */
   readonly ground: string;
+  /** The color of the lines on the photo, if yellow can't be seen well on the paper. */
+  readonly lines?: string;
   /**
    * Four places that are easy to find in both, such as the middles of stars: px in the design, and px in the photo. By eye is
    * enough. If there are none, the script makes pictures to read them from.
@@ -109,6 +111,7 @@ export const OVERLAYS: readonly Overlay[] = [
     papers: { '#FF9800': '#d8441a', '#FFEB3B': '#dc9a48', '#FFC107': '#e07420' },
     groundFrom: 0.84,
     ground: '#1d1f26',
+    lines: '#3fe0ff',
     places: [
       [at(129.6, -236.7), at(323, 606)],
       [at(502.1, -236.7), at(441, 238)],

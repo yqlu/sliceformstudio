@@ -6,7 +6,8 @@ interface Shown {
   /** Addresses, or the files themselves as data: */
   readonly photo: string;
   readonly drawing: string;
-  /** px. Of the drawing, and of the photo before it got more ground. */
+  readonly lines: string;
+  /** px. Of the drawing and the lines, and of the photo before it got more ground. */
   readonly size: Size;
   /** How much wider than that the photo is with its new ground at the right. 1 if it has none. */
   readonly wider: number;
@@ -53,13 +54,15 @@ const round = (value: number): number => Math.round(value * 10000) / 10000;
 
 /**
  * A page that needs no other file, with a line between paper and drawing that people can move. It works like that on the home
- * page, see src/site/home/PaperAndDrawing.astro, but fills the window.
+ * page, see src/site/home/PaperAndDrawing.astro, but fills the window. Instead of the drawing, it can show the lines of the
+ * design on the paper, which says best how well they fit.
  */
 export const pageWith = ({
   title,
   ground,
   photo,
   drawing,
+  lines,
   size,
   wider,
   piece,
@@ -81,7 +84,8 @@ export const pageWith = ({
     --line: calc(var(--knob) / 2 + (100% - var(--knob)) * var(--share, 0.5));
     position: relative;
     height: 100dvh;
-    overflow: hidden;
+    /* Not hidden: Firefox would scroll in there when the switch gets the focus. */
+    overflow: clip;
   }
   img {
     position: absolute;
@@ -97,11 +101,61 @@ export const pageWith = ({
       linear-gradient(to right, transparent, black var(--soft-left), black calc(100% - var(--soft-right)), transparent) intersect,
       linear-gradient(transparent, black var(--soft-top), black calc(100% - var(--soft-bottom)), transparent);
   }
-  .drawing {
+  .drawing, .lines {
     position: absolute;
     inset: 0;
-    background: ${ground};
     clip-path: inset(0 0 0 var(--line));
+  }
+  .drawing {
+    background: ${ground};
+  }
+  .pair:has(#show-lines:checked) .drawing, .pair:has(#show-drawing:checked) .lines {
+    visibility: hidden;
+  }
+  fieldset {
+    position: absolute;
+    z-index: 2;
+    bottom: max(1rem, env(safe-area-inset-bottom));
+    left: 50%;
+    display: flex;
+    margin: 0;
+    border: 0;
+    border-radius: 2rem;
+    padding: 0.25rem;
+    background: rgb(0 0 0 / 0.7);
+    color: #fff;
+    font: 1rem / 1 system-ui, sans-serif;
+    transform: translateX(-50%);
+  }
+  /* Pieces reach far down in wide windows, but not into the corner. */
+  @media (min-aspect-ratio: 1/1) {
+    fieldset {
+      right: 1rem;
+      left: auto;
+      transform: none;
+    }
+  }
+  label {
+    position: relative;
+    display: flex;
+    align-items: center;
+    height: 2.5rem;
+    border-radius: 2rem;
+    padding: 0 1.125rem;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  label:has(:checked) {
+    background: #fff;
+    color: #111;
+  }
+  label:has(:focus-visible) {
+    outline: 3px solid #6ea3ff;
+    outline-offset: 2px;
+  }
+  [type="radio"] {
+    position: absolute;
+    opacity: 0;
   }
   .pair::after {
     position: absolute;
@@ -113,7 +167,7 @@ export const pageWith = ({
     pointer-events: none;
   }
   /* The whole width is the field, and people only see its knob. */
-  input {
+  [type="range"] {
     position: absolute;
     z-index: 1;
     top: calc(50% - var(--knob) / 2);
@@ -126,7 +180,7 @@ export const pageWith = ({
     cursor: ew-resize;
     touch-action: pan-y;
   }
-  input:focus-visible {
+  [type="range"]:focus-visible {
     outline: none;
   }
   /* A browser drops a whole rule if it doesn't know one of its selectors. */
@@ -145,11 +199,16 @@ ${['-webkit-slider-thumb', '-moz-range-thumb'].map(knob).join('\n')}
 <div class="pair">
   <img class="photo" src="${photo}" alt="${title}, made of paper">
   <div class="drawing"><img src="${drawing}" alt="A drawing of the same strips, lying flat"></div>
-  <input type="range" min="0" max="100" step="any" value="50" aria-label="How much of the picture is paper">
+  <div class="lines"><img src="${lines}" alt="The lines of the design, on the upper edges of the paper"></div>
+  <input type="range" min="0" max="100" step="any" value="50" aria-label="How much of the picture is only paper">
+  <fieldset aria-label="At the right of the line">
+    <label><input type="radio" name="view" id="show-drawing" checked>Drawing</label>
+    <label><input type="radio" name="view" id="show-lines">Lines on paper</label>
+  </fieldset>
 </div>
 <script>
   const pair = document.querySelector('.pair');
-  const share = pair.querySelector('input');
+  const share = pair.querySelector('[type="range"]');
   const show = () => pair.style.setProperty('--share', share.valueAsNumber / 100);
   share.addEventListener('input', show);
   show();

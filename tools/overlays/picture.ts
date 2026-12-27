@@ -1,4 +1,4 @@
-import type { Piece } from './design.ts';
+import type { Line, Piece } from './design.ts';
 import { depthAt, type Homography, type Place, seen } from './homography.ts';
 
 /** px */
@@ -33,6 +33,38 @@ export function drawingOnPhoto(
 <rect width="${width}" height="${height}" fill="${ground}"/>
 <g stroke="#000" stroke-width="1.5" stroke-linejoin="round">
 ${strips.join('\n')}
+</g>
+</svg>
+`;
+}
+
+/** px in the photo. The dark one is behind the bright one, so that people see the lines on white and on yellow, too. */
+const [BRIGHT, DARK] = [1.6, 3.6];
+
+/** The middle lines of the strips as the camera sees them, with nothing behind them. */
+export function linesOnPhoto(
+  lines: readonly Line[],
+  matrix: Homography,
+  { width, height }: Size,
+  { title, color = '#ffee00' }: { readonly title: string; readonly color?: string | undefined },
+): string {
+  let path = '';
+  let last = '';
+  for (const { from, to } of lines) {
+    if ([from, to].some((place) => depthAt(matrix, place) < NEAR_HORIZON)) continue;
+    const [start, end] = [seen(matrix, from), seen(matrix, to)];
+    if (Math.max(start.x, end.x) < 0 || Math.min(start.x, end.x) > width) continue;
+    if (Math.max(start.y, end.y) < 0 || Math.min(start.y, end.y) > height) continue;
+    const [begins, ends] = [start, end].map(({ x, y }) => `${short(x)} ${short(y)}`);
+    path += `${begins === last ? '' : `M${begins}`}L${ends}`;
+    last = ends ?? '';
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
+<title>${title}</title>
+<g fill="none" stroke-linejoin="round" stroke-linecap="round">
+<defs><path id="lines" d="${path}"/></defs>
+<use href="#lines" stroke="#000" stroke-opacity="0.55" stroke-width="${DARK}"/>
+<use href="#lines" stroke="${color}" stroke-width="${BRIGHT}"/>
 </g>
 </svg>
 `;

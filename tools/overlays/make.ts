@@ -5,7 +5,8 @@
 //   npm run overlays -- undergrowth some/folder   with the photos of another folder with the same folders in it
 //
 // The result is in overlays/, which isn't in git, because the photos aren't either: the drawing as an SVG file, and a page with
-// the photo, the drawing and a line between them that can be moved. list.ts says which ones there are.
+// the photo, the drawing and a line between them that can be moved. Instead of the drawing, the page can also show the lines of
+// the design on the photo. list.ts says which ones there are.
 
 import { existsSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -22,7 +23,7 @@ import { fitted, papersIn } from './fit.ts';
 import { type Homography, homographyFrom, seen, sightingsAt } from './homography.ts';
 import { OVERLAYS, type Overlay } from './list.ts';
 import { type Box, pageWith } from './page.ts';
-import { drawingOnPhoto, grid, type Size } from './picture.ts';
+import { drawingOnPhoto, grid, linesOnPhoto, type Size } from './picture.ts';
 
 /** px. All of the work is done at this width, and the drawing has it too. */
 const WIDTH = 1600;
@@ -67,7 +68,8 @@ async function make(overlay: Overlay, places: NonNullable<Overlay['places']>): P
     wider: largeInfo.width / Math.min(PAGE_WIDTH, fullWidth),
     piece: pieceIn(size, pieces, matrix),
     photo: `data:image/avif;base64,${large.toString('base64')}`,
-    drawing: `data:image/svg+xml;base64,${Buffer.from(drawing).toString('base64')}`,
+    drawing: svgAddress(drawing),
+    lines: svgAddress(linesOnPhoto(lines, matrix, size, { title, color: overlay.lines })),
   });
   await writeFile(join(OUT, `${id}.svg`), drawing);
   await writeFile(join(OUT, `${id}.html`), page);
@@ -76,6 +78,9 @@ async function make(overlay: Overlay, places: NonNullable<Overlay['places']>): P
     `${id}: found ${Math.round(100 * found)}% of the edges. Half of them are less than ${off(0.5)} px away from the drawing, and 90% less than ${off(0.9)} px, in a photo ${WIDTH} px wide. Look at ${OUT}/${id}.html`,
   );
 }
+
+const svgAddress = (svg: string): string =>
+  `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`;
 
 /** null if it goes on beyond the photo. */
 function pieceIn({ width, height }: Size, pieces: readonly Piece[], matrix: Homography): Box | null {

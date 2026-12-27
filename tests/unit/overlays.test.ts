@@ -12,6 +12,7 @@ import {
   sightingsAt,
 } from '../../tools/overlays/homography.ts';
 import { OVERLAYS } from '../../tools/overlays/list.ts';
+import { linesOnPhoto } from '../../tools/overlays/picture.ts';
 
 const at = (x: number, y: number): Place => ({ x, y });
 const [WIDTH, HEIGHT] = [1200, 900];
@@ -117,6 +118,18 @@ test('places that are 15 px off are enough to find the upper edges of the paper'
 test('a photo without the strips is an error, and not a bad fit', async () => {
   const papers = await papersIn(photoOf([]), [RED, BLUE]);
   expect(() => fitted(camera(), LINES, papers)).toThrow(/Are the places right/);
+});
+
+test('the lines on a photo are where the camera sees them, and go on around creases', () => {
+  const beside = { from: at(5000, 0), to: at(5100, 0), paper: RED };
+  const svg = linesOnPhoto([...LINES, beside], camera(), { width: WIDTH, height: HEIGHT }, { title: 'Test' });
+  const [, path = ''] = svg.match(/ d="([^"]*)"/) ?? [];
+  // One for each strip. What is beside the photo isn't drawn.
+  expect(path.match(/M/g)).toHaveLength(LINES.length / 2);
+  const [x, y] = path.slice(1).split(/[ L]/).map(Number);
+  const start = seen(camera(), at(40, 80));
+  expect(x).toBeCloseTo(start.x, 0);
+  expect(y).toBeCloseTo(start.y, 0);
 });
 
 test.each(OVERLAYS.map((overlay) => [overlay.id, overlay] as const))(

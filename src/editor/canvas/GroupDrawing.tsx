@@ -26,14 +26,23 @@ export function GroupDrawing({ group, index }: GroupDrawingProps) {
   return (
     <g data-group={group.id} transform={matrix(group.toCanvas)}>
       {crop && (
-        <clipPath id={cropId(group)}>
-          <path d={polygonPath(crop)} />
-        </clipPath>
+        <>
+          <clipPath id={cropId(group)}>
+            <path d={polygonPath(crop)} />
+          </clipPath>
+          <clipPath id={tilesId(group)}>
+            {groupLayers(index, group).map(({ number }) => (
+              <use key={number} href={`#${layerPathIds(group.id, number).tiles}`} />
+            ))}
+          </clipPath>
+        </>
       )}
       <GroupContent group={group} index={index} isCropped={crop !== null} />
+      {/* Only where it cuts tiles. All parts of a broken group have the same crop, and whole ones would lie on each other. */}
       {crop && (
         <path
           d={polygonPath(crop)}
+          clipPath={`url(#${tilesId(group)})`}
           data-crop-line
           className="stroke-[calc(var(--screen-px)*1.5)] stroke-ink [stroke-dasharray:calc(var(--screen-px)*6)_calc(var(--screen-px)*5)]"
         />
@@ -45,6 +54,7 @@ export function GroupDrawing({ group, index }: GroupDrawingProps) {
 }
 
 const cropId = ({ id }: Group): string => `crop-${id}`;
+const tilesId = ({ id }: Group): string => `crop-tiles-${id}`;
 
 interface GroupContentProps extends GroupDrawingProps {
   readonly isCropped: boolean;

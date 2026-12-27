@@ -7,7 +7,7 @@ import type { EditorStore } from '../../store/createEditorStore.ts';
 import { selectionOf, shownDesign } from '../../store/editorState.ts';
 import { NOTHING, type Selection } from '../../store/mode.ts';
 import { highlight } from '../highlights.ts';
-import { breakEdge, joinEdges } from '../joinAndBreak.ts';
+import { breakEdge, breakSeam, joinEdges } from '../joinAndBreak.ts';
 import {
   CLICK_REACH,
   joinableEdges,
@@ -18,7 +18,7 @@ import {
 } from '../joinable.ts';
 import { isJustJoined, setJustJoined } from '../justJoined.ts';
 import { sceneOf } from '../scene.ts';
-import { isSameTarget, pickedAfter, type SeamTarget, seamEdges } from '../seams.ts';
+import { isLastEdge, isSameTarget, pickedAfter, type SeamTarget, seamEdges, seamOf } from '../seams.ts';
 import { type CanvasTarget, gapUnder, isCovered, reachAt, reachInGap, targetAt } from '../targets.ts';
 import type { CanvasPointer, CanvasTool, Cursor, Press } from '../tool.ts';
 import { hold, joinByEdge, moveByTile, turnByVertex } from './dragGroup.ts';
@@ -89,13 +89,20 @@ export function tilesTool(store: EditorStore): CanvasTool {
     }
   }
 
-  /** Nothing breaks by that. The second half of a double click doesn't let go of it again. */
+  /** The second half of a double click doesn't let go of it again. */
   function pick(target: SeamTarget, isDouble: boolean): void {
     if (isForBroken(isDouble) || (isDouble && hasJustPicked)) return;
-    hasJustPicked = true;
-    clicked = target;
     const { select, ...state } = store.getState();
-    select(pickedAfter(index(), selectionOf(state), target) ?? NOTHING);
+    const before = selectionOf(state);
+    const next = pickedAfter(index(), before, target);
+    const seam = next && isLastEdge(index(), before, next) ? seamOf(index(), next.cut) : null;
+    if (next && seam && target.kind === 'edge') {
+      breakSeam(store, next.group, seam);
+      [justBroken, hasJustPicked, clicked] = [target.edge, false, null];
+      return;
+    }
+    [hasJustPicked, clicked] = [true, target];
+    select(next ?? NOTHING);
   }
 
   function pressOn(target: CanvasTarget, from: CanvasPointer): Press {

@@ -2,7 +2,7 @@ import { assertNever } from '../../core/brand.ts';
 import { useHighlight } from '../canvas/highlights.ts';
 import { waitingEdge } from '../canvas/joinable.ts';
 import { sceneOf } from '../canvas/scene.ts';
-import { seamOf } from '../canvas/seams.ts';
+import { isLastEdge, seamOf } from '../canvas/seams.ts';
 import { selectionOf, shownDesign } from '../store/editorState.ts';
 import { useEditor } from '../store/editorStore.ts';
 import type { Selection } from '../store/mode.ts';
@@ -32,16 +32,15 @@ function JoiningHint() {
 /** While someone says where to split a group: what that would be after a click, or what can be picked. */
 function SeamHint() {
   const { index } = useEditor((state) => sceneOf(shownDesign(state)));
-  const isPicking = useEditor((state) => selectionOf(state).kind === 'seam');
-  const next = useHighlight((now) => (now?.kind === 'seam' ? now.cut : null));
-  if (!isPicking) return null;
-  const seam = next && seamOf(index, next);
+  const selection = useEditor(selectionOf);
+  const next = useHighlight((now) => (now?.kind === 'seam' ? now : null));
+  if (selection.kind !== 'seam') return null;
+  const seam = next?.cut && seamOf(index, next.cut);
+  if (!next?.cut || !seam)
+    return <NextStep>Click more edges to cut along, or the tiles to take off.</NextStep>;
+  const isLast = isLastEdge(index, selection, { ...next, cut: next.cut });
   return (
-    <NextStep>
-      {seam
-        ? `A click makes it ${partsLabel(seam)}.`
-        : 'Click more edges to cut along, or the tiles to take off.'}
-    </NextStep>
+    <NextStep>{isLast ? 'A click takes these apart.' : `A click makes it ${partsLabel(seam)}.`}</NextStep>
   );
 }
 

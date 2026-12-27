@@ -86,6 +86,42 @@ test('another click lets go of an edge, but a double click doesn’t', async ({ 
   await expect(bar(editor)).toBeEmpty();
 });
 
+test('a click on the last edge that the seam needs breaks it, in one step', async ({ editor, page }) => {
+  await editor.openText(GRID);
+  const [side, bottom] = [
+    at((await editor.tile(0, 0)).edges, RIGHT),
+    at((await editor.tile(0, 0)).edges, BOTTOM),
+  ];
+  await click(editor, side);
+  await expect(bar(editor)).toContainText('12 and 4 tiles');
+  await page.mouse.move(bottom.x, bottom.y);
+  await expect.poll(() => red(editor)).toEqual({ solid: 2, dashed: 0 });
+  await expect(page.getByText('A click takes these apart.')).toBeVisible();
+  // The second half of a double click was meant for the same edge.
+  await page.mouse.dblclick(bottom.x, bottom.y);
+  await expect.poll(() => sizes(editor)).toEqual([1, 15]);
+  await expect(bar(editor)).toBeEmpty();
+  await editor.button('Undo').click();
+  await expect.poll(() => sizes(editor)).toEqual([16]);
+  await expect(editor.button('Undo')).toBeDisabled();
+});
+
+test('letting go of an edge breaks nothing, although the others are a whole seam', async ({ editor }) => {
+  await editor.openText(GRID);
+  const [side, bottom] = [
+    at((await editor.tile(0, 0)).edges, RIGHT),
+    at((await editor.tile(0, 0)).edges, BOTTOM),
+  ];
+  const other = await right(editor, 2, 3);
+  for (const edge of [side, other, bottom]) await click(editor, edge);
+  expect(await sizes(editor)).toEqual([16]);
+  await click(editor, other);
+  await expect(bar(editor)).toContainText('Splits the group into 15 and 1 tiles');
+  expect(await sizes(editor)).toEqual([16]);
+  await editor.button('Break').click();
+  await expect.poll(() => sizes(editor)).toEqual([1, 15]);
+});
+
 test('after an edge, clicks on tiles say what comes off', async ({ editor, page }) => {
   await editor.openText(GRID);
   await click(editor, await right(editor, 1, 2));

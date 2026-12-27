@@ -47,6 +47,18 @@ function cutAfter(index: DesignIndex, before: Cut | null, target: SeamTarget): C
   return edges.length > 0 ? { kind: 'along', edges, shape } : null;
 }
 
+/**
+ * Whether a click that leads from one to the other picks the last edge that the seam still needed. Then there is nothing left to
+ * choose. For tiles, nobody can know whether that was the last one, and letting go of something never breaks anything.
+ */
+export function isLastEdge(index: DesignIndex, before: Selection, { group, cut }: PickedSeam): boolean {
+  if (cut.kind !== 'along') return false;
+  const picked =
+    before.kind === 'seam' && before.group === group && before.cut.kind === 'along' ? before.cut.edges : [];
+  const seam = seamOf(index, cut);
+  return cut.edges.length > picked.length && seam !== null && seam.joins.length === seam.picked.length;
+}
+
 /** Whichever of its two tiles a joined edge is named by. */
 export const isSameJoin = (index: DesignIndex, a: EdgeRef, b: EdgeRef): boolean => {
   const partner = index.partner(a);

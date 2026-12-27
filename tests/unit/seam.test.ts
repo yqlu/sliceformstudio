@@ -363,6 +363,14 @@ describe.each(DESIGNS)('in %s', (name) => {
           for (const join of seam.joins) expect(partOf(join.a)).not.toBe(partOf(join.b));
         }
         const seam = seamOf(index, defined(joins[Math.floor(joins.length / 2)], 'join').a);
+        if (seam.parts.length === 2) {
+          // So whoever picks one edge after another never splits the group too early.
+          for (const left of seam.joins.slice(0, 5)) {
+            const fewer = seam.joins.filter((join) => join !== left).map(({ a }) => a);
+            const again = fewer.length > 0 ? seamOf(index, ...fewer) : null;
+            if (again) expect(again.joins.length).toBeGreaterThan(fewer.length);
+          }
+        }
         const broken = mustRun(design, { kind: 'breakSeam', edges: seam.joins.map(({ a }) => a) }, newId);
         expect(broken.groups).toHaveLength(design.groups.length + seam.parts.length - 1);
         const left = broken.groups.reduce((sum, { id }) => sum + indexDesign(broken).joins(id).length, 0);

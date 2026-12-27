@@ -2,7 +2,7 @@ import { type Ref, useImperativeHandle, useRef, useState } from 'react';
 import { HexColorPicker } from 'react-colorful';
 import { type HexColor, hexColor } from '../../core/brand.ts';
 import type { StepName } from '../store/editorState.ts';
-import { SWATCHES } from '../tracing/swatches.ts';
+import { colorName, SWATCHES } from '../tracing/swatches.ts';
 import { TextField } from '../ui/text-field.tsx';
 import { recentColors, rememberColor } from './recentColors.ts';
 import { SwatchChoice } from './SwatchChoice.tsx';
@@ -47,7 +47,7 @@ interface KeyVisit {
 /** All ways to say which color. It stays the same after a choice, so that others can be tried. */
 export function ColorPicker({ ref, color, onTry, onPick }: ColorPickerProps) {
   const [tried, setTried] = useState<HexColor | null>(null);
-  /** null while the field shows the code of the color. */
+  /** null while the field shows what the color is called. */
   const [typed, setTyped] = useState<Typed | null>(null);
   const [recent, setRecent] = useState(recentColors);
   const root = useRef<HTMLDivElement>(null);
@@ -89,6 +89,7 @@ export function ColorPicker({ ref, color, onTry, onPick }: ColorPickerProps) {
     if (!keys.current && !square.current?.matches(':hover')) tryOut(null);
   };
 
+  const shown = tried ?? color;
   const choice = { color, onTry: tryOut, onPick: (next: HexColor) => pick(next) };
   return (
     <div
@@ -127,6 +128,8 @@ export function ColorPicker({ ref, color, onTry, onPick }: ColorPickerProps) {
       </fieldset>
       {/* biome-ignore lint/a11y/noStaticElementInteractions: it only hears what happens in the field */}
       <div
+        // On a phone, the longest names only just have room, and the number at their end tells the shades apart.
+        className="pointer-coarse:max-column:[&_input]:px-1 pointer-coarse:max-column:[&_input]:tracking-tight"
         onKeyDown={({ key }) => key === 'Enter' && finishTyping()}
         onBlur={({ relatedTarget: next }) => {
           // Otherwise the picker closes, and whoever does that finishes it.
@@ -135,7 +138,7 @@ export function ColorPicker({ ref, color, onTry, onPick }: ColorPickerProps) {
       >
         <TextField
           label="Code or name"
-          value={typed?.text ?? tried ?? color ?? ''}
+          value={typed?.text ?? (shown ? colorName(shown) : '')}
           onChange={type}
           error={typed?.isFinished ? 'Type a code like #12AB9F or a name like teal.' : null}
           spellCheck={false}

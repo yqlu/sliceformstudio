@@ -31,6 +31,19 @@ test('the picker leaves the canvas in view, where each choice can be seen', asyn
   await expect(list.swatch('Teal')).toBeInViewport();
 });
 
+test('the longest names have room in the field', async ({ editor }) => {
+  const list = new ColorList(editor);
+  await openStrips(editor, 'festival_colored');
+  await list.pencil('Red').tap();
+  for (const name of ['Deep Orange 700', 'Deep Purple 300', 'Light Green 900']) {
+    await list.swatch(name).scrollIntoViewIfNeeded();
+    await list.swatch(name).tap();
+    await expect(list.field).toHaveValue(name);
+    const [text, room] = await list.field.evaluate((field) => [field.scrollWidth, field.clientWidth]);
+    expect(text, name).toBe(room);
+  }
+});
+
 test('a finger shows what the square does to the strips for as long as it is there', async ({
   editor,
   page,

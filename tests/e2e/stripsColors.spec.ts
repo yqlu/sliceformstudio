@@ -579,8 +579,9 @@ test.describe('the color of a card', () => {
     await list.swatch('Teal').hover();
     await expect.poll(() => list.pointedOut()).toEqual(red);
     await expect.poll(() => list.colorOf(at(red, 0))).toBe(TEAL);
-    await expect(list.field).toHaveValue('#009688');
+    await expect(list.field).toHaveValue('Teal');
     await list.field.hover();
+    await expect(list.field).toHaveValue('Red');
     await expect.poll(() => list.pointedOut()).toEqual([]);
     await expect.poll(() => stripsOf(editor)).toEqual(before);
 
@@ -813,7 +814,7 @@ test.describe('the picker', () => {
     await list.field.fill('pink');
     await page.keyboard.press('Enter');
     await expect(mistake).toHaveCount(0);
-    await expect(list.field).toHaveValue('#E91E63');
+    await expect(list.field).toHaveValue('Pink');
   });
 
   test('gives a typed color to strips once someone goes on, and not on the way there', async ({

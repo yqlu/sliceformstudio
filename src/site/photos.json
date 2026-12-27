@@ -1,7 +1,7 @@
 {
   "gallery/medallion": { "width": 1220, "height": 949, "widths": [640, 1000, 1220] },
   "gallery/wreath": { "width": 2014, "height": 1481, "widths": [640, 1000, 1500, 2014] },
-  "gallery/pentille": { "width": 744, "height": 740, "widths": [640, 744] },
+  "gallery/pentille": { "width": 1200, "height": 1084, "widths": [640, 1000, 1200] },
   "gallery/garden": { "width": 744, "height": 740, "widths": [640, 744] },
   "gallery/hibiscus": { "width": 810, "height": 740, "widths": [640, 810] },
   "gallery/constellation_i": { "width": 744, "height": 740, "widths": [640, 744] },

@@ -69,7 +69,7 @@ export const CATEGORIES: readonly Category[] = [
         year: 2015,
         description: 'Hexagons and triangles',
         shows: 'A flat mesh of thin red and blue strips with six-sided openings, seen from above',
-        ...inOldPicture('pentille', 759),
+        photo: 'gallery/pentille.jpg',
       },
       {
         id: 'garden',

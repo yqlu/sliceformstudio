@@ -46,6 +46,7 @@ Other documents go deeper: `strip-drawing.md` for how strips are drawn, `paint-r
 - The group of the edge that was picked first goes to the other one. With "Join edges without moving tiles", nothing moves, and the edges are only linked.
 - Tiles that snap together or apart move there in 250 ms. The design changes at once, and only the drawing is behind. So another press, undo or any other change ends the motion.
 - Nothing moves like that for undo, for links, or if the system asks for less motion.
+- A new join under the mouse stays green for 500 ms and counts as a part of its tile, because a click in that time is the second half of a double click. After that it is a join like any other, also if the mouse hasn't moved: it turns red, and a click breaks it. If the mouse leaves it and comes back, that is so at once. A click breaks whatever is red, however soon it comes after another one.
 - Breaking detaches as little as possible, and what would come off is red before the click.
 
 ### Other things that hold everywhere

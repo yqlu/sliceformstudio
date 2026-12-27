@@ -78,6 +78,41 @@ async function placeOf(target: Place | Locator): Promise<Place> {
   return { x: x + width / 2, y: y + height / 2 };
 }
 
+/**
+ * Everything that the app does so many ms after something else waits for as many ms of the clip. By the clock, it would come at
+ * another picture each time, and the clip would never be the same file.
+ */
+export function waitForPictures(delay: number): void {
+  const { setTimeout: start, clearTimeout: stop } = window;
+  const waiting = new Map<number, { left: number; readonly run: () => void }>();
+  const isFor = (run: TimerHandler, ms: number | undefined): run is () => void =>
+    ms === delay && typeof run === 'function';
+  window.setTimeout = ((run: TimerHandler, ms?: number, ...rest: unknown[]) => {
+    if (!isFor(run, ms)) return start(run, ms, ...rest);
+    // For an id that no other timer has.
+    const id = start(() => {});
+    waiting.set(id, { left: delay, run });
+    return id;
+  }) as typeof window.setTimeout;
+  window.clearTimeout = (id) => {
+    if (typeof id === 'number') waiting.delete(id);
+    stop(id);
+  };
+  addEventListener('clip-picture', (event) => {
+    for (const [id, timer] of waiting) {
+      timer.left -= (event as CustomEvent<number>).detail;
+      if (timer.left > 0) continue;
+      waiting.delete(id);
+      timer.run();
+    }
+  });
+}
+/** Before each picture of a clip. */
+export const nextPicture = (page: Page): Promise<void> =>
+  page.evaluate((ms) => {
+    dispatchEvent(new CustomEvent('clip-picture', { detail: ms }));
+  }, 1000 / PICTURES_PER_SECOND);
+
 /** Pictures of a window have no mouse in them, so the page of a clip gets one. It is smaller while it is pressed. */
 export function showMouse(): void {
   addEventListener('DOMContentLoaded', () => {

@@ -8,7 +8,7 @@ import type { CanvasPointer, CanvasTool, Cursor, Drag, Press } from './tool.ts';
 import type { Viewport } from './Viewport.ts';
 
 /** ms between the two clicks of a double click. */
-const DOUBLE_CLICK = 500;
+export const DOUBLE_CLICK = 500;
 
 /** The mouse button with the wheel. */
 const MIDDLE = 1;
@@ -204,9 +204,13 @@ export class PointerInput {
       // A quick move that leaves the canvas at once is only heard here.
       else if (isSamePlace(active.from.event, event)) active.press.click?.(this.#isDoubleClick(event));
     } else {
-      this.#lastElsewhere = this.#isInCanvas(event) ? null : event;
-      // It began beside the canvas.
-      if (!this.#isPanning) return;
+      const isHere = this.#isInCanvas(event);
+      this.#lastElsewhere = isHere ? null : event;
+      // It began beside the canvas, and what it does there is still to come. So nothing is marked yet.
+      if (!this.#isPanning) {
+        if (isHere && event.pointerType !== 'touch') this.#resting = event;
+        return;
+      }
     }
     this.#isPanning = false;
     // What is under the mouse can be something else now.

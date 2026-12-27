@@ -28,7 +28,7 @@ interface Look {
   readonly joinTo: EdgeRef | null;
   /** The waiting edge can't be joined to the edge that is the target. */
   readonly isMisfit: boolean;
-  /** A click has just joined the edge that is there, and it doesn't react yet. The target is its tile. */
+  /** The edge that is there has just been joined, and doesn't react yet. The target is its tile. */
   readonly isNewJoin: boolean;
 }
 
@@ -53,8 +53,9 @@ export function tilesTool(store: EditorStore): CanvasTool {
     // The second half of a double click was meant for what the first one broke, and there can be a free edge now, or another
     // join.
     if (broken && !index().partner(broken)) return;
-    // Somebody was quick enough to undo that, so this is a click like any other.
-    const isSecondHalf = isDouble && !broken;
+    // Somebody was quick enough to undo that, so this is a click like any other. The mouse sees in red what it breaks, and a new
+    // join looks after itself. A finger that taps twice hasn't seen anything yet.
+    const isTooSoon = precision === 'coarse' && isDouble && !broken;
     const { select, switches, ...state } = store.getState();
     const selection = selectionOf(state);
     const waiting = waitingEdge(selection);
@@ -68,7 +69,7 @@ export function tilesTool(store: EditorStore): CanvasTool {
     } else if (precision === 'coarse' && !isTouched(edge, selection)) {
       // The mouse shows beforehand what a click is going to break, and a finger can't.
       select({ kind: 'join', edge });
-    } else if (!isSecondHalf) {
+    } else if (!isTooSoon) {
       breakEdge(store, edge);
       justBroken = edge;
     }

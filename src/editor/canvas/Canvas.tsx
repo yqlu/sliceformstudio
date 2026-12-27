@@ -5,6 +5,7 @@ import { type EditorState, pickedStripOf, shownDesign } from '../store/editorSta
 import { editorStore, useEditor } from '../store/editorStore.ts';
 import { shownStrips } from '../tracing/shownStrips.ts';
 import { GroupDrawing, StrandDefinitions } from './GroupDrawing.tsx';
+import { whenJoinReacts } from './justJoined.ts';
 import { play, useMotion } from './motion.ts';
 import { offerJoins } from './offerJoins.ts';
 import { PointerInput } from './PointerInput.ts';
@@ -74,8 +75,10 @@ export function Canvas() {
       if (state.brush !== before.brush || hasOtherLines(state, before) || hasOtherCrop(state, before))
         input.lookAgain();
     });
+    const stopWaiting = whenJoinReacts(() => input.lookAgain());
     return () => {
       unsubscribe();
+      stopWaiting();
       setCurrentViewport(null);
       input.destroy();
       viewport.destroy();

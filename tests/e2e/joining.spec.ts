@@ -1,8 +1,20 @@
 import { edgeIndex, groupId, tileId } from '../../src/core/brand.ts';
 import { DECAGON, designText, place, RECTANGLE, SQUARE, TRIANGLE } from './support/designs.ts';
-import type { EditorPage } from './support/editorPage.ts';
+import type { EditorPage, Place } from './support/editorPage.ts';
 import { expect, test } from './support/test.ts';
-import { ACCENT, at, beyond, card, far, marks, middlesOf, moved, RED, shifted } from './support/tileParts.ts';
+import {
+  ACCENT,
+  at,
+  beyond,
+  card,
+  drawnOn,
+  far,
+  marks,
+  middlesOf,
+  moved,
+  RED,
+  shifted,
+} from './support/tileParts.ts';
 
 /** A square on the left and a turned decagon on the right, with room between them. */
 const APART = designText([SQUARE, DECAGON], place(SQUARE, 0, 0, 20), place(DECAGON, 260, 40, 7));
@@ -121,27 +133,117 @@ for (const [name, isPlanar, isSelected] of [
   });
 }
 
-test('a new join stays as it is until the mouse has left it once', async ({ editor, page }) => {
-  await editor.openText(APART);
-  const [square, decagon] = [await editor.tile(0), await editor.tile(1)];
-  const target = at(decagon.edges, 5);
-  await page.mouse.click(at(square.edges, 1).x, at(square.edges, 1).y);
-  await page.mouse.click(target.x, target.y);
-  expect(await sizes(editor)).toEqual([2]);
-  const isRed = async () => (await marks(editor)).some(({ color }) => color === RED);
-  expect(await isRed()).toBe(false);
-  // Later than a double click.
-  await page.waitForTimeout(600);
-  await page.mouse.click(target.x, target.y);
-  await page.mouse.move(target.x + 2, target.y);
-  expect(await sizes(editor)).toEqual([2]);
-  expect(await isRed()).toBe(false);
-  await page.mouse.move(decagon.middle.x, decagon.middle.y);
-  await page.mouse.move(target.x, target.y);
-  expect(await isRed()).toBe(true);
-  await page.waitForTimeout(600);
-  await page.mouse.click(target.x, target.y);
-  expect(await sizes(editor)).toEqual([1, 1]);
+/** ms from letting go of the mouse until something turns red. The page measures it, because a busy computer asks too late. */
+async function watchRed({ page }: EditorPage): Promise<() => Promise<number>> {
+  await page.evaluate(() => {
+    let since = 0;
+    addEventListener(
+      'pointerup',
+      () => {
+        since = performance.now();
+        delete document.body.dataset.redAfter;
+      },
+      true,
+    );
+    new MutationObserver(() => {
+      const isRed = document.querySelector('[data-canvas] .stroke-edge-break') !== null;
+      if (isRed) document.body.dataset.redAfter ??= String(performance.now() - since);
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+  return () => page.evaluate(() => Number(document.body.dataset.redAfter));
+}
+/** Less than 500, because clocks in browsers are rounded. */
+const QUIET = 490;
+
+const isRed = async (editor: EditorPage) => (await marks(editor)).some(({ color }) => color === RED);
+
+test.describe('a new join turns red under a mouse that nobody moves, and a click there breaks it', () => {
+  for (const [name, join] of [
+    [
+      'after a click',
+      async (editor: EditorPage, target: Place) => {
+        const { x, y } = at((await editor.tileWith(4)).edges, 1);
+        await editor.page.mouse.click(x, y);
+        await editor.page.mouse.click(target.x, target.y);
+      },
+    ],
+    [
+      'after a drag',
+      async (editor: EditorPage, target: Place) =>
+        editor.drag(at((await editor.tileWith(4)).edges, 1), target),
+    ],
+    [
+      'after a drag from the palette',
+      async (editor: EditorPage, target: Place) =>
+        editor.drag(at((await drawnOn(card(editor, 'Square'))).edges, 0), target),
+    ],
+  ] as const) {
+    test(name, async ({ editor, page }) => {
+      await editor.openText(APART);
+      const tiles = (await editor.groups()).flat().length;
+      const redAfter = await watchRed(editor);
+      await join(editor, at((await editor.tileWith(10)).edges, 5));
+      await expect.poll(async () => (await sizes(editor)).toSorted().at(-1)).toBe(2);
+      const joined = (await editor.groups()).flat().length;
+      expect(joined).toBe(name.includes('palette') ? tiles + 1 : tiles);
+      await expect.poll(() => isRed(editor)).toBe(true);
+      expect(await redAfter()).toBeGreaterThan(QUIET);
+      await page.mouse.down();
+      await page.mouse.up();
+      await expect.poll(async () => Math.max(...(await sizes(editor)))).toBe(1);
+      // Nothing was lost on the way.
+      expect((await editor.groups()).flat()).toHaveLength(joined);
+    });
+  }
+
+  test('or sooner, once the mouse has left it and come back', async ({ editor, page }) => {
+    await editor.openText(APART);
+    const [square, decagon] = [await editor.tile(0), await editor.tile(1)];
+    const target = at(decagon.edges, 5);
+    await page.mouse.click(at(square.edges, 1).x, at(square.edges, 1).y);
+    await page.mouse.click(target.x, target.y);
+    await page.mouse.move(decagon.middle.x, decagon.middle.y);
+    await page.mouse.move(target.x, target.y);
+    expect(await isRed(editor)).toBe(true);
+    // Within the time of a double click, but what is red breaks.
+    await page.mouse.down();
+    await page.mouse.up();
+    expect(await sizes(editor)).toEqual([1, 1]);
+  });
+
+  test('also if somebody has clicked there before it was red', async ({ editor, page }) => {
+    await editor.openText(APART);
+    const [square, decagon] = [await editor.tile(0), await editor.tile(1)];
+    const target = at(decagon.edges, 5);
+    await page.mouse.click(at(square.edges, 1).x, at(square.edges, 1).y);
+    await page.mouse.click(target.x, target.y);
+    // All in the page, so that the second click comes at once after the red.
+    await editor.canvas.evaluate((canvas, { x, y }) => {
+      const click = () => {
+        for (const type of ['pointerdown', 'pointerup'])
+          canvas.dispatchEvent(
+            new PointerEvent(type, {
+              bubbles: true,
+              clientX: x,
+              clientY: y,
+              pointerId: 1,
+              pointerType: 'mouse',
+              buttons: type === 'pointerdown' ? 1 : 0,
+            }),
+          );
+      };
+      return new Promise<void>((resolve) => {
+        new MutationObserver((_, observer) => {
+          if (!canvas.querySelector('.stroke-edge-break')) return;
+          observer.disconnect();
+          click();
+          resolve();
+        }).observe(canvas, { childList: true, subtree: true });
+        setTimeout(click, 200);
+      });
+    }, target);
+    await expect.poll(() => sizes(editor)).toEqual([1, 1]);
+  });
 });
 
 test('after undoing a join, a click in the same place picks the edge again', async ({ editor, page }) => {
@@ -166,6 +268,9 @@ test('a double click on the second edge joins, and opens no motif', async ({ edi
   expect(await sizes(editor)).toEqual([2]);
   await page.waitForTimeout(300);
   await expect(page.getByRole('region', { name: /^(Square|Decagon)$/ })).toBeHidden();
+  // Only what comes later breaks it.
+  await expect.poll(() => isRed(editor)).toBe(true);
+  expect(await sizes(editor)).toEqual([2]);
 });
 
 test('an edge that is let go somewhere else has only moved its group', async ({ editor, page }) => {
@@ -563,7 +668,7 @@ test.describe('joining edges without moving tiles', () => {
     await expect(bar(editor)).toContainText('Pick one of the marked edges');
   });
 
-  test('a link made by dragging stays as it is until the mouse has left it once', async ({
+  test('a link made by dragging turns red under a mouse that nobody moves, and a click takes it away', async ({
     editor,
     page,
   }) => {
@@ -572,17 +677,14 @@ test.describe('joining edges without moving tiles', () => {
     await page.keyboard.press('Escape');
     const [square, decagon] = [await editor.tileWith(4), await editor.tileWith(10)];
     const end = shifted(at(decagon.edges, 5), { x: -8, y: 4 });
+    const redAfter = await watchRed(editor);
     await editor.drag(at(square.edges, 1), end);
-    const isRed = async () => (await marks(editor)).some(({ color }) => color === RED);
     await expect(editor.button('Undo')).toBeEnabled();
-    await page.mouse.move(end.x - 1, end.y);
-    expect(await isRed()).toBe(false);
-    // Later than a double click.
-    await page.waitForTimeout(600);
-    await page.mouse.click(end.x, end.y);
-    await page.mouse.move(square.middle.x, square.middle.y);
-    await page.mouse.move(end.x, end.y);
-    expect(await isRed()).toBe(true);
+    await expect.poll(() => isRed(editor)).toBe(true);
+    expect(await redAfter()).toBeGreaterThan(QUIET);
+    await page.mouse.down();
+    await page.mouse.up();
+    await expect(editor.canvas.locator('.stroke-edge-joined path:last-child[d]:not([d=""])')).toHaveCount(0);
   });
 
   test('a linked group moves alone, and its copy takes the other along', async ({ editor, page }) => {

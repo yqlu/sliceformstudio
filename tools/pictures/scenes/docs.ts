@@ -98,14 +98,12 @@ export const SCENES: readonly Scene[] = [
       await hand.click(mostRight(await edgesOf(4)));
       await hand.wait(0.3);
       await hand.click(nearest(await edgesOf(6), shifted(middle, { x: -60, y: -40 })));
-      await hand.wait(0.6);
-      // or one edge dragged onto the other.
+      // or one edge dragged onto the other. Under a mouse that stays there, a new join would turn red.
       await hand.drag(
         mostRight(await edgesOf(3)),
         nearest(await edgesOf(6), shifted(middle, { y: 80 })),
         1.4,
       );
-      await hand.wait(0.6);
       const joined = nearest(await edgesOf(6), nearest(await edgesOf(4), middle));
       await hand.moveTo(joined, 0.8);
       await hand.wait(0.6);

@@ -10,10 +10,11 @@ import { dirname } from 'node:path';
 import { type Browser, chromium } from '@playwright/test';
 import { dev } from 'astro';
 import sharp from 'sharp';
+import { DOUBLE_CLICK } from '../../src/editor/canvas/PointerInput.ts';
 import { MODES, type Mode, nameIn } from '../../src/site/modes.ts';
 import { EditorPage } from '../../tests/e2e/support/editorPage.ts';
 import { film } from './film.ts';
-import { Hand, showMouse } from './hand.ts';
+import { Hand, nextPicture, showMouse, waitForPictures } from './hand.ts';
 import { type Box, boxOf, type Scene } from './scene.ts';
 import { isDrawn, watch } from './settled.ts';
 
@@ -46,7 +47,11 @@ async function play({ scene, mode, name }: Taking, browser: Browser, baseURL: st
     // Everything is at its place at once.
     reducedMotion: 'reduce',
   });
-  if (scene.clip) await context.addInitScript(showMouse);
+  if (scene.clip) {
+    await context.addInitScript(showMouse);
+    // A new join takes that long to react.
+    await context.addInitScript(waitForPictures, DOUBLE_CLICK);
+  }
   const page = await context.newPage();
   const isSettled = watch(page);
   const editor = new EditorPage(page);
@@ -65,6 +70,7 @@ async function play({ scene, mode, name }: Taking, browser: Browser, baseURL: st
   if (scene.clip) {
     const clip = film(`${file}.webm`);
     const hand = new Hand(page, async () => {
+      await nextPicture(page);
       await isDrawn(page);
       await clip.add(await page.screenshot({ clip: part, type: 'jpeg', quality: 95 }));
     });

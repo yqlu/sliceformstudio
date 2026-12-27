@@ -55,7 +55,6 @@ export const SCENES: readonly Scene[] = [
     clip: async (hand, editor) => {
       const corner = at(await firstColumn(editor), 0);
       await addColumn(editor, hand);
-      await hand.wait(0.6);
       // The new octagon at the top comes off and is put back.
       await hand.moveTo(edgeTowards(corner, 180));
       await hand.wait(0.6);

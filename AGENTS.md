@@ -16,7 +16,7 @@ An editor for paper strip sliceforms: people put tiles with motifs together, see
 
 The rules in there are decisions. If a task needs another rule, say so and ask. If behavior depends on many cases and has no rules yet, write those first, short and without exceptions, and then the code and a test for each.
 
-Before you add a way to click, drag or select, look whether there is one for the same thing already, and what the tables in `docs/editor.md` say was tried before. Then show a prototype that can be clicked, and wait for a yes.
+Before you add a way to click, drag or select, look whether there is one for the same thing already. Then show a prototype that can be clicked, and wait for a yes.
 
 ## Where things are
 

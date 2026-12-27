@@ -86,19 +86,6 @@ A click on a joined edge selects it. It only does more if there is nothing to ch
 10. Links are no part of a seam, nor of the border around tiles. They stay.
 11. Mouse and fingers do the same. A finger can't hover, but it sees the seam before anything breaks.
 
-**What was tried or thought about, and why it isn't so:**
-
-| Instead | Why not |
-|---|---|
-| Shift for picking edges, or a mode for splitting | Nobody would guess the key, and a mode needs a way in and a way out. Shift is there for tiles, where it means what it means everywhere: one more |
-| Tiles that can be picked for a seam too, in red | Then there are two ways to take off a tile, and a click on a tile means something else while a seam is there. Whoever wanted a second edge had to cross tiles, and the seam disappeared on each of them |
-| Every click on a tile selects one more | People click tiles all the time to get at a group or a motif, so tiles would pile up |
-| No buttons for the group while several tiles are selected | Not needed once each part of the bar has a name. "Delete" next to "Group of 25 tiles" is clear |
-| Selected tiles of several groups | Every button for the group would be about several groups at once |
-| Circles where a seam could still change | Solid and dashed say it already |
-| The smallest piece as the first suggestion | It was compared with a cut straight across in a simulation on 167 designs, with someone who always picks the best edge. For pieces of two or three tiles, it makes no difference, and any number of tiles comes off by selecting them. But a cut across takes one edge like this instead of two |
-| Pieces that are enclosed stay where they are when they come off | Then nobody sees that something has happened |
-
 ### Other things that hold everywhere
 
 - One action is one undo step, also if it takes several commands. A drag is one step when it ends, and so are quick repeats of the same key.

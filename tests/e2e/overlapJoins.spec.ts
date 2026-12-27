@@ -1,6 +1,7 @@
 import { edgeIndex, tileId } from '../../src/core/brand.ts';
 import type { Command } from '../../src/core/commands/command.ts';
-import { designText, NONAGON, OCTADECAGON, place, STAR } from './support/designs.ts';
+import { typedTileDef } from '../../src/core/typed/newTileDef.ts';
+import { designText, NONAGON, OCTADECAGON, place, STAR, TRIANGLE } from './support/designs.ts';
 import type { EditorPage, Place } from './support/editorPage.ts';
 import { expect, test } from './support/test.ts';
 import { at, card, drawnOn, far, marks, middlesOf, shifted } from './support/tileParts.ts';
@@ -124,4 +125,16 @@ test('“Let tiles overlap” offers all of them', async ({ editor, page }) => {
   const edge = at(gap, 0);
   await page.mouse.click(edge.x, edge.y);
   await expect.poll(async () => (await editor.groups()).flat().length).toBe(5);
+});
+
+test('a tile that is thousands of times as long as the others does no harm', async ({ editor, page }) => {
+  const long = typedTileDef({ lengths: '[5000,1,5000,1]', angles: '' }, () => 'long');
+  if (!long.ok) throw new Error('It can’t be typed');
+  await editor.openText(designText([TRIANGLE, long.value], place(TRIANGLE, 0, 0)));
+  const edge = at((await editor.tile(0)).edges, 0);
+  await page.mouse.click(edge.x, edge.y);
+  await expect(bar(editor)).toContainText('No compatible edge on the canvas found');
+  // Its two short sides fit.
+  const fitting = card(editor, '4-sided tile').locator('svg path[class*="stroke-accent"]');
+  await expect(fitting).toHaveCount(2);
 });

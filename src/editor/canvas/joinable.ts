@@ -133,10 +133,11 @@ class Search {
 
   goOn(ms: number): Fitting {
     const until = performance.now() + ms;
-    while (this.#rest.length > 0 && performance.now() < until) {
+    // At least one each time, however slow the computer is.
+    do {
       const edge = this.#rest.pop();
       if (edge) this.problemWith(edge);
-    }
+    } while (this.#rest.length > 0 && performance.now() < until);
     const isKnownToFit = ({ ref }: PlacedEdge) => this.#problems.get(edgeKey(ref)) === null;
     const problems = [...this.#problems.values()].flatMap((problem) => problem?.kind ?? []);
     this.#fitting = {

@@ -49,7 +49,7 @@ What this changes:
 
 ## Exact and measured groups
 
-A group is exact as a whole or not at all. If one tile has no exact shape, or tiles only nearly fit, the whole group is **measured**: its tiles have decimals and it lists its joins. Everything works for both kinds. `DesignIndex` hides the difference, so code that isn't about exactness never has to ask which one it is.
+A group is exact as a whole or not at all. If one tile has no exact shape, or tiles only nearly fit, the whole group is **measured**: its tiles have decimals and it lists its joins. Everything works for both kinds, but that tiles would overlap is only noticed between exact groups. `DesignIndex` hides the difference, so code that isn't about exactness never has to ask which one it is.
 
 Where groups lie on the canvas is always a decimal, because people put them there by hand. Only places within a group are exact.
 

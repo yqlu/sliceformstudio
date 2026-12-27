@@ -6,7 +6,6 @@ import type { PlacedTile } from '../model/designIndex.ts';
 import { shapeEdges, shapeVertices } from '../model/shape.ts';
 import type { TileShape } from '../model/tile.ts';
 import { edgeEnds, finishStrands, type Strand } from '../pattern/strand.ts';
-import { APART } from '../tolerances.ts';
 import { cutStrand, isInside } from './cutStrand.ts';
 
 /** The polygon that cuts a group right now. null if there is none or it is turned off. */
@@ -21,7 +20,6 @@ export const reaches = (crop: Polygon<'group'>, { def, toGroup }: PlacedTile): b
   overlap(
     shapeVertices(def.shape).map((vertex) => apply(toGroup, vertex)),
     crop.toReversed(),
-    APART,
   );
 
 /**

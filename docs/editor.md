@@ -46,7 +46,7 @@ Other documents go deeper: `strip-drawing.md` for how strips are drawn, `paint-r
 - The group of the edge that was picked first goes to the other one. With "Join edges without moving tiles", nothing moves, and the edges are only linked.
 - Two edges can be joined if they are equally long and no tile of one group would then overlap a tile of the other. Only such edges are marked, and a click on another one says why it can't be joined. Tiles overlap if a point of one is more than 1 px inside the other. What overlaps within a group already doesn't matter, and neither do other groups.
 - Overlaps are only looked for between exact groups. In measured ones, rounding errors add up to several px, and nobody could tell them from an overlap. There, only the length counts.
-- "Let tiles overlap" turns that off, for tilings that wind around more than once. "Join edges without moving tiles" never asks, because where linked tiles lie means nothing.
+- "Let tiles overlap" turns that off, for tilings that wind around more than once. Linking two edges never asks, because where linked tiles lie means nothing.
 - Edges are marked at once. Only between groups with extremely long outlines, they come bit by bit, the nearest ones first. A click or a drop never waits for that: whether two edges can be joined is known right away.
 - Tiles that snap together or apart move there in 250 ms. The design changes at once, and only the drawing is behind. So another press, undo or any other change ends the motion.
 - Nothing moves like that for undo, for links, or if the system asks for less motion.

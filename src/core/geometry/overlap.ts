@@ -1,49 +1,59 @@
-import { SIDE_BY_SIDE } from '../tolerances.ts';
+import { APART } from '../tolerances.ts';
 import { contains, type Polygon, polygonEdges } from './polygon.ts';
 import type { Point, Space } from './space.ts';
 import { add, cross, direction, dot, type Line, norm, scale, subtract } from './vector.ts';
 
+/** px. A point of one tile that is deeper than this in another one is more than a rounding error. */
+const DEPTH = APART;
+
 /**
- * Whether two polygons cover a common area, and don't just touch: a point of one of them is more than `depth` px inside the other.
- * Both list their vertices clockwise on the screen.
+ * Whether two polygons cover a common area, and don't just touch: a point of one of them is more than a pixel inside the other.
+ * With a wider `stripe`, they may share one as wide as that along an edge that is between them. Both list their vertices
+ * clockwise on the screen.
  */
-export function overlap<S extends Space>(
-  a: Polygon<S>,
-  b: Polygon<S>,
-  depth: number = SIDE_BY_SIDE,
-): boolean {
-  const [edgesOfA, edgesOfB] = [polygonEdges(a), polygonEdges(b)];
+export function overlap<S extends Space>(a: Polygon<S>, b: Polygon<S>, stripe: number = APART): boolean {
+  const [edgesOfA, edgesOfB] = [edgesOf(a), edgesOf(b)];
   // Most neighbours have a line between them, and that is found quickly.
   if (
-    edgesOfA.some((edge) => separates(edge, a, b, depth)) ||
-    edgesOfB.some((edge) => separates(edge, b, a, depth))
+    edgesOfA.some((edge) => separates(edge, a, b, stripe)) ||
+    edgesOfB.some((edge) => separates(edge, b, a, stripe))
   )
     return false;
   return (
-    edgesOfA.some((edge) => pointInside(edge, b, edgesOfB, depth) !== null) ||
-    edgesOfB.some((edge) => pointInside(edge, a, edgesOfA, depth) !== null) ||
+    edgesOfA.some((edge) => pointInside(edge, b, edgesOfB) !== null) ||
+    edgesOfB.some((edge) => pointInside(edge, a, edgesOfA) !== null) ||
     // No border runs through the inside of the other one, so that is covered as a whole or not at all.
-    edgesOfB.some((edge) => {
-      const inner = pointInside(movedInwards(edge, 1.01 * depth), b, edgesOfB, depth);
-      return inner !== null && contains(a, inner);
-    })
+    innerPoints(b, edgesOfB).some((point) => contains(a, point)) ||
+    innerPoints(a, edgesOfA).some((point) => contains(b, point))
   );
 }
 
-/**
- * Whether the line of an edge has its own polygon on the inner side and the other one on the outer side. Each may reach half the
- * depth over it, because what they share then lies in a stripe that is too narrow.
- */
+/** Whether no point of a polygon is more than a pixel away from its border. */
+export const isSliver = (polygon: Polygon<Space>): boolean =>
+  innerPoints(polygon, edgesOf(polygon)).length === 0;
+
+/** A side can be typed so short that its ends are rounded to the same place. It has no direction, and says nothing. */
+const edgesOf = <S extends Space>(polygon: Polygon<S>): readonly Line<S>[] =>
+  polygonEdges(polygon).filter((edge) => norm(direction(edge)) > 0);
+
+/** At least one in each part of a polygon that is more than a pixel away from the border. */
+const innerPoints = <S extends Space>(polygon: Polygon<S>, edges: readonly Line<S>[]): readonly Point<S>[] =>
+  // Just as far inside as the depth, a line would be on the limit itself.
+  edges.flatMap((edge) => pointInside(movedInwards(edge, 1.01 * DEPTH), polygon, edges) ?? []);
+
+/** Whether the line of an edge has its own polygon on one side and the other one on the other, but for a stripe along it. */
 function separates<S extends Space>(
   edge: Line<S>,
   own: Polygon<S>,
   other: Polygon<S>,
-  depth: number,
+  stripe: number,
 ): boolean {
   const along = direction(edge);
-  const slack = (norm(along) * depth) / 2;
+  const width = stripe * norm(along);
   const side = (point: Point<S>) => cross(along, subtract(point, edge[0]));
-  return other.every((point) => side(point) <= slack) && own.every((point) => side(point) >= -slack);
+  // The edge itself is at 0. Most of the time, a corner of the other one says no right away.
+  if (other.some((point) => side(point) > width)) return false;
+  return Math.max(...other.map(side)) - Math.min(...own.map(side)) <= width;
 }
 
 function movedInwards<S extends Space>(edge: Line<S>, by: number): Line<S> {
@@ -60,10 +70,9 @@ function pointInside<S extends Space>(
   line: Line<S>,
   polygon: Polygon<S>,
   edges: readonly Line<S>[],
-  depth: number,
 ): Point<S> | null {
   const nearBorder = edges
-    .flatMap((edge) => [nearCorner(line, edge[0], depth), nearEdge(line, edge, depth)])
+    .flatMap((edge) => [nearCorner(line, edge[0]), nearEdge(line, edge)])
     .filter((stretch) => stretch !== null)
     .sort((one, other) => one[0] - other[0]);
   // What is left between those is inside as a whole or outside as a whole.
@@ -79,22 +88,22 @@ function pointInside<S extends Space>(
 }
 
 /** The stretch of a line that is near a corner. */
-function nearCorner<S extends Space>(line: Line<S>, corner: Point<S>, reach: number): Stretch | null {
+function nearCorner<S extends Space>(line: Line<S>, corner: Point<S>): Stretch | null {
   const along = direction(line);
   const toStart = subtract(line[0], corner);
   const length2 = dot(along, along);
   const middle = -dot(toStart, along) / length2;
-  const half2 = middle * middle - (dot(toStart, toStart) - reach * reach) / length2;
+  const half2 = middle * middle - (dot(toStart, toStart) - DEPTH * DEPTH) / length2;
   return half2 > 0 ? onLine(middle - Math.sqrt(half2), middle + Math.sqrt(half2)) : null;
 }
 
 /** The stretch of a line that is beside an edge and near it. */
-function nearEdge<S extends Space>(line: Line<S>, edge: Line<S>, reach: number): Stretch | null {
+function nearEdge<S extends Space>(line: Line<S>, edge: Line<S>): Stretch | null {
   const [along, side] = [direction(line), direction(edge)];
   const start = subtract(line[0], edge[0]);
   const length = norm(side);
   const beside = whenBetween(dot(start, side), dot(along, side), 0, length * length);
-  const near = whenBetween(cross(side, start), cross(side, along), -reach * length, reach * length);
+  const near = whenBetween(cross(side, start), cross(side, along), -DEPTH * length, DEPTH * length);
   return beside && near && onLine(Math.max(beside[0], near[0]), Math.min(beside[1], near[1]));
 }
 

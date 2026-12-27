@@ -5,13 +5,11 @@ import { defined, edgeIndex, groupId, tileDefId, tileId } from '../../src/core/b
 import type { Command } from '../../src/core/commands/command.ts';
 import { freeEdges, type PlacedEdge } from '../../src/core/commands/edges.ts';
 import { joinProblem } from '../../src/core/commands/joinEdges.ts';
-import { ringOf } from '../../src/core/exact/cyclotomicRing.ts';
-import { rotationStep } from '../../src/core/exact/ring.ts';
 import { ontoEdge } from '../../src/core/geometry/fit.ts';
 import { overlap } from '../../src/core/geometry/overlap.ts';
 import { type Affine, apply, compose, identity, translation } from '../../src/core/geometry/space.ts';
 import { distance, midpoint } from '../../src/core/geometry/vector.ts';
-import { type Design, type EdgeRef, EMPTY_DESIGN, type ExactGroup } from '../../src/core/model/design.ts';
+import { type Design, type EdgeRef, EMPTY_DESIGN } from '../../src/core/model/design.ts';
 import { DesignIndex, indexDesign, type PlacedTile } from '../../src/core/model/designIndex.ts';
 import { shapeEdges, shapeVertices } from '../../src/core/model/shape.ts';
 import type { TileDef } from '../../src/core/model/tile.ts';
@@ -19,15 +17,14 @@ import { APART } from '../../src/core/tolerances.ts';
 import { regularTileDef, typedTileDef } from '../../src/core/typed/newTileDef.ts';
 import { mustRun, run } from '../support/commands.ts';
 import { idSource } from '../support/compare.ts';
-import { sizeOf } from '../support/exact.ts';
 import { EXACT_TILES, nat, pick } from '../support/randomCommands.ts';
+import { type Cell, SQUARE, squares } from '../support/squares.ts';
 
 function made(result: { ok: true; value: TileDef } | { ok: false; error: unknown }): TileDef {
   if (!result.ok) throw new Error(JSON.stringify(result.error));
   return result.value;
 }
 const newId = idSource('new');
-const SQUARE = defined(EXACT_TILES[1], 'square');
 const [NONAGON, OCTADECAGON] = [made(regularTileDef(9, newId)), made(regularTileDef(18, newId))];
 /** What is left between two of each. Every other corner is a tip, and the ones in between are not all the same. */
 const STAR = made(typedTileDef({ lengths: '', angles: '[60,200,60,220,60,200,60,220]' }, newId));
@@ -41,25 +38,6 @@ const freeIn = (design: Design, g: number): readonly PlacedEdge[] => {
   return freeEdges(index, index.tiles(defined(design.groups[g], 'group').id));
 };
 
-type Cell = readonly [x: number, y: number];
-/** A group of squares at whole places. */
-function squares(name: string, cells: readonly Cell[]): ExactGroup {
-  const size = sizeOf(2);
-  const ring = ringOf(size.order);
-  return {
-    kind: 'exact',
-    id: groupId(name),
-    ring: size,
-    toCanvas: identity(),
-    crop: null,
-    tiles: cells.map(([x, y], i) => ({
-      id: tileId(`${name}/${i}`),
-      def: SQUARE.id,
-      rotation: rotationStep(0, size.order),
-      vertex0: ring.add(ring.times(ring.power(0), x), ring.times(ring.power(1), y)),
-    })),
-  };
-}
 const middleOf = ({ toGroup }: PlacedTile) => apply(toGroup, { x: 0, y: 0 });
 
 describe('a star between nonagons and 18-gons', () => {
@@ -312,4 +290,162 @@ test('is only asked if both groups are exact', () => {
     }),
   );
   expect(refused).toEqual([true, false, false, false]);
+});
+
+describe('unusual tiles', () => {
+  test('a tile that touches itself is no exact group, so only its lengths count', () => {
+    // A square around a square hole. A slit without any width leads there.
+    const slit = made(
+      typedTileDef(
+        { lengths: '[1,3,3,3,2,1,1,1,1,1,1]', angles: '[90,90,90,90,90,90,270,270,270,180,90]' },
+        newId,
+      ),
+    );
+    const palette = [SQUARE, slit];
+    const row = {
+      ...EMPTY_DESIGN,
+      palette,
+      groups: [
+        squares('row', [
+          [0, 0],
+          [1, 0],
+          [2, 0],
+          [1, 1],
+        ]),
+      ],
+    };
+    const design = mustRun(row, place(slit, 900), newId);
+    expect(design.groups[1]?.kind).toBe('measured');
+    const index = indexDesign(design);
+    const tile = defined(design.groups[1]?.tiles[0], 'tile').id;
+    for (const { ref } of freeIn(design, 0)) {
+      for (let i = 0; i < 11; i++) {
+        const edge = edgeIndex(i, 11);
+        expect(isRefused(index, ref, { def: slit.id, edge })).toBe(false);
+        expect(isRefused(index, ref, { tile, edge })).toBe(false);
+      }
+    }
+  });
+
+  test.each([1000, 5000, 100_000])('one that is %i times as long as the others takes no longer', (length) => {
+    const long = made(typedTileDef({ lengths: `[${length},1,${length},1]`, angles: '' }, newId));
+    const palette = [SQUARE, long];
+    const start = performance.now();
+    // A U of squares. The long tile goes away from it, or from one of its ends into the other.
+    const cells: readonly Cell[] = [
+      [0, 0],
+      [0, 1],
+      [1, 1],
+      [2, 1],
+      [2, 0],
+    ];
+    const bent = squares(`bent${length}`, cells);
+    const small = mustRun({ ...EMPTY_DESIGN, palette, groups: [bent] }, place(long, 900), newId);
+    const index = indexDesign(small);
+    const tile = defined(small.groups[1]?.tiles[0], 'tile').id;
+    const answers = freeIn(small, 0).map(({ ref }) => {
+      const moving = { def: long.id, edge: edgeIndex(1, 4) };
+      const answer = isRefused(index, ref, moving);
+      expect(isRefused(index, ref, { ...moving, tile })).toBe(answer);
+      expect(isRefused(index, { tile, edge: moving.edge }, ref)).toBe(answer);
+      return answer;
+    });
+    expect(answers.filter(Boolean)).toHaveLength(2);
+    expect(performance.now() - start).toBeLessThan(1000);
+  });
+
+  test('behind tiles that are too narrow to be overlapped, others are still found', () => {
+    // Both groups have a strip of 1.5 px in the same place, and that is the only part of their outlines that the other covers.
+    const strip = made(typedTileDef({ lengths: '[1,0.03,1,0.03]', angles: '' }, newId));
+    const triangle = defined(EXACT_TILES[0], 'triangle');
+    const palette = [strip, triangle, SQUARE];
+    type Step = readonly [onto: number, edge: number, def: number, by: number];
+    /** Each step adds a tile to one that is there. */
+    const build = (design: Design, first: number, steps: readonly Step[], x: number): Design => {
+      let next = mustRun(design, place(defined(palette[first], 'tile'), x), newId);
+      const ids = [defined(next.groups.at(-1)?.tiles[0], 'tile').id];
+      for (const [onto, edge, def, by] of steps) {
+        const fixed = { tile: defined(ids[onto], 'tile'), edge: edgeIndex(edge, 4) };
+        const moving = { def: defined(palette[def], 'tile').id, edge: edgeIndex(by, 4) };
+        next = mustRun(next, { kind: 'joinEdges', fixed, moving }, newId);
+        ids.push(defined(indexDesign(next).tile(fixed.tile).group.tiles.at(-1), 'tile').id);
+      }
+      return next;
+    };
+    const one: readonly Step[] = [
+      [0, 1, 0, 1],
+      [1, 2, 1, 0],
+      [2, 1, 1, 1],
+      [0, 0, 1, 0],
+      [2, 2, 1, 0],
+      [5, 1, 1, 2],
+      [5, 2, 0, 0],
+      [7, 2, 1, 0],
+      [4, 1, 1, 1],
+    ];
+    const other: readonly Step[] = [
+      [0, 1, 0, 2],
+      [0, 2, 2, 0],
+      [2, 3, 2, 3],
+      [1, 1, 0, 3],
+      [0, 3, 2, 1],
+      [2, 2, 2, 2],
+      [4, 1, 0, 1],
+      [7, 2, 1, 2],
+      [3, 0, 2, 3],
+      [5, 0, 1, 2],
+      [3, 1, 1, 2],
+      [1, 3, 0, 1],
+    ];
+    const design = build(build({ ...EMPTY_DESIGN, palette }, 0, one, 0), 2, other, 3000);
+    expect(design.groups.map(({ kind, tiles }) => [kind, tiles.length])).toEqual([
+      ['exact', 10],
+      ['exact', 13],
+    ]);
+    const [a, b] = [
+      { tile: defined(design.groups[0]?.tiles[6], 'tile').id, edge: edgeIndex(1, 4) },
+      { tile: defined(design.groups[1]?.tiles[8], 'tile').id, edge: edgeIndex(0, 4) },
+    ];
+    expect(isRefused(indexDesign(design), a, b)).toBe(true);
+    expect(isRefused(indexDesign(design), b, a)).toBe(true);
+  });
+});
+
+test('the same place next to a tile counts once for each way that a tile is turned there', () => {
+  const bar = made(typedTileDef({ lengths: '[3,1,3,1]', angles: '' }, newId));
+  // Around the lower right of the middle at (0, 0). A bar fits there upright, and the square at (1, 0) is in the way of one
+  // that lies.
+  const cells: readonly Cell[] = [
+    [-2, 0],
+    [-2, -1],
+    [-2, -2],
+    [-1, -2],
+    [0, -2],
+    [1, -2],
+    [1, -1],
+    [1, 0],
+  ];
+  const ends = [
+    { tile: tileId('around/4'), refused: false },
+    { tile: tileId('around/0'), refused: true },
+  ];
+  for (const order of [ends, ends.toReversed()]) {
+    // Shapes of their own, so that nothing is known about them yet.
+    const [square, own] = [SQUARE, bar].map((def) => ({ ...def, shape: { ...def.shape } }));
+    const palette = [defined(square, 'square'), defined(own, 'bar')];
+    const group = squares('around', cells);
+    const design: Design = { ...EMPTY_DESIGN, palette, groups: [{ ...group, tiles: [...group.tiles] }] };
+    const index = new DesignIndex(design);
+    for (const { tile, refused } of order) {
+      const towards = freeIn(design, 0).filter(({ ref, line }) => {
+        const { x, y } = midpoint(line);
+        const middle = middleOf(index.tile(ref.tile));
+        const step = { x: Math.round((x - middle.x) / 25), y: Math.round((y - middle.y) / 25) };
+        return ref.tile === tile && (refused ? step.x === 1 : step.y === 1);
+      });
+      expect(towards).toHaveLength(1);
+      const moving = { def: bar.id, edge: edgeIndex(1, 4) };
+      expect(isRefused(index, defined(towards[0], 'edge').ref, moving)).toBe(refused);
+    }
+  }
 });

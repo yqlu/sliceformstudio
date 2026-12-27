@@ -1,6 +1,7 @@
 import { overlap } from '../../core/geometry/overlap.ts';
 import type { Polygon } from '../../core/geometry/polygon.ts';
 import type { Space } from '../../core/geometry/space.ts';
+import { SIDE_BY_SIDE } from '../../core/tolerances.ts';
 import { type Box, boxAround } from './box.ts';
 
 /**
@@ -32,7 +33,11 @@ function overlaps<S extends Space>(outlines: readonly Polygon<S>[]): readonly (r
   for (const tile of fromLeft) {
     open = open.filter(({ right }) => right > tile.left);
     for (const other of open) {
-      if (other.bottom <= tile.top || other.top >= tile.bottom || !overlap(tile.outline, other.outline))
+      if (
+        other.bottom <= tile.top ||
+        other.top >= tile.bottom ||
+        !overlap(tile.outline, other.outline, SIDE_BY_SIDE)
+      )
         continue;
       found[Math.max(tile.place, other.place)]?.push(Math.min(tile.place, other.place));
     }

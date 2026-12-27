@@ -74,10 +74,16 @@ export const ROUNDING = 1e-5;
 export const APART = 1;
 
 /**
- * px. How far tiles that lie side by side can reach into each other. In one tiling with rounded sizes, that is a bit more than
- * a pixel. Between exact groups there is nothing but noise, so `APART` is enough there.
+ * px. How far tiles can reach over the edge between them and still be drawn side by side. In one tiling with rounded sizes it
+ * is 1.4 px, and in all others less than 0.9.
  */
-export const SIDE_BY_SIDE = 2 * APART;
+export const SIDE_BY_SIDE = 1.5 * APART;
+
+/**
+ * Sine. In an exact group, tiles that aren't turned in the same way differ by at least 180°/210, and with rounding, those that
+ * are by less than a millionth.
+ */
+export const SAME_TURN = 1e-4;
 
 /** How the parts of cut strands that are painted compare. Both are fractions. */
 export const PAINTED = {

@@ -1,7 +1,7 @@
 import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { ontoEdge } from '../../src/core/geometry/fit.ts';
-import { overlap } from '../../src/core/geometry/overlap.ts';
+import { isSliver, overlap } from '../../src/core/geometry/overlap.ts';
 import { contains, type Polygon, polygonEdges, signedArea } from '../../src/core/geometry/polygon.ts';
 import { distanceToSegment } from '../../src/core/geometry/segment.ts';
 import { apply, compose, type Point, rotation, translation } from '../../src/core/geometry/space.ts';
@@ -118,8 +118,8 @@ describe('tiles that are put edge to edge', () => {
     const filler = [to, from, away];
     const tile = signedArea(filler) > 0 ? filler : filler.toReversed();
     expect(Math.max(...tile.map((corner) => depthIn(dodecagon, corner)))).toBeLessThan(0.01);
-    expect(overlap(dodecagon, tile, APART)).toBe(true);
-    expect(overlap(tile, dodecagon, APART)).toBe(true);
+    expect(overlap(dodecagon, tile)).toBe(true);
+    expect(overlap(tile, dodecagon)).toBe(true);
   });
 
   test('overlap if an edge goes from a shared corner across the next one', () => {
@@ -142,39 +142,60 @@ describe('tiles that are put edge to edge', () => {
     const shape = fc.constantFrom(regular(3), SQUARE, regular(5), regular(12), BOW_TIE, STAR, NARROW);
     const counts = { overlap: 0, touch: 0 };
     await fc.assert(
-      fc.property(
-        shape,
-        shape,
-        fc.nat(),
-        fc.nat(),
-        fc.boolean(),
-        fc.constantFrom(APART, SIDE_BY_SIDE),
-        (one, two, n, m, isSlid, depth) => {
-          const a = put(one);
-          const edges = polygonEdges(put(two));
-          const [onto, from] = [polygonEdges(a)[n % a.length], edges[m % edges.length]];
-          if (!onto || !from) throw new Error('An edge is missing');
-          const placed = put(two).map((corner) => apply(ontoEdge<'group', 'group'>(onto, from), corner));
-          // Corner to corner, if it is slid along the edge.
-          const { x, y } = subtract(onto[1], onto[0]);
-          const b = isSlid ? placed.map((corner) => ({ x: corner.x + x, y: corner.y + y })) : placed;
-          const deep = Math.max(deepest(a, b), deepest(b, a));
-          // Between those that are looked at, the outline can go a bit deeper.
-          if (Math.abs(deep - depth) < 0.3) return;
-          expect(overlap(a, b, depth)).toBe(deep > depth);
-          expect(overlap(b, a, depth)).toBe(deep > depth);
-          counts[deep > depth ? 'overlap' : 'touch']++;
-        },
-      ),
+      fc.property(shape, shape, fc.nat(), fc.nat(), fc.boolean(), (one, two, n, m, isSlid) => {
+        const a = put(one);
+        const edges = polygonEdges(put(two));
+        const [onto, from] = [polygonEdges(a)[n % a.length], edges[m % edges.length]];
+        if (!onto || !from) throw new Error('An edge is missing');
+        const placed = put(two).map((corner) => apply(ontoEdge<'group', 'group'>(onto, from), corner));
+        // Corner to corner, if it is slid along the edge.
+        const { x, y } = subtract(onto[1], onto[0]);
+        const b = isSlid ? placed.map((corner) => ({ x: corner.x + x, y: corner.y + y })) : placed;
+        const deep = Math.max(deepest(a, b), deepest(b, a));
+        // Between those that are looked at, the outline can go a bit deeper.
+        if (Math.abs(deep - APART) < 0.3) return;
+        expect(overlap(a, b)).toBe(deep > APART);
+        expect(overlap(b, a)).toBe(deep > APART);
+        counts[deep > APART ? 'overlap' : 'touch']++;
+      }),
       { seed: 20150729, numRuns: 400 },
     );
     expect(Math.min(counts.overlap, counts.touch)).toBeGreaterThan(80);
   });
 
-  test('may reach further into each other if they are only side by side', () => {
-    const [a, b] = [put(SQUARE), put(SQUARE, 48.5)];
-    expect(overlap(a, b)).toBe(false);
-    expect(overlap(a, b, APART)).toBe(true);
+  test('may share a wider stripe along an edge if somebody allows that, but nothing else', () => {
+    const [square, near, nearer] = [put(SQUARE), put(SQUARE, 48.7), put(SQUARE, 48.3)];
+    expect([near, nearer].map((other) => overlap(square, other))).toEqual([true, true]);
+    expect([near, nearer].map((other) => overlap(square, other, SIDE_BY_SIDE))).toEqual([false, true]);
+    // The same for the layers that they are drawn in.
+    expect([near, nearer].map((other) => layersOf([square, other]))).toEqual([
+      [0, 0],
+      [0, 1],
+    ]);
+  });
+
+  test('can have a side that is typed so short that it has no direction', () => {
+    const short = shapeVertices(mustType({ lengths: '[1,1,1,1,0.0000001]', angles: '[90,90,90,90,180]' }));
+    expect(polygonEdges(short).some(([from, to]) => from.x === to.x && from.y === to.y)).toBe(true);
+    expect(overlap(put(short), put(short, 10))).toBe(true);
+    expect(overlap(put(short), put(short, 50))).toBe(false);
+    for (const x of [10, 70]) {
+      expect(overlap(put(short), put(SQUARE, x))).toBe(x === 10);
+      expect(overlap(put(SQUARE, x), put(short))).toBe(x === 10);
+    }
+  });
+
+  test('overlap whichever comes first, also if one is so narrow that nothing is deep in it', () => {
+    const strip = (width: number): Tile => [
+      { x: -25, y: -width / 2 },
+      { x: 25, y: -width / 2 },
+      { x: 25, y: width / 2 },
+      { x: -25, y: width / 2 },
+    ];
+    expect(overlap(strip(3), strip(1.8))).toBe(true);
+    expect(overlap(strip(1.8), strip(3))).toBe(true);
+    expect(overlap(strip(1.8), strip(1.8))).toBe(false);
+    expect([1.8, 3].map((width) => isSliver(strip(width)))).toEqual([true, false]);
   });
 });
 

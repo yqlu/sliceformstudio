@@ -1,12 +1,12 @@
 import * as fc from 'fast-check';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { defined, edgeIndex } from '../../../src/core/brand.ts';
+import { defined, edgeIndex, type GroupId } from '../../../src/core/brand.ts';
 import type { Command } from '../../../src/core/commands/command.ts';
-import { sameEdge } from '../../../src/core/commands/edges.ts';
+import { freeEdges, sameEdge } from '../../../src/core/commands/edges.ts';
 import { execute } from '../../../src/core/commands/execute.ts';
 import { distanceToSegment, placeLine } from '../../../src/core/geometry/segment.ts';
 import { compose, rotation, translation } from '../../../src/core/geometry/space.ts';
-import { midpoint } from '../../../src/core/geometry/vector.ts';
+import { distance, midpoint } from '../../../src/core/geometry/vector.ts';
 import { type Design, type EdgeRef, EMPTY_DESIGN } from '../../../src/core/model/design.ts';
 import { allTiles, edgeInGroup, indexDesign } from '../../../src/core/model/designIndex.ts';
 import { shapeEdges } from '../../../src/core/model/shape.ts';
@@ -21,7 +21,7 @@ import {
 } from '../../../src/editor/canvas/joinable.ts';
 import type { Switches } from '../../../src/editor/store/editorState.ts';
 import { mustRun } from '../../support/commands.ts';
-import { idSource, openExact } from '../../support/compare.ts';
+import { idSource, openCorpus, openExact } from '../../support/compare.ts';
 import { largeStrata } from '../../support/largeDesign.ts';
 import { choice, commandFrom, EXACT_TILES, RECTANGLE } from '../../support/randomCommands.ts';
 
@@ -101,6 +101,44 @@ describe('the edges that one can be joined to', () => {
     expect(isKept(more, edgeOf(more, 4), PLAIN)).toBe(false);
   });
 
+  test('are none if tiles would overlap everywhere, and then it says so', () => {
+    const newId = idSource('new');
+    const dodecagon = defined(EXACT_TILES[4], 'dodecagon');
+    const placed = mustRun(
+      { ...EMPTY_DESIGN, palette: [dodecagon] },
+      { kind: 'placeTile', def: dodecagon.id, at: translation(0, 0) },
+      newId,
+    );
+    const tile = defined(placed.groups[0]?.tiles[0], 'tile').id;
+    const at = (edge: number) => ({ tile, edge: edgeIndex(edge, 12) });
+    // Another one at every fourth edge, so there is no room beside them, and links at those in between and all outer ones.
+    const three = [0, 4, 8].reduce(
+      (design, edge) =>
+        mustRun(
+          design,
+          { kind: 'joinEdges', fixed: at(edge), moving: { def: dodecagon.id, edge: edgeIndex(0, 12) } },
+          newId,
+        ),
+      placed,
+    );
+    const free = freeEdges(indexDesign(three), indexDesign(three).tiles(groupOf(three))).map(
+      ({ ref }) => ref,
+    );
+    const beside = free.filter(({ tile: of, edge }) => of === tile && [1, 5].includes(edge));
+    const rest = free.filter((edge) => !beside.some((other) => sameEdge(edge, other)));
+    expect([beside.length, rest.length % 2]).toEqual([2, 0]);
+    const links = rest.flatMap((a, i) => {
+      const b = rest[i + 1];
+      return i % 2 === 0 && b ? [{ a, b }] : [];
+    });
+    const picked = { def: dodecagon.id, edge: edgeIndex(0, 12) };
+    const why = (on: Switches) =>
+      whyNoneFits(searchFor(indexDesign({ ...three, links }), picked, on).goOn(Infinity));
+    expect(why(PLAIN)).toBe('tilesWouldOverlap');
+    expect(why({ ...PLAIN, overlapping: true })).toBeNull();
+    expect(found({ ...three, links }, picked)).toEqual([]);
+  });
+
   test('are found again after a change', () => {
     const newId = idSource('new');
     const [square] = [defined(EXACT_TILES[1], 'square')];
@@ -126,6 +164,10 @@ describe('the edges that one can be joined to', () => {
     expect(performance.now() - start).toBeLessThan(100);
   });
 });
+
+const groupOf = (design: Design) => defined(design.groups[0], 'group').id;
+const joinableRefs = (index: ReturnType<typeof indexDesign>, group: GroupId): readonly EdgeRef[] =>
+  freeEdges(index, index.tiles(group)).map(({ ref }) => ref);
 
 describe('if it takes long to find them', () => {
   afterEach(() => {
@@ -189,6 +231,28 @@ describe('if it takes long to find them', () => {
     expect(search.fitting().isComplete).toBe(false);
   });
 
+  test('the nearest ones come first', () => {
+    slowSearch(2);
+    // So that nearly all of them fit.
+    const on = { ...PLAIN, overlapping: true };
+    const one = mustRun(design, { kind: 'copyGroup', group: groupOf(design) }, idSource('copy'));
+    const both = indexDesign(one);
+    const middle = (edge: EdgeRef) =>
+      midpoint(placeLine(both.tile(edge.tile).group.toCanvas, edgeInGroup(both, edge)));
+    const own = defined(one.groups.at(-1), 'copy').id;
+    const edge = defined(joinableRefs(both, own)[0], 'edge');
+    const search = searchFor(both, edge, on);
+    const fitting = search.fitting();
+    expect(fitting.isComplete).toBe(false);
+    const known = refsOf(fitting);
+    const others = found(one, edge, { ...on }).filter(
+      (other) => !known.some((each) => sameEdge(each, other)),
+    );
+    expect(Math.min(known.length, others.length)).toBeGreaterThan(0);
+    const far = (other: EdgeRef) => distance(middle(other), middle(edge));
+    expect(Math.max(...known.map(far))).toBeLessThanOrEqual(Math.min(...others.map(far)) + 1e-6);
+  });
+
   test('whoever needs all of them gets all of them', () => {
     const { on, search } = slowSearch(60);
     expect(search.fitting().isComplete).toBe(false);
@@ -224,6 +288,20 @@ describe('the nearest edge', () => {
       );
       expect(sameEdge(nearest, ref) || distanceToSegment(at, other) < 1e-6).toBe(true);
     }
+  });
+
+  test('is never one of the group that somebody has in hand', () => {
+    // Edges of one group can lie on each other without being joined, and then they can be.
+    const { design: measured } = openCorpus('starter/848');
+    const group = defined(measured.groups[0], 'group');
+    if (group.kind !== 'measured') throw new Error('Expected a measured group');
+    const [missed, ...joins] = group.joins;
+    const { a, b } = defined(missed, 'join');
+    const incomplete = indexDesign({ ...measured, groups: [{ ...group, joins }] });
+    const own = incomplete.group(group.id);
+    const at = midpoint(placeLine(own.toCanvas, edgeInGroup(incomplete, a)));
+    expect(nearestJoinable(incomplete, b, PLAIN, at, 1)).toEqual(a);
+    expect(nearestJoinable(incomplete, b, PLAIN, at, 1, own)).toBeNull();
   });
 
   test('is none if all are out of reach', () => {

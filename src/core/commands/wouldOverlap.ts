@@ -1,16 +1,18 @@
-import { defined, type EdgeIndex, edgeIndex, type TileDefId } from '../brand.ts';
+import { defined, type EdgeIndex, edgeIndex, groupId, type TileDefId, tileId } from '../brand.ts';
+import type { RingSize } from '../exact/ring.ts';
 import { ontoEdge } from '../geometry/fit.ts';
-import { overlap } from '../geometry/overlap.ts';
+import { isSliver, overlap } from '../geometry/overlap.ts';
 import { placeLine } from '../geometry/segment.ts';
 import { type Affine, apply, compose, identity, invert, type Point } from '../geometry/space.ts';
 import { distance, norm } from '../geometry/vector.ts';
 import type { EdgeRef, ExactGroup } from '../model/design.ts';
-import { type DesignIndex, edgeInGroup } from '../model/designIndex.ts';
-import { exactEdges, toGroupOf } from '../model/exactGroup.ts';
-import { isKnown, knownShapeOf } from '../model/exactShape.ts';
+import { type DesignIndex, edgeInGroup, type PlacedTile } from '../model/designIndex.ts';
+import { exactEdges } from '../model/exactGroup.ts';
+import { knownShapeOf } from '../model/exactShape.ts';
 import { shapeEdges, shapeVertices } from '../model/shape.ts';
-import type { TileShape } from '../model/tile.ts';
-import { APART } from '../tolerances.ts';
+import type { TileDef, TileShape } from '../model/tile.ts';
+import { SAME, SAME_TURN } from '../tolerances.ts';
+import { exactSingle } from './exactGroups.ts';
 
 /**
  * Whether tiles of two groups would overlap if the moving edge came to lie against the fixed one. Never for measured groups:
@@ -29,13 +31,12 @@ export function wouldOverlap(
   const stays = borderOf(index, group);
 
   if ('def' in moving) {
-    const { shape } = index.def(moving.def);
-    if (!isKnown(shape)) return false;
-    // The copy is a group of its own, with its middle at the origin.
-    const toGroup = identity<'tile', 'group'>();
-    const edge = placeLine(toGroup, defined(shapeEdges(shape)[moving.edge], 'edge'));
-    const comes = { tiles: [borderTile(shape, toGroup)], reach: radiusOf(shape) };
-    return meets(stays, comes, ontoEdge(onto, edge));
+    const def = index.def(moving.def);
+    const copy = copyOf(def);
+    if (!copy) return false;
+    // Its middle is at the origin of a group of its own.
+    const edge = placeLine(identity<'tile', 'group'>(), defined(shapeEdges(def.shape)[moving.edge], 'edge'));
+    return meets(stays, copy, ontoEdge(onto, edge));
   }
 
   const { group: other } = index.tile(moving.tile);
@@ -73,20 +74,54 @@ const borderTile = (shape: TileShape, toGroup: Affine<'tile', 'group'>): BorderT
 /** px. No corner is further from the middle of the tile. */
 const radiusOf = (shape: TileShape): number => Math.max(...shapeVertices(shape).map(norm));
 
-/** By the tiles of the group, which stay the same when it is moved or comes to the front. */
-const borders = new WeakMap<ExactGroup['tiles'], Border>();
+const outlineOf = (tiles: readonly BorderTile[]): Border => ({
+  tiles,
+  reach: Math.max(...tiles.map(({ radius }) => radius)),
+});
+
+const copies = new WeakMap<TileDef, Border | null>();
+
+/** A copy from the palette. null if that is no exact group. */
+function copyOf(def: TileDef): Border | null {
+  const known = copies.get(def);
+  if (known !== undefined) return known;
+  const isExact = exactSingle(def, { group: groupId('copy'), tile: tileId('copy') }, identity()) !== null;
+  const copy = isExact ? outlineOf([borderTile(def.shape, identity())]) : null;
+  copies.set(def, copy);
+  return copy;
+}
+
+/** By the list of tiles in the index, so it goes away along with that. */
+const borders = new WeakMap<readonly PlacedTile[], Border>();
 
 /**
  * The tiles that touch the outline of a group. If two groups overlap, some of these do: one group can only get into the other
  * through its outline. That is only so for groups whose own tiles don't overlap. In others, something can be missed.
+ *
+ * Tiles so narrow that nothing can be deep in them don't count as overlapped, and what lies behind them would never be looked
+ * at. So with any of those, it is all tiles.
  */
-function borderOf(index: DesignIndex, { tiles, ring }: ExactGroup): Border {
-  const known = borders.get(tiles);
+function borderOf(index: DesignIndex, { id, ring }: ExactGroup): Border {
+  const all = index.tiles(id);
+  const known = borders.get(all);
   if (known) return known;
-  const placed = tiles.map((tile) => {
-    const shape = knownShapeOf(index.def(tile.def));
-    return { tile, shape, edges: exactEdges(tile, shape, ring) };
-  });
+  const hasSlivers = [...new Set(all.map(({ def }) => def.shape))].some((shape) =>
+    isSliver(shapeVertices(shape)),
+  );
+  const outer = hasSlivers ? all : alongOutline(index, all, ring);
+  const border = outlineOf(outer.map(({ def, toGroup }) => borderTile(def.shape, toGroup)));
+  borders.set(all, border);
+  return border;
+}
+
+function alongOutline(
+  index: DesignIndex,
+  tiles: readonly PlacedTile[],
+  ring: RingSize,
+): readonly PlacedTile[] {
+  const placed = tiles.flatMap((tile) =>
+    'vertex0' in tile.tile ? [{ tile, edges: exactEdges(tile.tile, knownShapeOf(tile.def), ring) }] : [],
+  );
   // A linked edge has a partner, but nothing lies against it.
   const isFree = (edge: EdgeRef) => index.partner(edge)?.isLink !== false;
   const corners = new Set(
@@ -97,12 +132,9 @@ function borderOf(index: DesignIndex, { tiles, ring }: ExactGroup): Border {
       }),
     ),
   );
-  const outer = placed
+  return placed
     .filter(({ edges }) => edges.some(({ fromName }) => corners.has(fromName)))
-    .map(({ tile, shape }) => borderTile(shape, toGroupOf(tile, shape, ring)));
-  const border = { tiles: outer, reach: Math.max(...outer.map(({ radius }) => radius)) };
-  borders.set(tiles, border);
-  return border;
+    .map(({ tile }) => tile);
 }
 
 /** Which tiles can be near a place. */
@@ -120,7 +152,8 @@ const known = new WeakMap<Border, Cells>();
 function cellsOf(border: Border, reach: number): Cells {
   const before = known.get(border);
   if (before && before.reach >= reach) return before;
-  const size = 2 * border.reach;
+  // By the larger ones of both, so that each tile is in a few cells, however long a tile next to it is.
+  const size = 2 * Math.max(border.reach, reach);
   const at = new Map<number, BorderTile[]>();
   for (const tile of border.tiles) {
     const { middle, radius } = tile;
@@ -167,19 +200,16 @@ function shapesOverlap(shape: TileShape, other: TileShape, place: Affine<'tile',
   answers.set(shape, byOther);
   const byPlace = byOther.get(other) ?? new Map<string, boolean>();
   byOther.set(other, byPlace);
-  const near = nearby(place);
-  const key = `${near.a} ${near.b} ${near.e} ${near.f}`;
+  const key = nameOf(place);
   let answer = byPlace.get(key);
   if (answer === undefined) {
-    const corners = shapeVertices(other).map((corner) => apply(near, corner));
-    answer = overlap(corners, shapeVertices(shape), APART);
+    const corners = shapeVertices(other).map((corner) => apply(place, corner));
+    answer = overlap(corners, shapeVertices(shape));
     byPlace.set(key, answer);
   }
   return answer;
 }
 
-/** Rounded to far less than tiles may reach into each other, so that the same place always has the same numbers. */
-function nearby({ a, b, e, f }: Affine<'tile', 'tile'>): Affine<'tile', 'tile'> {
-  const [cos, sin] = [Math.round(a * 1e5) / 1e5, Math.round(b * 1e5) / 1e5];
-  return { a: cos, b: sin, c: -sin, d: cos, e: Math.round(e * 100) / 100, f: Math.round(f * 100) / 100 };
-}
+/** The same for places that only a rounding error is between. */
+const nameOf = ({ a, b, e, f }: Affine<'tile', 'tile'>): string =>
+  [a / SAME_TURN, b / SAME_TURN, e / SAME.place, f / SAME.place].map(Math.round).join(' ');

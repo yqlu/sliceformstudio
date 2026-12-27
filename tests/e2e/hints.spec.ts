@@ -73,6 +73,7 @@ test('the keys for the canvas are shown to those who use the keyboard', async ({
   await expect(page.getByText(JOINING)).toBeHidden();
   await page.keyboard.press('g');
   await expect(keys(/R turns it, E picks one of its edges/)).toBeVisible();
+  await expect(keys(/T selects/)).toBeHidden();
   await page.keyboard.press('e');
   await expect(keys(/^The arrow keys go to the edges that it fits/)).toBeVisible();
 });

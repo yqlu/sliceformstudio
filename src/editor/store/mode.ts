@@ -4,7 +4,7 @@ import type { Cut } from '../../core/commands/seam.ts';
 import { gapAt } from '../../core/gap/gaps.ts';
 import type { Point } from '../../core/geometry/space.ts';
 import type { Design, EdgeRef, Group } from '../../core/model/design.ts';
-import { indexDesign } from '../../core/model/designIndex.ts';
+import { type DesignIndex, indexDesign } from '../../core/model/designIndex.ts';
 import { lineIn, type PickedLine } from '../../core/optimize/relation.ts';
 import type { StripRef } from '../../core/trace/recolor.ts';
 
@@ -15,8 +15,10 @@ export type Selection =
   | {
       readonly kind: 'group';
       readonly group: GroupId;
-      /** The one that was clicked or placed, if it is about one of them. */
-      readonly tile?: TileId | undefined;
+      /** Those of its tiles that someone selected, the last one last. None, or left out, if it is only about the group. */
+      readonly tiles?: readonly TileId[] | undefined;
+      /** Every click selects one more tile, or lets go of one, as with Shift. For fingers, which have none. */
+      readonly isSeveral?: boolean | undefined;
     }
   /** A free edge on the canvas, waiting for the one to join it to. */
   | {
@@ -27,7 +29,7 @@ export type Selection =
     }
   /** An area that a group encloses, by one of the edges around it. */
   | { readonly kind: 'gap'; readonly edge: EdgeRef }
-  /** Joined edges or tiles that say where to split a group. */
+  /** Joined edges that say where to split a group. */
   | { readonly kind: 'seam'; readonly group: GroupId; readonly cut: Cut }
   | { readonly kind: 'paletteEdge'; readonly def: TileDefId; readonly edge: EdgeIndex };
 
@@ -142,6 +144,9 @@ const largestGroup = ({ groups }: Design): Group | undefined =>
     undefined,
   );
 
+const isInGroup = (index: DesignIndex, tile: TileId, group: GroupId): boolean =>
+  index.hasTile(tile) && index.tile(tile).group.id === group;
+
 function pointsAtSomething(selection: Selection, design: Design): boolean {
   const index = indexDesign(design);
   switch (selection.kind) {
@@ -150,8 +155,8 @@ function pointsAtSomething(selection: Selection, design: Design): boolean {
     case 'tileDef':
       return index.hasDef(selection.def);
     case 'group': {
-      const { group, tile } = selection;
-      return index.hasGroup(group) && (!tile || (index.hasTile(tile) && index.tile(tile).group.id === group));
+      const { group, tiles = [] } = selection;
+      return index.hasGroup(group) && tiles.every((tile) => isInGroup(index, tile, group));
     }
     case 'edge': {
       const isFree = (edge: EdgeRef) => hasEdge(index, edge) && !index.partner(edge);
@@ -161,9 +166,9 @@ function pointsAtSomething(selection: Selection, design: Design): boolean {
       return gapAt(index, selection.edge) !== null;
     case 'seam': {
       const { group, cut } = selection;
-      const isIn = (tile: TileId) => index.hasTile(tile) && index.tile(tile).group.id === group;
-      if (cut.kind === 'around') return cut.tiles.every(isIn);
-      return cut.edges.every((edge) => isIn(edge.tile) && index.partner(edge)?.isLink === false);
+      return cut.edges.every(
+        (edge) => isInGroup(index, edge.tile, group) && index.partner(edge)?.isLink === false,
+      );
     }
     case 'paletteEdge':
       return defHasEdge(index, selection.def, selection.edge);

@@ -62,7 +62,7 @@ export function dragFromCard(def: TileDef, edge: EdgeIndex | null, viewport: Vie
       }
       run(place, ({ groups }) => {
         const placed = defined(groups.at(-1), 'new group');
-        return { kind: 'group', group: placed.id, tile: placed.tiles[0]?.id };
+        return { kind: 'group', group: placed.id, tiles: placed.tiles.map(({ id }) => id) };
       });
     },
     cancel: stop,

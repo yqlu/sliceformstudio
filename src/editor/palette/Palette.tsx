@@ -8,6 +8,7 @@ import { shapeEdges } from '../../core/model/shape.ts';
 import type { TileDef } from '../../core/model/tile.ts';
 import { type Highlight, useHighlight } from '../canvas/highlights.ts';
 import { sceneOf } from '../canvas/scene.ts';
+import { selectedTiles, sharedDef } from '../canvas/selectedTiles.ts';
 import { selectionOf, shownDesign } from '../store/editorState.ts';
 import { editorStore, useEditor } from '../store/editorStore.ts';
 import { tileNames } from '../text/names.ts';
@@ -23,7 +24,7 @@ export function Palette() {
   const names = useMemo(() => tileNames({ palette }), [palette]);
   const isEmpty = useEditor((state) => state.opening === null) && palette.length === 0;
   const selection = useEditor(selectionOf);
-  const clicked = defOf(selection.kind === 'group' ? selection.tile : undefined, index);
+  const clicked = selection.kind === 'group' ? sharedDef(selectedTiles(index, selection))?.id : undefined;
   const underPointer = defOf(useHighlight(tileUnderPointer), index);
   return (
     <section

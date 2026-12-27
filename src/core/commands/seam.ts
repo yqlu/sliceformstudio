@@ -1,4 +1,4 @@
-import { assertNever, defined, edgeIndex, type GroupId, type TileId } from '../brand.ts';
+import { defined, edgeIndex, type GroupId, type TileId } from '../brand.ts';
 import { EDGE_UNIT, sortedBy } from '../geometry/numeric.ts';
 import { intersect } from '../geometry/segment.ts';
 import type { Point } from '../geometry/space.ts';
@@ -8,17 +8,13 @@ import { type DesignIndex, edgeInGroup, edgeKey } from '../model/designIndex.ts'
 import { shapeEdges } from '../model/shape.ts';
 import { APART } from '../tolerances.ts';
 
-/** What someone picked to say where a group is split. All of it is in one group. */
-export type Cut =
-  /** Joined edges that the seam runs through, in the order in which they were picked. */
-  | {
-      readonly kind: 'along';
-      readonly edges: readonly EdgeRef[];
-      /** What someone chose. Otherwise the app guesses. */
-      readonly shape?: SeamShape | undefined;
-    }
-  /** Tiles that come off. */
-  | { readonly kind: 'around'; readonly tiles: readonly TileId[] };
+/** What someone picked to say where a group is split. */
+export interface Cut {
+  /** Joined edges of one group that the seam runs through, in the order in which they were picked. */
+  readonly edges: readonly EdgeRef[];
+  /** What someone chose. Otherwise the app guesses. */
+  readonly shape?: SeamShape | undefined;
+}
 
 /** Whether a seam comes back to where it began, or both of its ends run to the outline of the group. */
 export type SeamShape = 'loop' | 'across';
@@ -35,26 +31,24 @@ export interface Seam {
 }
 
 /** The seam for what someone picked. `docs/editor.md` has the rules. null if there is none, or if nothing is picked. */
-export function seamFor(index: DesignIndex, cut: Cut): Seam | null {
-  const tile = cut.kind === 'around' ? cut.tiles[0] : cut.edges[0]?.tile;
-  if (tile === undefined || !index.hasTile(tile)) return null;
-  const net = netOf(index, index.tile(tile).group.id);
-  switch (cut.kind) {
-    case 'around':
-      return seamAround(net, new Set(cut.tiles));
-    case 'along': {
-      const ways = cut.edges.flatMap((edge) => net.wayAt(edge) ?? []);
-      return ways.length < cut.edges.length ? null : seamAlong(net, ways, cut.shape);
-    }
-    default:
-      return assertNever(cut);
-  }
+export function seamFor(index: DesignIndex, { edges, shape }: Cut): Seam | null {
+  const net = netWith(index, edges[0]?.tile);
+  if (!net) return null;
+  const ways = edges.flatMap((edge) => net.wayAt(edge) ?? []);
+  return ways.length < edges.length ? null : seamAlong(net, ways, shape);
 }
 
-function seamAround(net: Net, tiles: ReadonlySet<TileId>): Seam | null {
-  const border = net.ways.filter(({ join: { a, b } }) => tiles.has(a.tile) !== tiles.has(b.tile));
+/** Takes tiles off their group along the border around all of them. null if there is nothing left that they could come off. */
+export function seamAround(index: DesignIndex, tiles: readonly TileId[]): Seam | null {
+  const net = netWith(index, tiles[0]);
+  if (!net) return null;
+  const inside = new Set(tiles);
+  const border = net.ways.filter(({ join: { a, b } }) => inside.has(a.tile) !== inside.has(b.tile));
   return border.length > 0 ? seamOf(net, border, border) : null;
 }
+
+const netWith = (index: DesignIndex, tile: TileId | undefined): Net | null =>
+  tile !== undefined && index.hasTile(tile) ? netOf(index, index.tile(tile).group.id) : null;
 
 /** Only the picked edges if they are enough, and otherwise a loop, a seam across the group, or one with branches. */
 function seamAlong(net: Net, ways: readonly Way[], wanted: SeamShape | undefined): Seam | null {

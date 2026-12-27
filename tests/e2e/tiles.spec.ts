@@ -112,7 +112,7 @@ test('a group looks the same from the press to the end of a drag, and only a cli
   await expectHeld();
   await expect(page.getByRole('group', { name: 'Selection' })).toContainText('Group of 101 tiles');
 
-  // A click says which tile "Edit motif" is about.
+  // A click selects the tile itself too.
   await page.mouse.click(middle.x + 40, middle.y);
   await expect(own).toHaveCount(1);
   await page
@@ -121,9 +121,10 @@ test('a group looks the same from the press to the end of a drag, and only a cli
     .click();
   await expect(page.locator('aside').getByRole('region').first()).toBeVisible();
   await expect(own).toHaveCount(1);
-  // The pencil of another tile makes this one like all others again.
+  // That stays so with the motif of another tile in the panel, because blue is what is selected.
   const edited = await page.locator('aside').getByRole('heading').first().textContent();
   const first = (await editor.pencil(0).getAttribute('aria-label')) ?? '';
   await editor.pencil(first.endsWith((edited ?? '').toLowerCase()) ? 1 : 0).click();
-  await expect(own).toHaveCount(0);
+  await expect(page.locator('aside').getByRole('heading').first()).not.toHaveText(edited ?? '');
+  await expect(own).toHaveCount(1);
 });

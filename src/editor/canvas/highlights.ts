@@ -1,6 +1,6 @@
 import { useStore } from 'zustand/react';
 import { createStore } from 'zustand/vanilla';
-import type { GroupId, HexColor } from '../../core/brand.ts';
+import type { GroupId, HexColor, TileId } from '../../core/brand.ts';
 import type { Cut } from '../../core/commands/seam.ts';
 import type { EdgeRef } from '../../core/model/design.ts';
 import type { SegmentRef } from '../../core/optimize/constraint.ts';
@@ -19,6 +19,10 @@ export type Highlight =
   | { readonly kind: 'joinTo'; readonly edge: EdgeRef }
   /** A click selects this gap, by one of the edges around it. */
   | { readonly kind: 'gap'; readonly edge: EdgeRef }
+  /** A click selects this tile along with the others, or lets go of it. In another group than theirs, it does nothing. */
+  | { readonly kind: 'moreTiles'; readonly tile: TileId }
+  /** A button takes these tiles off their group. */
+  | { readonly kind: 'detach'; readonly group: GroupId; readonly tiles: readonly TileId[] }
   /** What is picked for a seam after a click. null if that lets go of the last one. */
   | { readonly kind: 'seam'; readonly group: GroupId; readonly cut: Cut | null }
   /** While someone drags by an edge: that edge, what it can be joined to, and what it would be joined to right now. */

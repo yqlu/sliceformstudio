@@ -353,16 +353,16 @@ describe('the selection', () => {
     const { id } = group(now().design, 0);
     // One of the two halves gets a new name, and it isn't said which one.
     for (const { tile } of [fixed, moving]) {
-      now().select({ kind: 'group', group: id, tile });
+      now().select({ kind: 'group', group: id, tiles: [tile] });
       now().run({ kind: 'breakEdge', edge: fixed });
       const stayed = group(now().design, 0).tiles.some((other) => other.id === tile);
-      expect(selectionOf(now())).toEqual(stayed ? { kind: 'group', group: id, tile } : NOTHING);
+      expect(selectionOf(now())).toEqual(stayed ? { kind: 'group', group: id, tiles: [tile] } : NOTHING);
       now().undo();
     }
     now().select({
       kind: 'seam',
       group: defined(now().design.groups[0], 'group').id,
-      cut: { kind: 'along', edges: [moving] },
+      cut: { edges: [moving] },
     });
     now().run({ kind: 'breakEdge', edge: fixed });
     expect(selectionOf(now())).toEqual(NOTHING);

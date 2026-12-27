@@ -3,7 +3,7 @@ import { memo, type ReactNode } from 'react';
 import { assertNever, type GroupId, type TileDefId, type TileId } from '../../core/brand.ts';
 import { joinsBrokenAt } from '../../core/commands/breakEdge.ts';
 import { hasEdge } from '../../core/commands/edges.ts';
-import type { Cut } from '../../core/commands/seam.ts';
+import { type Cut, seamAround } from '../../core/commands/seam.ts';
 import { gapsLike } from '../../core/gap/filler.ts';
 import { type Gap, gapAt } from '../../core/gap/gaps.ts';
 import { placeLine } from '../../core/geometry/segment.ts';
@@ -81,19 +81,20 @@ export const LayerMarks = memo(function LayerMarks({ group, layer }: PlaceProps)
     const { index } = sceneOf(shownDesign(editorStore.getState()));
     return now && canBeIn(group, groupsWith(now, index)) ? now : null;
   });
-  // On its way, a group is drawn as it was. What is marked is about the design, which has it at its goal.
-  const isMoving = useMotion() !== null;
-  if (isMoving || !index.hasGroup(group)) return null;
+  const motion = useMotion();
+  // Tiles that come together are drawn as they were until then, and what is marked is about the design, which has them joined.
+  if ((motion && motion.drawn.groups !== index.design.groups) || !index.hasGroup(group)) return null;
   const place: MarkProps = { group, layer, index };
-  const isSelected = selection.kind === 'group';
+  const selected = <SelectionMark selection={selection} highlight={highlight} {...place} />;
+  if (motion || !highlight) return selected;
+  // Whoever is about to pick the next edge passes many tiles, and an outline that comes and goes would only be in the way.
+  const isInHand = selection.kind === 'group' || selection.kind === 'seam';
   return (
     <>
-      {/* While the pointer is on something for a seam, all of it looks as after a click. */}
-      {!(selection.kind === 'seam' && highlight?.kind === 'seam') && (
-        <SelectionMark selection={selection} isJoining={highlight?.kind === 'joinable'} {...place} />
-      )}
-      {highlight && !isSelected && isAboutGroup(highlight, place) && <OutlineMark {...place} />}
-      {highlight && <HighlightMark highlight={highlight} {...place} />}
+      {/* While the pointer is on an edge for a seam, all of it looks as after a click. */}
+      {!(selection.kind === 'seam' && highlight.kind === 'seam') && selected}
+      {!isInHand && isAboutGroup(highlight, place) && <OutlineMark {...place} />}
+      <HighlightMark highlight={highlight} {...place} />
     </>
   );
 });
@@ -110,6 +111,8 @@ function isAboutGroup(highlight: Highlight, { group, index }: MarkProps): boolea
       return isIn(highlight.edge.tile);
     case 'gap':
     case 'seam':
+    case 'moreTiles':
+    case 'detach':
     case 'joinTo':
     case 'joinable':
     case 'paint':
@@ -135,8 +138,10 @@ function groupsWith(marked: Selection | Highlight, index: DesignIndex): readonly
       return [];
     case 'group':
     case 'seam':
+    case 'detach':
       return [marked.group];
     case 'tile':
+    case 'moreTiles':
     case 'vertex':
       return ofTile(marked.tile);
     case 'join': {
@@ -173,16 +178,23 @@ const isHere = (tile: TileId, { group, layer, index }: MarkProps): boolean =>
 
 interface SelectionMarkProps extends MarkProps {
   readonly selection: Selection;
-  /** Someone drags by an edge. Until it is let go, blue edges are only those that can be joined. */
-  readonly isJoining: boolean;
+  readonly highlight: Highlight | null;
 }
 
-function SelectionMark({ selection, isJoining, ...place }: SelectionMarkProps) {
+function SelectionMark({ selection, highlight, ...place }: SelectionMarkProps) {
   switch (selection.kind) {
     case 'none':
       return null;
     case 'group':
-      return <GroupMark tile={selection.tile} hasOutline={!isJoining} {...place} />;
+      return (
+        <GroupMark
+          tiles={selection.tiles ?? []}
+          clickable={highlight?.kind === 'moreTiles' ? highlight.tile : null}
+          // While someone drags by an edge, blue edges are only those that can be joined.
+          hasOutline={highlight?.kind !== 'joinable'}
+          {...place}
+        />
+      );
     case 'tileDef':
       return <CopyMarks def={selection.def} {...place} />;
     case 'edge':
@@ -207,7 +219,11 @@ function SelectionMark({ selection, isJoining, ...place }: SelectionMarkProps) {
 function HighlightMark({ highlight, ...place }: MarkProps & { readonly highlight: Highlight }) {
   switch (highlight.kind) {
     case 'tile':
+    // This changes how the selected group looks.
+    case 'moreTiles':
       return null;
+    case 'detach':
+      return <BorderMark tiles={highlight.tiles} {...place} />;
     case 'vertex':
       return <VertexMark tile={highlight.tile} vertex={highlight.vertex} {...place} />;
     case 'edge':
@@ -262,25 +278,32 @@ function OutlineMark({ group, layer }: MarkProps) {
 }
 
 interface GroupMarkProps extends MarkProps {
-  readonly tile: TileId | undefined;
+  /** Those that are selected. */
+  readonly tiles: readonly TileId[];
+  /** The one that a click would select too, or let go of. */
+  readonly clickable: TileId | null;
   readonly hasOutline: boolean;
 }
 
-function GroupMark({ tile, hasOutline, ...place }: GroupMarkProps) {
+function GroupMark({ tiles, clickable, hasOutline, ...place }: GroupMarkProps) {
   const { group, layer, index } = place;
   const ids = layerPathIds(group, layer);
-  const edited = useEditor(({ panel }) => panel?.def);
-  const isAboutTile =
-    tile !== undefined &&
-    isHere(tile, place) &&
-    (edited ?? index.tile(tile).def.id) === index.tile(tile).def.id;
+  const all = index.tiles(group);
+  const isMarked = (tile: TileId) => tile === clickable || tiles.includes(tile);
   return (
     <>
       <AreaMark {...place} />
-      {/* A second time, to show whose motif can be edited, or is being edited. */}
-      {isAboutTile && index.tiles(group).length > 1 && (
-        <path d={outlineInGroup(index.tile(tile))} className={selectedArea(index.tile(tile).def)} />
-      )}
+      {/* A second time, so that they stand out from the group. Halfway to that if a click would change it. */}
+      {all.length > 1 &&
+        all
+          .filter(({ id }) => isMarked(id) && isHere(id, place))
+          .map((tile) => (
+            <path
+              key={tile.id}
+              d={outlineInGroup(tile)}
+              className={`${selectedArea(tile.def)} ${tile.id === clickable ? 'opacity-50' : ''}`}
+            />
+          ))}
       {hasOutline && (
         <>
           <use href={`#${ids.freeEdges}`} className={line({ look: 'selected' })} />
@@ -408,11 +431,6 @@ const SelectedGapMark = memo(function SelectedGapMark({ edge, ...place }: GapMar
   );
 });
 
-const PICKED_AREA = 'fill-edge-break/14';
-
-const joinsHere = (joins: readonly Join[], { index, layer }: MarkProps): readonly Line<'group'>[] =>
-  joins.filter((join) => layerOfJoin(index, join) === layer).map(({ a }) => edgeInGroup(index, a));
-
 /** Where "Break" splits a group: solid what someone picked, and dashed what the app suggests. */
 const SeamMark = memo(function SeamMark({ cut, ...place }: MarkProps & { readonly cut: Cut }) {
   const { index } = place;
@@ -420,24 +438,37 @@ const SeamMark = memo(function SeamMark({ cut, ...place }: MarkProps & { readonl
   const picked = seam?.picked ?? pickedJoins(index, cut);
   const isPicked = new Set(picked.map(({ a }) => edgeKey(a)));
   const suggested = seam?.joins.filter(({ a }) => !isPicked.has(edgeKey(a))) ?? [];
-  const tiles = cut.kind === 'around' ? cut.tiles.filter((tile) => isHere(tile, place)) : [];
   return (
     <>
-      {tiles.length > 0 && (
-        <path d={tiles.map((tile) => outlineInGroup(index.tile(tile))).join('')} className={PICKED_AREA} />
-      )}
-      {[suggested, picked].map((joins, i) => {
-        const lines = joinsHere(joins, place);
-        const look = i === 0 ? 'suggested' : 'break';
-        return lines.length > 0 && <path key={look} d={segmentsPath(lines)} className={line({ look })} />;
-      })}
+      <JoinLines joins={suggested} look="suggested" {...place} />
+      <JoinLines joins={picked} look="break" {...place} />
     </>
   );
 });
 
+/** Where "Detach" takes tiles off. */
+const BorderMark = memo(function BorderMark({
+  tiles,
+  ...place
+}: MarkProps & { readonly tiles: readonly TileId[] }) {
+  return <JoinLines joins={seamAround(place.index, tiles)?.joins ?? []} look="break" {...place} />;
+});
+
+interface JoinLinesProps extends MarkProps {
+  readonly joins: readonly Join[];
+  readonly look: 'suggested' | 'break';
+}
+
+function JoinLines({ joins, look, layer, index }: JoinLinesProps) {
+  const lines = joins
+    .filter((join) => layerOfJoin(index, join) === layer)
+    .map(({ a }) => edgeInGroup(index, a));
+  return lines.length > 0 && <path d={segmentsPath(lines)} className={line({ look })} />;
+}
+
 /** If no seam runs through all of them. */
-const pickedJoins = (index: DesignIndex, cut: Cut): readonly Join[] =>
-  (cut.kind === 'along' ? cut.edges : []).flatMap((a) => {
+const pickedJoins = (index: DesignIndex, { edges }: Cut): readonly Join[] =>
+  edges.flatMap((a) => {
     const partner = index.partner(a);
     return partner ? [{ a, b: partner.edge }] : [];
   });

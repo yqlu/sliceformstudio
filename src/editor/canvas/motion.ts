@@ -3,6 +3,7 @@ import { createStore } from 'zustand/vanilla';
 import type { GroupId } from '../../core/brand.ts';
 import { type Affine, apply, compose, type Point, rotation, translation } from '../../core/geometry/space.ts';
 import type { Design } from '../../core/model/design.ts';
+import { indexDesign } from '../../core/model/designIndex.ts';
 import type { EditorStore } from '../store/createEditorStore.ts';
 import { shownDesign } from '../store/editorState.ts';
 import { liftGroup } from './liftGroup.ts';
@@ -34,6 +35,17 @@ export function startMotion(editor: EditorStore, motion: Motion): void {
     if (shownDesign(state) !== goal) endMotion();
   });
   store.setState({ motion });
+}
+
+/** Shows how a group got to where it is by turning around a point. */
+export function startTurn(editor: EditorStore, id: GroupId, angle: number, pivot: Point<'canvas'>): void {
+  const drawn = shownDesign(editor.getState());
+  const { toCanvas } = indexDesign(drawn).group(id);
+  const back = compose(
+    translation<'canvas'>(pivot.x, pivot.y),
+    compose(rotation<'canvas', 'canvas'>(-angle), translation<'canvas'>(-pivot.x, -pivot.y)),
+  );
+  startMotion(editor, { drawn, paths: new Map([[id, pathTo(toCanvas, back, pivot)]]) });
 }
 
 export function endMotion(): void {

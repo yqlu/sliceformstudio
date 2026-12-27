@@ -72,7 +72,7 @@ test('shortcuts wait until a pressed button is let go', async ({ editor, page })
     await page.mouse.up();
     expect(await editor.groups()).toHaveLength(1);
     expect(far((await editor.tile(0)).middle, { x: x + 10, y })).toBeLessThan(0.01);
-    await expect(bar(editor)).toContainText('1 tile');
+    await expect(bar(editor)).toContainText('Square');
   }
   await page.keyboard.press('Control+z');
   await expect(editor.button('Undo')).toBeDisabled();

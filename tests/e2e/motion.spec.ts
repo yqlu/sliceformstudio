@@ -135,6 +135,47 @@ test('a tile that is dragged to an edge goes there from where it is let go', asy
   expect(far((await editor.tileWith(4)).middle, square.middle)).toBeLessThan(0.01);
 });
 
+test('a group that a button or a key turns goes there in the same time, and stays selected', async ({
+  editor,
+  page,
+}) => {
+  await editor.openText(APART);
+  const { middle, vertices } = await editor.tile(0);
+  await page.mouse.click(middle.x, middle.y);
+  const angleOf = (corners: readonly Place[]) => {
+    const { x, y } = at(corners, 0);
+    return Math.atan2(y - middle.y, x - middle.x);
+  };
+  const start = angleOf(vertices);
+  await film(page);
+  await editor.button('Turn right').click();
+  await expect(editor.button('Undo')).toBeEnabled({ timeout: 100 });
+  await expect(editor.canvas.locator('[data-group] .stroke-accent').first()).toBeAttached({ timeout: 100 });
+  const frames = await filmed(page);
+  const path = pathOf(frames, 4);
+  const { from, to } = moving(path);
+  expect(to - from).toBeGreaterThan(4);
+  const time = at(frames, to).at - at(frames, from).at;
+  expect(time).toBeGreaterThan(150);
+  expect(time).toBeLessThan(450);
+  let before = 0;
+  for (const corners of path) {
+    // Around its middle, and only one way.
+    expect(far(middleOf(corners), middle)).toBeLessThan(0.05);
+    const turned = angleOf(corners) - start;
+    expect(turned).toBeGreaterThan(before - 1e-3);
+    before = turned;
+  }
+  expect(before).toBeCloseTo(Math.PI / 12, 3);
+
+  // Quick repeats don't pile up, and it is where the design has it at the end.
+  for (let i = 0; i < 5; i++) await page.keyboard.press('Shift+R');
+  await page.waitForTimeout(400);
+  // It has come to the front, so it isn't the first one any more.
+  const now = (await editor.tileWith(4)).vertices;
+  expect(angleOf(now) - start).toBeCloseTo((-4 * Math.PI) / 12, 3);
+});
+
 test('a tile from the palette does the same', async ({ editor, page }) => {
   await editor.openText(designText([SQUARE, DECAGON], place(DECAGON, 0, 0, 7)));
   const target = at((await editor.tile(0)).edges, 3);

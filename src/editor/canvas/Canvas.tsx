@@ -99,7 +99,7 @@ export function Canvas() {
       aria-describedby="canvas-summary canvas-help"
       // biome-ignore lint/a11y/noNoninteractiveTabindex: shortcuts work on the selection here
       tabIndex={0}
-      className="absolute inset-0 touch-none overflow-hidden bg-canvas -outline-offset-2 data-[cursor=move]:cursor-move data-[cursor=pan]:cursor-grab data-[cursor=pointer]:cursor-pointer data-[cursor=rotate]:cursor-(--cursor-rotate) data-[cursor=pan]:active:cursor-grabbing"
+      className="absolute inset-0 touch-none overflow-hidden bg-canvas -outline-offset-2 data-by-mouse:outline-none data-[cursor=move]:cursor-move data-[cursor=pan]:cursor-grab data-[cursor=pointer]:cursor-pointer data-[cursor=rotate]:cursor-(--cursor-rotate) data-[cursor=pan]:active:cursor-grabbing"
     >
       {/* Tiles are found by where they are. So nothing in here needs the pointer, or a new style with each cursor. */}
       <div ref={layer} className="pointer-events-none absolute inset-0 origin-top-left cursor-default">
@@ -165,7 +165,7 @@ function Groups() {
 }
 
 const TILES_HELP =
-  'G selects the next group, the arrow keys move it, and R turns it. E picks one of its edges. Then the arrow keys go to the edges that it fits, and Enter joins the two. F selects the next gap between tiles, and Enter fills it. B picks a joined edge to cut the selected group along, and T a tile to take off. The arrow keys move what was picked last, L closes the seam to a loop, and Enter breaks the group.';
+  'G selects the next group, the arrow keys move it, and R turns it. E picks one of its edges. Then the arrow keys go to the edges that it fits, and Enter joins the two. F selects the next gap between tiles, and Enter fills it. T selects a tile of the selected group, Shift and T one more, Shift and the arrow keys go on from the last one, and Enter detaches them. B picks a joined edge to split the group along. The arrow keys move the last one, L closes the seam to a loop, and Enter splits the group.';
 const CROPPING_HELP =
   'G goes to a place for a corner of the crop, and the arrow keys to the places around it. Enter crops as far as there, and Backspace takes a corner away.';
 

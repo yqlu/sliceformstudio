@@ -33,7 +33,7 @@ test.describe('a tile that is dragged from its card', () => {
       await expect(picture).toBeHidden();
       const placed = await editor.tile(1);
       expect(far(placed.middle, to)).toBeLessThan(0.5);
-      await expect(bar(editor)).toContainText('1 tile');
+      await expect(bar(editor)).toContainText('Square');
       await editor.button('Undo').click();
       expect(await sizes(editor)).toEqual([1]);
       await expect(editor.button('Undo')).toBeDisabled();

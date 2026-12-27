@@ -5,6 +5,7 @@ import type { Design } from '../../core/model/design.ts';
 import { indexDesign } from '../../core/model/designIndex.ts';
 import { shapeVertices } from '../../core/model/shape.ts';
 import { freePlace } from '../canvas/freePlace.ts';
+import { startTurn } from '../canvas/motion.ts';
 import { boundsOf, sceneOf } from '../canvas/scene.ts';
 import { turnGroup } from '../canvas/turnGroup.ts';
 import { currentViewport } from '../canvas/Viewport.ts';
@@ -42,13 +43,13 @@ export const copySelection: Action = {
         def: defined(palette.at(-1), 'copy').id,
       }));
     } else if (selection.kind === 'group') {
-      const { group, tile } = selection;
+      const { group, tiles = [] } = selection;
       const index = indexDesign(state.design);
-      const position = tile && index.tile(tile).position;
+      const positions = tiles.map((tile) => index.tile(tile).position);
       others = index.surface(group).groups.length - 1;
       run({ kind: 'copyGroup', group }, ({ groups }) => {
         const copy = defined(groups.at(-1), 'copy');
-        return { kind: 'group', group: copy.id, tile: copy.tiles[position ?? 0]?.id };
+        return { kind: 'group', group: copy.id, tiles: positions.flatMap((i) => copy.tiles[i]?.id ?? []) };
       });
     }
     if (others > 0) say(copiedTogetherMessage(others));
@@ -129,7 +130,13 @@ const turn = (direction: string, keys: string, angle: number): Action => ({
   onlyOnCanvas: true,
   isEnabled: isSelected('group'),
   run: () => {
-    changeGroup('turn', ({ design }, group) => turnGroup(indexDesign(design), group).by(angle));
+    const state = editorStore.getState();
+    const selection = selectionOf(state);
+    if (selection.kind !== 'group') return;
+    const { group } = selection;
+    const { pivot, by } = turnGroup(indexDesign(state.design), group);
+    changeGroup('turn', () => by(angle));
+    startTurn(editorStore, group, angle, pivot);
     announce(`Turned ${direction}`);
   },
 });

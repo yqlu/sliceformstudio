@@ -90,7 +90,7 @@ test('the arrow keys move what is selected, and otherwise the view', async ({ ed
   await editor.openText(TWO);
   const [square, decagon] = [await editor.tileWith(4), await editor.tileWith(10)];
   await page.mouse.click(square.middle.x, square.middle.y);
-  await expect(bar(editor)).toContainText('1 tile');
+  await expect(bar(editor)).toContainText('Square');
   for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowUp');
   const goal = shifted(square.middle, { x: 60, y: -10 });
@@ -114,7 +114,7 @@ test('what was dragged is selected, but an edge goes on waiting', async ({ edito
   await editor.openText(TWO);
   const [square, decagon] = [await editor.tile(0), await editor.tile(1)];
   await editor.drag(square.middle, shifted(square.middle, { x: -40 }));
-  await expect(bar(editor)).toContainText('1 tile');
+  await expect(bar(editor)).toContainText('Square');
   const edge = at(decagon.edges, 5);
   await page.mouse.click(edge.x, edge.y);
   await editor.drag(shifted(square.middle, { x: -40 }), square.middle);

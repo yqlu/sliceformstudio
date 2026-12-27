@@ -6,6 +6,7 @@ import type { EdgeRef } from '../../../core/model/design.ts';
 import type { EditorStore } from '../../store/createEditorStore.ts';
 import { selectionOf, shownDesign } from '../../store/editorState.ts';
 import { NOTHING, type Selection } from '../../store/mode.ts';
+import { ONLY_ONE_GROUP } from '../../text/messages.ts';
 import { highlight } from '../highlights.ts';
 import { breakEdge, breakSeam, joinEdges } from '../joinAndBreak.ts';
 import {
@@ -18,7 +19,8 @@ import {
 } from '../joinable.ts';
 import { isJustJoined, setJustJoined } from '../justJoined.ts';
 import { sceneOf } from '../scene.ts';
-import { isLastEdge, isSameTarget, pickedAfter, type SeamTarget, seamEdges, seamOf } from '../seams.ts';
+import { isLastEdge, isSameJoin, pickedAfter, seamEdges, seamOf } from '../seams.ts';
+import { type SelectedGroup, withTile } from '../selectedTiles.ts';
 import { type CanvasTarget, gapUnder, isCovered, reachAt, reachInGap, targetAt } from '../targets.ts';
 import type { CanvasPointer, CanvasTool, Cursor, Press } from '../tool.ts';
 import { hold, joinByEdge, moveByTile, turnByVertex } from './dragGroup.ts';
@@ -28,8 +30,8 @@ interface Look {
   readonly target: CanvasTarget | null;
   /** If there is no target. */
   readonly gap: Gap | null;
-  /** What a click picks to split a group, or lets go of. */
-  readonly forSeam: SeamTarget | null;
+  /** The joined edge that a click picks to split a group along, or lets go of. */
+  readonly forSeam: EdgeRef | null;
   /** If an edge waits: the one that a click would join it to. */
   readonly joinTo: EdgeRef | null;
   /** The waiting edge can't be joined to the edge that is the target. */
@@ -45,20 +47,45 @@ export function tilesTool(store: EditorStore): CanvasTool {
 
   /** What the last click broke, if it broke anything. */
   let justBroken: EdgeRef | null = null;
-  /** Whether the last click picked something for a seam, or let go of it. */
+  /** Whether the last click picked an edge for a seam, or let go of it. */
   let hasJustPicked = false;
   /**
-   * What that was, for as long as the mouse stays on it. Until then, the marks show what is picked, and not what one more click
-   * would make of it. Otherwise a seam would be gone as soon as somebody has clicked.
+   * The edge or the tile that the last click picked or let go of, for as long as the mouse stays on it. Until then, the marks show
+   * what is picked, and not what one more click would make of it. Otherwise a seam would be gone as soon as somebody has clicked.
    */
-  let clicked: SeamTarget | null = null;
+  let clicked: EdgeRef | TileId | null = null;
 
   function clickTile(tile: TileId, isDouble: boolean): void {
     const { select, showPanel } = store.getState();
     const { def, group } = index().tile(tile);
     [justBroken, hasJustPicked] = [null, false];
-    select({ kind: 'group', group: group.id, tile });
+    select({ kind: 'group', group: group.id, tiles: [tile] });
     if (isDouble) showPanel({ kind: 'motif', def: def.id });
+  }
+
+  /** The selected group, while clicks only say which of its tiles are selected. */
+  function groupToSelectIn({ isShiftHeld }: CanvasPointer): SelectedGroup | null {
+    const selection = selectionOf(store.getState());
+    return selection.kind === 'group' && (isShiftHeld || selection.isSeveral) ? selection : null;
+  }
+
+  /** There, edges and corners count as their tile. */
+  const tileUnder = ({ at }: CanvasPointer): TileId | null => {
+    const found = targetAt(scene(), at, { vertex: 0, edge: 0 });
+    return found && tileOf(found);
+  };
+
+  function clickMoreTiles(selected: SelectedGroup, pointer: CanvasPointer): void {
+    const tile = tileUnder(pointer);
+    if (!tile) return;
+    const { select, say } = store.getState();
+    if (index().tile(tile).group.id === selected.group) {
+      clicked = tile;
+      select(withTile(selected, tile));
+    } else if (pointer.precision === 'coarse') {
+      // The mouse has been told before the click.
+      say(ONLY_ONE_GROUP);
+    }
   }
 
   /**
@@ -90,18 +117,18 @@ export function tilesTool(store: EditorStore): CanvasTool {
   }
 
   /** The second half of a double click doesn't let go of it again. */
-  function pick(target: SeamTarget, isDouble: boolean): void {
+  function pick(edge: EdgeRef, isDouble: boolean): void {
     if (isForBroken(isDouble) || (isDouble && hasJustPicked)) return;
     const { select, ...state } = store.getState();
     const before = selectionOf(state);
-    const next = pickedAfter(index(), before, target);
+    const next = pickedAfter(index(), before, edge);
     const seam = next && isLastEdge(index(), before, next) ? seamOf(index(), next.cut) : null;
-    if (next && seam && target.kind === 'edge') {
+    if (next && seam) {
       breakSeam(store, next.group, seam);
-      [justBroken, hasJustPicked, clicked] = [target.edge, false, null];
+      [justBroken, hasJustPicked, clicked] = [edge, false, null];
       return;
     }
-    [hasJustPicked, clicked] = [true, target];
+    [hasJustPicked, clicked] = [true, edge];
     select(next ?? NOTHING);
   }
 
@@ -110,8 +137,8 @@ export function tilesTool(store: EditorStore): CanvasTool {
       case 'tile':
       case 'vertex': {
         const { kind, tile } = target;
-        // Whatever comes next is about this group. A second finger can still make it a zoom.
-        if (from.precision === 'fine') hold(store, tile);
+        // Whatever comes next is about this group. A second finger can still make it a zoom, and Shift leaves the selected one.
+        if (from.precision === 'fine' && !groupToSelectIn(from)) hold(store, tile);
         return {
           click: (isDouble) => clickTile(tile, isDouble),
           drag: () => (kind === 'tile' ? moveByTile : turnByVertex)(store, tile, from),
@@ -139,26 +166,19 @@ export function tilesTool(store: EditorStore): CanvasTool {
     return { target: inside, gap: inside ? null : gap };
   }
 
-  /**
-   * What a click there picks to split a group. null if it does something else: outside a seam, a tile selects its group, and an
-   * edge with only one way apart breaks.
-   */
-  function pickedBy(target: CanvasTarget, { at, precision, screenPx }: CanvasPointer): SeamTarget | null {
+  /** The joined edge that a click there picks to split a group. null if it does something else, such as breaking the only way apart. */
+  function pickedBy(target: CanvasTarget, { at, precision, screenPx }: CanvasPointer): EdgeRef | null {
     const selection = selectionOf(store.getState());
-    const tile = tileOf(target);
-    const { id: group } = index().tile(tile).group;
+    const { id: group } = index().tile(tileOf(target)).group;
     const isInHand = selection.kind === 'seam' && selection.group === group;
     if (target.kind === 'edge' && index().partner(target.edge)?.isLink === false) {
-      return isInHand || !hasOneWayApart(index(), target.edge) ? target : null;
+      return isInHand || !hasOneWayApart(index(), target.edge) ? target.edge : null;
     }
-    if (!isInHand) return null;
-    if (target.kind === 'vertex') {
-      // Corners don't matter to a seam, but the edges that end there do.
-      const { edge: reach } = reachAt(1 / screenPx, precision);
-      const nearest = nearestEdge([seamEdges(index(), group)], at, reach);
-      if (nearest && !isCovered(scene(), nearest, at)) return { kind: 'edge', edge: nearest };
-    }
-    return { kind: 'tile', tile };
+    if (!isInHand || target.kind !== 'vertex') return null;
+    // Corners don't matter to a seam, but the edges that end there do.
+    const { edge: reach } = reachAt(1 / screenPx, precision);
+    const nearest = nearestEdge([seamEdges(index(), group)], at, reach);
+    return nearest && !isCovered(scene(), nearest, at) ? nearest : null;
   }
 
   function look(pointer: CanvasPointer): Look {
@@ -183,6 +203,17 @@ export function tilesTool(store: EditorStore): CanvasTool {
     return { ...plain, joinTo, isMisfit };
   }
 
+  function hoverForMoreTiles(selected: SelectedGroup, pointer: CanvasPointer): Cursor {
+    setJustJoined(null);
+    const tile = tileUnder(pointer);
+    if (clicked !== tile) clicked = null;
+    highlight(tile && !clicked ? { kind: 'moreTiles', tile } : null);
+    const target = pointer.target();
+    // A drag still does what it always does.
+    if (!target || target.kind === 'vertex') return target ? CURSORS.vertex : 'pan';
+    return tile && index().tile(tile).group.id === selected.group ? 'pointer' : CURSORS.tile;
+  }
+
   return {
     hover: (pointer) => {
       if (!pointer) {
@@ -191,15 +222,17 @@ export function tilesTool(store: EditorStore): CanvasTool {
         setJustJoined(null);
         return 'pan';
       }
+      const selected = groupToSelectIn(pointer);
+      if (selected) return hoverForMoreTiles(selected, pointer);
       const { target, gap, forSeam, joinTo, isMisfit } = look(pointer);
-      if (forSeam && clicked && isSameTarget(index(), forSeam, clicked)) {
+      if (forSeam && clicked && typeof clicked === 'object' && isSameJoin(index(), forSeam, clicked)) {
         highlight(null);
         return 'pointer';
       }
       clicked = null;
       if (forSeam) {
         const next = pickedAfter(index(), selectionOf(store.getState()), forSeam);
-        highlight({ kind: 'seam', group: index().tile(tileOf(forSeam)).group.id, cut: next?.cut ?? null });
+        highlight({ kind: 'seam', group: index().tile(forSeam.tile).group.id, cut: next?.cut ?? null });
         return 'pointer';
       }
       if (joinTo) {
@@ -227,6 +260,9 @@ export function tilesTool(store: EditorStore): CanvasTool {
       if (tile) store.getState().raise(index().tile(tile).group.id);
       const next: Selection = gap && edge ? { kind: 'gap', edge } : NOTHING;
       const press = target ? pressOn(target, from) : { click: () => store.getState().select(next) };
+      const selected = groupToSelectIn(from);
+      // The second half of a double click doesn't let go of the tile again.
+      if (selected) return { ...press, click: (isDouble) => !isDouble && clickMoreTiles(selected, from) };
       if (forSeam) return { ...press, click: (isDouble) => pick(forSeam, isDouble) };
       if (joinTo) return { ...press, click: () => clickEdge(joinTo, false) };
       // The second half of a double click was meant for the edge as well, and that is joined already.

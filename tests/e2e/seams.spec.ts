@@ -9,6 +9,8 @@ const GRID = squares(SIZE, SIZE);
 const ROW = squares(3, 1);
 
 const bar = (editor: EditorPage) => editor.page.getByRole('group', { name: 'Selection' });
+/** The text of the bar is the button. */
+const split = (editor: EditorPage) => bar(editor).getByRole('button', { name: /^Split into/ });
 const sizes = async (editor: EditorPage) =>
   (await editor.groups()).map((tiles) => tiles.length).sort((a, b) => a - b);
 /** The edge on the right of a square. */
@@ -35,7 +37,7 @@ const click = (editor: EditorPage, { x, y }: Place) => editor.page.mouse.click(x
 /** Long enough that the next click isn't the second half of a double click. */
 const pause = (editor: EditorPage) => editor.page.waitForTimeout(550);
 
-test('a click on a joined edge selects it and suggests a cut, and “Break” makes it', async ({
+test('a click on a joined edge selects it and suggests a cut, and the button makes it', async ({
   editor,
   page,
 }) => {
@@ -46,21 +48,24 @@ test('a click on a joined edge selects it and suggests a cut, and “Break” ma
   await expect.poll(() => red(editor)).toEqual({ solid: 1, dashed: 3 });
   await expect(bar(editor)).toBeEmpty();
   await click(editor, first);
-  await expect(bar(editor)).toContainText('Splits the group into 8 and 8 tiles');
+  await expect(bar(editor)).toContainText('Split into 8 and 8 tiles');
   expect(await red(editor)).toEqual({ solid: 1, dashed: 3 });
   expect(await sizes(editor)).toEqual([16]);
   await expect(editor.button('Undo')).toBeDisabled();
+
+  await page.mouse.move(first.x + 20, first.y - 20);
+  await expect(page.getByText('Click more edges to change where it is cut.')).toBeVisible();
 
   // Only what is picked is solid, and what is between is a suggestion like the rest.
   await page.mouse.move(second.x, second.y);
   await expect(page.getByText(/^A click makes it \d+ and \d+ tiles\.$/)).toBeVisible();
   await expect.poll(async () => (await red(editor)).solid).toBe(2);
   await click(editor, second);
-  await expect(bar(editor)).toContainText(/Splits the group into (9 and 7|10 and 6) tiles/);
+  await expect(bar(editor)).toContainText(/Split into (9 and 7|10 and 6) tiles/);
   expect((await red(editor)).solid).toBe(2);
   expect(await sizes(editor)).toEqual([16]);
 
-  await editor.button('Break').click();
+  await split(editor).click();
   await expect.poll(async () => (await sizes(editor)).length).toBe(2);
   await expect(bar(editor)).toBeEmpty();
   await editor.button('Undo').click();
@@ -72,7 +77,7 @@ test('another click lets go of an edge, but a double click doesn’t', async ({ 
   await editor.openText(GRID);
   const edge = await right(editor, 0, 1);
   await page.mouse.dblclick(edge.x, edge.y);
-  await expect(bar(editor)).toContainText('Splits the group into 12 and 4 tiles');
+  await expect(bar(editor)).toContainText('Split into 12 and 4 tiles');
   await pause(editor);
   await click(editor, edge);
   await expect(bar(editor)).toBeEmpty();
@@ -116,25 +121,10 @@ test('letting go of an edge breaks nothing, although the others are a whole seam
   for (const edge of [side, other, bottom]) await click(editor, edge);
   expect(await sizes(editor)).toEqual([16]);
   await click(editor, other);
-  await expect(bar(editor)).toContainText('Splits the group into 15 and 1 tiles');
+  await expect(bar(editor)).toContainText('Split into 15 and 1 tiles');
   expect(await sizes(editor)).toEqual([16]);
-  await editor.button('Break').click();
+  await split(editor).click();
   await expect.poll(() => sizes(editor)).toEqual([1, 15]);
-});
-
-test('after an edge, clicks on tiles say what comes off', async ({ editor, page }) => {
-  await editor.openText(GRID);
-  await click(editor, await right(editor, 1, 2));
-  await expect(page.getByText('Click more edges to cut along, or the tiles to take off.')).toBeVisible();
-  await click(editor, await middleOf(editor, 2, 1));
-  await expect(bar(editor)).toContainText('Splits the group into 15 and 1 tiles');
-  await click(editor, await middleOf(editor, 1, 1));
-  await expect(bar(editor)).toContainText('Splits the group into 14 and 2 tiles');
-  // Nothing about a border is suggested.
-  await expect.poll(async () => (await red(editor)).dashed).toBe(0);
-  expect((await red(editor)).solid).toBe(6);
-  await editor.button('Break').click();
-  await expect.poll(() => sizes(editor)).toEqual([2, 14]);
 });
 
 test('a loop closes by itself around a bow tie, and a button opens it again', async ({ editor }) => {
@@ -142,13 +132,13 @@ test('a loop closes by itself around a bow tie, and a button opens it again', as
   const bowTie = (await editor.groups()).flat().find(({ vertices }) => vertices.length === 6);
   if (!bowTie) throw new Error('There is no bow tie');
   for (const edge of bowTie.edges.slice(0, 3)) await click(editor, edge);
-  await expect(bar(editor)).toContainText('Splits the group into 12 and 1 tiles');
+  await expect(bar(editor)).toContainText('Split into 12 and 1 tiles');
   expect(await red(editor)).toEqual({ solid: 3, dashed: 3 });
   await editor.button('Run to the outline').click();
   await expect(bar(editor)).not.toContainText('12 and 1 tiles');
   await editor.button('Close the loop').click();
   await expect(bar(editor)).toContainText('12 and 1 tiles');
-  await editor.button('Break').click();
+  await split(editor).click();
   await expect.poll(() => sizes(editor)).toEqual([1, 12]);
 });
 
@@ -163,7 +153,7 @@ test('a loop can also be closed where the app wouldn’t', async ({ editor }) =>
     await click(editor, at(at(tiles, row * SIZE + column).edges, edge));
   await expect(bar(editor)).not.toContainText('12 and 4 tiles');
   await editor.button('Close the loop').click();
-  await expect(bar(editor)).toContainText('Splits the group into 12 and 4 tiles');
+  await expect(bar(editor)).toContainText('Split into 12 and 4 tiles');
   expect(await red(editor)).toEqual({ solid: 6, dashed: 2 });
 });
 
@@ -202,12 +192,15 @@ test('the group can be moved while a seam is picked, and a click on something el
   await expect(bar(editor)).toBeEmpty();
 });
 
-test('the keyboard picks edges and tiles, moves them, and breaks', async ({ editor, page }) => {
+test('the keyboard picks edges, moves them, and splits the group', async ({ editor, page }) => {
   await editor.openText(GRID);
   await editor.canvas.focus();
   await page.keyboard.press('g');
   await page.keyboard.press('b');
-  await expect(bar(editor)).toContainText('Splits the group into');
+  await expect(split(editor)).toBeVisible();
+  const text = await split(editor).textContent();
+  await page.keyboard.press('ArrowRight');
+  await expect(split(editor)).not.toHaveText(text ?? '');
   await page.keyboard.press('b');
   await expect.poll(async () => (await red(editor)).solid).toBe(2);
   await page.keyboard.press('Backspace');
@@ -215,15 +208,9 @@ test('the keyboard picks edges and tiles, moves them, and breaks', async ({ edit
   // Without the last one, it is about the group again.
   await page.keyboard.press('Backspace');
   await expect(bar(editor)).toContainText('Group of 16 tiles');
-
-  await page.keyboard.press('t');
-  await expect(bar(editor)).toContainText('15 and 1 tiles');
-  await page.keyboard.press('ArrowRight');
-  await expect(bar(editor)).toContainText('15 and 1 tiles');
-  await page.keyboard.press('t');
-  await expect(bar(editor)).toContainText('14 and 2 tiles');
+  await page.keyboard.press('b');
   await page.keyboard.press('Enter');
-  await expect.poll(() => sizes(editor)).toEqual([2, 14]);
+  await expect.poll(async () => (await sizes(editor)).length).toBe(2);
 });
 
 test.describe('with fingers', () => {
@@ -236,9 +223,8 @@ test.describe('with fingers', () => {
     await tap(await right(editor, 1, 2));
     await expect(bar(editor)).toContainText('8 and 8 tiles');
     expect(await sizes(editor)).toEqual([16]);
-    await tap(await middleOf(editor, 1, 1));
-    await expect(bar(editor)).toContainText('15 and 1 tiles');
-    await editor.button('Break').tap();
-    await expect.poll(() => sizes(editor)).toEqual([1, 15]);
+    await split(editor).tap();
+    await expect.poll(() => sizes(editor)).toEqual([8, 8]);
+    await expect(bar(editor)).toBeEmpty();
   });
 });

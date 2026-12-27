@@ -54,7 +54,7 @@ test('two taps on edges join them, and the inside of a small tile can still be t
   await editor.openText(TWO);
   const [square, decagon] = [await editor.tile(0), await editor.tile(1)];
   await tap(editor, square.middle);
-  await expect(bar(editor)).toContainText('1 tile');
+  await expect(bar(editor)).toContainText('Square');
   await tap(editor, beyond(square, at(square.edges, 1), 10));
   await expect(bar(editor)).toContainText('Pick one of the marked edges');
   await tap(editor, beyond(decagon, at(decagon.edges, 5), 14));

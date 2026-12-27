@@ -154,6 +154,8 @@ export function savedMessage(
   }
 }
 
+export const ONLY_ONE_GROUP = 'Only tiles of the same group can be selected together.';
+
 export const PART_MISSING =
   'This part of the editor couldn’t be loaded. Check your connection and try again, or reload this page.';
 

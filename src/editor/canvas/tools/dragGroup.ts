@@ -36,7 +36,7 @@ export function turnByVertex(store: EditorStore, tile: TileId, from: CanvasPoint
   const angleOf = ({ at }: CanvasPointer) => Math.atan2(at.y - pivot.y, at.x - pivot.x);
   return follow(store, tile, group, (pointer) => {
     const angle = angleOf(pointer) - angleOf(from);
-    const snapped = pointer.event.shiftKey ? Math.round(angle / TURN_STEP) * TURN_STEP : angle;
+    const snapped = pointer.isShiftHeld ? Math.round(angle / TURN_STEP) * TURN_STEP : angle;
     return snapped === 0 ? group.toCanvas : by(snapped);
   });
 }
@@ -94,8 +94,8 @@ export function hold(store: EditorStore, tile: TileId): void {
   const { id: group, tiles } = indexOf(store).tile(tile).group;
   const isAboutGroup = selection.kind === 'group' || selection.kind === 'seam';
   if (waitingEdge(selection) || (isAboutGroup && selection.group === group)) return;
-  // In a larger group, a click says which tile "Edit motif" is about.
-  select({ kind: 'group', group, tile: tiles.length === 1 ? tile : undefined });
+  // In a larger group, only a click says which of its tiles it is about.
+  select({ kind: 'group', group, tiles: tiles.length === 1 ? [tile] : [] });
 }
 
 /** The group follows the pointer on the screen only. Letting go changes the design, in one step. */

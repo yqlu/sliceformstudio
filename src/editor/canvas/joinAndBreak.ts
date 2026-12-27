@@ -4,16 +4,18 @@ import { executeAll } from '../../core/commands/execute.ts';
 import type { Seam } from '../../core/commands/seam.ts';
 import { sortedBy } from '../../core/geometry/numeric.ts';
 import { placeLine } from '../../core/geometry/segment.ts';
-import { type Affine, compose, invert, type Point } from '../../core/geometry/space.ts';
+import { type Affine, compose, invert } from '../../core/geometry/space.ts';
 import { midpoint } from '../../core/geometry/vector.ts';
 import type { Design, EdgeRef } from '../../core/model/design.ts';
 import { type DesignIndex, edgeOf, indexDesign } from '../../core/model/designIndex.ts';
 import type { EditorStore } from '../store/createEditorStore.ts';
-import { shownDesign } from '../store/editorState.ts';
+import { selectionOf, shownDesign } from '../store/editorState.ts';
 import { NOTHING, type Selection } from '../store/mode.ts';
 import { cropMessage } from '../text/messages.ts';
 import type { JoinCommand } from './joinable.ts';
 import { type GroupPath, pathTo, startMotion } from './motion.ts';
+import { middleOfTile } from './scene.ts';
+import { afterDetaching } from './selectedTiles.ts';
 
 type Join = Extract<Command, { kind: 'joinEdges' }>;
 
@@ -56,23 +58,41 @@ export function breakEdge(store: EditorStore, edge: EdgeRef): void {
 export const breakSeam = (store: EditorStore, group: GroupId, { joins }: Seam): void =>
   split(store, group, { kind: 'breakSeam', edges: joins.map(({ a }) => a) });
 
-/** The smallest part is in front, because that is most often the one that someone wants to have. */
-function split(store: EditorStore, group: GroupId, command: Command): void {
+/** Takes tiles off along the border around them. In one piece, they are selected after that, so that something can be done with it. */
+export function detachTiles(
+  store: EditorStore,
+  group: GroupId,
+  tiles: readonly TileId[],
+  { joins }: Seam,
+): void {
+  const command = { kind: 'breakSeam', edges: joins.map(({ a }) => a) } as const;
+  split(store, group, command, (design) => afterDetaching(indexDesign(design), tiles));
+}
+
+/** In front is what gets selected, or else the smallest part, because that is most often the one that someone wants to have. */
+function split(
+  store: EditorStore,
+  group: GroupId,
+  command: Command,
+  select: (broken: Design) => Selection = () => NOTHING,
+): void {
   const { design, run, raise } = store.getState();
   const before = indexDesign(shownDesign(store.getState()));
   const others = new Set(design.groups.map(({ id }) => id).filter((id) => id !== group));
-  const broken = run(command, () => NOTHING);
+  const broken = run(command, select);
   if (!broken.ok) return;
   const parts = broken.value.groups.filter(({ id }) => !others.has(id));
   const [smallest] = sortedBy(parts, ({ tiles }) => tiles.length);
-  if (smallest) raise(smallest.id);
+  const selection = selectionOf(store.getState());
+  const front = selection.kind === 'group' ? selection.group : smallest?.id;
+  if (front) raise(front);
 
   const drawn = shownDesign(store.getState());
   const now = indexDesign(drawn);
   const paths = parts.flatMap(({ id, toCanvas, tiles: [first] }) => {
     if (!first) return [];
     const detour = detourOf(now, first.id, before, first.id);
-    return [[id, pathTo(toCanvas, detour, middleOf(now, first.id))] as const];
+    return [[id, pathTo(toCanvas, detour, middleOfTile(now, first.id))] as const];
   });
   startMotion(store, { drawn, paths: new Map(paths) });
 }
@@ -109,8 +129,3 @@ const detourOf = (
   same: TileId,
 ): Affine<'canvas', 'canvas'> =>
   compose(before.toCanvas(before.tile(same)), invert(goal.toCanvas(goal.tile(tile))));
-
-const middleOf = (index: DesignIndex, tile: TileId): Point<'canvas'> => {
-  const { e, f } = index.toCanvas(index.tile(tile));
-  return { x: e, y: f };
-};

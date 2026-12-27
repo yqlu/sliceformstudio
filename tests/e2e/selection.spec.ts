@@ -57,7 +57,7 @@ test('a double click where the bar comes up does nothing to the tile that was cl
   await editor.drag(middle, under);
   await page.keyboard.press('Escape');
   await page.mouse.dblclick(under.x, under.y);
-  await expect(bar(editor)).toContainText('1 tile');
+  await expect(bar(editor)).toContainText('Square');
   expect(await count(editor)).toBe(2);
   await page.waitForTimeout(500);
   await page.mouse.click(under.x, under.y);
@@ -107,7 +107,7 @@ test('letters that someone types are no shortcuts', async ({ editor, page }) => 
   for (const key of ['d', 'n', 'Backspace']) await page.keyboard.press(key);
   await page.keyboard.press('Escape');
   expect(await count(editor)).toBe(2);
-  await expect(bar(editor)).toContainText('1 tile');
+  await expect(bar(editor)).toContainText('Square');
 });
 
 test('an impatient user gets no stale selection and no error', async ({ editor, page }) => {

@@ -126,7 +126,7 @@ for (const [name, isPlanar, isSelected] of [
     });
     // That was about the edge, so what is selected is the same as before.
     if (isSelected) {
-      await expect(bar(editor)).toContainText('1 tile');
+      await expect(bar(editor)).toContainText('Square');
       await expect.poll(outlines).toContain(ACCENT);
     } else {
       await expect(bar(editor)).toBeEmpty();
@@ -705,7 +705,7 @@ test.describe('joining edges without moving tiles', () => {
     expect(far((await editor.tileWith(4)).middle, shifted(square.middle, { x: -40, y: 30 }))).toBeLessThan(1);
     await page.keyboard.press('d');
     expect(await sizes(editor)).toEqual([1, 1, 1, 1]);
-    await expect(bar(editor)).toContainText('1 tile, joined to another group');
+    await expect(bar(editor)).toContainText('Square, joined to another group');
     await expect(editor.notice).toContainText('Copied with the group that is joined to it.');
     await editor.button('Undo').click();
     expect(await sizes(editor)).toEqual([1, 1]);
@@ -798,7 +798,7 @@ test('two tiles can be joined with the keyboard alone', async ({ editor, page })
   const decagon = await editor.tile(1);
   await editor.canvas.focus();
   await page.keyboard.press('g');
-  await expect(bar(editor)).toContainText('1 tile');
+  await expect(bar(editor)).toContainText('Square');
   await page.keyboard.press('e');
   await expect(bar(editor)).toContainText('Pick one of the marked edges');
   await page.keyboard.press('e');

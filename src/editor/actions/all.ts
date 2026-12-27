@@ -1,5 +1,6 @@
 import type { Action } from './action.ts';
 import { CROPPING } from './cropping.ts';
+import { DETACHING } from './detaching.ts';
 import { newDesign, openFile, save, saveAs } from './files.ts';
 import { FILLING } from './gaps.ts';
 import { redo, undo } from './history.ts';
@@ -34,6 +35,7 @@ export const ACTIONS: readonly Action[] = [
   ...JOINING,
   ...FILLING,
   ...SEAMS,
+  ...DETACHING,
   ...MOVING,
   ...PANNING,
   ...STRIPS,

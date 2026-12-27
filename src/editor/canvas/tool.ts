@@ -10,6 +10,8 @@ export interface CanvasPointer {
   readonly precision: Precision;
   /** How large a px of the screen is on the canvas. */
   readonly screenPx: number;
+  /** Also if someone presses the key while the mouse rests. */
+  readonly isShiftHeld: boolean;
   readonly event: PointerEvent;
 }
 

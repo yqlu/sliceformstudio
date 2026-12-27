@@ -93,7 +93,7 @@ test('pointing near a joined edge shows all joins that would be broken along wit
   expect(Math.min(...red.map((edge) => far(edge, joined)))).toBeLessThan(0.5);
 
   await page.mouse.click(near.x, near.y);
-  await editor.button('Break').click();
+  await page.getByRole('button', { name: /^Split into/ }).click();
   await expect.poll(async () => (await editor.groups()).length).toBe(2);
   const all = editor.canvas.locator('.stroke-edge-joined path:first-child');
   const left = await all.evaluateAll((paths) =>

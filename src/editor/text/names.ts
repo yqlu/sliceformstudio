@@ -1,5 +1,5 @@
 import type { TileDefId } from '../../core/brand.ts';
-import type { Cut, Seam } from '../../core/commands/seam.ts';
+import type { Seam } from '../../core/commands/seam.ts';
 import type { Gap } from '../../core/gap/gaps.ts';
 import type { Design } from '../../core/model/design.ts';
 import { isRegular, shapeEdges } from '../../core/model/shape.ts';
@@ -38,29 +38,38 @@ export function tileNames({ palette }: Pick<Design, 'palette'>): ReadonlyMap<Til
 export const tileNameIn = (design: Pick<Design, 'palette'>, { id, shape }: TileDef): string =>
   tileNames(design).get(id) ?? tileName(shape);
 
-/** What a group is. `others` are the groups that links connect it to, which are copied with it. */
-export function groupLabel(tiles: number, others: number): string {
-  const own = tiles === 1 ? '1 tile' : `Group of ${tiles} tiles`;
+/** What to call selected tiles. `def` is what they are copies of, if that is the same for all of them. */
+export function tilesLabel(design: Pick<Design, 'palette'>, count: number, def: TileDef | undefined): string {
+  if (!def) return `${count} tiles`;
+  if (count === 1) return tileNameIn(design, def);
+  const name = isRegular(def.shape) ? REGULAR_NAMES[shapeEdges(def.shape).length] : undefined;
+  return `${count} ${name ? `${name.toLowerCase()}s` : 'tiles'}`;
+}
+
+export const detachLabel = (count: number): string =>
+  count === 1 ? 'Detach this tile' : `Detach these ${count} tiles`;
+
+/** What a group is, or its only tile. `others` are the groups that links connect it to, which are copied with it. */
+export function groupLabel(own: string, others: number): string {
   if (others === 0) return own;
   return `${own}, joined to ${others === 1 ? 'another group' : `${others} other groups`}`;
 }
 
 export const gapName = ({ edges }: Gap): string => `Gap with ${edges.length} sides`;
 
-/** What a seam makes of a group, such as "12 and 1 tiles". */
-export function partsLabel({ parts }: Seam): string {
+/** What a seam makes of a group, such as "12 and 1" and "tiles". */
+export function partsLabel({ parts }: Seam): { readonly sizes: string; readonly unit: string } {
   const sizes = parts.map(({ size }) => size);
-  if (sizes.length > 3) return `${sizes.length} parts`;
-  return `${sizes.slice(0, -1).join(', ')} and ${sizes.at(-1)} tiles`;
+  if (sizes.length > 3) return { sizes: String(sizes.length), unit: 'parts' };
+  return { sizes: `${sizes.slice(0, -1).join(', ')} and ${sizes.at(-1)}`, unit: 'tiles' };
 }
 
-export const SPLITS = 'Splits the group into ';
+export const NO_SEAM = 'No seam runs through all of these edges';
 
-export function seamLabel(cut: Cut, seam: Seam | null): string {
-  if (seam) return `${SPLITS}${partsLabel(seam)}`;
-  return cut.kind === 'around'
-    ? 'These are all tiles of the group'
-    : 'No seam runs through all of these edges';
+export function seamLabel(seam: Seam | null): string {
+  if (!seam) return NO_SEAM;
+  const { sizes, unit } = partsLabel(seam);
+  return `Splits the group into ${sizes} ${unit}`;
 }
 
 /** For the pencils. */

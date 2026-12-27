@@ -1,3 +1,4 @@
+import type { TileId } from '../../core/brand.ts';
 import { type Affine, apply, type Point } from '../../core/geometry/space.ts';
 import { norm } from '../../core/geometry/vector.ts';
 import type { Design } from '../../core/model/design.ts';
@@ -53,6 +54,11 @@ function makeScene(design: Design): Scene {
       };
     }),
   };
+}
+
+export function middleOfTile(index: DesignIndex, tile: TileId): Point<'canvas'> {
+  const { e, f } = index.toCanvas(index.tile(tile));
+  return { x: e, y: f };
 }
 
 /** Around all of these tiles. null if there are none. */

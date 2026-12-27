@@ -8,9 +8,14 @@ interface HintProps {
   readonly children: ReactNode;
 }
 
+interface NextStepProps extends HintProps {
+  /** Fingers can't do it. */
+  readonly forMouse?: boolean;
+}
+
 /** What to do next. Someone who uses the keyboard on the canvas sees the keys instead. */
-export const NextStep = ({ children }: HintProps) => (
-  <p className={`${LINE} keyboard-on-canvas:hidden`}>
+export const NextStep = ({ forMouse = false, children }: NextStepProps) => (
+  <p className={`${LINE} keyboard-on-canvas:hidden ${forMouse ? 'pointer-coarse:hidden' : ''}`}>
     <span className={TEXT}>{children}</span>
   </p>
 );

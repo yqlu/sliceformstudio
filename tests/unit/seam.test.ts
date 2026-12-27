@@ -1,7 +1,7 @@
 import * as fc from 'fast-check';
 import { describe, expect, test } from 'vitest';
 import { defined, edgeIndex, type TileId, tileDefId } from '../../src/core/brand.ts';
-import { type Cut, hasOneWayApart, type Seam, seamFor } from '../../src/core/commands/seam.ts';
+import { type Cut, hasOneWayApart, type Seam, seamAround, seamFor } from '../../src/core/commands/seam.ts';
 import { identity, translation } from '../../src/core/geometry/space.ts';
 import { distance, midpoint } from '../../src/core/geometry/vector.ts';
 import { type Design, type EdgeRef, EMPTY_DESIGN, type Join } from '../../src/core/model/design.ts';
@@ -46,7 +46,7 @@ const edgeOf = (column: number, row: number, edge: number): EdgeRef => ({
   edge: edgeIndex(edge, 4),
 });
 
-const along = (...edges: readonly EdgeRef[]): Cut => ({ kind: 'along', edges });
+const along = (...edges: readonly EdgeRef[]): Cut => ({ edges });
 const seamOf = (index: DesignIndex, ...picked: readonly EdgeRef[]): Seam =>
   defined(seamFor(index, along(...picked)), 'seam');
 const namesOf = (index: DesignIndex, joins: readonly Join[]) =>
@@ -171,10 +171,10 @@ describe('a loop', () => {
 
   test('stays a seam across the group if someone wants that, and the other way round', () => {
     const edges = at(0, 1, 2, 3, 4);
-    const across = defined(seamFor(INDEX, { kind: 'along', edges, shape: 'across' }), 'seam');
+    const across = defined(seamFor(INDEX, { edges, shape: 'across' }), 'seam');
     expect(across.shape).toBe('across');
     expect(across.joins.length).toBeGreaterThan(8);
-    const two = defined(seamFor(INDEX, { kind: 'along', edges: at(0, 5), shape: 'loop' }), 'loop');
+    const two = defined(seamFor(INDEX, { edges: at(0, 5), shape: 'loop' }), 'loop');
     expect(two.shape).toBe('loop');
     // Between the two rows of edges, and back.
     expect(sizesOf(two)[1]).toBeLessThanOrEqual(4);
@@ -217,7 +217,7 @@ describe('a loop', () => {
 
 describe('around tiles, a seam', () => {
   const tileOf = (column: number, row: number): TileId => tileAt(GRID, 0, row * SIZE + column).id;
-  const around = (...tiles: readonly TileId[]) => seamFor(INDEX, { kind: 'around', tiles });
+  const around = (...tiles: readonly TileId[]) => seamAround(INDEX, tiles);
 
   test('is their border, and nothing about it is suggested', () => {
     const seam = defined(around(tileOf(2, 2), tileOf(3, 2)), 'seam');

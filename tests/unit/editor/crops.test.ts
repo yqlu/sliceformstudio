@@ -6,6 +6,7 @@ import type { ColorGroup, Design } from '../../../src/core/model/design.ts';
 import { indexDesign } from '../../../src/core/model/designIndex.ts';
 import { mmOnPaper } from '../../../src/core/trace/paper.ts';
 import { namedStrips } from '../../../src/core/trace/recolor.ts';
+import { settleColors } from '../../../src/core/trace/settleColors.ts';
 import { traceDesign } from '../../../src/core/trace/traceDesign.ts';
 import { changeCrop, switchCrops } from '../../../src/editor/actions/crop.ts';
 import { editorStore } from '../../../src/editor/store/editorStore.ts';
@@ -123,6 +124,27 @@ describe('the switch for crops', () => {
     expect(cropsOf(now().design)).toEqual([false]);
     expect(now().notice?.isRefusal).toBe(true);
   });
+});
+
+test('a break says that it turned the crop off, until the next change', () => {
+  now().open(settleColors(openExact('gallery/festival_colored')), 'festival');
+  const { design } = now();
+  const breakOne = () => {
+    const index = indexDesign(now().design);
+    const [join] = now().design.groups.flatMap(({ id }) => index.joins(id));
+    expect(now().run({ kind: 'breakEdge', edge: defined(join, 'join').a }).ok).toBe(true);
+  };
+  breakOne();
+  expect(now().notice?.text).toMatch(/^The crop was turned off/);
+  expect(cropSwitch(now().design)).toEqual({ isOn: false, isMixed: false });
+  switchCrops(true);
+  expect(now().notice).toBeNull();
+  switchCrops(false);
+  // There is nothing to say about one that is off already.
+  breakOne();
+  expect(now().notice).toBeNull();
+  for (let step = 0; step < 2; step++) now().undo();
+  expect(now().design).toEqual(design);
 });
 
 test('strips are counted with and without crops', () => {

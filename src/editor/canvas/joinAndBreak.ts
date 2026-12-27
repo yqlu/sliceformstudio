@@ -11,7 +11,6 @@ import { type DesignIndex, edgeOf, indexDesign } from '../../core/model/designIn
 import type { EditorStore } from '../store/createEditorStore.ts';
 import { selectionOf, shownDesign } from '../store/editorState.ts';
 import { NOTHING, type Selection } from '../store/mode.ts';
-import { cropMessage } from '../text/messages.ts';
 import type { JoinCommand } from './joinable.ts';
 import { type GroupPath, pathTo, startMotion } from './motion.ts';
 import { middleOfTile } from './scene.ts';
@@ -34,11 +33,10 @@ export function joinEdges(
   join: JoinCommand,
   { after, start, select = () => NOTHING }: JoinOptions = {},
 ): boolean {
-  const { run, raise, say } = store.getState();
+  const { run, raise } = store.getState();
   const before = shownDesign(store.getState());
   const joined = run(after ? [after, join] : join, select);
   if (!joined.ok) return false;
-  if (joined.cropChange) say(cropMessage(joined.cropChange));
   if (join.kind === 'joinEdges') {
     raise(indexDesign(joined.value).tile(join.fixed.tile).group.id);
     bringTogether(store, before, join, start);

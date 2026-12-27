@@ -1,4 +1,5 @@
 import { edgeIndex, groupId, tileId } from '../../src/core/brand.ts';
+import { dashedLine } from './support/crop.ts';
 import { DECAGON, designText, place, RECTANGLE, SQUARE, squares, TRIANGLE } from './support/designs.ts';
 import type { EditorPage, Place } from './support/editorPage.ts';
 import { expect, test } from './support/test.ts';
@@ -466,19 +467,17 @@ test('joining a cropped group to a larger one says that its crop is gone', async
   expect(await sizes(editor)).toEqual([2, 1]);
 });
 
-test('joining tiles to a larger cropped group says that its crop counts for them too', async ({
-  editor,
-  page,
-}) => {
+test('joining tiles to a cropped group turns its crop off, and says so', async ({ editor, page }) => {
   await editor.openText(PAIR_CROPPED);
   const [pair = [], single = []] = await editor.groups();
   const right = pair.flatMap(({ edges }) => edges).sort((a, b) => b.x - a.x);
   const left = at(single, 0).edges.toSorted((a, b) => a.x - b.x);
   for (const { x, y } of [at(right, 0), at(left, 0)]) await page.mouse.click(x, y);
-  await expect(editor.notice).toContainText('strips show only inside its crop');
+  await expect(editor.notice).toContainText('The crop was turned off because the tiles changed.');
+  await expect(page.getByRole('checkbox', { name: 'Crop' })).not.toBeChecked();
 });
 
-test('nothing is said about crops when a tile is broken off and put back', async ({ editor, page }) => {
+test('a tile that is detached and put back is cropped again with one click', async ({ editor, page }) => {
   await editor.open('festival_colored');
   const tiles = at(await editor.groups(), 0);
   const before = tiles.length;
@@ -508,9 +507,9 @@ test('nothing is said about crops when a tile is broken off and put back', async
     await page.mouse.click(edge?.x ?? 0, edge?.y ?? 0);
   }
   expect(await sizes(editor)).toEqual([before]);
-  // Messages are loaded when there is the first one.
-  await page.waitForTimeout(500);
-  await expect(editor.notice).toHaveCount(0);
+  expect(await dashedLine(editor)).toEqual([]);
+  await page.getByRole('checkbox', { name: 'Crop' }).click();
+  expect(await dashedLine(editor)).toHaveLength(4);
 });
 
 test('an edge is told when nothing fits it', async ({ editor, page }) => {
@@ -647,17 +646,21 @@ test.describe('joining edges without moving tiles', () => {
     await expect(editor.button('Undo')).toBeDisabled();
   });
 
-  test('keeps a group from being joined to a cropped one, and the bar says that', async ({
+  test('doesn’t keep a group from being joined to a cropped one, but the crop stays off then', async ({
     editor,
     page,
   }) => {
     await editor.openText(CROPPED_AND_LINKED);
-    const [cropped] = await editor.groups();
-    const edge = at(at(cropped ?? [], 0).edges, 0);
-    await page.mouse.click(edge.x, edge.y);
-    await expect(bar(editor)).toContainText(
-      'A group can’t be cropped and have edges joined without moving tiles',
-    );
+    const [cropped = [], linked = []] = await editor.groups();
+    // Those at the sides are linked.
+    const lower = at(cropped, 0).edges.toSorted((a, b) => b.y - a.y);
+    const upper = at(linked, 0).edges.toSorted((a, b) => a.y - b.y);
+    // The cropped one stays.
+    for (const { x, y } of [at(upper, 0), at(lower, 0)]) await page.mouse.click(x, y);
+    expect((await sizes(editor)).toSorted()).toEqual([1, 2]);
+    await expect(editor.notice).toContainText('The crop was turned off');
+    await page.getByRole('checkbox', { name: 'Crop' }).click();
+    await expect(editor.notice).toContainText('A group can’t be cropped and also have edges that are joined');
   });
 
   test('a double click takes a link away and picks nothing', async ({ editor, page }) => {

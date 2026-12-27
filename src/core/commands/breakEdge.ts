@@ -1,5 +1,5 @@
-import { edgeIndex, err, groupId, ok, type Result, type TileId } from '../brand.ts';
-import { reaches } from '../crop/crop.ts';
+import { edgeIndex, err, groupId, ok, type TileId } from '../brand.ts';
+import { cropOf, turnedOff } from '../crop/crop.ts';
 import { placeLine } from '../geometry/segment.ts';
 import type { Point } from '../geometry/space.ts';
 import { add, direction, norm, scale } from '../geometry/vector.ts';
@@ -9,7 +9,7 @@ import { changeJoins, changeTiles } from '../model/group.ts';
 import { shapeEdges } from '../model/shape.ts';
 import { SAME } from '../tolerances.ts';
 import { measuredGroup, replaceGroup, shifted } from './changeGroup.ts';
-import type { CommandError } from './command.ts';
+import type { Outcome } from './command.ts';
 import { hasEdge, sameEdge } from './edges.ts';
 import { exactIfPossible } from './exactGroups.ts';
 import { partsWithout } from './seam.ts';
@@ -22,7 +22,7 @@ const BREAK_SHIFT = 0.2;
  * anything, so one of its two tiles is cut off from everything it reaches through the other. Links don't hold a group
  * together, and they stay between the parts.
  */
-export function breakEdge(design: Design, edge: EdgeRef, newId: () => string): Result<Design, CommandError> {
+export function breakEdge(design: Design, edge: EdgeRef, newId: () => string): Outcome {
   const index = indexDesign(design);
   if (!hasEdge(index, edge)) return err({ kind: 'notFound' });
   const joined = index.partner(edge);
@@ -42,18 +42,14 @@ export function breakEdge(design: Design, edge: EdgeRef, newId: () => string): R
   const others = index.tiles(group.id).flatMap(({ id }) => (reached.has(id) ? [] : [id]));
   const away = awayFromPartner(index, edge);
   const byOf = (part: ReadonlySet<TileId>) => (part.has(edge.tile) ? away : scale(away, -1));
-  return ok(splitGroup(design, group, [new Set(others), reached], byOf, newId));
+  return splitGroup(design, group, [new Set(others), reached], byOf, newId);
 }
 
 /**
  * Splits a group at several joins at once. Refused if the tiles on both sides of one of them would still be connected, because
  * edges that lie on each other in an exact group are joined.
  */
-export function breakSeam(
-  design: Design,
-  edges: readonly EdgeRef[],
-  newId: () => string,
-): Result<Design, CommandError> {
+export function breakSeam(design: Design, edges: readonly EdgeRef[], newId: () => string): Outcome {
   const index = indexDesign(design);
   const [first] = edges;
   if (!first || !edges.every((edge) => hasEdge(index, edge))) return err({ kind: 'notFound' });
@@ -72,7 +68,7 @@ export function breakSeam(
         .flatMap(({ a, b }) => (part.has(a.tile) ? [a] : part.has(b.tile) ? [b] : []))
         .map((edge) => awayFromPartner(index, edge)),
     );
-  return ok(splitGroup(design, group, parts, byOf, newId));
+  return splitGroup(design, group, parts, byOf, newId);
 }
 
 /** The middle of several directions, as long as they are. A part in the middle of another one has none, and takes the first. */
@@ -83,25 +79,28 @@ function awayFromAll(ways: readonly Point<'canvas'>[]): Point<'canvas'> {
   return length < SAME.place ? first : scale(sum, norm(first) / length);
 }
 
-/** The first part keeps the id and the place in the list, and the others come to the end. Each moves a little. */
+/**
+ * The first part keeps the id and the place in the list, and the others come to the end. Each moves a little, and has the crop,
+ * turned off. So it makes no difference which part is which, and joined again as they were, they have the same crop as before.
+ */
 function splitGroup(
   design: Design,
   group: Group,
   parts: readonly ReadonlySet<TileId>[],
   byOf: (part: ReadonlySet<TileId>) => Point<'canvas'>,
   newId: () => string,
-): Design {
-  const index = indexDesign(design);
+): Outcome {
+  const crop = turnedOff(group.crop);
   const groups = parts.map((ids, i): Group => {
-    const tiles = index.tiles(group.id).filter(({ id }) => ids.has(id));
-    // If nothing of these tiles was left, nobody could see why.
-    const crop = tiles.some((tile) => group.crop && reaches(group.crop.corners, tile)) ? group.crop : null;
     const id = i === 0 ? group.id : groupId(newId());
     const part = { ...partOf(group, (tile) => ids.has(tile)), id, crop };
     return exactIfPossible(shifted(part, byOf(ids)), design.palette);
   });
   const split = replaceGroup(design, group.id, groups.slice(0, 1));
-  return { ...split, groups: [...split.groups, ...groups.slice(1)] };
+  return {
+    ...ok({ ...split, groups: [...split.groups, ...groups.slice(1)] }),
+    cropChange: cropOf(group) ? 'turnedOff' : null,
+  };
 }
 
 /**

@@ -47,10 +47,10 @@ test.each<[CommandError['kind'], RegExp]>([
 });
 
 test.each([
-  ['oneIsLeft', /joined group picked one.*Undo brings the other one back/],
+  ['turnedOff', /turned off because the tiles changed.*turn it on again/],
+  ['oneIsLeft', /joined group picked one.*turned off.*Undo brings both back/],
   ['noneIsLeft', /crop on the smaller group was lost.*Undo brings it back/],
   ['noneOfEqualIsLeft', /two equally large groups was lost.*Undo brings it back/],
-  ['hidesTiles', /strips show only inside its crop/],
 ] as const)('what a join did to crops is explained: %s', (change, words) => {
   expectPlain(cropMessage(change));
   expect(cropMessage(change)).toMatch(words);

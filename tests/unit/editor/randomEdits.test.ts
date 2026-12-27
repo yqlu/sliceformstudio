@@ -333,7 +333,7 @@ test('nothing breaks, an edit changes only what it is about, and undo and files 
         }
       },
     ),
-    { seed: 20170708, numRuns: 50, endOnFailure: true },
+    { seed: 20170708, numRuns: 80, endOnFailure: true },
   );
   const timesWith = (...parts: readonly string[]) =>
     [...states].reduce(

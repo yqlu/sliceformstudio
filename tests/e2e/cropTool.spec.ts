@@ -278,6 +278,8 @@ test.describe('when tiles of Festival come and go', () => {
     await detach(editor, corner);
     await expect.poll(async () => (await editor.groups()).length).toBe(2);
   }
+  /** That and any other change of tiles has turned the crop off. */
+  const turnOn = (page: Page) => page.getByRole('checkbox', { name: 'Crop' }).click();
   const stripsHelp = (page: Page) => page.getByText(/^\d+ strips\. Without the crop there are \d+\.$/);
 
   test('the square stays, with an empty corner that a click takes away', async ({ editor, page }) => {
@@ -288,6 +290,7 @@ test.describe('when tiles of Festival come and go', () => {
     await click(editor, shifted(at(single, 0).middle, { x: 10, y: 15 }));
     await page.keyboard.press('Delete');
     expect(await editor.groups()).toHaveLength(1);
+    await turnOn(page);
     // Breaking a tile off has moved both parts a little apart.
     const square = await dashedLine(editor);
     const moved = { x: at(square, 0).x - at(before, 0).x, y: at(square, 0).y - at(before, 0).y };
@@ -339,6 +342,7 @@ test.describe('when tiles of Festival come and go', () => {
     await click(editor, shifted(edge, away));
     await click(editor, goal);
     await expect.poll(async () => (await editor.groups()).length).toBe(1);
+    await turnOn(page);
     expect(
       lengthsOf(await saved(page))
         .map((strip) => strip.flat().length)
@@ -350,7 +354,7 @@ test.describe('when tiles of Festival come and go', () => {
     );
   });
 
-  test('a new tile outside shows only its edges', async ({ editor, page }) => {
+  test('a new tile outside shows only its edges once the crop is on again', async ({ editor, page }) => {
     await editor.open('festival');
     const square = await dashedLine(editor);
     const tiles = (await editor.groups()).flat();
@@ -361,16 +365,16 @@ test.describe('when tiles of Festival come and go', () => {
     await editor.drag(held, edge);
     const more = (await editor.groups()).flat();
     expect(more).toHaveLength(tiles.length + 1);
-    expect(isSame(await dashedLine(editor), square)).toBe(true);
     const added = more.reduce((a, b) => (b.middle.x > a.middle.x ? b : a));
     expect(added.middle.x).toBeGreaterThan(edge.x);
     const strands = at(await editor.strands(), more.indexOf(added)).flat();
     const inside = strands.reduce((a, b) => (far(b, added.middle) < far(a, added.middle) ? b : a));
-    expect(await colorAt(editor, inside)).toBe('rgb(255, 255, 255)');
-    // It only shows its edges until the crop is off.
-    await page.getByRole('checkbox', { name: 'Crop' }).click();
     await point(editor, { x: 5, y: 400 });
     expect(await colorAt(editor, inside)).not.toBe('rgb(255, 255, 255)');
+    await turnOn(page);
+    expect(isSame(await dashedLine(editor), square)).toBe(true);
+    await point(editor, { x: 5, y: 400 });
+    expect(await colorAt(editor, inside)).toBe('rgb(255, 255, 255)');
   });
 });
 

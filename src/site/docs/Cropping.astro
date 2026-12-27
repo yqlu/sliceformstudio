@@ -55,19 +55,16 @@ import Icon from './Icon.astro';
 </p>
 
 <Heading level={3} id="cropStays">Changing tiles after cropping</Heading>
-<p>The crop area belongs to its group of tiles. It moves and turns with the group, but otherwise stays where it is:</p>
+<p>
+  The crop area belongs to its group of tiles, and moves and turns with it. When you join or separate tiles, the crop is
+  turned off. Turn it on again with the switch at the bottom of the canvas, and it is in the same place as before:
+</p>
 <ul>
+  <li>It doesn’t grow or shrink. Tiles that you added outside of the dashed line only show their edges.</li>
+  <li>If you separated tiles, both parts have it.</li>
   <li>
-    It doesn’t grow or shrink when you add or delete tiles. Tiles that you add outside of the dashed line only show their
-    edges.
-  </li>
-  <li>When you separate tiles, both parts keep it in the same place.</li>
-  <li>
-    When you join two groups, the crop of the larger group counts for all tiles. If another crop is lost by that, the app
+    If you joined two groups, the crop of the larger group counts for all tiles. If another crop is lost by that, the app
     tells you.
   </li>
 </ul>
-<p>
-  While you go on building, you can turn the crop off with the switch at the bottom of the canvas. Turned on again, it is in
-  the same place as before. “Strips” has the same switch and says how many strips there are with and without the crop.
-</p>
+<p>“Strips” has the same switch and says how many strips there are with and without the crop.</p>

@@ -62,7 +62,7 @@ describe('the edges that one can be joined to', () => {
     );
   });
 
-  test('can be kept apart by nothing but a crop and links', () => {
+  test('can’t be linked if one of them is cropped, but joining them turns the crop off', () => {
     const newId = idSource('new');
     const square = defined(EXACT_TILES[1], 'square');
     const place = (x: number, def = square.id): Command => ({
@@ -90,15 +90,14 @@ describe('the edges that one can be joined to', () => {
     );
     const isKept = (now: Design, picked: PickedEdge, on: Switches) =>
       whyNoneFits(searchFor(indexDesign(now), picked, on).goOn(Infinity)) === 'croppedAndLinked';
-    for (const on of [PLAIN, LINKING]) {
-      expect(isKept(design, edgeOf(design, cropped), on)).toBe(true);
-      // The linked ones can still be joined to each other.
-      expect(isKept(design, edgeOf(design, linked, 1), on)).toBe(false);
-    }
+    for (const g of [cropped, linked]) expect(isKept(design, edgeOf(design, g, 1), PLAIN)).toBe(false);
+    expect(isKept(design, edgeOf(design, cropped), LINKING)).toBe(true);
+    // The linked ones can still be linked to each other.
+    expect(isKept(design, edgeOf(design, linked, 1), LINKING)).toBe(false);
     // One that fits is enough, and other lengths have nothing to do with crops.
     const more = run(design, place(600), place(800, RECTANGLE.id));
-    expect(isKept(more, edgeOf(more, cropped), PLAIN)).toBe(false);
-    expect(isKept(more, edgeOf(more, 4), PLAIN)).toBe(false);
+    expect(isKept(more, edgeOf(more, linked, 1), LINKING)).toBe(false);
+    expect(isKept(more, edgeOf(more, 4), LINKING)).toBe(false);
   });
 
   test('are none if tiles would overlap everywhere, and then it says so', () => {

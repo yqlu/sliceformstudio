@@ -16,7 +16,7 @@ import { type Fitting, type PickedEdge, useFitting, waitingEdge, whyNoneFits } f
 import { sceneOf } from '../canvas/scene.ts';
 import { seamOf } from '../canvas/seams.ts';
 import { type SelectedGroup, selectedTiles, sharedDef } from '../canvas/selectedTiles.ts';
-import { type Switches, selectionOf } from '../store/editorState.ts';
+import { selectionOf } from '../store/editorState.ts';
 import { editorStore, useEditor } from '../store/editorStore.ts';
 import type { Selection } from '../store/mode.ts';
 import {
@@ -58,7 +58,7 @@ export function SelectionBar() {
       {/* What is behind the parts is the line between them, wherever that is. */}
       <div className={isEmpty ? undefined : 'flex min-w-0 flex-wrap gap-px rounded-l-control bg-line'}>
         <PartOfBar {...partForTiles(selection, index)} />
-        <PartOfBar {...partFor(selection, index, switches, fitting)} />
+        <PartOfBar {...partFor(selection, index, fitting)} />
       </div>
       {!isEmpty && (
         <div className="flex items-center border-line border-l">
@@ -138,7 +138,7 @@ function Detach({ group, tiles = [] }: SelectedGroup) {
   );
 }
 
-function partFor(selection: Selection, index: DesignIndex, switches: Switches, fitting: Fitting): Part {
+function partFor(selection: Selection, index: DesignIndex, fitting: Fitting): Part {
   switch (selection.kind) {
     case 'none':
       return NO_PART;
@@ -175,10 +175,10 @@ function partFor(selection: Selection, index: DesignIndex, switches: Switches, f
       return {
         label: selection.onto
           ? 'Press Enter to join these two edges'
-          : nextStepFor(selection.edge, index, switches, fitting),
+          : nextStepFor(selection.edge, index, fitting),
       };
     case 'paletteEdge':
-      return { label: nextStepFor(selection, index, switches, fitting) };
+      return { label: nextStepFor(selection, index, fitting) };
     case 'gap': {
       const gap = gapAt(index, selection.edge);
       const alike = gap ? gapsLike(index, gap).length : 0;
@@ -225,14 +225,14 @@ function partFor(selection: Selection, index: DesignIndex, switches: Switches, f
   }
 }
 
-function nextStepFor(picked: PickedEdge, index: DesignIndex, switches: Switches, fitting: Fitting): string {
+function nextStepFor(picked: PickedEdge, index: DesignIndex, fitting: Fitting): string {
   if (fitting.joinable.length > 0) return 'Pick one of the marked edges';
   if (!fitting.isComplete) return 'Looking for compatible edges…';
   const why = whyNoneFits(fitting);
   if (why === 'tilesWouldOverlap') return 'No edge found where tiles wouldn’t overlap';
   if (why === null) return 'No compatible edge on the canvas found';
   const isCropped = 'tile' in picked && cropOf(index.tile(picked.tile).group) !== null;
-  return switches.linking && isCropped
+  return isCropped
     ? 'This group is cropped, so its edges can’t be joined without moving tiles'
     : 'A group can’t be cropped and have edges joined without moving tiles';
 }

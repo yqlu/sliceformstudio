@@ -105,11 +105,13 @@ export interface Choice {
 }
 export const choice: fc.Arbitrary<Choice> = fc.record({
   kind: fc.oneof(
-    { arbitrary: fc.constantFrom(...COMMAND_KINDS), weight: 1 },
+    { arbitrary: fc.constantFrom(...COMMAND_KINDS), weight: 2 },
     {
       arbitrary: fc.constantFrom('placeTile' as const, 'joinEdges' as const, 'breakEdge' as const),
-      weight: 2,
+      weight: 4,
     },
+    // Joining and breaking turn crops off, so one that is on and a link would hardly ever meet.
+    { arbitrary: fc.constantFrom('setCrop' as const, 'linkEdges' as const), weight: 1 },
   ),
   n: fc.array(nat, { minLength: 4, maxLength: 4 }),
   flag: fc.boolean(),

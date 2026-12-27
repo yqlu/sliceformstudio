@@ -101,7 +101,8 @@ A click on a joined edge selects it. It only does more if there is nothing to ch
 - Everything that a click does something to has the hand as its cursor, by one rule in `theme.css`. On the canvas, the cursor says what a press would do.
 - A tile with a mirror axis stands upright in the palette and when it comes to the canvas. Tiles that are placed already are never turned.
 - A design opens with all of it in view. The view in a file was made for another window.
-- A crop stays where it is when tiles come or go.
+- A crop is made for the tiles that are there. So joining tiles and taking them apart turn it off, whichever way somebody does it, and a message says so. It stays in its place, and the switch turns it on again.
+- Each part of a group that is taken apart has the crop in the same place. So it makes no difference which part is the larger one, and joined again as they were, they have the crop as before. If two groups have different ones, that of the larger group is left.
 - Painting is a plan for real paper. A strip is one piece of paper and has one color from end to end.
 - A color that has a name is called by it everywhere, also in the picker while someone only points at it. All others are called by their code.
 - An error message says what to do about it. A message that something wasn't done goes away with the next thing that is.

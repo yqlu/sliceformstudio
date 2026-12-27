@@ -6,7 +6,7 @@ import { edgeEnds, matchStrands } from '../../src/core/pattern/strand.ts';
 import { generateStrands } from '../support/drawn.ts';
 
 // The order of the strand ends on an edge decides how strips and inferred strands are numbered. The orders
-// expected here are those that polygonAddPatternMetadata in public/js/patternModel.js gives for the same tile,
+// expected here are those that polygonAddPatternMetadata in the legacy app (patternModel.js) gave for the same tile,
 // except that it lists a strand only once on an edge.
 
 const template = (pairs: readonly [number, number][], offset: number, flipped: boolean): CustomTemplate => ({

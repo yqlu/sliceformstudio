@@ -15,7 +15,7 @@ export interface PhotoSet {
 
 export interface Photo {
   readonly name: string;
-  /** In public/images. */
+  /** In photos/. */
   readonly file: string;
   /** The part of the file that is shown, if not all of it. */
   readonly crop?: Part | undefined;

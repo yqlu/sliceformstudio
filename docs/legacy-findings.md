@@ -1,6 +1,6 @@
 # What the legacy app gets wrong
 
-Found in 2026, while the legacy app was recorded before the rebuild and while its geometry was ported. Line numbers refer to `public/js/`. "Read" means found by reading the code, not by running it. The recordings are in `tests/recordings/scenarios/`.
+Found in 2026, while the legacy app was recorded before the rebuild and while its geometry was ported. That app was removed on 27 December 2026. Commit `8157b6c` still has it, and line numbers refer to `public/js/` there. "Read" means found by reading the code, not by running it. The recordings are in `tests/recordings/scenarios/`.
 
 The port first copied the legacy behaviour, so that every difference from the recordings was a porting mistake. The fixes came after that, each in its own commit with a test that states the new behaviour. A recording is never edited: a test that now expects something else says so and why.
 

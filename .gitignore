@@ -4,14 +4,12 @@
 # Node
 node_modules
 
-www
-public/images
-public/css/*-sprite.less
-public/slfm_files/gallery
-
-# New app
+# Made by a build or a test
 dist
 .astro
 test-results
 playwright-report
+
+# The author's photos, and the sizes of them that the site needs
+/photos
 static/photos

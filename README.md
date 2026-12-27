@@ -92,7 +92,7 @@ You only need this to change what the pages show, and not to work on the app.
 
 #### Photos
 
-The photos aren't in this repository. Without them the site still works, with empty places where they would be. If you have them, put them into `public/images` and make the sizes that the site needs:
+The photos aren't in this repository. Without them the site still works, with empty places where they would be. If you have them, put them into `photos` and make the sizes that the site needs:
 
 ```
 npm run photos
@@ -106,13 +106,13 @@ Most designs in the gallery have a photo, a drawing of their tiles and one of th
 
 To add a design:
 
-1. Put its photo into `public/images/gallery`, as large as you have it.
+1. Put its photo into `photos/gallery`, as large as you have it.
 2. Save the design as `static/slfm_files/gallery/<id>.slfm`. If you have it with painted strips too, save that next to it as `<id>_colored.slfm`. Then this is the one that is drawn, and that "View in app" opens.
 3. Add it to `src/site/gallery/designs.ts`. `photo` is the file from the first step, and `crop` is the part of it to show, in px. A design without a file for the app has `diagrams: false`.
 4. Run `npm run photos`, and commit the new `src/site/photos.json`.
 5. Look at it at `/gallery.html#<id>`.
 
-For some designs, there is no better original than a picture in `public/images/gallery-diagrams` that has the photo and drawings in one. Those photos are cut out of it. If you find one, put it into `public/images/gallery` and change `photo` and `crop`.
+For some designs, there is no better original than a picture in `photos/gallery-diagrams` that has the photo and drawings in one. Those photos are cut out of it. If you find one, put it into `photos/gallery` and change `photo` and `crop`.
 
 #### Designs
 

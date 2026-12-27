@@ -9,13 +9,9 @@
     "includes": [
       "**",
       "!.claude",
-      "!public",
-      "!build",
-      "!www",
       "!dist",
       "!tests/corpus",
       "!tests/recordings",
-      "!tools/sprites",
       "!static",
       "!src/site/photos.json",
       "!**/*.md"

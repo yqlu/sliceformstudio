@@ -9,5 +9,5 @@
     "noEmit": true
   },
   "include": [".astro/types.d.ts", "astro.config.ts", "src/**/*"],
-  "exclude": ["dist", "www", "public", "build", "node_modules"]
+  "exclude": ["dist", "node_modules"]
 }

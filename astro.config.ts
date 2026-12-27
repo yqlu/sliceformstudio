@@ -9,10 +9,9 @@ import { preloadImports } from './tools/preloadImports.ts';
 export default defineConfig({
   site: 'https://www.sliceformstudio.com',
   output: 'static',
-  // public/ holds the legacy source until cutover, so Astro must not use its default folder.
   publicDir: './static',
   outDir: './dist',
-  // Keep the legacy URLs: /gallery.html, /app.html?template=...
+  // Pages have the addresses that they always had: /gallery.html, /app.html?template=...
   build: { format: 'file' },
   // It covers the bottom of the canvas.
   devToolbar: { enabled: false },

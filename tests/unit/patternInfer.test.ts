@@ -1,4 +1,4 @@
-// Replays tests/recorder/scenarios/infer.ts.
+// Replays what tests/recorder/scenarios/infer.ts did in the legacy app, see support/recordings.ts.
 import { expect, test } from 'vitest';
 import { defined, degrees, edgeIndex, type TileId } from '../../src/core/brand.ts';
 import type { Design } from '../../src/core/model/design.ts';

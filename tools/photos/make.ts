@@ -1,6 +1,6 @@
 // Makes the photos of the site from the owner's, which aren't in git.
 //
-//   npm run photos                   from public/images
+//   npm run photos                   from photos/
 //   npm run photos -- some/folder    from another folder with the same folders in it
 //
 // The result is in static/photos, which isn't in git either. src/site/photos.json says which photos there are and how large
@@ -20,7 +20,7 @@ interface SizeInList {
   readonly format?: 'avif' | undefined;
 }
 
-const images = process.argv[2] ?? 'public/images';
+const images = process.argv[2] ?? 'photos';
 const OUT = 'static/photos';
 const LIST = 'src/site/photos.json';
 

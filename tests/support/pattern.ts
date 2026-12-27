@@ -45,7 +45,7 @@ export function cornersNowKept(
   return [was.start.point, ...now.corners.map((i) => defined(was.corners[i], 'corner')), was.end.point];
 }
 
-// The shape of what tests/recorder/scenarios/pattern-editor.ts and motifs-*.ts save.
+// The shape of what tests/recorder/scenarios/pattern-editor.ts and motifs-*.ts saved, see recordings.ts.
 
 export interface EditorStrand {
   /** Edge, proportion, angle. */

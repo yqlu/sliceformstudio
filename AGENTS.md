@@ -12,7 +12,7 @@ An editor for paper strip sliceforms: people put tiles with motifs together, see
 | Colors of strips after an edit | `docs/paint-rules.md` |
 | What a design or a file contains | `docs/file-format.md` |
 | Places, angles and lengths, typed sizes, tolerances | `docs/exact-positions.md` |
-| What the app from 2017 did, its bugs, and what old files can contain | `docs/legacy-findings.md` |
+| What the app before the rebuild did, its bugs, and what its files can contain | `docs/legacy-findings.md` |
 
 The rules in there are decisions. If a task needs another rule, say so and ask. If behavior depends on many cases and has no rules yet, write those first, short and without exceptions, and then the code and a test for each.
 
@@ -24,9 +24,9 @@ Before you add a way to click, drag or select, look whether there is one for the
 |---|---|
 | `src/core` | Everything about tiles, motifs, strips and files. No browser, no React |
 | `src/editor`, `src/site` | The app in React, and the pages around it in Astro |
-| `static` | Files that the site serves as they are. Not `public` |
-| `tests/corpus`, `tests/recordings` | Designs from the old app, and what the old app made of them |
-| `public`, `build` | The old app. Its code patches `Array.prototype`, so never import from there |
+| `static` | Files that the site serves as they are |
+| `tests/corpus`, `tests/recordings` | Designs from the app before the rebuild, and what that app made of them |
+| `photos` | The author's photos. Not in git |
 
 ## Words
 
@@ -43,7 +43,7 @@ Before you add a way to click, drag or select, look whether there is one for the
 | Strip | Strands that go on in each other over several tiles. One piece of paper |
 | Exact, measured group | Tiles at places in whole numbers, or at rounded ones: from old files, or because a shape can't be exact |
 
-The old code and the papers say "pattern" for a motif and for a strand. The code for motifs is in `src/core/pattern`.
+The papers say "pattern" for a motif and for a strand. The code for motifs is in `src/core/pattern`.
 
 ## Rules for code
 
@@ -69,7 +69,7 @@ This runs types, lint and all unit tests at the same time, and takes about a min
 
 Try a new rule on every design in `tests/corpus`, and look for one that breaks it. Designs that people really made do things that nobody thinks of. **But that isn't enough.** Again and again, all of them came out right while a rule was wrong. None of them has two of these at once: a crop, linked edges, inferred tiles, several groups. So also try motif sliders at their very ends, random crops, edges that touch but aren't joined, tiles that are thousands of times as long as the others or thinner than 2 px, and random edits. `tests/unit/editor/randomEdits.test.ts` mixes edits with undo and saving, so add a new command there. `tests/unit/anyMotif.test.ts` makes random motifs, and `tests/support/randomDesign.ts` random tiles.
 
-`tests/recordings` is what the old app really did. Never change a recording to make a test pass. If something differs on purpose, the test says so, and `docs/legacy-findings.md` why.
+`tests/recordings` is what the app before the rebuild really did. That app isn't here any more, but in commit `8157b6c`, together with the script that recorded it (`npm run record`). "Comparing with the previous version" in the README says how to run it. Never change a recording to make a test pass. If something differs on purpose, the test says so, and `docs/legacy-findings.md` why.
 
 ## What changes together
 
@@ -82,7 +82,7 @@ Try a new rule on every design in `tests/corpus`, and look for one that breaks i
 
 ## Be careful with
 
-- **`public/images`:** the photos aren't in git, and this can be the only copy. Never delete or overwrite one. A new checkout or worktree has none, and needs `static/photos` from another one or `npm run photos -- <folder with the photos>`.
+- **`photos`:** the photos aren't in git, and this can be the only copy. Never delete or overwrite one. A new checkout or worktree has none, and needs `static/photos` from another one or `npm run photos -- <folder with the photos>`.
 - **Worktrees:** if the packages are only in the main checkout, `npm run dev` can't load them. Use `npm run build` and `npm run preview`, or run `npm install` in the worktree.
 - **Publishing:** never push, open a pull request or publish the site unless you were asked to.
 - **What the site says about its author:** don't change it without asking.

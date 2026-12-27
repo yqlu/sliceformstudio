@@ -11,7 +11,7 @@ export interface Design {
   readonly description: string;
   /** What someone sees who sees the photo. */
   readonly shows: string;
-  /** The file in public/images. */
+  /** The file in photos/. */
   readonly photo: string;
   /** The part of the photo that is shown, if not all of it. */
   readonly crop?: Part;

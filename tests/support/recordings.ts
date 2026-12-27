@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { StripLengths } from '../../src/core/trace/strip.ts';
 
-// The shape of what tests/recorder/capture.js saves.
+// The shape of what tests/recorder/capture.js saved. Commit 8157b6c still has that folder, and the legacy app too.
 
 export type XY = readonly [number, number];
 export type RecordedAffine = readonly [number, number, number, number, number, number];

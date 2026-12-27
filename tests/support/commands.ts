@@ -46,7 +46,7 @@ import {
   type XY,
 } from './recordings.ts';
 
-// The shape of what tests/recorder/scenarios/joins.ts, breaks.ts, copies.ts and non-planar.ts save.
+// The shape of what tests/recorder/scenarios/joins.ts, breaks.ts, copies.ts and non-planar.ts saved, see recordings.ts.
 
 export type EdgeAt = readonly [group: number, tile: number, edge: number];
 

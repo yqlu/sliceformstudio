@@ -1,4 +1,4 @@
-// Replays what tests/recorder/scenarios/pattern-editor.ts and motifs-custom.ts did in the legacy editor.
+// Replays what tests/recorder/scenarios/pattern-editor.ts and motifs-custom.ts did in the legacy editor, see support/recordings.ts.
 import { describe, expect, test } from 'vitest';
 import { defined, edgeIndex, tileDefId } from '../../src/core/brand.ts';
 import { apply, invert } from '../../src/core/geometry/space.ts';

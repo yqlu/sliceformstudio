@@ -32,7 +32,7 @@ export function AdjustColumn() {
       {hasRelations && <RelationList />}
       {hasRelations && (
         <p className={`mt-auto border-line border-t p-3 ${HELP}`}>
-          Only the lines are saved with the design, not this list.
+          These constraints will not be persisted, only the optimized results.
         </p>
       )}
     </ToolColumn>
@@ -46,8 +46,8 @@ function hasLines({ palette, groups }: Design): boolean {
 
 /** By how many lines are picked. */
 const NEXT_STEPS: Readonly<Record<number, string>> = {
-  0: 'Pick two lines on the canvas, and then what they should have in common.',
-  1: 'Pick the line that should follow this one, or choose something for this one alone.',
+  0: 'Pick two line segments on the canvas, and then what they should have in common.',
+  1: 'Pick a second line segment, or a constraint for this one alone.',
   2: 'What should these two lines have in common? The second one follows the first.',
 };
 const NO_LINES_YET =

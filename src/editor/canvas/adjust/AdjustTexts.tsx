@@ -8,7 +8,7 @@ export function AdjustTexts() {
   return (
     <div className="sr-only">
       <p id="canvas-summary">
-        {`Lines of ${tiles} ${tiles === 1 ? 'tile' : 'tiles'}, ${relations} ${relations === 1 ? 'relation' : 'relations'} between them`}
+        {`Lines of ${tiles} ${tiles === 1 ? 'tile' : 'tiles'}, ${relations} ${relations === 1 ? 'constraint' : 'constraints'} between them`}
       </p>
       <p id="canvas-help">
         G goes to a line, the arrow keys go to the lines around it, and Enter picks it. With two lines, the

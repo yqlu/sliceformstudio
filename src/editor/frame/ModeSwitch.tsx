@@ -13,7 +13,7 @@ export function ModeSwitch({ className = '' }: { readonly className?: string }) 
   const isDisabled = useEditor(isAtStart);
   return (
     <fieldset
-      aria-label="What the canvas shows"
+      aria-label="Canvas content"
       disabled={isDisabled}
       className={`flex shrink-0 overflow-hidden rounded-control bg-switch ${className}`}
     >

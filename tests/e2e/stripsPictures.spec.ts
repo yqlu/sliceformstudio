@@ -117,7 +117,7 @@ test.describe('settings of strips', () => {
     await openStrips(editor, 'festival');
     const { width } = await aroundStrips(editor);
     await field(editor, 'Extension').fill('0');
-    await expect(colorsOf(editor)).toContainText('fine for a picture, not for cutting');
+    await expect(colorsOf(editor)).toContainText('fine for an image, not for cutting');
     await expect.poll(async () => (await aroundStrips(editor)).width).toBeLessThan(width - 5);
   });
 

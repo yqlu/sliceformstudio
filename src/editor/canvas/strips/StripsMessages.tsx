@@ -42,16 +42,16 @@ function summaryOf(view: StripView): string {
   return [
     count(view.strips.length, 'strip'),
     `${left} not painted`,
-    ...(conflicts > 0 ? [`${count(conflicts, 'place')} where two strips can’t be put together`] : []),
+    ...(conflicts > 0 ? [`${count(conflicts, 'place')} where two strips can’t be interlaced correctly`] : []),
   ].join(', ');
 }
 
 function whyEmpty({ design, hasFailed }: StripView): string {
   if (hasFailed) {
-    return 'The strips of this design can’t be worked out. Please send the file to info@sliceformstudio.com.';
+    return 'The motifs on this pattern can’t be traced into strips. Please file a bug report on GitHub.';
   }
-  if (cropSwitch(design)?.isOn) return 'The crop leaves no strips. Turn it off, or change it in Tiles.';
+  if (cropSwitch(design)?.isOn) return 'There are no visible strips due to the crop. Turn off the crop.';
   return design.groups.length > 0
-    ? 'None of these tiles has a motif, so there are no strips. Give them one with the pencil in the list of tiles.'
+    ? 'None of these tiles has a motif, so there are no strips. Add motifs with the pencil in the list of tiles.'
     : 'There are no strips yet. Put tiles on the canvas first.';
 }

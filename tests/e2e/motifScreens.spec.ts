@@ -134,11 +134,11 @@ test.describe('with fingers', () => {
     await panel.motif('Custom').tap();
     await expect(panel.motif('Custom')).toBeChecked();
     const custom = await panel.strands(0);
-    const from = await middle('Control point 1');
+    const from = await middle('Control handle 1');
     // Not right on it, as fingers are.
     const to = { x: from.x + 20, y: from.y - 25 };
     await editor.touch([{ from: { x: from.x + 14, y: from.y + 10 }, to: { x: to.x + 14, y: to.y + 10 } }]);
-    const after = await middle('Control point 1');
+    const after = await middle('Control handle 1');
     expect(Math.hypot(after.x - to.x, after.y - to.y)).toBeLessThan(2);
     await expect.poll(() => panel.strands(0)).not.toEqual(custom);
     for (const button of [panel.apply, panel.cancel]) {
@@ -175,19 +175,21 @@ test('the keyboard reaches everything in the panel, and shows where it is', asyn
     expect(focused.shown, `focus on ${focused.name}`).toBe(true);
     reached.push(focused.name ?? '');
   }
-  expect(reached.map((name) => name.replace(/(Mirrored, rays extended|Edges|Offsets).*/, '$1'))).toEqual([
+  expect(
+    reached.map((name) => name.replace(/(Mirror symmetry by extending rays|Edges|Offsets).*/, '$1')),
+  ).toEqual([
     'Close',
     'Custom',
-    'Control point 1 of pattern 1',
+    'Control handle 1 of pattern 1',
     'Add',
     'Delete',
     'Change pattern 1 too',
     'Pattern 112 strands',
     'Change pattern 2 too',
     'Pattern 212 strands',
-    'Control points',
-    'Control points',
-    'Mirrored, rays extended',
+    'Control handles',
+    'Control handles',
+    'Mirror symmetry by extending rays',
     'Edges',
     'By a rule',
     'Span',

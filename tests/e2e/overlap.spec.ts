@@ -135,7 +135,7 @@ test.describe('a tile that is partly under another group', () => {
     expect(await sidesOf(editor)).toEqual([10, 4]);
     // That is nothing to undo or to save.
     await expect(editor.button('Undo')).toBeDisabled();
-    await expect(page.getByRole('banner')).not.toContainText(/Not saved|Kept in this browser/);
+    await expect(page.getByRole('banner')).not.toContainText(/Not saved|Saved in this browser/);
 
     await editor.drag(from, to, { meanwhile: () => page.keyboard.press('Escape') });
     expect(far((await editor.tileWith(4)).middle, middle)).toBeLessThan(0.01);

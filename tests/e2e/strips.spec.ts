@@ -120,12 +120,12 @@ test('a motif that can’t be applied keeps the tiles, and nothing is left of th
   await panel.open(0);
   await panel.motif('Custom').click();
   await panel.region.getByRole('radio', { name: 'Not mirrored' }).click();
-  await panel.nudge('Control point 1', [0, 90]);
+  await panel.nudge('Control handle 1', [0, 90]);
   await switchTo(page, 'Strips');
   const refusal = page.getByText('Some strands leave the decagon').first();
   await expect(refusal).toBeVisible();
   await expect(editor.palette).toBeVisible();
-  await panel.nudge('Control point 1', [0, -80]);
+  await panel.nudge('Control handle 1', [0, -80]);
   await switchTo(page, 'Strips');
   await expect(colorsOf(editor)).toBeVisible();
   await expect(refusal).toHaveCount(0);

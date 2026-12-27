@@ -5,7 +5,7 @@ The bulk of Sliceform Studio was developed as part of my undergraduate computer 
 - Added undo and redo
 - Added support for touch, small screens and the keyboard
 - Added a dark mode for the app and the website. It follows your system, unless you choose one yourself
-- Keeps your designs in the browser while you work
+- Saves your designs in the browser while you work
 - Improved precision: where tiles fit together exactly, they are placed exactly, and rounding errors no longer add up
 - Changed the format of `.slfm` files. Files of the old app still open
 - Renamed Optimization to 'Adjust lines'. You list everything that you want first, and one run works it all out

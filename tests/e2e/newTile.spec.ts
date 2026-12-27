@@ -107,7 +107,7 @@ test('rounded numbers get an offer, and one click makes them exact', async ({ ed
   await angles.fill('72, 144, 72, 72');
   await expect(dialog.getByRole('figure')).toContainText('To close the outline, side 4 becomes 1.619 long');
   await expect(dialog.getByText('1.62 looks like phi')).toBeVisible();
-  await expect(dialog.getByText('Tiles with rounded sizes don’t fit together exactly.')).toBeVisible();
+  await expect(dialog.getByText('Tiles with rounded sizes won’t fit together exactly.')).toBeVisible();
   await dialog.getByRole('button', { name: 'Use phi' }).click();
   await expect(lengths).toHaveValue('phi, 1, 1, phi');
   await expect(lengths).toBeFocused();

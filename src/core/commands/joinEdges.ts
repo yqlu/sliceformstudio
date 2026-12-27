@@ -143,7 +143,9 @@ function merge(index: DesignIndex, join: Join): Merged {
   const [crop, other] = stays.tiles.length >= comes.tiles.length ? crops : [crops[1], crops[0]];
   // The parts of a broken group have the same one, and it lies on itself when they are joined again.
   const isLost = other && !(crop && isSamePolygon(crop.corners, other.corners));
-  const cropChange = isLost ? (crop ? 'oneIsLeft' : 'noneIsLeft') : null;
+  const isTie = stays.tiles.length === comes.tiles.length;
+  const noneIsLeft = isTie ? 'noneOfEqualIsLeft' : 'noneIsLeft';
+  const cropChange = isLost ? (crop ? 'oneIsLeft' : noneIsLeft) : null;
   return { group: { ...group, crop }, closed, cropChange };
 }
 

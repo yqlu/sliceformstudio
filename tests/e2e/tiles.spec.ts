@@ -118,7 +118,7 @@ test('a group looks the same from the press to the end of a drag, and only a cli
   await expect(own).toHaveCount(1);
   await page
     .getByRole('group', { name: 'Selection' })
-    .getByRole('button', { name: /^Edit motif/ })
+    .getByRole('button', { name: /^Edit the motif/ })
     .click();
   await expect(page.locator('aside').getByRole('region').first()).toBeVisible();
   await expect(own).toHaveCount(1);

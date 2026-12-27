@@ -67,7 +67,7 @@ describe('a kept design', () => {
     await open('broken');
     expect(now().notice?.text).toContain('“broken” is damaged');
     await open('gone');
-    expect(now().notice?.text).toContain('“gone” is no longer kept in this browser.');
+    expect(now().notice?.text).toContain('“gone” is no longer found in this browser.');
     expect(now().fileName).toBe('mine');
     await vi.waitFor(() => expect(locks.held).toEqual([]));
   });

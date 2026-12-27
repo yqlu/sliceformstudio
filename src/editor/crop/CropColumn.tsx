@@ -53,9 +53,7 @@ function AboutGroup({ group, index }: AboutGroupProps) {
           </label>
         )}
         <p className={HELP}>
-          {isPossible
-            ? 'Point at a tile for its center, at an edge for its middle, or at a corner.'
-            : LINKED_GROUP}
+          {isPossible ? 'Click on the center of a tile, the center of an edge or a vertex.' : LINKED_GROUP}
         </p>
         {index.design.groups.length > 1 && (
           <p className={HELP}>Each group has its own crop. Click another group to go on with that.</p>
@@ -85,7 +83,7 @@ function OuterCenters({ group, index }: AboutGroupProps) {
   const hide = () => endHighlight('crop');
   return (
     <Button
-      className="h-auto min-h-control w-full py-1 whitespace-normal"
+      className="h-auto! min-h-control w-full py-1 whitespace-normal!"
       disabled={!next || isThere}
       // React says "enter" before the canvas hears that the pointer has left it, and takes its own marks away.
       onPointerOver={show}
@@ -97,7 +95,7 @@ function OuterCenters({ group, index }: AboutGroupProps) {
         if (next) pick(editorStore, group.id, next);
       }}
     >
-      Through the outer centers
+      Default: through the outer centers
     </Button>
   );
 }

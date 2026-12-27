@@ -19,13 +19,13 @@ const RAYS = { angle: degrees(70), offset: 0.3 };
 
 <Heading level={2} id="patternDesign">Pattern design</Heading>
 <p>
-  Each tile in the palette has an associated <ButtonIcon icon={Pencil} name="Edit motif" /> button beside it. Click on this
-  to bring up the pattern editor for that tile. A double-click on a tile on the canvas does the same.
+  Each tile in the palette has an associated <ButtonIcon icon={Pencil} name="Edit the motif" /> button beside it. Click on
+  this to bring up the pattern editor for that tile. A double-click on a tile on the canvas does the same.
 </p>
 <figure>
   <Picture
     name="docs/motif"
-    alt="The motif of a decagon is being edited beside a canvas with seven decagons. The panel shows the motifs Star, Rosette, Extended rosette, Hankin, Inferred, Custom and No motif as small drawings, a larger drawing of the star that is chosen, and the sliders Angle and Depth."
+    alt="The motif of a decagon is being edited beside a canvas with seven decagons. The panel shows the motifs Star, Rosette, Extended rosette, Hankin rays, Inferred, Custom and No motif as small drawings, a larger drawing of the star that is chosen, and the sliders Angle and Depth."
     class="border border-line"
   />
   <figcaption>The motifs that a decagon can have. The canvas shows every change right away, in all copies of the tile.</figcaption>
@@ -79,8 +79,8 @@ const RAYS = { angle: degrees(70), offset: 0.3 };
 
 <Heading level={3} id="hankin">Hankin motifs</Heading>
 <p>
-  The Hankin option is a convenient choice to inscribe a pattern within an irregular filler polygon that is consistent with
-  the other tiles in the set.
+  The “Hankin rays” option is a convenient choice to inscribe a pattern within an irregular filler polygon that is
+  consistent with the other tiles in the set.
 </p>
 <p>
   When you specify two parameters – contact angle (“Angle”) and edge offset (“Offset”) – Sliceform Studio applies the Hankin
@@ -121,8 +121,8 @@ const RAYS = { angle: degrees(70), offset: 0.3 };
 
 <Heading level={3} id="infer">Inferred motifs</Heading>
 <p>
-  The “Inferred” option is similar to Hankin above, just that the boundary conditions are deduced from its neighbors, not
-  from user-defined parameters. This can be very powerful since a different pattern can be generated separately for each
+  The “Inferred” option is similar to “Hankin rays” above, just that the boundary conditions are deduced from its neighbors,
+  not from user-defined parameters. This can be very powerful since a different pattern can be generated separately for each
   tile on the canvas. All other motifs look the same in every copy of a tile. To tell the two apart, inferred tiles are
   yellow.
 </p>
@@ -140,8 +140,9 @@ const RAYS = { angle: degrees(70), offset: 0.3 };
   </figcaption>
 </figure>
 <p>
-  As with Hankin, some experimentation is needed. Sliceform Studio may not be able to construct proper patterns for certain
-  polygons under certain boundary conditions. Such a copy stays empty, and the panel tells you how many there are and why.
+  As with “Hankin rays”, some experimentation is needed. Sliceform Studio may not be able to construct proper patterns for
+  certain polygons under certain boundary conditions. Such a copy stays empty, and the panel tells you how many there are
+  and why.
 </p>
 
 <CustomMotif />

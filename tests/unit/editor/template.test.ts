@@ -112,7 +112,7 @@ describe('opening a design from the gallery', () => {
     test('says that this is kept', async () => {
       const stop = await arriveLate(new FakeStorage());
       expect(now().fileName).toBe('girih_ii');
-      expect(now().notice?.text).toBe('“before” is kept. You find it under Open.');
+      expect(now().notice?.text).toBe('You can find the previous “before” under Open.');
       expect(keptDesigns().map(({ name }) => name)).toEqual(['before']);
       stop();
     });

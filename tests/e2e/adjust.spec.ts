@@ -26,7 +26,7 @@ const video = recordedScenario<{
 }>('optimize-video');
 const LEGACY = new LegacyDesign(corpusText(video.design));
 const EXAMPLE = LEGACY.design;
-/** In one line, an angle of 60 degrees, and parallel. Together they can be met. */
+/** Collinear, an angle of 60 degrees, and parallel. Together they can be met. */
 const [IN_ONE_LINE, ANGLE, PARALLEL] = [0, 1].flatMap((at) => {
   const { design, relations } = LEGACY.task(defined(video.runs[at], 'run').constraints);
   return wishesIn(design, relations).map(({ wish }) => wish.segments);
@@ -55,7 +55,7 @@ test('several relations are set first, one press works out all of them, and one 
   const tool = new LinesTool(editor);
   await tool.open();
   await pickAll(tool, EXAMPLE, IN_ONE_LINE);
-  await tool.offer('In one line').click();
+  await tool.offer('Collinear').click();
   await pickAll(tool, EXAMPLE, ANGLE);
   await tool.column.getByRole('button', { name: 'More' }).click();
   await tool.offer('Angle of').click();
@@ -123,7 +123,7 @@ test('a relation can be brought back, and the keyboard goes on where it was', as
   await editor.openText(corpusText(video.design));
   const tool = new LinesTool(editor);
   await tool.open();
-  const kinds = ['In one line', 'Equally long', 'Parallel'];
+  const kinds = ['Collinear', 'Equal length', 'Parallel'];
   for (const [i, lines] of [IN_ONE_LINE, ANGLE, PARALLEL].entries()) {
     await pickAll(tool, EXAMPLE, lines);
     await tool.offer(kinds[i] ?? '').click();
@@ -139,7 +139,7 @@ test('a relation can be brought back, and the keyboard goes on where it was', as
   await expect(tool.rowButton(2)).toBeFocused();
   await expect(tool.row(2)).toContainText('Parallel');
   await editor.notice.getByRole('button', { name: 'Bring it back' }).click();
-  await expect(tool.row(2)).toContainText('Equally long');
+  await expect(tool.row(2)).toContainText('Equal length');
   await expect(tool.list.getByRole('listitem')).toHaveCount(3);
   await remove(3);
   await expect(tool.adjust).toBeFocused();
@@ -154,7 +154,7 @@ test('Escape in a message closes only that', async ({ editor, page }) => {
   const tool = new LinesTool(editor);
   await tool.open();
   await pickAll(tool, EXAMPLE, IN_ONE_LINE);
-  await tool.offer('In one line').click();
+  await tool.offer('Collinear').click();
   await tool.rowButton(1).click();
   await tool.row(1).getByRole('button', { name: 'Remove' }).click();
   const offer = editor.notice.getByRole('button', { name: 'Bring it back' });
@@ -174,7 +174,7 @@ test('the list stays while the design is open, also when the motif of a line is 
   const tool = new LinesTool(editor);
   await tool.open();
   await pickAll(tool, EXAMPLE, IN_ONE_LINE);
-  await tool.offer('In one line').click();
+  await tool.offer('Collinear').click();
   await tool.run();
   await expect(tool.row(1)).toContainText('Met');
   await editor.button('Strips').click();
@@ -197,14 +197,14 @@ test('what isn’t possible stays in its place, in gray and with the reason', as
   const names = () =>
     tool.column.getByRole('list').first().getByRole('button').locator('span:first-child').allTextContents();
   await pickAll(tool, EXAMPLE, ANGLE);
-  await expect(tool.offer('Cross in the middle')).toHaveAttribute('aria-disabled', 'false');
+  await expect(tool.offer('Bisect')).toHaveAttribute('aria-disabled', 'false');
   const crossing = await names();
   await editor.page.keyboard.press('Escape');
   await pickAll(tool, EXAMPLE, IN_ONE_LINE);
-  await expect(tool.offer('Cross in the middle')).toHaveAttribute('aria-disabled', 'true');
-  await expect(tool.offer('Cross in the middle')).toContainText('They don’t cross');
+  await expect(tool.offer('Bisect')).toHaveAttribute('aria-disabled', 'true');
+  await expect(tool.offer('Bisect')).toContainText('They don’t cross');
   expect(await names()).toEqual(crossing);
-  await tool.offer('Cross in the middle').click({ force: true });
+  await tool.offer('Bisect').click({ force: true });
   await expect(tool.list).toBeHidden();
 });
 
@@ -309,8 +309,8 @@ test('a line of an inferred tile can’t be picked, and a click on it says why',
   const [from, to] = defined((await editor.strands())[at]?.[0], 'strand');
   if (!from || !to) throw new Error('A strand with corners was expected');
   await page.mouse.click((from.x + to.x) / 2, (from.y + to.y) / 2);
-  await expect(editor.notice).toContainText('This line continues the one in the next tile');
-  await expect(page.getByText(/^Pick two lines/)).toBeVisible();
+  await expect(editor.notice).toContainText('This line is inferred from the segment in its neighbor tile');
+  await expect(page.getByText(/^Pick two line segments/)).toBeVisible();
 });
 
 test('weights appear once relations contradict each other, and the larger one wins', async ({ editor }) => {
@@ -330,7 +330,7 @@ test('weights appear once relations contradict each other, and the larger one wi
   const weight = tool.row(2).getByRole('textbox', { name: 'Weight of 2' });
   await expect(weight).toBeHidden();
   await tool.run();
-  await expect(tool.list).toContainText('Not all of them are met');
+  await expect(tool.list).toContainText('Not all constraints are met');
   await weight.fill('4');
   // The result was for another list.
   await expect(tool.list).toContainText('All 2 are worked out together');
@@ -424,7 +424,7 @@ test('all of it works with the keyboard', async ({ editor, page }) => {
   await keyboard.press('ArrowRight');
   await keyboard.press('Enter');
   // The first that is possible, and Tab goes on to the others.
-  await expect(tool.offer('In one line')).toBeFocused();
+  await expect(tool.offer('Collinear')).toBeFocused();
   await keyboard.press('Tab');
   await expect(tool.offer('Parallel')).toBeFocused();
   await keyboard.press('Enter');
@@ -489,10 +489,10 @@ test.describe('with a finger', () => {
     const count = await moving.count();
     await tool.tapEnd(EXAMPLE, defined(first, 'line'), 'from');
     await expect.poll(() => moving.count()).not.toBe(count);
-    await tool.offer('Equally long').tap();
+    await tool.offer('Equal length').tap();
     await expect(tool.row(1)).toBeInViewport();
     await pickAll(tool, EXAMPLE, IN_ONE_LINE);
-    await tool.offer('In one line').tap();
+    await tool.offer('Collinear').tap();
     await tool.adjust.tap();
     await tool.isDone();
     await expect(tool.list.getByText('All of them are met.')).toBeInViewport();

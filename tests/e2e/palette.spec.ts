@@ -209,7 +209,7 @@ test.describe('a card', () => {
     // Everything that is about one of the two says which.
     await expect(squares.last()).toHaveAccessibleName(/^Square 2, /);
     await expect(bar(editor)).toContainText('Square 2 in the palette');
-    await expect(editor.pencil(-1)).toHaveAccessibleName('Edit motif of the square 2');
+    await expect(editor.pencil(-1)).toHaveAccessibleName('Edit the motif of the square 2');
     await editor.pencil(-1).click();
     await expect(page.getByRole('region', { name: 'Square 2' })).toBeVisible();
     await page.keyboard.press('Escape');

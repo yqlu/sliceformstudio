@@ -49,13 +49,13 @@ describe('a motif that can’t be drawn', () => {
     [
       'Hankin at 90 degrees',
       tile(regular(8), { kind: 'hankin', angle: degrees(90), offset: 0 }),
-      /never meet another one, so the tile stays empty\. The nearest angle that works is 89\.5°/,
+      /never meet another one\. The nearest angle that works is 89\.5°/,
       89.5,
     ],
     [
       'an extended rosette with no room',
       tile(regular(4), { kind: 'extendedRosette', angle: degrees(50), depth: 2 }),
-      /no room for the rosette, so the tile stays empty\. The nearest angle that works is 55\.5°/,
+      /no room for the rosette\. The nearest angle that works is 55\.5°/,
       55.5,
     ],
     [
@@ -67,13 +67,13 @@ describe('a motif that can’t be drawn', () => {
     [
       'Hankin with strands that start at the corners of a dart',
       tile(DART, { kind: 'hankin', angle: degrees(45), offset: 0.5 }),
-      /so the tile stays empty\. Change the offset\./,
+      /never meet another one\. Change the offset\./,
       null,
     ],
     [
       'a star with half a depth, as a file can have it',
       tile(regular(8), { kind: 'star', angle: degrees(60), depth: 0.5 }),
-      /with these values, so the tile stays empty\. Change the depth\./,
+      /with these values\. Change the depth\./,
       null,
     ],
   ])('%s', (_, def, words, nearest) => {
@@ -93,7 +93,7 @@ describe('a motif that can’t be drawn', () => {
     const custom = (...templates: readonly CustomTemplate[]) => tile(shape, { kind: 'custom', templates });
     expect(problemOf(custom(good, good))).toBeNull();
     expect(problemOf(custom(good, bad, good, bad))).toMatchObject({ templates: [1, 3] });
-    expect(messageFor(custom(bad))).toMatch(/^The red strands leave the tile\. Move their control points/);
+    expect(messageFor(custom(bad))).toMatch(/^The red strands leave the tile\. Move their control handles/);
     expect(messageFor(custom(good, bad))).toMatch(/^The red strands of pattern 2 leave the tile/);
     expect(messageFor(custom(bad, good, bad))).toMatch(/^The red strands of patterns 1 and 3 leave/);
     expect(messageFor(custom(bad, bad, bad))).toMatch(/^The red strands of patterns 1, 2, 3 leave/);
@@ -135,7 +135,7 @@ test('how many copies stay empty', () => {
     for (const message of said) expectPlain(message);
     return said;
   };
-  expect(messages(0)).toEqual([expect.stringContaining('no copy of this tile on the canvas')]);
+  expect(messages(0)).toEqual([expect.stringContaining('no instance of this tile on the canvas')]);
   expect(messages(5)).toEqual([]);
   expect(messages(9, { noPairs: 2, noStrands: 1, leavesTile: 3, onEachOther: 1 })).toEqual([
     '2 of 9 copies stay empty, because the strands around them can’t be paired up. Change the motifs next to them.',

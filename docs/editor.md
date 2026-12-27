@@ -69,7 +69,7 @@ Other documents go deeper: `strip-drawing.md` for how strips are drawn, `paint-r
 - A crop that is on, and edges that are linked without lying on each other, exclude each other within a group. A crop that is off is no problem.
 - Where linked tiles lie on the canvas means nothing. A link only says that two edges are one edge on paper. So compare places and angles at the edge, as tracing does, and never on the canvas. Strips, over and under, paint, inferred tiles and copies go on over links. Moving, turning, breaking and cropping are about one group.
 - An inferred tile has no motif of its own. Its strands follow from the tiles next to it, so two copies of it can have different strands, and they change with every edit around them.
-- Relations in "Adjust lines" aren't part of the design. They last until another design is opened, and undo doesn't touch them.
+- Constraints in "Adjust lines", which the code calls relations, aren't part of the design. They last until another design is opened, and undo doesn't touch them.
 - Strips from typed lengths are a page of their own (`strips.html`) and have nothing to do with tiles.
 
 ## How the code is put together

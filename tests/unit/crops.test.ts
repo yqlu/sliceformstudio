@@ -260,7 +260,7 @@ describe('when two groups are joined, the larger one decides', () => {
     const one = openExact('starter/hexagons');
     const copied = all(one, { kind: 'copyGroup', group: groupAt(one, 0) });
     const design = all(copied, setCrop(copied, 0, triangle(copied, groupAt(copied, 0))));
-    expect(joined(design, 0)).toMatchObject({ cropChange: 'noneIsLeft' });
+    expect(joined(design, 0)).toMatchObject({ cropChange: 'noneOfEqualIsLeft' });
     expect(cropAt(joined(design, 0).value, 0)).toBeNull();
     expect(joined(design, 1)).toMatchObject({ cropChange: 'hidesTiles' });
     expect(cropAt(joined(design, 1).value, 0)).toEqual(cropAt(design, 0));

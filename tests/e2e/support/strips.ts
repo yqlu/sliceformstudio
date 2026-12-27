@@ -15,7 +15,7 @@ export const RED = 'rgb(244, 67, 54)';
 
 export const switchTo = (page: Page, mode: 'Tiles' | 'Strips'): Promise<void> =>
   page
-    .getByRole('group', { name: 'What the canvas shows' })
+    .getByRole('group', { name: 'Canvas content' })
     .getByRole('button', { name: mode, exact: true })
     .click();
 

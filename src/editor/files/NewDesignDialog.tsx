@@ -9,7 +9,7 @@ export function NewDesignDialog() {
   return (
     <Dialog
       title="New design"
-      description="Pick a tiling to start with. You can change everything about it later."
+      description="Pick a template to begin."
       size="wide"
       onClose={close}
       actions={

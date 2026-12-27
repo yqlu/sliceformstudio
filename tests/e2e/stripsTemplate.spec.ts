@@ -63,7 +63,7 @@ test('the template of a color has its strips, says what they need, and becomes a
   const dialog = await openTemplate(editor, 'Yellow');
   await expect(dialog).toHaveAccessibleName('Cutting template: Yellow');
   await expect(dialog).toHaveAccessibleDescription(
-    /Black lines are slits.* stays attached at two corners\.$/,
+    /Black lines are slits.* \(with two corners attached\)\.$/,
   );
   await expect(numberFor(dialog, 'Strips')).toHaveText('16');
   await expect(numberFor(dialog, 'Longest strip')).toHaveText('378.5 mm');

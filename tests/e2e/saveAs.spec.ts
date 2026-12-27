@@ -64,7 +64,7 @@ test.describe('Save as with the window of the system', () => {
     await editor.button('Save as').click();
     await expect(editor.notice).toContainText('Saved as “my star.slfm”.');
     await expect(nameField(page)).toHaveValue('my star');
-    await expect(page.getByRole('banner')).not.toContainText(/Not saved|Kept in this browser/);
+    await expect(page.getByRole('banner')).not.toContainText(/Not saved|Saved in this browser/);
     expect(await page.evaluate(() => window.asked)).toEqual(['girih_ii.slfm']);
     expect(tilesIn(await page.evaluate(() => window.disk['my star.slfm']))).toBe(202);
 
@@ -83,7 +83,7 @@ test.describe('Save as with the window of the system', () => {
     await page.keyboard.press('Control+Shift+S');
     await expect.poll(() => page.evaluate(() => window.asked)).toEqual(['girih_ii.slfm']);
     await expect(nameField(page)).toHaveValue('girih_ii');
-    await expect(page.getByRole('banner')).toContainText(/Not saved|Kept in this browser/);
+    await expect(page.getByRole('banner')).toContainText(/Not saved|Saved in this browser/);
     await expect(page.getByRole('dialog')).toBeHidden();
     await expect(editor.notice).toBeHidden();
   });
@@ -107,7 +107,7 @@ test.describe('Save as with the window of the system', () => {
 
     await editor.button('Save as').click();
     await expect.poll(async () => tilesIn(await page.evaluate(() => window.disk['one.slfm']))).toBe(202);
-    await expect(page.getByRole('banner')).not.toContainText(/Not saved|Kept in this browser/);
+    await expect(page.getByRole('banner')).not.toContainText(/Not saved|Saved in this browser/);
     await page.evaluate((text) => (window.disk['one.slfm'] = text ?? ''), before);
     await nameField(page).fill('two');
     await nameField(page).press('Enter');
@@ -125,12 +125,12 @@ test.describe('Save as with the window of the system', () => {
   test('the design under the old name stays in the browser as it was', async ({ editor, page }) => {
     await editor.open('girih_ii');
     await change(editor);
-    await expect(page.getByText('Kept in this browser', { exact: true })).toBeVisible();
+    await expect(page.getByText('Saved in this browser', { exact: true })).toBeVisible();
     await page.evaluate(() => (window.answer = 'second.slfm'));
     await editor.button('Save as').click();
     await expect(nameField(page)).toHaveValue('second');
     await page.keyboard.press('d');
-    await expect(page.getByText('Kept in this browser', { exact: true })).toBeVisible();
+    await expect(page.getByText('Saved in this browser', { exact: true })).toBeVisible();
     await editor.open();
     await page.getByRole('button', { name: /^second/ }).click();
     await expect.poll(async () => (await editor.groups()).length).toBe(3);

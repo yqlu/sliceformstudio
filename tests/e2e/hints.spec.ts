@@ -9,7 +9,7 @@ const THREE = designText(
   place(DECAGON, 260, 0),
   place(TRIANGLE, 0, 150),
 );
-const JOINING = 'Pick an edge of each tile to join them, or drag one edge onto the other.';
+const JOINING = 'Click on two tile edges to join them, or drag one edge onto the other.';
 const bar = (editor: EditorPage) => editor.page.getByRole('group', { name: 'Selection' });
 
 test('how tiles are joined is said once there are two, until the first join', async ({ editor, page }) => {

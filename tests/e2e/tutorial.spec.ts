@@ -127,7 +127,7 @@ test('all steps of the tutorial work as it says', async ({ editor, page }) => {
   });
 
   await test.step('5: editing patterns', async () => {
-    expect(says[4]).toEqual(['Edit motif', 'Star', 'Angle', 'Depth', 'Apply', 'Inferred', 'Apply']);
+    expect(says[4]).toEqual(['Edit the motif', 'Star', 'Angle', 'Depth', 'Apply', 'Inferred', 'Apply']);
     /** How many corners the lines in the octagons have, with both ends. */
     const cornersInOctagons = async () => {
       const tiles = (await editor.groups()).flat();
@@ -136,7 +136,7 @@ test('all steps of the tutorial work as it says', async ({ editor, page }) => {
     };
     expect(await cornersInOctagons()).toEqual(new Set([3]));
 
-    await editor.button('Edit motif of the octagon').click();
+    await editor.button('Edit the motif of the octagon').click();
     await expect(panel.motif('Star')).toBeChecked();
     const thumb = await panel.slider('Angle').boundingBox();
     if (!thumb) throw new Error('There is no slider');

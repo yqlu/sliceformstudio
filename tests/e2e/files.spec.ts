@@ -146,7 +146,7 @@ test.describe('saving', () => {
     await editor.drag(middle, { x: middle.x + 90, y: middle.y + 20 });
     await expect(page.getByText('Not saved')).toBeVisible();
     const { name, text } = await downloadBy(page, () => page.keyboard.press('s'));
-    await expect(page.getByText(/^Not saved|^Kept in/)).toBeHidden();
+    await expect(page.getByText(/^Not saved|^Saved in/)).toBeHidden();
     const path = info.outputPath(name);
     await writeFile(path, text);
     await dropFiles(page, [path]);
@@ -174,8 +174,8 @@ test.describe('saving', () => {
     expect(name).toBe('girih_ii (broken).slfm');
     expect(openSaved(text).groups[0]?.tiles).toHaveLength(101);
     await expect(editor.notice).toContainText('This design couldn’t be saved properly, so leave it open.');
-    await expect(editor.notice).toContainText('“girih_ii (broken).slfm” to info@sliceformstudio.com');
-    await expect(page.getByText(/^Not saved|^Kept in/)).toBeVisible();
+    await expect(editor.notice).toContainText('Please file a bug report on GitHub.');
+    await expect(page.getByText(/^Not saved|^Saved in/)).toBeVisible();
   });
 });
 

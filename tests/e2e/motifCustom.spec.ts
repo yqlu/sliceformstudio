@@ -23,7 +23,7 @@ test('dragging a control point moves all its copies on the canvas while it is dr
   const panel = new MotifPanel(editor);
   const before = await panel.strands(STRATA_DODECAGON);
   await panel.open(STRATA_DODECAGON);
-  const point = panel.slider('Control point 1');
+  const point = panel.slider('Control handle 1');
   const from = await middleOf(point);
   const to = { x: from.x + 14, y: from.y - 20 };
   await editor.drag(from, to, {
@@ -51,7 +51,7 @@ test('Escape puts a control point back that is being dragged, and nothing else',
   const tile = 0;
   const before = await panel.strands(tile);
   await panel.open(tile);
-  const point = panel.slider('Control point 1');
+  const point = panel.slider('Control handle 1');
   const from = await middleOf(point);
   await editor.drag(
     from,
@@ -82,7 +82,7 @@ test('a control point follows the smallest move, and a drag is one step even if 
   await editor.open('strata');
   const panel = new MotifPanel(editor);
   await panel.open(STRATA_DODECAGON);
-  const point = panel.slider('Control point 1');
+  const point = panel.slider('Control handle 1');
   const from = await middleOf(point);
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
@@ -92,7 +92,7 @@ test('a control point follows the smallest move, and a drag is one step even if 
   await page.mouse.move(from.x + 20, from.y);
   await page.clock.fastForward(5000);
   // Over the motifs, of which none is tried out meanwhile.
-  await page.mouse.move(from.x + 20, (await middleOf(panel.motif('Hankin'))).y);
+  await page.mouse.move(from.x + 20, (await middleOf(panel.motif('Hankin rays'))).y);
   await expect(panel.region.locator('[data-tried]')).toHaveCount(0);
   await page.mouse.up();
   expect(near(await middleOf(point), from)).toBe(false);
@@ -105,7 +105,7 @@ test('a control point can’t be dragged out of sight', async ({ editor }) => {
   await editor.open('strata');
   const panel = new MotifPanel(editor);
   await panel.open(STRATA_DODECAGON);
-  const point = panel.slider('Control point 2');
+  const point = panel.slider('Control handle 2');
   await editor.drag(await middleOf(point), { x: 300, y: 300 });
   const [box, at] = [await panel.drawing.boundingBox(), await middleOf(point)];
   expect(at.x).toBeGreaterThan(box?.x ?? Infinity);
@@ -116,7 +116,7 @@ test('control points move with the arrow keys', async ({ editor, page }) => {
   await editor.open('strata');
   const panel = new MotifPanel(editor);
   await panel.open(STRATA_DODECAGON);
-  const point = panel.slider('Control point 1');
+  const point = panel.slider('Control handle 1');
   const from = await middleOf(point);
   await point.focus();
   for (let i = 0; i < 4; i++) await page.keyboard.press('Shift+ArrowUp');
@@ -137,16 +137,16 @@ test('the number of control points changes, and new ones are spread out', async 
   const panel = new MotifPanel(editor);
   await panel.open(0);
   await panel.motif('Custom').click();
-  const points = panel.region.getByRole('slider', { name: /^Control point \d/ });
+  const points = panel.region.getByRole('slider', { name: /^Control handle \d/ });
   await expect(points).toHaveCount(1);
-  await panel.type('Control points', 4);
+  await panel.type('Control handles', 4);
   await expect(points).toHaveCount(4);
   const places = await Promise.all((await points.all()).map(middleOf));
   for (const [i, place] of places.entries()) {
     for (const other of places.slice(i + 1)) expect(near(place, other)).toBe(false);
   }
-  await panel.slider('Control points').focus();
-  await panel.slider('Control points').press('Home');
+  await panel.slider('Control handles').focus();
+  await panel.slider('Control handles').press('Home');
   await expect(points).toHaveCount(0);
   // Straight from edge to edge.
   await expect
@@ -159,9 +159,9 @@ test('symmetry decides how a strand goes on after its control points', async ({ 
   const panel = new MotifPanel(editor);
   await panel.open(STRATA_DODECAGON);
   const corners = async () => (await panel.strands(STRATA_DODECAGON))[0]?.length;
-  await expect(panel.region.getByRole('radio', { name: 'Mirrored, rays extended' })).toBeChecked();
+  await expect(panel.region.getByRole('radio', { name: 'Mirror symmetry by extending rays' })).toBeChecked();
   expect(await corners()).toBe(5);
-  await panel.region.getByRole('radio', { name: 'Mirrored, rays truncated' }).click();
+  await panel.region.getByRole('radio', { name: 'Mirror symmetry by truncating rays' }).click();
   await expect.poll(corners).toBe(6);
   await panel.region.getByRole('radio', { name: 'Not mirrored' }).click();
   await expect.poll(corners).toBe(4);
@@ -208,12 +208,12 @@ test.describe('several patterns', () => {
     const [first, second] = [editor.button('Pattern 1 12 strands'), editor.button('Pattern 2 12 strands')];
     await expect(first).toHaveAttribute('aria-pressed', 'true');
     expect([await count('selected'), await count('plain')]).toEqual([12, 12]);
-    await expect(panel.slider('Control point 1 of pattern 1')).toBeVisible();
-    await expect(panel.slider('Control point 1 of pattern 2')).toBeHidden();
+    await expect(panel.slider('Control handle 1 of pattern 1')).toBeVisible();
+    await expect(panel.slider('Control handle 1 of pattern 2')).toBeHidden();
 
     await second.click();
     await expect(first).toHaveAttribute('aria-pressed', 'false');
-    await expect(panel.slider('Control point 1 of pattern 2')).toBeVisible();
+    await expect(panel.slider('Control handle 1 of pattern 2')).toBeVisible();
 
     await panel.region.getByRole('checkbox', { name: 'Change pattern 1 too' }).check();
     expect([await count('selected'), await count('plain')]).toEqual([24, 0]);
@@ -243,7 +243,7 @@ test.describe('several patterns', () => {
     const panel = new MotifPanel(editor);
     await panel.open(BRIMSTONE_TRIANGLE);
     const symmetry = panel.region.getByRole('radiogroup', { name: 'Symmetry' });
-    await expect(symmetry.getByRole('radio', { name: 'Mirrored, rays extended' })).toBeChecked();
+    await expect(symmetry.getByRole('radio', { name: 'Mirror symmetry by extending rays' })).toBeChecked();
     await panel.region.getByRole('checkbox', { name: 'Change pattern 2 too' }).check();
     await expect(symmetry).toHaveAccessibleName('Symmetry (mixed)');
     for (const radio of await symmetry.getByRole('radio').all()) await expect(radio).not.toBeChecked();
@@ -290,12 +290,12 @@ test.describe('several patterns', () => {
     expect(await names()).toEqual(['Pattern 110 strands']);
     await patterns.getByRole('button', { name: 'Delete' }).click();
     expect(await names()).toEqual([]);
-    await expect(patterns).toContainText('The tile stays empty.');
+    await expect(patterns).toContainText('The tile is empty.');
     await expect.poll(() => panel.strands(0)).toEqual([]);
     await expect(patterns.getByRole('button', { name: 'Delete' })).toBeDisabled();
     await editor.button('Undo').click();
     await expect.poll(async () => (await panel.strands(0)).length).toBe(10);
-    await expect(panel.field('Control points')).toHaveValue('1');
+    await expect(panel.field('Control handles')).toHaveValue('1');
     await editor.button('Undo').click();
     await expect.poll(async () => (await panel.strands(0)).length).toBe(12);
     await panel.apply.click();

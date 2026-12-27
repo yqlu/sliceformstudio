@@ -36,7 +36,7 @@ export function PatternList({ templates, selected, sides, onSelect, onAdd, onDel
         </Button>
       </header>
       {templates.length === 0 && (
-        <p className="text-ink-muted">The tile stays empty. Add a pattern to draw something in it.</p>
+        <p className="text-ink-muted">The tile is empty. Add a pattern to draw something in it.</p>
       )}
       <ul>
         {templates.map(({ edges }, i) => {

@@ -29,7 +29,7 @@ test('New keeps a motif that wasn’t applied', async ({ editor, page }) => {
   await starIn(editor, 37);
   await editor.button('New').click();
   await editor.button('Start with an empty canvas').click();
-  await expect(editor.notice).toContainText('“girih_ii” is kept');
+  await expect(editor.notice).toContainText('You can find the previous “girih_ii”');
   await page.keyboard.press('Control+o');
   await keptDesign(page).click();
   const panel = new MotifPanel(editor);
@@ -81,12 +81,12 @@ test('saving leaves out a motif that can’t be applied, and says so', async ({ 
   await panel.open(0);
   await panel.motif('Custom').click();
   await panel.region.getByRole('radio', { name: 'Not mirrored' }).click();
-  await panel.nudge('Control point 1', [0, 90]);
+  await panel.nudge('Control handle 1', [0, 90]);
   await expect(panel.apply).toBeDisabled();
   const { text } = await save(page);
   expect(openSaved(text).palette[0]?.motif.kind).not.toBe('custom');
   await expect(editor.notice).toContainText('but without the motif you are changing');
-  await expect(page.getByText('Kept in this browser', { exact: true })).toBeVisible();
+  await expect(page.getByText('Saved in this browser', { exact: true })).toBeVisible();
   await expect(panel.motif('Custom')).toBeChecked();
 });
 

@@ -83,7 +83,7 @@ test.describe('without a script', () => {
     );
     await page.goto('/docs.html');
     await expect(contents(page).getByRole('link', { name: 'Undo and redo' })).toBeVisible();
-    await expect(contents(page).getByRole('link', { name: 'Satisfying relations' })).toBeVisible();
+    await expect(contents(page).getByRole('link', { name: 'Satisfying constraints' })).toBeVisible();
   });
 });
 

@@ -22,7 +22,7 @@ export function SuggestedValues({ suggestions, typed, onAccept }: SuggestedValue
         <p className="font-medium">
           {suggestions.map((suggestion) => `${typedAs(suggestion)} looks like ${suggestion.text}`).join(', ')}
         </p>
-        <p className="text-ink-muted">Tiles with rounded sizes don’t fit together exactly.</p>
+        <p className="text-ink-muted">Tiles with rounded sizes won’t fit together exactly.</p>
       </div>
       <Button onClick={onAccept}>{others.length === 0 ? `Use ${first.text}` : 'Use exact values'}</Button>
     </div>

@@ -273,7 +273,7 @@ describe('leaving a draft', () => {
     expect(now().notice?.text).toBe('The new motif of the square was applied.');
     panel(DECAGON.id);
     expect(saved(LONG)).toEqual({ kind: 'none' });
-    expect(now().notice?.text).toMatch(/wasn’t applied, because some of its strands leave/);
+    expect(now().notice?.text).toMatch(/can’t be applied, because some of its strands leave/);
   });
 
   test('opening another tile offers it back if it can’t be applied', () => {
@@ -281,7 +281,7 @@ describe('leaving a draft', () => {
     panel(DECAGON.id).change(outside(DECAGON.shape), null);
     panel(SQUARE.id);
     expect(saved()).toEqual(star(50));
-    expect(now().notice?.text).toMatch(/wasn’t applied, because some of its strands leave/);
+    expect(now().notice?.text).toMatch(/can’t be applied, because some of its strands leave/);
     now().notice?.action?.run();
     expect(panel(DECAGON.id, false).state.getState().motif.kind).toBe('custom');
   });

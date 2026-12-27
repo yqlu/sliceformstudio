@@ -38,12 +38,12 @@ test('the keyboard reaches everything, and shows where it is', async ({ editor, 
     'More options',
     'Add tile',
   ]);
-  expect(reached.filter((name) => name.startsWith('Edit motif'))).toEqual([
-    'Edit motif of the decagon',
-    'Edit motif of the pentagon',
-    'Edit motif of the 4-sided tile',
-    'Edit motif of the 6-sided tile 1',
-    'Edit motif of the 6-sided tile 2',
+  expect(reached.filter((name) => name.startsWith('Edit the motif'))).toEqual([
+    'Edit the motif of the decagon',
+    'Edit the motif of the pentagon',
+    'Edit the motif of the 4-sided tile',
+    'Edit the motif of the 6-sided tile 1',
+    'Edit the motif of the 6-sided tile 2',
   ]);
   expect(reached.slice(-5)).toEqual([
     'Canvas',

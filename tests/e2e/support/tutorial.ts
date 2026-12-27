@@ -76,13 +76,13 @@ export async function addColumn(editor: EditorPage, by: Mover = editor): Promise
 /** Step 5, up to Apply: straight lines in the octagons. */
 export async function setOctagon(editor: EditorPage): Promise<void> {
   const panel = new MotifPanel(editor);
-  await editor.button('Edit motif of the octagon').click();
+  await editor.button('Edit the motif of the octagon').click();
   await panel.type('Angle', 67.5);
   await panel.type('Depth', 3);
 }
 /** Step 5, up to Apply: squares that go on with these lines. */
 export async function setSquare(editor: EditorPage): Promise<void> {
-  await editor.button('Edit motif of the square').click();
+  await editor.button('Edit the motif of the square').click();
   await new MotifPanel(editor).motif('Inferred').click();
 }
 

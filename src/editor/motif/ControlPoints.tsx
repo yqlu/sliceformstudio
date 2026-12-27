@@ -53,7 +53,7 @@ export function ControlPoints(props: ControlPointsProps) {
                 // biome-ignore lint/suspicious/noArrayIndexKey: as above
                 key={i}
                 at={at}
-                label={`Control point ${i + 1}${templates.length > 1 ? ` of pattern ${number + 1}` : ''}`}
+                label={`Control handle ${i + 1}${templates.length > 1 ? ` of pattern ${number + 1}` : ''}`}
                 position={template.controlPoints[i] ?? { x: 0, y: 0 }}
                 helpId={helpId}
                 step={KEY_STEP * Math.hypot(frame.a, frame.b)}

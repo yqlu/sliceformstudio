@@ -34,7 +34,7 @@ export function StripSettings({ settings }: { readonly settings: Settings }) {
         value={thickness}
         range={SETTING_RANGES.thickness}
         onChange={(next) => change({ thickness: next }, 'strip width')}
-        help="Only in the drawing, because the paper stands on its edge"
+        help="Only affects the image, not the cutting template."
       />
       {/* biome-ignore lint/a11y/noLabelWithoutControl: the checkbox is inside the label */}
       <label className="flex min-h-7 items-center gap-2 pointer-coarse:min-h-control">
@@ -55,7 +55,7 @@ export function StripSettings({ settings }: { readonly settings: Settings }) {
 
 function extensionHelp({ extension, widthFactor }: Settings): string {
   if (extension === 0)
-    return 'The last slits are at the very end of the paper: fine for a picture, not for cutting';
+    return 'The last slits are at the very end of the paper: fine for an image, not for cutting';
   const added = mmOnPaper(extension * EDGE_UNIT, { widthFactor });
   return `Adds ${added.toFixed(1)} mm of paper at each open end`;
 }

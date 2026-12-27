@@ -190,7 +190,7 @@ export class EditorPage {
 
   /** Opens the motif of a tile. `tile` is its place in the palette. */
   pencil(tile: number): Locator {
-    return this.palette.getByRole('button', { name: /^Edit motif of the / }).nth(tile);
+    return this.palette.getByRole('button', { name: /^Edit the motif of the / }).nth(tile);
   }
   button(name: string): Locator {
     return this.page.getByRole('button', { name, exact: true });

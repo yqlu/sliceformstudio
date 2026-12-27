@@ -51,7 +51,6 @@ export function SaveAsDialog() {
           spellCheck={false}
           autoComplete="off"
           error={isMissing ? 'Type a name for the design.' : null}
-          help="The file goes where your browser puts downloads."
         />
       </form>
     </Dialog>

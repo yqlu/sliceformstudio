@@ -431,8 +431,8 @@ test.describe('strips that can’t be put together', () => {
     await page.keyboard.press('d');
     await switchTo(page, 'Strips');
     await expect(conflictsOn(editor)).toHaveCount(2);
-    await expect(page.getByText('At 2 places, two strips are on the same level')).toBeVisible();
-    await expect(page.getByText(/2 places where two strips can’t be put together/)).toBeAttached();
+    await expect(page.getByText('At 2 places, two strips can’t be interlaced correctly')).toBeVisible();
+    await expect(page.getByText(/2 places where two strips can’t be interlaced correctly/)).toBeAttached();
 
     // Each click brings the next one to the middle of what the bars leave, and after the last one it starts over.
     const canvas = await editor.canvasBox();
@@ -475,7 +475,7 @@ test.describe('strips that can’t be put together', () => {
     await editor.openText(conflictText(), 'conflict');
     await switchTo(page, 'Strips');
     await expect(conflictsOn(editor)).toHaveCount(1);
-    await expect(page.getByText('At 1 place, two strips are on the same level')).toBeVisible();
+    await expect(page.getByText('At 1 place, two strips can’t be interlaced correctly')).toBeVisible();
     const size = async () => (await conflictsOn(editor).boundingBox())?.width ?? 0;
     const before = await size();
     expect(before).toBeGreaterThan(20);
@@ -502,7 +502,7 @@ test.describe('strips that can’t be put together', () => {
     await openStrips(editor, 'festival');
     await expect(page.getByText('50 strips, 50 not painted')).toBeAttached();
     await expect(conflictsOn(editor)).toHaveCount(0);
-    await expect(page.getByText('on the same level')).toHaveCount(0);
+    await expect(page.getByText('can’t be interlaced correctly')).toHaveCount(0);
   });
 });
 
@@ -519,7 +519,7 @@ test('if the strips can’t be worked out, it says so and all else goes on', asy
   });
   await editor.open('festival');
   await switchTo(page, 'Strips');
-  await expect(page.getByText('The strips of this design can’t be worked out.')).toBeVisible();
+  await expect(page.getByText('The motifs on this pattern can’t be traced into strips.')).toBeVisible();
   expect(broken).toBe(1);
   // Whoever looks for the reason finds it there. Otherwise the test would fail at the end.
   expect(editor.complaints).toHaveLength(1);

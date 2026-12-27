@@ -13,7 +13,7 @@ export function commandMessage(error: CommandError): string {
     case 'tileDefInUse':
       return 'This tile is still on the canvas. Delete its copies there first.';
     case 'edgeLengthMismatch':
-      return 'These edges have different lengths. Pick one that is as long.';
+      return 'These edges can’t be joined because they have different lengths.';
     case 'edgeAlreadyJoined':
       return 'This edge is already joined. Pick a free one.';
     case 'alreadyConnected':
@@ -21,7 +21,7 @@ export function commandMessage(error: CommandError): string {
     case 'notJoined':
       return 'This edge isn’t joined to anything, so there is nothing to break.';
     case 'noCropArea':
-      return 'A crop needs three corners that aren’t on one line.';
+      return 'A crop needs three non-collinear points.';
     case 'croppedAndLinked':
       return 'A group can’t be cropped and also have edges that are joined without moving tiles. Break such edges first, or remove the crop with “Crop” below the tiles.';
     default:
@@ -29,15 +29,17 @@ export function commandMessage(error: CommandError): string {
   }
 }
 
-/** What to say when two groups were joined. It doesn't say which of them is the larger one, because they can be equally large. */
+/** What to say when two groups were joined. */
 export function cropMessage(change: CropChange): string {
   switch (change) {
     case 'oneIsLeft':
-      return 'Each of the two groups had a crop. Only one of them is left, and it counts for all tiles now. Undo brings the other one back.';
+      return 'Both groups were cropped, and the joined group picked one. Undo brings the other one back.';
     case 'noneIsLeft':
-      return 'One of the two groups had a crop, and now there is none. Undo brings it back.';
+      return 'The crop on the smaller group was lost due to the join. Undo brings it back.';
+    case 'noneOfEqualIsLeft':
+      return 'The crop on one of the two equally large groups was lost due to the join. Undo brings it back.';
     case 'hidesTiles':
-      return 'One of the two groups is cropped. That counts for all tiles now, so strips show only inside its crop.';
+      return 'After the join, the crop applies to the combined group, so strips show only inside its crop.';
     default:
       return assertNever(change);
   }
@@ -78,9 +80,7 @@ export function openMessage(error: OpenError, name: string): string {
     case 'newerVersion':
       return `“${name}” was saved by a newer version of the app. Reload this page and open it again.`;
     case 'earlierBeta':
-      return error.flaw
-        ? `“${name}” was saved while this app was still being tested. Its format has changed since, or the file is damaged.`
-        : `“${name}” was saved while this app was still being tested. Its format has changed since, so it can’t be opened any more.`;
+      return `“${name}” is in an unsupported format.`;
     case 'missingTileDef':
       return `“${name}” is damaged: the shape of one of its tiles is missing. Open an earlier copy if you have one.`;
     case 'malformed':
@@ -101,7 +101,7 @@ export function fileMessage(error: FileError, name: string): string {
     case 'unreadable':
       return `“${name}” can’t be read. If it is a folder, choose a file in it. Otherwise check that the file still exists.`;
     case 'removed':
-      return `“${name}” is no longer kept in this browser. If you saved it as a file, open that.`;
+      return `“${name}” is no longer found in this browser. If you saved it as a file, open that.`;
     default:
       return assertNever(error);
   }
@@ -109,7 +109,7 @@ export function fileMessage(error: FileError, name: string): string {
 
 /** What to say when someone opens a stored design that another tab keeps up to date. */
 export const copyMessage = (name: string): string =>
-  `“${name}” is open in another tab, so you go on with a copy here.`;
+  `“${name}” is open in another tab, so this is operating on a copy.`;
 
 /** What to say when something is dropped that isn't one file. */
 export const DROP_MESSAGES = {
@@ -118,10 +118,10 @@ export const DROP_MESSAGES = {
 } as const;
 
 export const CANNOT_KEEP =
-  'This browser can’t keep your changes, because its storage is full or turned off. Save the design as a file before you leave.';
+  'This browser can’t save your changes, because its storage is full or turned off. Save the design to your filesystem to preserve your changes.';
 
 /** What to say when another design takes the place of one with changes. */
-export const keptMessage = (name: string): string => `“${name}” is kept. You find it under Open.`;
+export const keptMessage = (name: string): string => `You can find the previous “${name}” under Open.`;
 /** The same if it can't be kept, before it is gone. */
 export const notKeptMessage = (name: string): string =>
   `The changes to “${name}” aren’t saved. Save it as a file, or go on without them.`;
@@ -144,7 +144,7 @@ export function savedMessage(
     case 'withoutDraft':
       return `Saved as “${name}”, but without the motif you are changing, because some of its strands leave the tile.`;
     case 'broken':
-      return `This design couldn’t be saved properly, so leave it open. Please send the file “${name}” to info@sliceformstudio.com, and we will find out why.`;
+      return 'This design couldn’t be saved properly, so leave it open. Please file a bug report on GitHub.';
     case 'notLoaded':
       return `“${name}” isn’t saved, because part of the editor couldn’t be loaded. Check your connection and save again.`;
     default:

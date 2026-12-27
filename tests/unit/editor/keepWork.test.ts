@@ -189,7 +189,7 @@ describe('a copy that another tab has touched', () => {
     fill(storage);
     tell();
     expect(now().cannotKeep).toBe(true);
-    expect(now().notice?.text).toContain('can’t keep');
+    expect(now().notice?.text).toContain('can’t save');
     expect(leave()).toEqual({ asks: true });
   });
 
@@ -358,7 +358,7 @@ describe('without room in the storage', () => {
     start(new FakeStorage(100));
     now().run(place);
     vi.advanceTimersByTime(2000);
-    expect(now().notice).toMatchObject({ tone: 'error', text: expect.stringContaining('can’t keep') });
+    expect(now().notice).toMatchObject({ tone: 'error', text: expect.stringContaining('can’t save') });
     expect(now().keptAs).toBeNull();
     const said = now().notice;
     now().run(place);
@@ -375,7 +375,7 @@ describe('without room in the storage', () => {
     expect(now()).toMatchObject({ notice: null, cannotKeep: false });
     now().run(place);
     vi.advanceTimersByTime(2000);
-    expect(now().notice?.text).toContain('can’t keep');
+    expect(now().notice?.text).toContain('can’t save');
   });
 
   test('an older copy doesn’t count, until there is room for a new one', () => {

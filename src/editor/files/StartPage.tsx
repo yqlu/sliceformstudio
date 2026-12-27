@@ -16,7 +16,7 @@ export function StartPage() {
       <header className="flex flex-wrap items-center gap-x-6 gap-y-3">
         <div className="min-w-60 flex-1">
           <h2 className="font-semibold text-heading">Start a design</h2>
-          <p className="text-ink-muted">Pick a tiling. You can change everything about it later.</p>
+          <p className="text-ink-muted">Pick a template to begin.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button onClick={chooseFile}>Open a file</Button>
@@ -26,7 +26,7 @@ export function StartPage() {
       {designs.length > 0 && (
         <section>
           <div className="flex items-center justify-between gap-2">
-            <h3 className="font-semibold">Go on where you stopped</h3>
+            <h3 className="font-semibold">Pick up where you left off</h3>
             {designs.length > MAX_SHOWN && (
               <Button look="quiet" onClick={() => editorStore.getState().showDialog({ kind: 'openDesign' })}>
                 Show all {designs.length}

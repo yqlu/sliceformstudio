@@ -61,7 +61,7 @@ test('the name of the design stays where it is, whatever happens to the design',
   await isKept(page);
   expect(await nameField(page).boundingBox()).toEqual(before);
   await page.keyboard.press('Control+s');
-  await expect(banner).not.toContainText('Kept');
+  await expect(banner).not.toContainText('Saved');
   expect(await nameField(page).boundingBox()).toEqual(before);
 });
 
@@ -82,7 +82,7 @@ for (const [width, height] of [
     await expect(banner.getByText('Not saved')).toBeInViewport({ ratio: 1 });
     expect(await nameField(page).boundingBox()).toEqual(before);
     // There is no room for "in this browser", but screen readers say it.
-    await expect(banner.getByText('Kept in this browser', { exact: true })).toBeInViewport({ ratio: 1 });
+    await expect(banner.getByText('Saved in this browser', { exact: true })).toBeInViewport({ ratio: 1 });
     expect(await nameField(page).boundingBox()).toEqual(before);
   });
 }

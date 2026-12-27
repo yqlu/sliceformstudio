@@ -21,7 +21,7 @@ function JoiningHint() {
     return groups.length > 1 && !isJoined && waitingEdge(selectionOf(state)) === null;
   });
   if (!isNeeded) return null;
-  return <NextStep>Pick an edge of each tile to join them, or drag one edge onto the other.</NextStep>;
+  return <NextStep>Click on two tile edges to join them, or drag one edge onto the other.</NextStep>;
 }
 
 function KeysHint() {

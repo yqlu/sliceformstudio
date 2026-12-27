@@ -21,11 +21,11 @@ export function OpenDesignDialog() {
         </Button>
         <p className="text-ink-muted pointer-coarse:hidden">or drop one anywhere on this page</p>
       </div>
-      <h3 className="mt-6 font-semibold">Kept in this browser</h3>
+      <h3 className="mt-6 font-semibold">Saved in this browser</h3>
       <p className="mb-1 text-ink-muted">
         {designs.length > 0
-          ? 'The last designs that you changed here. Save those as a file that you want to keep for good.'
-          : 'Nothing yet. Designs that you change stay here, even if you leave without saving them.'}
+          ? 'The last designs that you touched. Save the ones you want to keep for good to your local filesystem.'
+          : 'Nothing yet. Designs you make stay here, even if you leave without saving them.'}
       </p>
       <KeptDesigns designs={designs} />
     </Dialog>

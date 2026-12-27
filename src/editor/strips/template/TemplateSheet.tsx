@@ -31,7 +31,7 @@ interface TemplateSheetProps {
 }
 
 const LINES =
-  'Black lines are slits, red lines are folds to score, and blue lines cut the strips out. Each strip stays attached at two corners.';
+  'Black lines are slits, red lines are folds to score, and blue lines cut the strips out (with two corners attached).';
 
 /** The sheet for a cutter with strips from anywhere, everything that can be changed about it, and the button to save it. */
 export function TemplateSheet({

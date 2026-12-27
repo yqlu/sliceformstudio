@@ -459,7 +459,7 @@ test('joining a cropped group to a larger one says that its crop is gone', async
   const right = pair.flatMap(({ edges }) => edges).sort((a, b) => b.x - a.x);
   const left = at(single, 0).edges.toSorted((a, b) => a.x - b.x);
   for (const { x, y } of [at(right, 0), at(left, 0)]) await page.mouse.click(x, y);
-  await expect(editor.notice).toContainText('One of the two groups had a crop, and now there is none.');
+  await expect(editor.notice).toContainText('The crop on the smaller group was lost due to the join.');
   expect(await sizes(editor)).toEqual([3]);
   await editor.button('Undo').click();
   expect(await sizes(editor)).toEqual([2, 1]);
@@ -504,7 +504,7 @@ test('an edge is told when nothing fits it', async ({ editor, page }) => {
   await editor.openText(designText([RECTANGLE, SQUARE], place(RECTANGLE, 0, 0), place(SQUARE, 150, 0)));
   const edge = at((await editor.tile(0)).edges, 0);
   await page.mouse.click(edge.x, edge.y);
-  await expect(bar(editor)).toContainText('No edge on the canvas fits this one');
+  await expect(bar(editor)).toContainText('No compatible edge on the canvas found');
 });
 
 test('a click on a joined edge breaks it, and a double click breaks no more than one', async ({

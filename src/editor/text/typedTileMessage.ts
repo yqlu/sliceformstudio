@@ -36,9 +36,9 @@ export function typedTileMessage(error: TypedTileError, typed: TypedTile): strin
     case 'angleOutOfRange':
       return `Angle ${error.index + 1} is impossible. Enter a number between 0 and 360 degrees.`;
     case 'differentCounts':
-      return `There are ${error.lengths} side lengths and ${error.angles} angles. Enter as many of one as of the other.`;
+      return `There are ${error.lengths} side lengths and ${error.angles} angles. The two lists should match.`;
     case 'wrongAngleSum':
-      return `The angles add up to ${rounded(error.sum)}°, but with this many sides they have to add up to ${error.expected}°.`;
+      return `The angles add up to ${rounded(error.sum)}°, but with this many sides they need to add up to ${error.expected}°.`;
     case 'doesNotClose':
       return `The last side misses the start of the first one by ${rounded(error.gap)}. Change a length or an angle.`;
     default:

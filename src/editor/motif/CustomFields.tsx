@@ -16,8 +16,16 @@ const SYMMETRIES: readonly {
   readonly label: string;
   readonly help: string;
 }[] = [
-  { value: 'mirrorExtend', label: 'Mirrored, rays extended', help: 'Both halves go on until they meet' },
-  { value: 'mirrorTruncate', label: 'Mirrored, rays truncated', help: 'A straight line joins both halves' },
+  {
+    value: 'mirrorExtend',
+    label: 'Mirror symmetry by extending rays',
+    help: 'Both halves go on until they meet',
+  },
+  {
+    value: 'mirrorTruncate',
+    label: 'Mirror symmetry by truncating rays',
+    help: 'A straight line joins both halves',
+  },
   { value: 'none', label: 'Not mirrored', help: 'A straight line leads to the last edge' },
 ];
 
@@ -65,7 +73,7 @@ export function CustomFields(props: CustomFieldsProps) {
       {chosen.length > 0 && (
         <>
           <SliderField
-            label="Control points"
+            label="Control handles"
             value={shared(chosen, ({ controlPoints }) => controlPoints.length)}
             range={TEMPLATE_PARAMETERS.controlPoints}
             onChange={(count) => change('controlPoints', (it) => withControlPointCount(shape, it, count))}

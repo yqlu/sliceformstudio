@@ -44,14 +44,14 @@ export function groupLabel(tiles: number, others: number): string {
 }
 
 /** For the pencils. */
-export const editMotifLabel = (name: string): string => `Edit motif of the ${name.toLowerCase()}`;
+export const editMotifLabel = (name: string): string => `Edit the motif of the ${name.toLowerCase()}`;
 
 export const MOTIF_NAMES: Readonly<Record<Motif['kind'], string>> = {
   none: 'No motif',
   star: 'Star',
   rosette: 'Rosette',
   extendedRosette: 'Extended rosette',
-  hankin: 'Hankin',
+  hankin: 'Hankin rays',
   infer: 'Inferred',
   custom: 'Custom',
 };

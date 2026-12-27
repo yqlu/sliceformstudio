@@ -14,7 +14,7 @@ test('work goes on after a reload, one click away', async ({ editor, page }) => 
   await page.keyboard.press('Enter');
   // Before the next regular copy.
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Go on where you stopped' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Pick up where you left off' })).toBeVisible();
   const card = page.getByRole('button', { name: /^my squares just now$/ });
   await expect(card.locator('img')).toHaveAttribute('src', /^data:image\/svg/);
   await card.click();
@@ -47,7 +47,7 @@ test('a design that nobody changed isn’t kept', async ({ editor, page }) => {
   await page.keyboard.press('ArrowLeft');
   await editor.open();
   await expect(page.getByRole('heading', { name: 'Start a design' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Go on where you stopped' })).toBeHidden();
+  await expect(page.getByRole('heading', { name: 'Pick up where you left off' })).toBeHidden();
 });
 
 test('a wrong click on New costs nothing', async ({ editor, page }) => {
@@ -56,7 +56,7 @@ test('a wrong click on New costs nothing', async ({ editor, page }) => {
   await move(editor, 120);
   await editor.button('New').click();
   await editor.button('Start with an empty canvas').click();
-  await expect(editor.notice).toContainText('“Squares” is kept. You find it under Open.');
+  await expect(editor.notice).toContainText('You can find the previous “Squares” under Open.');
   await page.keyboard.press('Control+o');
   await page
     .getByRole('dialog')
@@ -70,7 +70,7 @@ test('neither does dropping a file', async ({ editor, page }) => {
   await editor.open('girih_ii');
   await move(editor, 120);
   await dropFiles(page, ['tests/corpus/starter/hexagons.slfm']);
-  await expect(editor.notice).toContainText('“girih_ii” is kept. You find it under Open.');
+  await expect(editor.notice).toContainText('You can find the previous “girih_ii” under Open.');
   // The address asked for the other design.
   await expect(page).toHaveURL(/app\.html$/);
 });
@@ -142,7 +142,7 @@ test('if the storage gets full, the bar says that the last changes aren’t kept
     }
   });
   await page.keyboard.press('d');
-  await expect(editor.notice).toContainText('This browser can’t keep your changes');
+  await expect(editor.notice).toContainText('This browser can’t save your changes');
   await expect(page.getByRole('banner')).toContainText('Not saved');
   await page.evaluate(() => {
     for (const key of Object.keys(localStorage)) if (key.startsWith('other')) localStorage.removeItem(key);
@@ -166,7 +166,7 @@ test.describe('if the browser stores nothing', () => {
     await editor.open();
     await editor.button('Squares').click();
     await move(editor, 50);
-    await expect(editor.notice).toContainText('This browser can’t keep your changes');
+    await expect(editor.notice).toContainText('This browser can’t save your changes');
     await expect(page.getByText('Not saved')).toBeVisible();
     await editor.notice.getByLabel('Close message').click();
     await move(editor, 50);

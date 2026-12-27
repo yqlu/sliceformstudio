@@ -17,7 +17,7 @@ export function draftMessage(outcome: DraftOutcome, name: string): string {
     case 'closed':
       return `The new motif of the ${tile} wasn’t applied.`;
     case 'leavesTile':
-      return `The new motif of the ${tile} wasn’t applied, because some of its strands leave the tile.`;
+      return `The new motif of the ${tile} can’t be applied, because some of its strands leave the tile.`;
     case 'cannotApply':
       return `Some strands leave the ${tile}. Change its motif until none is red, then apply it.`;
     case 'deleted':
@@ -49,7 +49,7 @@ export function problemMessage(problem: MotifProblem, patterns: number): string 
   if (problem.motif === 'custom') {
     const names = problem.templates.map((template) => template + 1);
     const which = `${names.length === 1 ? 'pattern' : 'patterns'} ${names.join(names.length === 2 ? ' and ' : ', ')}`;
-    return `The red strands ${patterns === 1 ? '' : `of ${which} `}leave the tile. Move their control points inwards, or connect other edges.`;
+    return `The red strands ${patterns === 1 ? '' : `of ${which} `}leave the tile. Move their control handles inwards, or connect other edges.`;
   }
   const { kind, motif, nearestAngle } = problem;
   const what = kind === 'leavesTile' ? 'The red strands leave the tile.' : EMPTY_REASONS[motif];
@@ -60,15 +60,16 @@ export function problemMessage(problem: MotifProblem, patterns: number): string 
 }
 
 const EMPTY_REASONS = {
-  star: 'A star can’t be drawn with these values, so the tile stays empty.',
-  rosette: 'A rosette can’t be drawn with these values, so the tile stays empty.',
-  extendedRosette: 'At this angle there is no room for the rosette, so the tile stays empty.',
-  hankin: 'At this angle some strands never meet another one, so the tile stays empty.',
+  star: 'A star can’t be drawn with these values.',
+  rosette: 'A rosette can’t be drawn with these values.',
+  extendedRosette: 'At this angle there is no room for the rosette.',
+  hankin: 'At this angle some strands never meet another one.',
 } as const;
 
 /** Which copies of an inferred tile stay empty, and why. */
 export function inferredMessages({ all, empty }: InferredCopies): readonly string[] {
-  if (all === 0) return ['There is no copy of this tile on the canvas yet. Join one to other tiles first.'];
+  if (all === 0)
+    return ['There is no instance of this tile on the canvas yet. Join one to other tiles first.'];
   return [...empty].map(([why, count]) => {
     const one = count === 1;
     const which = all === 1 ? 'The copy on the canvas' : `${count} of ${all} copies`;

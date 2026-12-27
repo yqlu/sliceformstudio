@@ -39,7 +39,7 @@ test('the pencil opens the motif of the tile that was clicked', async ({ editor,
   const { middle } = await editor.tileWith(10);
   await page.mouse.click(middle.x, middle.y);
   await bar(editor)
-    .getByRole('button', { name: /^Edit motif/ })
+    .getByRole('button', { name: /^Edit the motif/ })
     .click();
   await expect(page.getByRole('region', { name: 'Decagon' })).toBeVisible();
 });

@@ -28,7 +28,7 @@ test('someone who opens another design learns that this one is kept', async () =
   now().run({ kind: 'addTileDef', def: TRIANGLE });
   await openMoon();
   expect(now().fileName).toBe('moon');
-  expect(now().notice?.text).toBe('“star” is kept. You find it under Open.');
+  expect(now().notice?.text).toBe('You can find the previous “star” under Open.');
   expect(keptDesigns().map(({ name }) => name)).toEqual(['star']);
 });
 

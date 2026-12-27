@@ -39,7 +39,7 @@ test.each<[CommandError['kind'], RegExp]>([
   ['edgeAlreadyJoined', /already joined/],
   ['alreadyConnected', /same group/],
   ['notJoined', /nothing to break/],
-  ['noCropArea', /three corners/],
+  ['noCropArea', /three non-collinear points/],
   ['croppedAndLinked', /Break such edges first, or remove the crop/],
 ])('a command refused with %s is explained', (kind, words) => {
   expectPlain(commandMessage({ kind }));
@@ -47,14 +47,13 @@ test.each<[CommandError['kind'], RegExp]>([
 });
 
 test.each([
-  ['oneIsLeft', /Only one of them is left.*Undo brings the other one back/],
-  ['noneIsLeft', /now there is none.*Undo brings it back/],
+  ['oneIsLeft', /joined group picked one.*Undo brings the other one back/],
+  ['noneIsLeft', /crop on the smaller group was lost.*Undo brings it back/],
+  ['noneOfEqualIsLeft', /two equally large groups was lost.*Undo brings it back/],
   ['hidesTiles', /strips show only inside its crop/],
 ] as const)('what a join did to crops is explained: %s', (change, words) => {
   expectPlain(cropMessage(change));
   expect(cropMessage(change)).toMatch(words);
-  // Two equally large groups can be joined too.
-  expect(cropMessage(change)).not.toMatch(/smaller|larger/);
 });
 
 test('a copy says what was copied with it', () => {
@@ -86,8 +85,8 @@ describe('a file that can’t be opened', () => {
     ['{"version": 0.1}', /version 0\.1 .* too old/],
     ['{"version": 7}', /newer version/],
     ['{"version": "1.1"}', /newer version/],
-    ['{"version": 1}', /still being tested.* can’t be opened any more/],
-    ['{"version": "1.0-beta"}', /still being tested.* or the file is damaged/],
+    ['{"version": 1}', /unsupported format/],
+    ['{"version": "1.0-beta"}', /unsupported format/],
     ['{"version": 0.3}', /damaged/],
   ])('%s', (text, words) => {
     expectPlain(messageFor(text));
@@ -139,7 +138,7 @@ describe('a tile that can’t be made', () => {
     ['1, 1, 9999999', '', /Side 3 is too long/],
     ['', '90, 90, 400', /Angle 3 is impossible/],
     ['1, 1, 1', '90, 90, 90, 90', /3 side lengths and 4 angles/],
-    ['', '90, 90, 90', /add up to 270°.* have to add up to 180°/],
+    ['', '90, 90, 90', /add up to 270°.* need to add up to 180°/],
     ['1, 2, 1, 1', '90, 90, 90, 90', /misses the start of the first one by 1\./],
   ])('%s and %s', (lengths, angles, words) => {
     expectPlain(messageFor(lengths, angles));

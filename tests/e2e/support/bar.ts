@@ -5,7 +5,7 @@ export const nameField = (page: Page): Locator => page.getByRole('textbox', { na
 
 /** Waits until the browser has stored the changes. */
 export const isKept = (page: Page): Promise<void> =>
-  expect(page.getByText('Kept in this browser', { exact: true })).toBeVisible();
+  expect(page.getByText('Saved in this browser', { exact: true })).toBeVisible();
 
 /** Something to keep: moves the lowest group to the right, in px. */
 export async function move(editor: EditorPage, x: number): Promise<void> {

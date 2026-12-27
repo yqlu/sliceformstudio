@@ -48,7 +48,7 @@ export function SelectionBar() {
 function labelFor(selection: Selection, index: DesignIndex, linking: boolean): string | null {
   const nextStep = (picked: PickedEdge) => {
     if (joinableEdges(index, picked, linking).length > 0) return 'Pick one of the marked edges';
-    if (!isKeptApartByCrop(index, picked, linking)) return 'No edge on the canvas fits this one';
+    if (!isKeptApartByCrop(index, picked, linking)) return 'No compatible edge on the canvas found';
     const isCropped = 'tile' in picked && cropOf(index.tile(picked.tile).group) !== null;
     return linking && isCropped
       ? 'This group is cropped, so its edges can’t be joined without moving tiles'

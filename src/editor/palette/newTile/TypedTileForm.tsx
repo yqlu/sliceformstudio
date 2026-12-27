@@ -73,7 +73,7 @@ export function TypedTileForm({ id, typed, onChange, onAdd }: TypedTileFormProps
             ref={lengths}
             label="Side lengths"
             placeholder="1, 1, 1, 1"
-            help="An ordinary side is 1 long. Leave this empty if all are equal."
+            help="The default side length is 1. Leave this empty if all are equal."
             value={typed.lengths}
             onChange={(text) => onChange({ ...typed, lengths: text })}
             error={errorIn('lengths')}

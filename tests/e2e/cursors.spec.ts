@@ -36,7 +36,7 @@ test('all that can be clicked has the hand, and nothing that is off', async ({ e
   await page.keyboard.press('Escape');
 
   await page
-    .getByRole('button', { name: /^Edit motif of/ })
+    .getByRole('button', { name: /^Edit the motif of/ })
     .first()
     .click();
   await expect(page.getByRole('radio', { name: 'Star' })).toBeVisible();

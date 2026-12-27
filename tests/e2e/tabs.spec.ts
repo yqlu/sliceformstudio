@@ -43,7 +43,7 @@ test('one that is open in the other tab opens as a copy', async ({ editor, page,
   await expect(other.button('Remove “Squares”')).toBeHidden();
   await card.click();
   await expect(other.notice).toContainText(
-    '“Squares” is open in another tab, so you go on with a copy here.',
+    '“Squares” is open in another tab, so this is operating on a copy.',
   );
   await move(other, 80);
   await isKept(other.page);

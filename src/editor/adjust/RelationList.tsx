@@ -22,8 +22,8 @@ export function RelationList() {
     count.current = relations.length;
   }, [relations.length]);
   return (
-    <section aria-label="Relations" className="border-line border-t pt-2">
-      <h3 className="px-3 pb-1 font-semibold">Relations</h3>
+    <section aria-label="Constraints" className="border-line border-t pt-2">
+      <h3 className="px-3 pb-1 font-semibold">Constraints</h3>
       <ul ref={list}>
         {relations.map((relation, i) => (
           <RelationRow

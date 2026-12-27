@@ -96,7 +96,7 @@ for (const name of REAL_CROPS) {
 
 test('one click crops through the outer centers, and shows beforehand how far', async ({ editor, page }) => {
   const square = await openUncropped(editor);
-  const button = editor.button('Through the outer centers');
+  const button = editor.button('Default: through the outer centers');
   await expect(numberOf(page, 'Strips')).toHaveText('78');
   await button.hover();
   await expect.poll(async () => isSame(await nextOutline(editor), square)).toBe(true);
@@ -435,7 +435,7 @@ test.describe('a group with edges that were joined without moving tiles', () => 
     await openCropTool(editor);
     const why = page.getByText(/joined without moving tiles, so it can’t be cropped\. Break them first\./);
     await expect(why.first()).toBeVisible();
-    await expect(editor.button('Through the outer centers')).toBeHidden();
+    await expect(editor.button('Default: through the outer centers')).toBeHidden();
     const { middle } = await editor.tile(0);
     await click(editor, middle);
     await expect(editor.button('Undo')).toHaveAttribute('aria-disabled', 'true');
@@ -548,7 +548,7 @@ test('if a crop leaves no strips, Strips says that it is the crop', async ({ edi
   await expect(numberOf(page, 'Strips')).toHaveText(/^0 of /);
   await expect(numberOf(page, 'Finished piece')).toHaveText('–');
   await switchTo(page, 'Strips');
-  await expect(page.getByText('The crop leaves no strips.')).toBeVisible();
+  await expect(page.getByText('There are no visible strips due to the crop.')).toBeVisible();
 });
 
 test.describe('with a finger', () => {

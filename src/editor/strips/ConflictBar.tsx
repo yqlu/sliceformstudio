@@ -30,8 +30,7 @@ export function ConflictBar({ view }: { readonly view: StripView }) {
     <div className="pointer-events-auto flex min-w-0 items-center gap-2 rounded-control border border-line bg-popup pl-3 column:mx-auto">
       <TriangleAlert className="size-icon shrink-0 text-conflict" aria-hidden />
       <p className="min-w-0 py-1">
-        At {count} {count === 1 ? 'place' : 'places'}, two strips are on the same level and can’t be put
-        together.
+        At {count} {count === 1 ? 'place' : 'places'}, two strips can’t be interlaced correctly.
       </p>
       <Button look="quiet" aria-label={count === 1 ? 'Show the place' : 'Show the next place'} onClick={show}>
         Show

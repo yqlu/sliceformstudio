@@ -273,7 +273,7 @@ export const SCENES: readonly Scene[] = [
       const tool = new LinesTool(editor);
       await tool.open();
       await pickBoth(tool, IN_ONE_LINE);
-      await tool.offer('In one line').click();
+      await tool.offer('Collinear').click();
       await pickBoth(tool, ANGLE);
       await editor.button('More').click();
       await tool.offer('Angle of').click();

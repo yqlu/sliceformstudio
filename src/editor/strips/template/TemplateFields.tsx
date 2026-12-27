@@ -20,7 +20,6 @@ export const TemplateFields = ({ settings, onChange, onCorrected }: TemplateFiel
         {...templateField('Scale', '×', SETTING_RANGES.widthFactor, onCorrected)}
         value={settings.widthFactor}
         onChange={(widthFactor) => onChange({ widthFactor })}
-        help="Strips keep their height."
       />
       <SliderField
         {...templateField('Strip height', 'mm', rangeInMm('stripHeight'), onCorrected)}

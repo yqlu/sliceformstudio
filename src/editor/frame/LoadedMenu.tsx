@@ -32,7 +32,7 @@ export function LoadedMenu({ trigger }: { readonly trigger: ReactElement }) {
           <MenuSwitch
             isOn={linking}
             onChange={(isOn) => setSwitch('linking', isOn)}
-            help="For models that don’t lie flat, such as cylinders"
+            help="For designs that don’t lie flat, like cylinders and polyhedra"
           >
             Join edges without moving tiles
           </MenuSwitch>

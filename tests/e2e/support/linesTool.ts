@@ -29,7 +29,7 @@ export class LinesTool {
     this.#editor = editor;
     this.page = editor.page;
     this.column = this.page.getByRole('region', { name: 'Adjust lines' });
-    this.list = this.column.getByRole('region', { name: 'Relations' });
+    this.list = this.column.getByRole('region', { name: 'Constraints' });
   }
 
   async open(): Promise<void> {
@@ -61,7 +61,9 @@ export class LinesTool {
   }
   async isDone(): Promise<void> {
     await expect(
-      this.list.getByText(/^(All of them are met|This is the closest|Nothing better|Not all of them)/),
+      this.list.getByText(
+        /^(All of them are met|This is the closest|Nothing better|All constraints on existing|Not all constraints)/,
+      ),
     ).toBeVisible({ timeout: 20_000 });
   }
 

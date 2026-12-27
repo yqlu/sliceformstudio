@@ -15,7 +15,7 @@ interface StarterCategory {
 export const STARTER_CATEGORIES: readonly StarterCategory[] = [
   {
     title: 'Regular tiles',
-    text: 'All sides and angles of a tile are equal. The best place to begin.',
+    text: 'Tilings made from polygons with all sides and angles equal.',
     starters: [
       { name: 'Hexagons', file: 'hexagons' },
       { name: 'Squares', file: 'squares' },
@@ -27,7 +27,7 @@ export const STARTER_CATEGORIES: readonly StarterCategory[] = [
   },
   {
     title: 'Regular tiles with fillers',
-    text: 'Tiles with many sides leave gaps, and filler tiles close them.',
+    text: 'Regular polygons with helper tiles to fill the gaps in between.',
     starters: [
       { name: 'Decagons', file: '10filler' },
       { name: 'Dodecagons', file: '12filler' },
@@ -46,8 +46,8 @@ export const STARTER_CATEGORIES: readonly StarterCategory[] = [
     ],
   },
   {
-    title: 'Tilings that never repeat',
-    text: 'Few shapes, and endless ways to put them together.',
+    title: 'Quasiperiodic tiles',
+    text: 'Tiles with 5-way or 7-way geometries that can fit together in non-repeating ways.',
     starters: [
       { name: 'Pentagons and rhombuses', file: 'pentagonrhomb' },
       { name: 'Penrose rhombuses', file: 'penroserhomb' },

@@ -179,7 +179,7 @@ test.describe('while a motif is edited', () => {
     await editor.open('girih_ii');
     const panel = new MotifPanel(editor);
     await panel.open(DECAGON);
-    const isUnsaved = /Not saved|Kept in this browser/;
+    const isUnsaved = /Not saved|Saved in this browser/;
     await expect(page.getByRole('banner')).not.toContainText(isUnsaved);
     await panel.type('Angle', 70);
     await expect(page.getByRole('banner')).toContainText(isUnsaved);
@@ -229,20 +229,20 @@ test.describe('the choice of motifs', () => {
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('ArrowRight');
-    await expect(panel.motif('Hankin')).toBeFocused();
+    await expect(panel.motif('Hankin rays')).toBeFocused();
     await expect(panel.motif('Star')).toBeChecked();
     await expect.poll(() => panel.strands(DECAGON)).not.toEqual(before);
     await page.keyboard.press('ArrowDown');
-    await expect(panel.motif('Hankin')).toBeFocused();
+    await expect(panel.motif('Hankin rays')).toBeFocused();
     await page.keyboard.press('Enter');
-    await expect(panel.motif('Hankin')).toBeChecked();
+    await expect(panel.motif('Hankin rays')).toBeChecked();
     await page.keyboard.press('Tab');
     await expect(panel.field('Angle')).toBeFocused();
     await page.keyboard.press('Shift+Tab');
     await page.keyboard.press('ArrowLeft');
     await page.keyboard.press('Tab');
     await expect.poll(() => panel.drawing.locator('[data-strands=plain]').getAttribute('d')).toBeTruthy();
-    await expect(panel.motif('Hankin')).toBeChecked();
+    await expect(panel.motif('Hankin rays')).toBeChecked();
   });
 
   test('the last values come back with a motif', async ({ editor }) => {
@@ -250,11 +250,11 @@ test.describe('the choice of motifs', () => {
     const panel = new MotifPanel(editor);
     await panel.open(DECAGON);
     await panel.type('Angle', 71.5);
-    await panel.motif('Hankin').click();
+    await panel.motif('Hankin rays').click();
     await panel.type('Offset', 0.1);
     await panel.motif('Star').click();
     await expect(panel.field('Angle')).toHaveValue('71.5');
-    await panel.motif('Hankin').click();
+    await panel.motif('Hankin rays').click();
     await expect(panel.field('Offset')).toHaveValue('0.1');
   });
 
@@ -267,13 +267,13 @@ test.describe('the choice of motifs', () => {
       'Star',
       'Rosette',
       'Extended rosette',
-      'Hankin',
+      'Hankin rays',
       'Inferred',
       'Custom',
       'No motif',
     ]);
     await panel.open(RHOMB);
-    expect(await names()).toEqual(['Hankin', 'Inferred', 'Custom', 'No motif']);
+    expect(await names()).toEqual(['Hankin rays', 'Inferred', 'Custom', 'No motif']);
   });
 
   test('a tile without a motif starts with one that suits it, and a tile can lose its motif', async ({
@@ -284,7 +284,7 @@ test.describe('the choice of motifs', () => {
     const [HEXAGON, BLANK] = [1, 3];
     expect(await panel.strands(BLANK)).toEqual([]);
     await panel.open(BLANK);
-    await expect(panel.motif('Hankin')).toBeChecked();
+    await expect(panel.motif('Hankin rays')).toBeChecked();
     await expect.poll(async () => (await panel.strands(BLANK)).length).toBeGreaterThan(0);
     await panel.cancel.click();
     await expect.poll(() => panel.strands(BLANK)).toEqual([]);

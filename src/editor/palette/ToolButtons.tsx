@@ -12,9 +12,9 @@ export const ToolButtons = () => (
       tool="adjust"
       label="Adjust lines"
       icon={Equal}
-      help="Optimize the motifs, so that lines run straight on, are parallel, or equally long"
+      help="Optimize the motifs to impose geometric constraints"
     />
-    <ToolButton tool="crop" label="Crop" icon={Crop} help="Cut the design to a clean outline" />
+    <ToolButton tool="crop" label="Crop" icon={Crop} help="Define a cropped outline to the tiling" />
   </div>
 );
 

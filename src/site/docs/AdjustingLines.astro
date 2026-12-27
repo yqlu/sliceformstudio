@@ -7,28 +7,25 @@ import Heading from '../Heading.astro';
 import Picture from '../Picture.astro';
 import Icon from './Icon.astro';
 
-/** What each relation does, and its button in the old version. */
-const ABOUT: Readonly<Record<ConstraintKind, readonly [does: string, old: string]>> = {
-  collinear: ['Both lines lie on one straight line.', 'Collinear'],
-  parallel: ['Both have the same direction.', 'Parallel'],
-  perpendicular: ['They are at 90° to each other.', 'Perpendicular'],
-  equalLength: ['Both have the same length.', 'Equal length'],
-  bisect: ['They cross, and each cuts the other in half.', 'Bisect'],
-  angleOf: ['The angle between them is the one that you type.', 'Meet at angle of ...'],
-  lengthRatio: ['One is, for example, twice as long as the other.', 'Lengths in ratio of ...'],
-  lengthDifference: ['One is longer than the other by the length that you type.', 'Lengths differ by ...'],
-  keepAngle: ['The angle between them stays while other lines are adjusted.', 'Hold meeting angle constant'],
-  lengthOf: ['It has the length that you type.', 'Segment with length of ...'],
-  gradientOf: [
-    'It has the slope that you type, from 0° (horizontal) to 90°.',
-    'Segment with gradient of ...',
-  ],
-  keepLength: ['Its length stays while other lines are adjusted.', 'Hold length constant'],
-  keepGradient: ['Its slope stays while other lines are adjusted.', 'Hold gradient constant'],
+/** What each constraint does. */
+const ABOUT: Readonly<Record<ConstraintKind, string>> = {
+  collinear: 'Both segments lie on one straight line.',
+  parallel: 'Both have the same direction.',
+  perpendicular: 'They are at 90° to each other.',
+  equalLength: 'Both have the same length.',
+  bisect: 'They cross, and each cuts the other in half.',
+  angleOf: 'The angle between them is the one that you type.',
+  lengthRatio: 'One is, for example, twice as long as the other.',
+  lengthDifference: 'One is longer than the other by the length that you type.',
+  keepAngle: 'The angle between them stays while other segments are adjusted.',
+  lengthOf: 'It has the length that you type.',
+  gradientOf: 'It has the slope that you type, from 0° (horizontal) to 90°.',
+  keepLength: 'Its length stays while other segments are adjusted.',
+  keepGradient: 'Its slope stays while other segments are adjusted.',
 };
 const LISTS = [
-  { title: 'Between two lines', kinds: FOR_TWO_LINES },
-  { title: 'For one line', kinds: FOR_ONE_LINE },
+  { title: 'Between two segments', kinds: FOR_TWO_LINES },
+  { title: 'For one segment', kinds: FOR_ONE_LINE },
 ];
 /** As the button for it says. */
 const nameOf = (kind: ConstraintKind) =>
@@ -43,55 +40,56 @@ const nameOf = (kind: ConstraintKind) =>
   allows you to fine-tune your designs.
 </p>
 <p>
-  To activate it, select the <Icon of={Equal} /> “Adjust lines” button below the palette. You then pick lines on the canvas
-  and list everything that you want of them, and the “Adjust” button works all of it out together.
+  To activate it, select the <Icon of={Equal} /> “Adjust lines” button below the palette. You then pick line segments on the
+  canvas and list any number of constraints that you would like to impose on them, and the “Adjust” button optimizes all of
+  them together.
 </p>
 
-<Heading level={3} id="specifyConstraints">Specifying relations</Heading>
+<Heading level={3} id="specifyConstraints">Specifying constraints</Heading>
 <p>
-  Pick the two lines that should have something in common, for example those that you want to make parallel. After you pick
-  out a line, you can drag its ends to make it shorter or longer, as long as the line remains straight and the ends lie on
+  Pick the two segments that you want to constrain, for example those that you want to make parallel. After you pick out a
+  segment, you can drag its ends to make it shorter or longer, as long as the segment remains straight and the ends lie on
   vertices or intersection points.
 </p>
 <p>
-  The column on the left now lists what the two lines can have in common, and how far they are from it. Click on one of
-  these relations, and it is added to your list. Nothing moves yet. For some relations you only need one line, for example
-  if you want it to have a certain length. Pick just that one, and choose what you want.
+  The column on the left now lists the constraints that you can choose for the two segments, and how far they are from
+  meeting each one. Click on a constraint, and it is added to your list. Nothing moves yet. Some constraints only need one
+  segment, for example if you want it to have a certain length. Pick just that one, and choose what you want.
 </p>
 <figure>
   <Picture
     name="docs/adjust-offers"
-    alt="Two blue lines that meet at the joined edge of two tiles, at a slight angle. The column on the left lists: In one line, 1.04 px off. Parallel, 2.96° off. At a right angle, 87.0° off. Equally long, 6.05 px off. Cross in the middle, they don’t cross. More."
+    alt="Two blue line segments that meet at the joined edge of two tiles, at a slight angle. The column on the left lists: Collinear, 1.04 px off. Parallel, 2.96° off. Perpendicular, 87.0° off. Equal length, 6.05 px off. Bisect, they don’t cross. More."
     class="border border-line"
   />
   <figcaption>
-    Two lines that should run straight on across a joined edge. The filled point at the left end may move, the hollow one at
+    Two segments that should be collinear across a joined edge. The filled point at the left end may move, the hollow one at
     the right end stays.
   </figcaption>
 </figure>
 <p>
-  The second line follows the first. If that isn’t enough, the first one moves too, and the list tells you so. You can also
-  select yourself which control points may vary: a click on a filled point makes it stay, and a click on a hollow one lets it
-  move. This is because sometimes you might want a line <i>AB</i> to have equal length with <i>CD</i>, but you would only
-  want to vary point <i>A</i> (not <i>B</i>, <i>C</i> or <i>D</i>) to accomplish this.
+  The second segment follows the first. If that isn’t enough, the first one moves too, and the list tells you so. You can
+  also select yourself which control handles may vary: a click on a filled point makes it stay, and a click on a hollow one
+  lets it move. This is because sometimes you might want a segment <i>AB</i> to have equal length with <i>CD</i>, but you
+  would only want to vary point <i>A</i> (not <i>B</i>, <i>C</i> or <i>D</i>) to accomplish this.
 </p>
 <figure>
   <Picture
     name="docs/adjust-points"
-    alt="Two short blue lines that end where they cross. Each has a control point at its other end. A second control point of each lies beyond the crossing, where the strand has its next corner."
+    alt="Two short blue line segments that end where they cross. Each has a control handle at its other end. A second control handle of each lies beyond the crossing, where the strand has its next corner."
     class="border border-line"
   />
   <figcaption>
-    Examples of valid lines (in blue) and their corresponding control points. Note that the control points may or may not
-    coincide with the ends of the line.
+    Examples of valid segments (in blue) and their corresponding control handles. Note that the control handles may or may not
+    coincide with the end-points of the segment.
   </figcaption>
 </figure>
-<p>Lines of <a href="#infer">inferred tiles</a> can’t be picked, because they follow those of their neighbors.</p>
+<p>Segments in <a href="#infer">inferred tiles</a> can’t be picked, because they follow those of their neighbors.</p>
 
-<Heading level={3} id="relations">All relations</Heading>
+<Heading level={3} id="constraints">All constraints</Heading>
 <p>
-  These are all relations that you can choose from. You find some of them under “More”. Lengths are in px, where a side of a
-  regular tile is 50 px long.
+  These are all constraints that you can choose from. You find some of them under “More”. Lengths are in px, where a side of
+  a regular tile is 50 px long.
 </p>
 <div class="scroll">
   <table>
@@ -100,16 +98,14 @@ const nameOf = (kind: ConstraintKind) =>
         <tbody>
           <tr>
             <th scope="col" class="[tbody+tbody_&]:pt-6">{title}</th>
-            <th scope="col">What it does</th>
-            <th scope="col">Name in the old version</th>
+            <th scope="col" class="[tbody+tbody_&]:pt-6">What it does</th>
           </tr>
           {kinds.map(({ kind }) => (
             <tr>
               <th scope="row" class="font-normal">
                 {nameOf(kind)}
               </th>
-              <td>{ABOUT[kind][0]}</td>
-              <td>{ABOUT[kind][1]}</td>
+              <td>{ABOUT[kind]}</td>
             </tr>
           ))}
         </tbody>
@@ -118,39 +114,39 @@ const nameOf = (kind: ConstraintKind) =>
   </table>
 </div>
 
-<Heading level={3} id="constraintSatisfaction">Satisfying relations</Heading>
+<Heading level={3} id="constraintSatisfaction">Satisfying constraints</Heading>
 <p>
-  If there are multiple relations, you may hover over one in the list to highlight which lines it uses. You can go on to
-  specify more, or actually start by clicking the “Adjust” button. It works out the whole list together, so that no relation
-  undoes what another one has achieved.
+  If there are multiple constraints, you may hover over one in the list to highlight which segments it uses. You can go on to
+  specify more, or actually initiate the optimization by clicking the “Adjust” button. It works out the whole list together,
+  so that no constraint undoes what another one has achieved.
 </p>
 <p>
-  The operation often takes less than a second. When it is completed, the patterns on the canvas will update automatically,
-  and thin lines show how they were before. You can also see its performance in the list. For example, for an angle of 60°,
-  it might show “Met, was 8.10° off”.
+  The optimization often takes less than a second. When it is completed, the patterns on the canvas will update
+  automatically, and thin lines show how they were before. You can also see its performance in the list. For example, for an
+  angle of 60°, it might show “Met, was 8.10° off”.
 </p>
 <figure>
   <Picture
     name="docs/adjust-met"
-    alt="The list has two relations: In one line, met, was 1.04 px off, and Angle of 60°, met, was 8.10° off. Below it is the button Adjust, and the text: All of them are met. On the canvas, blue lines with the numbers 1 and 2 belong to the relations, and thin lines beside the others show how the pattern was before."
+    alt="The list has two constraints: Collinear, met, was 1.04 px off, and Angle of 60°, met, was 8.10° off. Below it is the button Adjust, and the text: All of them are met. On the canvas, blue lines with the numbers 1 and 2 belong to the constraints, and thin lines beside the others show how the pattern was before."
     class="border border-line"
   />
-  <figcaption>Two relations after a run. The numbers on the canvas are those of the list.</figcaption>
+  <figcaption>Two constraints after a run. The numbers on the canvas are those of the list.</figcaption>
 </figure>
 <p>
-  Note that the process doesn’t just change the lines you picked out; it operates on the underlying tile, and therefore
-  updates every instance of that line in the entire canvas. One “Undo” takes all of it back.
+  Note that the optimization process doesn’t just change the lines you picked out; it operates on the underlying tile, and
+  therefore updates every instance of that line in the entire canvas. One “Undo” takes all of it back.
 </p>
 <p>
   You can still change the list and click “Adjust” again. It then starts from the lines as they were at first, so the result
   is the same as if you had listed everything at once.
 </p>
 <p>
-  Weights become relevant when you specify incompatible relations that cannot be satisfied simultaneously (e.g. setting the
-  same pair of lines to be both parallel and at a right angle), so the list only shows them then. In those cases, Sliceform
+  Weights become relevant when you specify incompatible constraints that cannot be satisfied simultaneously (e.g. setting the
+  same pair of segments to be both parallel and perpendicular), so the list only shows them then. In those cases, Sliceform
   Studio will still try to move around the patterns to satisfy the total sum of objectives. If you want finer-grained control
-  to bias it to solving one relation in favor of a second one, you can provide a larger weight to the former relation and a
-  smaller one to the latter.
+  to bias the optimizer to solving one constraint in favor of a second one, you can provide a larger weight to the former
+  constraint and a smaller one to the latter.
 </p>
 <p>The list stays as long as the design is open. Only the lines are saved with the design.</p>
 <p>

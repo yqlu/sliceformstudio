@@ -40,7 +40,7 @@ const video = recordedScenario<{
   readonly runs: readonly Omit<RecordedRun, 'name' | 'design'>[];
 }>('optimize-video');
 const LEGACY = new LegacyDesign(corpusText(video.design));
-/** In one line, an angle of 60 degrees, and parallel. Together they can be met. */
+/** Collinear, an angle of 60 degrees, and parallel. Together they can be met. */
 const WISHES = [0, 1].flatMap((at) => {
   const { design, relations } = LEGACY.task(defined(video.runs[at], 'run').constraints);
   return wishesIn(design, relations).map(({ wish }) => wish);

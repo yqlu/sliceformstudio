@@ -66,6 +66,8 @@ export type CropChange =
   | 'oneIsLeft'
   /** Only the smaller group had one, and it is gone. */
   | 'noneIsLeft'
+  /** Both are equally large, only the one that moved had one, and it is gone. */
+  | 'noneOfEqualIsLeft'
   /** The crop of the larger group hides whole tiles of the other one, which wasn't cropped. */
   | 'hidesTiles';
 

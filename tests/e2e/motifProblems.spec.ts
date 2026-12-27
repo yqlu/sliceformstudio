@@ -11,15 +11,15 @@ test('a strand that leaves the tile is red and keeps Apply from working, until i
   await panel.motif('Custom').click();
   await panel.region.getByRole('radio', { name: 'Not mirrored' }).click();
   await expect(panel.apply).toBeEnabled();
-  await panel.nudge('Control point 1', [0, 90]);
+  await panel.nudge('Control handle 1', [0, 90]);
   const outside = panel.drawing.locator('[data-strands=outside]');
   await expect(outside).toHaveAttribute('d', /^M/);
   await expect(outside).toHaveCSS('stroke', 'rgb(179, 38, 30)');
   await expect(panel.apply).toBeDisabled();
   await expect(panel.region).toContainText(
-    'The red strands leave the tile. Move their control points inwards',
+    'The red strands leave the tile. Move their control handles inwards',
   );
-  await panel.nudge('Control point 1', [0, -40]);
+  await panel.nudge('Control handle 1', [0, -40]);
   await expect(panel.apply).toBeEnabled();
   await expect(panel.region).not.toContainText('red strands');
   await expect(outside).toHaveAttribute('d', '');
@@ -31,10 +31,10 @@ test('opening another tile doesn’t lose a motif that can’t be applied', asyn
   await panel.open(0);
   await panel.motif('Custom').click();
   await panel.region.getByRole('radio', { name: 'Not mirrored' }).click();
-  await panel.nudge('Control point 1', [0, 90]);
+  await panel.nudge('Control handle 1', [0, 90]);
   await expect(panel.apply).toBeDisabled();
   await panel.open(1);
-  await expect(editor.notice).toContainText('wasn’t applied, because some of its strands leave the tile');
+  await expect(editor.notice).toContainText('can’t be applied, because some of its strands leave the tile');
   await editor.button('Bring it back').click();
   await expect(panel.region).toHaveAccessibleName('Decagon');
   await expect(panel.motif('Custom')).toBeChecked();
@@ -46,7 +46,7 @@ test('a motif that draws nothing says why, and which angle works', async ({ edit
   const panel = new MotifPanel(editor);
   await panel.open(2);
   await panel.type('Angle', 90);
-  await expect(panel.region).toContainText('some strands never meet another one, so the tile stays empty');
+  await expect(panel.region).toContainText('some strands never meet another one');
   const [, angle = ''] = /angle that works is ([\d.]+)°/.exec((await panel.region.textContent()) ?? '') ?? [];
   await expect.poll(() => panel.strands(2)).toEqual([]);
   await panel.type('Angle', angle);

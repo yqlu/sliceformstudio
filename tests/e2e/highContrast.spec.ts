@@ -32,11 +32,14 @@ test('what is chosen, selected or can’t be used has a border or a color of its
   await panel.open(3);
   await expectToStandOut(panel.motif('Custom'), panel.motif('Star'));
   const radio = (name: string) => panel.region.getByRole('radio', { name });
-  await expectToStandOut(radio('Mirrored, rays extended'), radio('Not mirrored'));
-  await expect(radio('Mirrored, rays extended').locator('span')).toHaveCSS('border-top-width', '3px');
+  await expectToStandOut(radio('Mirror symmetry by extending rays'), radio('Not mirrored'));
+  await expect(radio('Mirror symmetry by extending rays').locator('span')).toHaveCSS(
+    'border-top-width',
+    '3px',
+  );
   await expectToStandOut(editor.button('Pattern 1 12 strands'), editor.button('Pattern 2 12 strands'));
   // The slider is in its knob, and that is in the track.
-  const track = panel.slider('Control points').locator('xpath=../..');
+  const track = panel.slider('Control handles').locator('xpath=../..');
   await expect(track).toHaveCSS('border-top-width', '1px');
 
   await expect(editor.button('Undo')).toBeDisabled();

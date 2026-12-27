@@ -114,7 +114,7 @@ test('Hankin on tiles of all kinds', async ({ editor }) => {
       'case with strands',
     );
     await panel.open(tile);
-    await panel.motif('Hankin').click();
+    await panel.motif('Hankin rays').click();
     await panel.type('Angle', angle);
     await panel.type('Offset', offset);
     await expect.poll(async () => (await panel.strands(tile)).length).toBe(strands.length);
@@ -133,8 +133,8 @@ test('Hankin on tiles of all kinds', async ({ editor }) => {
 });
 
 const SYMMETRIES: Readonly<Record<string, string>> = {
-  mirrorCrop: 'Mirrored, rays extended',
-  mirrorNoCrop: 'Mirrored, rays truncated',
+  mirrorCrop: 'Mirror symmetry by extending rays',
+  mirrorNoCrop: 'Mirror symmetry by truncating rays',
   noMirror: 'Not mirrored',
 };
 
@@ -150,9 +150,9 @@ async function repeat(panel: MotifPanel, { action }: EditorStep): Promise<void> 
       await panel.section('Edges').click();
       return panel.section('Offsets').click();
     case 'controlPoints':
-      return panel.type('Control points', defined(action.value, 'number'));
+      return panel.type('Control handles', defined(action.value, 'number'));
     case 'drag': {
-      const name = `Control point ${defined(action.point, 'point') + 1}`;
+      const name = `Control handle ${defined(action.point, 'point') + 1}`;
       const isOneOfSeveral = (await patterns.getByRole('checkbox').count()) > 0;
       const by = defined(action.by, 'distance');
       return panel.nudge(isOneOfSeveral ? `${name} of pattern ${(action.template ?? 0) + 1}` : name, by);
@@ -206,7 +206,7 @@ for (const [about, compared] of [
       const { state } = step;
       // The legacy form said that a new pattern has truncated rays, which came true with the first change.
       if (step.action.do === 'selectTemplate' && state?.form?.edges === 'manual') {
-        await panel.region.getByRole('radio', { name: 'Mirrored, rays truncated' }).click();
+        await panel.region.getByRole('radio', { name: 'Mirror symmetry by truncating rays' }).click();
         continue;
       }
       if (!state) continue;

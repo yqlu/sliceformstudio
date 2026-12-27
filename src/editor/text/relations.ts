@@ -8,19 +8,19 @@ import { tileNameIn } from './names.ts';
 
 /** With a space at the end if a number follows. */
 export const RELATION_NAMES: Readonly<Record<ConstraintKind, string>> = {
-  collinear: 'In one line',
+  collinear: 'Collinear',
   parallel: 'Parallel',
-  perpendicular: 'At a right angle',
-  equalLength: 'Equally long',
-  bisect: 'Cross in the middle',
+  perpendicular: 'Perpendicular',
+  equalLength: 'Equal length',
+  bisect: 'Bisect',
   angleOf: 'Angle of',
   lengthRatio: 'Lengths in the ratio',
   lengthDifference: 'Lengths differ by',
-  keepAngle: 'Keep their angle',
+  keepAngle: 'Hold angle they meet constant',
   lengthOf: 'Length of',
   gradientOf: 'Slope of',
-  keepLength: 'Keep its length',
-  keepGradient: 'Keep its slope',
+  keepLength: 'Hold length constant',
+  keepGradient: 'Hold slope constant',
 };
 
 /** For fields. Nothing for a ratio. */
@@ -43,7 +43,8 @@ export const WHY_NOT: Readonly<Record<WhyNot, string>> = {
 export const LINE_GONE = 'Its line is gone';
 
 /** What to say when someone picks a line that has no motif of its own. */
-export const INFERRED_LINE = 'This line continues the one in the next tile. Pick that one instead.';
+export const INFERRED_LINE =
+  'This line is inferred from the segment in its neighbor tile. Pick that one instead.';
 
 /** How far off a relation is, and how far it was before the last run if that was about it. */
 export function offText(kind: ConstraintKind, off: number, was: number | null): string {
@@ -63,18 +64,18 @@ export const FIRST_MOVED = 'The first line moved too';
 /** What to say below the button. The search can miss a solution, so this never says that something can't be met. */
 export const OUTCOMES = {
   allMet: 'All of them are met.',
-  othersMet: 'All of them are met whose lines are still there.',
+  othersMet: 'All constraints on existing lines are met.',
   closer: 'This is the closest that was found.',
   nothingBetter: 'Nothing better was found. Let more points move, or move one by hand first.',
   contradiction:
-    'Not all of them are met, and this is the closest that was found. Give the one that matters most a larger weight, or remove one.',
+    'Not all constraints are met, and this is the closest that was found. Give the one that matters most a larger weight, or remove one.',
 } as const;
-export const NOTHING_LEFT = 'None of these lines is there any more, so there is nothing to work out.';
+export const NOTHING_LEFT = 'All of these line segments are gone, so there is nothing to work out.';
 export const OLD_LINES = 'The thin lines show how it was, and undo takes it all back.';
 
 export const waitingText = (relations: number): string =>
   relations === 1
-    ? 'Nothing moves until you press the button. You can add more relations first.'
+    ? 'Nothing moves until you press the button. You can add more constraints first.'
     : `All ${relations} are worked out together. Until then, nothing moves.`;
 
 export const runningText = (tries: number): string => `Still looking for a better place, ${tries} tries.`;
@@ -83,7 +84,7 @@ export const STOPPED_ON_LEAVING =
   'The lines weren’t adjusted, because you left before that was done. Nothing has changed.';
 export const LIST_CLEARED = 'The list is empty now. The lines stay as they are.';
 export const removedMessage = (number: number): string =>
-  `Relation ${number} is out of the list. The lines stay as they are.`;
+  `Constraint ${number} is out of the list. The lines stay as they are.`;
 export const RUN_FAILED =
   'The lines couldn’t be adjusted, and nothing has changed. Try again, or reload this page.';
 

@@ -14,6 +14,9 @@ const boxOf = async (part: Locator) => {
   if (!box) throw new Error('It is not on the screen');
   return box;
 };
+/** Pieces whose names are on their photos. */
+const PIECES = ['Strata (2016)', 'Cathedral (2017)', 'Iridescence (2011)'];
+const FIRST_PHOTO = /^A sliceform of colored paper strips on a dark ground/;
 const photoOf = (page: Page, name: string) =>
   page.getByRole('figure').filter({ has: page.getByRole('link', { name, exact: true }) });
 /** By the wheel's way, without its motion. */
@@ -29,23 +32,29 @@ const isOnTop = (part: Locator) =>
   });
 
 for (const [width, height] of SIZES) {
-  test(`the first screen is one photo with everything in view at ${width} × ${height}`, async ({ page }) => {
+  test(`the first screen has a whole piece, and nothing lies on it at ${width} × ${height}`, async ({
+    page,
+  }) => {
     await page.setViewportSize({ width, height });
     await page.goto('/');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-    const photo = await boxOf(page.getByAltText(/^A round sliceform of green and blue/));
+    const photo = await boxOf(page.getByAltText(FIRST_PHOTO));
     // Browsers round the edges of large pictures.
-    const right = (await page.evaluate(() => document.body.clientWidth)) - 0.5;
     expect(photo.x).toBeLessThanOrEqual(0.5);
-    expect(photo.x + photo.width).toBeGreaterThanOrEqual(right);
-    expect(photo.y).toBeLessThanOrEqual(56);
-    expect(photo.y + photo.height).toBeGreaterThanOrEqual(height - 1);
+    expect(photo.y).toBeLessThanOrEqual(48.5);
+    const isUpright = height > width;
+    if (!isUpright) expect(photo.x + photo.width).toBeGreaterThanOrEqual(width - 0.5);
+    // Where the paper ends in the photos: Nebula at its lower edge, and Undergrowth at its right.
+    const end = isUpright ? photo.y + 0.88 * photo.width : photo.x + (0.745 / 1.24) * photo.width;
     for (const part of [
       page.getByRole('heading', { level: 1 }),
       page.getByText('Design and create your own paper strip sliceforms.'),
       page.getByRole('link', { name: 'Get started' }).first(),
-    ])
+    ]) {
       await expect(part).toBeInViewport({ ratio: 1 });
+      const { x, y } = await boxOf(part);
+      expect(isUpright ? y : x).toBeGreaterThan(end);
+    }
   });
 
   test(`"Try it out." is in the opening of the last photo at ${width} × ${height}`, async ({ page }) => {
@@ -72,7 +81,7 @@ for (const [width, height] of SIZES) {
 
 test('photos stay where they are while the page moves over them', async ({ page }) => {
   await page.goto('/');
-  for (const name of ['Strata', 'Cathedral', 'Iridescence']) {
+  for (const name of PIECES) {
     const opening = photoOf(page, name);
     const top = await topOf(opening);
     await scrollTo(page, top - 500);
@@ -83,10 +92,10 @@ test('photos stay where they are while the page moves over them', async ({ page 
   }
 });
 
-test('photos are whole on a phone, and move with the page', async ({ page }) => {
+test('photos fill their places on a phone, and move with the page', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 });
   await page.goto('/');
-  for (const name of ['Strata', 'Cathedral', 'Iridescence']) {
+  for (const name of PIECES) {
     const opening = photoOf(page, name);
     await scrollTo(page, (await topOf(opening)) - 100);
     const box = await boxOf(opening.locator('img'));
@@ -99,19 +108,60 @@ test('photos move with the page if the system asks for less motion', async ({ pa
   test.skip(browserName === 'firefox', 'Firefox can’t be told so');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
-  const opening = photoOf(page, 'Strata');
+  const opening = photoOf(page, 'Strata (2016)');
   await opening.scrollIntoViewIfNeeded();
   expect(await boxOf(opening.locator('img'))).toEqual(await boxOf(opening));
+  // The last one begins where the part before it ends, also while that is still in view.
   const last = page.getByAltText(/^A spiral of orange and pink/).locator('..');
-  await scrollTo(page, (await topOf(last)) - 700);
-  expect((await boxOf(last)).y).toBeCloseTo(700, 0);
+  const before = page.locator('#contact').locator('..');
+  await scrollTo(page, (await topOf(page.locator('#try'))) - 300);
+  const { y, height } = await boxOf(before);
+  expect((await boxOf(last)).y).toBeCloseTo(y + height, 0);
 });
 
-test('names of pieces lead to them in the gallery', async ({ page }) => {
+for (const [width, height] of SIZES) {
+  test(`names are on the photos at ${width} × ${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    for (const name of PIECES) {
+      const opening = photoOf(page, name);
+      const text = opening.getByText(name.split(' ')[0] ?? '', { exact: true });
+      // Some place of the page shows all of it.
+      const top = await topOf(opening);
+      const isShown = async () => {
+        const [part, box] = [await boxOf(text), await boxOf(opening)];
+        const isInside = part.x >= box.x && part.x + part.width <= box.x + box.width;
+        return (
+          isInside &&
+          part.y >= Math.max(box.y, 48) &&
+          part.y + part.height <= Math.min(box.y + box.height, height)
+        );
+      };
+      const found: boolean[] = [];
+      for (let y = top - height; y < top + height; y += 40) {
+        await scrollTo(page, y);
+        found.push(await isShown());
+      }
+      expect(found.filter(Boolean).length, name).toBeGreaterThan(3);
+    }
+  });
+}
+
+test('a photo with a name leads to its piece in the gallery', async ({ page }) => {
   await page.goto('/');
-  await photoOf(page, 'Cathedral').getByRole('link').click();
+  await photoOf(page, 'Cathedral (2017)').click();
   await expect(page).toHaveURL(/\/gallery\.html#cathedral$/);
   await expect(page.getByRole('dialog')).toHaveAccessibleName('Cathedral (2017)');
+});
+
+test('the workflow shows the same part in all steps', async ({ page }) => {
+  await page.goto('/');
+  const steps = page.locator('ol img');
+  await expect(steps).toHaveCount(3);
+  for (const step of await steps.all()) {
+    await step.scrollIntoViewIfNeeded();
+    await expect.poll(() => step.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  }
 });
 
 test('the line between paper and drawing can be moved with keys and with a mouse', async ({ page }) => {
@@ -143,10 +193,27 @@ test('the line between paper and drawing can be moved with keys and with a mouse
   await expect.poll(share).toBeCloseTo(0.7, 1);
 });
 
+test('the line is where the knob is after the way back to the page', async ({ page, browserName }) => {
+  test.skip(browserName === 'firefox', 'Playwright loses a page that Firefox takes out of its memory');
+  await page.goto('/');
+  const line = page.getByRole('slider');
+  await line.focus();
+  await page.keyboard.press('Home');
+  await page.goto('/docs.html');
+  await page.goBack();
+  await expect(line).toHaveValue('0');
+  const share = () =>
+    page.locator('[data-pair]').evaluate((pair) => getComputedStyle(pair).getPropertyValue('--share'));
+  await expect.poll(share).toBe('0');
+});
+
 test('the last button can be seen when it gets the keyboard, from either side', async ({ page }) => {
   await page.goto('/');
   const button = page.getByRole('link', { name: 'Get started' }).last();
-  await photoOf(page, 'Iridescence').getByRole('link').focus();
+  const before = photoOf(page, 'Iridescence (2011)');
+  // So that the button is still covered.
+  await scrollTo(page, (await topOf(before)) - 700);
+  await before.getByRole('link').evaluate((link: HTMLElement) => link.focus({ preventScroll: true }));
   await page.keyboard.press('Tab');
   await expect(button).toBeFocused();
   await expect(button).toBeInViewport({ ratio: 1 });
@@ -155,6 +222,13 @@ test('the last button can be seen when it gets the keyboard, from either side', 
   await page.keyboard.press('Shift+Tab');
   await expect(button).toBeFocused();
   await expect.poll(() => isOnTop(button)).toBe(true);
+});
+
+test('what a browser looks for at the end of the page isn’t covered', async ({ page }) => {
+  await page.goto('/');
+  const heading = page.getByRole('heading', { name: 'Try it out.' });
+  await heading.evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await expect.poll(() => isOnTop(heading)).toBe(true);
 });
 
 test.describe('without a script', () => {

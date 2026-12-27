@@ -123,9 +123,14 @@ dialog.addEventListener('close', () => {
 back.addEventListener('click', () => go(-1));
 on.addEventListener('click', () => go(1));
 only('#viewer-close', HTMLButtonElement).addEventListener('click', () => dialog.close());
-// Beside the design
-dialog.addEventListener('click', ({ target }) => {
-  if (target instanceof Element && !target.closest('[data-sheet], button')) dialog.close();
+const isBeside = ({ target }: Event) => target instanceof Element && !target.closest('[data-sheet], button');
+/** Someone who selects a name can let go beside the design. */
+let isPressedBeside = false;
+dialog.addEventListener('pointerdown', (event) => {
+  isPressedBeside = isBeside(event);
+});
+dialog.addEventListener('click', (event) => {
+  if (isPressedBeside && isBeside(event)) dialog.close();
 });
 // Not on the dialog, because nothing in it has the keyboard after a click on a picture.
 addEventListener('keydown', (event) => {

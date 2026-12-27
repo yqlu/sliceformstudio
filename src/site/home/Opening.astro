@@ -2,12 +2,11 @@
 import { photo } from '../photos.ts';
 
 /**
- * The first screen: one piece as large as the window, and next to it, on the free part of its ground, what is in the slot. On
- * screens that stand upright, the photo is turned, so that the free part is below the piece.
- *
- * Everything is measured in widths of the photo (--wide), so that the piece and the text never meet.
+ * The first screen: one piece on a dark ground, and beside it what is in the slot. On screens that stand upright it is another
+ * piece, with the text below it, where its even ground goes on in one color. The first photo was too narrow for that. Its ground
+ * goes on in the file, see tools/photos/continueGround.ts.
  */
-const [across, upright] = [photo('index/undergrowth'), photo('index/undergrowth-upright')];
+const [across, upright] = [photo('index/undergrowth'), photo('index/nebula')];
 ---
 
 <section class="opening">
@@ -18,12 +17,12 @@ const [across, upright] = [photo('index/undergrowth'), photo('index/undergrowth-
       width={upright.width}
       height={upright.height}
       srcset={upright.srcset ?? upright.src}
-      sizes="(width < 48rem) 57vh, 86vh"
+      sizes="(width < 48rem) 80vw, 121vw"
     />
     <img
       {...across}
-      sizes={across.srcset && 'max(104vw, 136vh, 60rem)'}
-      alt="A round sliceform of green and blue paper strips on crumpled dark paper, seen from above"
+      sizes={across.srcset && 'max(114vw, 171vh, 43rem)'}
+      alt="A sliceform of colored paper strips on a dark ground, seen from above"
       fetchpriority="high"
       decoding="async"
     />
@@ -36,23 +35,29 @@ const [across, upright] = [photo('index/undergrowth'), photo('index/undergrowth-
 <style>
   .opening {
     --high: max(100svh - var(--spacing-bar), 17rem);
-    /* The middle of the piece is at 43.1% of its width and 49.1% of its height, and its right edge is at 74%. */
-    --wide: max(104vw, 1.36 * var(--high), 60rem);
+    /* What the text has at the right, and how wide the photo is without what was added to it. */
+    --beside: max(33.5vw, 17rem);
+    --wide: max(92vw, 1.38 * var(--high), 34.5rem);
 
     position: relative;
     height: var(--high);
     overflow: hidden;
     overflow: clip;
-    background: var(--color-photo-dark);
+    background: var(--color-photo-slate);
     color-scheme: dark;
   }
   img {
+    /* The piece ends at 74.5% of the photo, and there the text begins. Its middle is at 36.8% of the width from the top. */
+    --above: calc(0.368 * var(--wide));
+
     position: absolute;
-    top: calc(50% - 0.368 * var(--wide));
-    right: 0;
-    width: var(--wide);
+    top: calc(50% - var(--above));
+    left: calc(100% - var(--beside) - 0.745 * var(--wide));
+    width: calc(1.24 * var(--wide));
     max-width: none;
     height: auto;
+    /* A little darker behind the text. */
+    mask-image: linear-gradient(to right, black 55%, rgb(0 0 0 / 0.5));
   }
   .text {
     position: absolute;
@@ -60,35 +65,29 @@ const [across, upright] = [photo('index/undergrowth'), photo('index/undergrowth-
     flex-direction: column;
     justify-content: center;
     align-items: flex-start;
-    width: calc(0.256 * var(--wide));
-    padding-right: 1rem;
-    padding-left: calc(0.026 * var(--wide));
+    width: var(--beside);
+    padding: 0 calc(0.07 * var(--beside)) 0 calc(0.1 * var(--beside));
     inset: 0 0 0 auto;
   }
   .text :global(h1) {
     /* One word in a line */
     width: min-content;
     font-weight: 600;
-    font-size: calc(0.046 * var(--wide));
+    font-size: calc(0.18 * var(--beside));
     line-height: 1;
     letter-spacing: -0.02em;
   }
   .text :global(p) {
     margin-top: 0.9em;
-    font-size: max(1.125rem, 0.0138 * var(--wide));
+    font-size: max(1.0625rem, 0.043 * var(--beside));
     line-height: 1.45;
+    text-wrap: balance;
   }
   .text :global(a) {
-    margin-top: 1.75rem;
-  }
-  @media (height < 34rem) {
-    .text :global(p) {
-      margin-top: 0.625rem;
-      font-size: 1.0625rem;
-    }
-    .text :global(a) {
-      margin-top: 0.875rem;
-    }
+    height: max(2.75rem, 0.095 * var(--beside));
+    margin-top: max(0.875rem, 0.06 * var(--beside));
+    padding-inline: 1.25em;
+    font-size: max(1rem, 0.034 * var(--beside));
   }
   @media screen and (min-aspect-ratio: 1/1) and (prefers-reduced-motion: no-preference) {
     .opening {
@@ -96,27 +95,39 @@ const [across, upright] = [photo('index/undergrowth'), photo('index/undergrowth-
     }
     img {
       position: fixed;
-      top: calc(var(--spacing-bar) + 0.5 * var(--high) - 0.368 * var(--wide));
+      top: calc(var(--spacing-bar) + 0.5 * var(--high) - var(--above));
+    }
+  }
+  /* A page of paper is no window. */
+  @media print {
+    .opening {
+      --high: 65vw;
     }
   }
 
-  @media (max-aspect-ratio: 1/1) {
+  @media screen and (max-aspect-ratio: 1/1) {
     .opening {
-      /* How high the turned photo is: the piece begins right below the bar, and is no wider than the window on most phones. */
-      --long: max(1.133 * var(--high), 136vw);
+      /* The piece is 76% as wide as the photo, and 65.7% as high as that is wide. 12rem are for the text. */
+      --wide: max(87vw, min(121vw, (0.84 * var(--high) - 12rem) / 0.657));
+      /* Where the piece begins. On tall phones that is lower, but never so low that the photo itself begins there. */
+      --free: calc(0.94 * var(--high) - 0.657 * var(--wide) - 12rem);
+      --begin: min(0.22 * var(--wide), max(0.07 * var(--high), 0.35 * var(--free)));
+
+      background: var(--color-photo-navy);
     }
     img {
-      top: auto;
-      right: auto;
-      bottom: 0;
-      left: calc(50% - 0.382 * var(--long));
-      width: calc(0.75 * var(--long));
+      /* The piece begins at 22.4% of the width from the top, and its middle is at 57.8% from the left. */
+      top: calc(var(--begin) - 0.224 * var(--wide));
+      left: calc(50% - 0.578 * var(--wide));
+      width: var(--wide);
+      mask-composite: intersect;
+      mask-image:
+        linear-gradient(to bottom, black 86%, transparent), linear-gradient(to right, black 96.5%, transparent);
     }
     .text {
-      justify-content: flex-end;
       width: 100%;
-      padding: 0 clamp(1rem, 5vw, 3rem) clamp(1rem, 4svh, 3rem);
-      inset: auto 0 0;
+      padding: 0 clamp(1rem, 5vw, 3rem);
+      inset: calc(var(--begin) + 0.657 * var(--wide)) 0 0;
     }
     .text :global(h1) {
       width: auto;
@@ -127,7 +138,9 @@ const [across, upright] = [photo('index/undergrowth'), photo('index/undergrowth-
       font-size: clamp(1.0625rem, 2.6vw, 1.5rem);
     }
     .text :global(a) {
+      height: 2.75rem;
       margin-top: clamp(0.75rem, 2svh, 1.5rem);
+      font-size: 1rem;
     }
   }
 </style>

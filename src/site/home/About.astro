@@ -9,10 +9,11 @@ import PhotoWindow from './PhotoWindow.astro';
     <slot />
   </section>
   <PhotoWindow
-    name="index/iridescence"
+    photo="index/iridescence"
     alt="A closed form of folded paper strips in orange, blue, turquoise and pink, seen from close by"
     design="iridescence"
-    position="58%"
+    name={{ left: 0.05, top: 0.79 }}
+    stays={0.12}
   />
 </div>
 
@@ -20,10 +21,15 @@ import PhotoWindow from './PhotoWindow.astro';
   .about {
     position: relative;
     z-index: 1;
+    display: flex;
+    flex-direction: column;
     min-height: max(100svh - var(--spacing-bar), 17rem);
     padding-bottom: var(--gap);
     /* Only below, where it ends. */
     box-shadow: 0 0.75rem 0.75rem -0.75rem var(--color-sheet-shadow);
+  }
+  .about > :global(figure) {
+    flex: 1 0 auto;
   }
   section {
     padding: var(--spacing-chapter) 1rem;
@@ -37,7 +43,7 @@ import PhotoWindow from './PhotoWindow.astro';
     .about {
       --high: 100%;
       --from: 50%;
-      --across: 50%;
+      --across: 50vw;
 
       display: grid;
       grid-template-columns: 1fr 1fr;

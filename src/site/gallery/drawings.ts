@@ -34,18 +34,17 @@ export async function draw(design: Design, drawing: Drawing): Promise<string> {
   return stripPicture(view, partOf(view.box, file), { title: design.title, isOnPage: true });
 }
 
-/** What the first two steps of a design look like. The third one is its strips. */
-export const STEPS = ['tiling', 'motifs'] as const;
+/** How a design comes about. */
+export const STEPS = ['tiling', 'motifs', 'strips'] as const;
 
-/** The tiles of a design before someone cropped it, and first before they had motifs. */
+/** All steps of a design show the same part of it, so the strips are as large as the crop, and at its place. */
 export async function drawStep(design: Design, step: (typeof STEPS)[number]): Promise<string> {
-  const { palette, groups, ...rest } = await designIn(`gallery/${fileOf(design)}`);
-  const index = new DesignIndex({
-    ...rest,
-    palette: step === 'motifs' ? palette : palette.map((def) => ({ ...def, motif: { kind: 'none' } })),
-    groups: groups.map((group) => ({ ...group, crop: null })),
-  });
-  return canvasPicture(index, partOf(boxOfTiles(index), design.id));
+  const content = await designIn(`gallery/${fileOf(design)}`);
+  const part = partOf(boxOfTiles(new DesignIndex(content)), design.id);
+  if (step === 'strips')
+    return stripPicture(stripViewOf(content), part, { title: design.title, isOnPage: true });
+  const palette = content.palette.map((def) => ({ ...def, motif: { kind: 'none' } as const }));
+  return canvasPicture(new DesignIndex(step === 'motifs' ? content : { ...content, palette }), part);
 }
 
 /** Everything, but only the middle of a long band, because its tiles would be tiny otherwise. */

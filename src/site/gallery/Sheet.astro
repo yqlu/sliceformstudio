@@ -76,8 +76,8 @@ const sizes = `(max-aspect-ratio: 1/1) ${onTall}, ${onWide}`;
   </div>
   <div class="caption flex items-center justify-between gap-3 px-1.5">
     <div class="min-w-0">
-      <h2 id={`viewer-${id}`} class="font-semibold text-title column:text-heading">{title} ({year})</h2>
-      <p data-description class="text-body text-ink-muted column:text-caption">{description}</p>
+      <h2 id={`viewer-${id}`} class="truncate font-semibold text-title column:text-heading">{title} ({year})</h2>
+      <p data-description class="line-clamp-2 text-body text-ink-muted column:text-caption">{description}</p>
     </div>
     {
       hasDiagrams && (

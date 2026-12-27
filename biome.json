@@ -17,6 +17,7 @@
       "!tests/recordings",
       "!tools/sprites",
       "!static",
+      "!src/site/photos.json",
       "!**/*.md"
     ]
   },

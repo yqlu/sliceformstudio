@@ -15,7 +15,7 @@ const file = photo('index/royalty');
 <div class="pair" data-pair>
   <img
     {...file}
-    sizes={file.srcset && 'max(100vw, 127vh)'}
+    sizes={file.srcset && 'max(100vw, 28rem)'}
     alt="Folded red, purple and blue paper strips, seen from close by, with stars between them"
     loading="lazy"
     decoding="async"
@@ -76,8 +76,9 @@ const file = photo('index/royalty');
     background: none;
     appearance: none;
     cursor: ew-resize;
-    /* It is on a photo, which is the same in both modes. */
+    /* It is on a photo, which is the same in all modes. */
     color-scheme: light;
+    forced-color-adjust: none;
     /* Fingers can still scroll the page. */
     touch-action: pan-y;
   }
@@ -117,6 +118,17 @@ const file = photo('index/royalty');
     outline: 3px solid var(--color-accent);
     outline-offset: 2px;
   }
+  /* So that a finger that scrolls the page beside the knob doesn't move the line. */
+  @media (pointer: coarse) {
+    @supports selector(::-webkit-slider-thumb) {
+      input {
+        pointer-events: none;
+      }
+      input::-webkit-slider-thumb {
+        pointer-events: auto;
+      }
+    }
+  }
   @media (scripting: none) {
     input {
       display: none;
@@ -129,7 +141,8 @@ const file = photo('index/royalty');
     const share = pair.querySelector('input');
     const show = () => pair.style.setProperty('--share', String((share?.valueAsNumber ?? 50) / 100));
     share?.addEventListener('input', show);
-    // A browser can remember where it was.
     show();
+    // Browsers put the knob back to where it was, some of them only now.
+    addEventListener('pageshow', show);
   }
 </script>

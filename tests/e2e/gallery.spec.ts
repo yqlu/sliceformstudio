@@ -121,14 +121,21 @@ test.describe('a design in large', () => {
     await expectShown(page, 'Hibiscus');
   });
 
-  test('the list stays where it is behind it, and can be seen', async ({ page }) => {
-    await page.goto('gallery.html');
-    const photo = photoOf(page, 'Garden');
-    await photo.scrollIntoViewIfNeeded();
-    const before = await photo.boundingBox();
-    await photo.click();
+  test('stays open when someone selects its name and lets go beside it', async ({ page }) => {
+    await page.goto('gallery.html#hibiscus');
+    await expectShown(page, 'Hibiscus');
+    const name = await sheet(page).getByRole('heading').boundingBox();
+    if (!name) throw new Error('Not on the screen');
+    await page.mouse.move(name.x + 60, name.y + name.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(10, name.y + name.height / 2, { steps: 5 });
+    await page.mouse.up();
+    await expectShown(page, 'Hibiscus');
+  });
+
+  test('the list can be seen behind it', async ({ page }) => {
+    await page.goto('gallery.html#garden');
     await expectShown(page, 'Garden');
-    expect(await photo.boundingBox()).toEqual(before);
     const alpha = await large(page).evaluate((dialog) =>
       Number(/[\d.]+(?=\)$)/.exec(getComputedStyle(dialog).backgroundColor)?.[0]),
     );

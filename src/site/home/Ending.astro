@@ -6,12 +6,13 @@ import { photo } from '../photos.ts';
  *
  * For that, the section is two screens high, and begins one screen higher than where it is seen: behind the part before it, which
  * has to be opaque and at least one screen high. Its content is one screen high and sticks to the bottom of the window, so it lies
- * still until the other part has gone.
+ * still until the other part has gone. Only while it is near: otherwise a browser that looks for a text finds it where the other
+ * part covers it. Without a script it comes after the other part, as everything does.
  */
 const file = photo('index/sunflower');
 ---
 
-<section id="try" class="ending">
+<section id="try" class="ending" data-ending>
   <div class="screen text-ink">
     <img
       {...file}
@@ -41,8 +42,7 @@ const file = photo('index/sunflower');
     /* How wide the photo is. The middle of its opening is at 31.1% of that from the left, and 39.3% of it from the top. */
     --wide: max(100vw, 160svh, 78rem);
 
-    position: sticky;
-    bottom: 0;
+    position: relative;
     width: 100%;
     height: var(--screen);
     overflow: hidden;
@@ -50,9 +50,12 @@ const file = photo('index/sunflower');
     background: var(--color-photo-light);
     color-scheme: light;
   }
-  /* A browser thinks that the button can be seen while the other part still covers it. So bring it to where it is seen. */
-  .ending:has(:focus-visible) .screen {
-    position: relative;
+  @media screen and (prefers-reduced-motion: no-preference) {
+    /* A browser thinks that the button can be seen while the other part covers it. So with the keyboard, it is after that. */
+    .ending[data-near]:not(:has(:focus-visible)) .screen {
+      position: sticky;
+      bottom: 0;
+    }
   }
   img {
     position: absolute;
@@ -67,6 +70,7 @@ const file = photo('index/sunflower');
     top: calc(50% + 0.25rem);
     left: min(50%, 0.311 * var(--wide));
     width: 17em;
+    max-width: calc(100vw - 2rem);
     translate: -50% -50%;
     font-size: max(1.0625rem, 0.0101 * var(--wide));
     line-height: 1.4;
@@ -82,16 +86,22 @@ const file = photo('index/sunflower');
     margin-top: 0.5rem;
   }
   .text :global(a) {
+    height: max(2.75rem, 0.026 * var(--wide));
     margin-top: 0.75rem;
+    font-size: max(1rem, 0.0095 * var(--wide));
   }
   @media (width >= 48rem) {
     .screen {
       --wide: max(100vw, 160svh, 105rem);
     }
   }
-  @media print, (prefers-reduced-motion: reduce) {
-    .screen {
-      position: relative;
-    }
-  }
 </style>
+
+<script>
+  for (const ending of document.querySelectorAll('[data-ending]')) {
+    const watch = new IntersectionObserver((entries) => {
+      ending.toggleAttribute('data-near', entries.at(-1)?.isIntersecting ?? false);
+    });
+    watch.observe(ending);
+  }
+</script>

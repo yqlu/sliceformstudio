@@ -6,7 +6,7 @@ import { stripViewOf } from '../../src/editor/tracing/stripView.ts';
 import { UNPAINTED } from '../../src/editor/tracing/swatches.ts';
 import { designIn } from '../../src/site/designFile.ts';
 import { DESIGNS } from '../../src/site/gallery/designs.ts';
-import { draw, fileOf } from '../../src/site/gallery/drawings.ts';
+import { draw, drawStep, fileOf, STEPS } from '../../src/site/gallery/drawings.ts';
 
 const withDiagrams = DESIGNS.filter(({ diagrams }) => diagrams !== false);
 const count = (text: string, part: string) => text.split(part).length - 1;
@@ -57,6 +57,28 @@ describe('the drawings of', () => {
     expect(cropped).toContain('clip-path="url(#c0)"');
     expect(cropped).toContain('stroke-dasharray');
     expect(whole).not.toMatch(/clip-path|stroke-dasharray/);
+  });
+
+  test('steps of one design show the same part of it, with the line around its crop until there are strips', async () => {
+    const pictures = await Promise.all(STEPS.map((step) => drawStep(named('cathedral'), step)));
+    const [tiling = '', motifs = '', strips = ''] = pictures;
+    const partIn = (picture: string) =>
+      /viewBox="([^"]+)"/
+        .exec(picture)?.[1]
+        ?.split(' ')
+        .map((side) => Math.round(Number(side)));
+    expect(partIn(motifs)).toEqual(partIn(tiling));
+    expect(partIn(strips)).toEqual(partIn(tiling));
+    const content = await designIn(`gallery/${fileOf(named('cathedral'))}`);
+    for (const picture of [tiling, motifs]) {
+      expect(count(picture, '<use ')).toBe(allTiles(new DesignIndex(content)).length);
+      expect(picture).toContain('stroke-dasharray');
+    }
+    const lines = (picture: string) =>
+      [...picture.matchAll(/<path id="s\d+" d="([^"]*)"/g)].map(([, d]) => d);
+    expect(lines(tiling).join('')).toBe('');
+    expect(lines(motifs).join('')).toContain('M');
+    expect(count(strips, '<path ')).toBe(stripViewOf(content).strips.length);
   });
 
   test('a long band show only its middle', async () => {

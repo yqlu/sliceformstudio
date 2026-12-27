@@ -19,11 +19,9 @@ export interface Photo {
   readonly file: string;
   /** The part of the file that is shown, if not all of it. */
   readonly crop?: Part | undefined;
-  /** Degrees to the right. */
-  readonly turn?: 90;
+  /** Where the free ground at its right begins, from 0 to 1. It is used to make the photo wider, see continueGround.ts. */
+  readonly groundFrom?: number;
 }
-
-const UNDERGROWTH = 'gallery/undergrowth.png';
 
 const gallery = (folder: string): readonly Photo[] =>
   DESIGNS.map(({ id, photo, crop }) => ({ name: `${folder}/${id}`, file: photo, crop }));
@@ -35,7 +33,6 @@ export const PHOTO_SETS: readonly PhotoSet[] = [
   // The home page shows all of them, and the gallery only the parts that the old one had.
   {
     photos: [
-      { name: 'index/undergrowth', file: UNDERGROWTH },
       { name: 'index/royalty', file: 'gallery/royalty.jpg' },
       { name: 'index/strata', file: 'gallery/strata.jpg' },
       { name: 'index/cathedral', file: 'gallery/cathedral.jpg' },
@@ -45,10 +42,21 @@ export const PHOTO_SETS: readonly PhotoSet[] = [
     widths: [800, 1280, 1920, 2880],
     format: 'avif',
   },
-  // On a phone that stands upright, the free part of the ground has to be below the piece and not beside it.
   {
-    photos: [{ name: 'index/undergrowth-upright', file: UNDERGROWTH, turn: 90 }],
-    widths: [800, 1200, 1800],
+    photos: [{ name: 'index/undergrowth', file: 'gallery/undergrowth.png', groundFrom: 0.765 }],
+    widths: [1000, 1700, 2400, 3600],
+    format: 'avif',
+  },
+  // For screens that stand upright, without the tweezers at its right.
+  {
+    photos: [
+      {
+        name: 'index/nebula',
+        file: 'gallery/nebula.jpg',
+        crop: { left: 0, top: 0, width: 2880, height: 3024 },
+      },
+    ],
+    widths: [800, 1280, 1920],
     format: 'avif',
   },
   { photos: [jpg('tutorial/step10')], widths: [600] },

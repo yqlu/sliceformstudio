@@ -10,6 +10,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { mkdir, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import sharp from 'sharp';
+import { continueGround } from './continueGround.ts';
 import { PHOTO_SETS, type Photo, type PhotoSet, PREVIEW } from './list.ts';
 
 interface SizeInList {
@@ -24,12 +25,12 @@ const OUT = 'static/photos';
 const LIST = 'src/site/photos.json';
 
 async function make(
-  { name, file, crop, turn }: Photo,
+  { name, file, crop, groundFrom }: Photo,
   { widths: wanted, maxHeight, isSquare, format }: PhotoSet,
 ): Promise<readonly [name: string, SizeInList]> {
   // Cameras say in the file which side is up.
-  const upright = sharp(join(images, file)).autoOrient();
-  const photo = turn ? sharp(await upright.png({ compressionLevel: 1 }).toBuffer()).rotate(turn) : upright;
+  const original = sharp(join(images, file)).autoOrient();
+  const photo = groundFrom ? await continueGround(original, groundFrom) : original;
   const part = crop ? photo.extract(crop) : photo;
   const side = Math.max(...wanted);
   const large = isSquare

@@ -1,61 +1,98 @@
 ---
 import { DESIGNS } from '../gallery/designs.ts';
-import { type PhotoName, photo } from '../photos.ts';
+import { type PhotoName, photo as photoFiles } from '../photos.ts';
 
 /**
  * An opening in the page as wide as the window, with a photo behind it that stays where it is while the page moves over it. Not
- * with background-attachment: fixed, which iPhones and iPads don't know. A photo at a fixed place, cut off by clip-path, looks the
- * same everywhere. No element around it may have a transform, a filter or containment, or it moves with the page.
+ * with background-attachment: fixed, which iPhones and iPads don't know, but with a photo at a fixed place that clip-path cuts
+ * off. No element around it may have a transform, a filter or containment, or the photo moves with the page.
  *
  * On screens that stand upright, too little of the photo would be left. There it is whole, and moves with the page.
  *
- * What is around it can set --high, --from and --across: how high the opening is, and where the photo is in the window.
+ * The name of the piece is on the free ground of the photo, as if it was printed there. All of it leads to the gallery.
+ *
+ * What is around it can set --high, --from and --across: how high the opening is, and where it begins and how wide it is.
  */
 interface Props {
-  name: PhotoName;
+  photo: PhotoName;
   /** What it shows. */
   alt: string;
   /** Of the piece in the gallery. */
   design: string;
-  /** Which part of the photo stays if not all fits, as in object-position. */
-  position?: string;
+  /** Where its name begins, from 0 to 1 of the photo. */
+  name: { readonly left: number; readonly top: number };
+  /** Which part of the photo stays if not all of it fits: 0 is the left one, and 1 the right one. */
+  stays?: number;
 }
 
-const { name, alt, design, position } = Astro.props;
+const { photo, alt, design, name, stays = 0.5 } = Astro.props;
 const piece = DESIGNS.find(({ id }) => id === design);
 if (!piece) throw new Error(`There is no ${design} in the gallery`);
-const file = photo(name);
-const sizes = `(max-aspect-ratio: 1/1) 100vw, max(100vw, ${Math.round((100 * file.width) / file.height)}vh)`;
+const { title, year } = piece;
+const file = photoFiles(photo);
+const ratio = file.width / file.height;
+const sizes = `(max-aspect-ratio: 1/1) 100vw, max(100vw, ${Math.round(100 * ratio)}vh)`;
 ---
 
-<figure class="window bg-table" style={{ '--position': position }}>
-  <img {...file} sizes={file.srcset && sizes} alt={alt} loading="lazy" decoding="async" />
-  <figcaption class="absolute bottom-0 left-0 bg-canvas text-caption">
-    <a
-      href={`/gallery.html#${design}`}
-      class="block px-4 py-2 text-accent underline underline-offset-4 hover:text-accent-hover focus-visible:-outline-offset-2 pointer-coarse:py-3"
-    >
-      {piece.title}
-    </a>
-  </figcaption>
+<figure
+  class="window bg-table"
+  style={{ '--ratio': ratio, '--stays': stays, '--left': name.left, '--top': name.top }}
+>
+  <div class="photo">
+    <img {...file} sizes={file.srcset && sizes} alt={alt} loading="lazy" decoding="async" />
+    {/* The link has the same name. */}
+    <p class="name text-ink" aria-hidden="true"><span class="title">{title}</span>{year}</p>
+  </div>
+  <a href={`/gallery.html#${design}`} aria-label={`${title} (${year})`}></a>
 </figure>
 
 <style>
   .window {
     position: relative;
-    aspect-ratio: 4 / 3;
+    aspect-ratio: var(--ratio);
     overflow: hidden;
     overflow: clip;
   }
-  img {
+  .photo {
     position: absolute;
-    top: 0;
-    left: 0;
+    inset: 0;
+  }
+  img {
     width: 100%;
-    max-width: none;
     height: 100%;
     object-fit: cover;
-    object-position: var(--position, center);
+    object-position: calc(100% * var(--stays));
+  }
+  .name {
+    position: absolute;
+    top: calc(100% * var(--top));
+    left: calc(100% * var(--left));
+    font-size: clamp(0.875rem, 1.25vw, 1.75rem);
+    line-height: 1.3;
+    /* Photos are the same in both modes. */
+    color-scheme: light;
+  }
+  .title {
+    display: block;
+    font-weight: 600;
+    font-size: 1.6em;
+    line-height: 1.15;
+    letter-spacing: -0.015em;
+  }
+  a {
+    position: absolute;
+    color-scheme: light;
+    inset: 0;
+  }
+  .window:has(a:hover) .title {
+    text-decoration: underline;
+    text-decoration-thickness: 0.06em;
+    text-underline-offset: 0.18em;
+  }
+  a:focus-visible {
+    box-shadow: inset 0 0 0 6px var(--color-on-photo);
+    outline: 3px solid var(--color-accent);
+    outline-offset: -3px;
   }
   /* The page lies above the photo. */
   .window::after {
@@ -76,12 +113,24 @@ const sizes = `(max-aspect-ratio: 1/1) 100vw, max(100vw, ${Math.round((100 * fil
     .window {
       clip-path: inset(0);
     }
-    img {
+    .photo {
+      /* As large as it has to be to fill the window. Not svh, or it changes when a browser hides its address bar. */
+      --wide: max(var(--across, 100vw), 100lvh * var(--ratio));
+      /* What is cut off at its left. */
+      --cut: calc((var(--wide) - var(--across, 100vw)) * var(--stays));
+
       position: fixed;
-      left: var(--from, 0);
-      width: var(--across, 100%);
-      /* Not svh, or it changes its size when a browser hides its address bar. */
-      height: 100lvh;
+      right: auto;
+      bottom: auto;
+      top: calc(50lvh - 0.5 * var(--wide) / var(--ratio));
+      left: calc(var(--from, 0px) - var(--cut));
+      width: var(--wide);
+      height: calc(var(--wide) / var(--ratio));
+    }
+    /* Never where the photo is cut off, or below the bar. */
+    .name {
+      top: max(100% * var(--top), 50% - 50lvh + var(--spacing-bar) + 5vh);
+      left: max(100% * var(--left), var(--cut) + 1.5rem);
     }
   }
 </style>

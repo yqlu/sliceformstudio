@@ -39,10 +39,11 @@ export const sightingsAt = (place: Place, { x, y }: Place): readonly Sighting[] 
 ];
 
 /**
- * The one that fits best to at least eight sightings, by least squares. `depths` is one that is almost right: without it, places
+ * The one that fits best to at least eight sightings, by least squares. null if they don't say enough, for example because all
+ * places are on one line. `depths` is one that is almost right: without it, places
  * that are far away count too much.
  */
-export function homographyFrom(sightings: readonly Sighting[], depths?: Homography): Homography {
+export function homographyFrom(sightings: readonly Sighting[], depths?: Homography): Homography | null {
   // The numbers get too different to add them up exactly if places are in px.
   const size = Math.max(...sightings.flatMap(({ place: { x, y } }) => [Math.abs(x), Math.abs(y)]));
   const far = Math.max(...sightings.map(({ distance }) => Math.abs(distance)));
@@ -59,22 +60,15 @@ export function homographyFrom(sightings: readonly Sighting[], depths?: Homograp
       results[i] = (results[i] ?? 0) + share * one * to;
     });
   }
-  const [a, b, c, d, e, f, g, h] = solve(sums, results) as [
-    number,
-    number,
-    number,
-    number,
-    number,
-    number,
-    number,
-    number,
-  ];
+  const solved = solve(sums, results);
+  if (!solved) return null;
+  const [a = 0, b = 0, c = 0, d = 0, e = 0, f = 0, g = 0, h = 0] = solved;
   const [turn, move] = [far / size, far];
   return [a * turn, b * turn, c * move, d * turn, e * turn, f * move, g / size, h / size, 1];
 }
 
-/** Gaussian elimination. */
-function solve(rows: readonly (readonly number[])[], results: readonly number[]): readonly number[] {
+/** Gaussian elimination. null if there is no single solution. */
+function solve(rows: readonly (readonly number[])[], results: readonly number[]): readonly number[] | null {
   const table = rows.map((row, i) => [...row, results[i] ?? 0]);
   const at = (row: number, column: number) => table[row]?.[column] ?? 0;
   for (let i = 0; i < table.length; i++) {
@@ -83,8 +77,7 @@ function solve(rows: readonly (readonly number[])[], results: readonly number[])
       if (Math.abs(at(row, i)) > Math.abs(at(largest, i))) largest = row;
     }
     const pivot = defined(table[largest], 'row');
-    if (Math.abs(pivot[i] ?? 0) < 1e-12)
-      throw new Error('The places are on one line, or two of them are the same');
+    if (Math.abs(pivot[i] ?? 0) < 1e-12) return null;
     table[largest] = defined(table[i], 'row');
     table[i] = pivot;
     for (let row = 0; row < table.length; row++) {

@@ -21,8 +21,8 @@ export interface Box {
   readonly bottom: number;
 }
 
-/** What stays free around a piece, as a part of its size. */
-const MARGIN = 0.1;
+/** What stays free around a piece, as a part of its size: at best, and at least if the photo fills the window then. */
+const [MARGIN, LEAST_MARGIN] = [0.1, 0.03];
 
 /**
  * How large the photo is and where it lies, in CSS. A whole piece is as large as fits into the window, and in its middle, unless
@@ -31,10 +31,10 @@ const MARGIN = 0.1;
 function placed({ width, height }: Size, wider: number, piece: Box | null): string {
   const ratio = width / height;
   const { left, top, right, bottom } = piece ?? { left: 0, top: 0, right: width, bottom: height };
-  const room = (1 + MARGIN) / width;
-  const wide = piece
-    ? `min(100vw / ${round((right - left) * room)}, 100dvh / ${round((bottom - top) * room)})`
-    : `max(100vw, 100dvh * ${round(ratio)})`;
+  const filling = `max(100vw / ${round(wider)}, 100dvh * ${round(ratio)})`;
+  const fitting = (margin: number) =>
+    `min(100vw / ${round(((right - left) * (1 + margin)) / width)}, 100dvh / ${round(((bottom - top) * (1 + margin)) / width)})`;
+  const wide = piece ? `min(${fitting(LEAST_MARGIN)}, max(${fitting(MARGIN)}, ${filling}))` : filling;
   const [across, down] = [(left + right) / 2 / width, (top + bottom) / 2 / width];
   const inWindow = (window: string, middle: number, size: number) =>
     `clamp(min(0px, ${window} - ${round(size)} * var(--wide)), ${window} / 2 - ${round(middle)} * var(--wide), max(0px, ${window} - ${round(size)} * var(--wide)))`;

@@ -126,7 +126,7 @@ To add one:
 3. Find four places in both, such as the middles of stars, and put them into `places`. By eye is enough.
 4. Run it again. It finds the upper edges of the paper by itself, and says how many px the drawing is away from them.
 
-If the pattern looks the same when it is turned, check that the right colors lie on each other. The site only changes when you copy a drawing to it. Royalty's is `src/site/home/royalty-strips.svg`.
+If it finds only few of the edges, the pattern probably has to be turned: then the lines lie on strips, but on those of another color. It works best with photos from the side, where people see how high the paper is. The piece has to lie flat, or almost. The site only changes when you copy a drawing to it. Royalty's is `src/site/home/royalty-strips.svg`.
 
 #### Designs
 

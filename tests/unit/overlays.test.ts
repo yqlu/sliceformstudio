@@ -35,12 +35,18 @@ function camera(below = 0): Homography {
 }
 
 const CORNERS = [at(50, 50), at(550, 50), at(550, 550), at(50, 550)];
+const exists = (matrix: Homography | null): Homography => {
+  if (!matrix) throw new Error('There is none');
+  return matrix;
+};
 const roughly = (matrix: Homography, off: number) =>
-  homographyFrom(
-    CORNERS.flatMap((place, i) => {
-      const { x, y } = seen(matrix, place);
-      return sightingsAt(place, at(x + (i % 2 ? off : -off), y + (i > 1 ? off : -off)));
-    }),
+  exists(
+    homographyFrom(
+      CORNERS.flatMap((place, i) => {
+        const { x, y } = seen(matrix, place);
+        return sightingsAt(place, at(x + (i % 2 ? off : -off), y + (i > 1 ? off : -off)));
+      }),
+    ),
   );
 /** px, at the corner where it is most. */
 const offBy = (one: Homography, other: Homography) =>
@@ -85,7 +91,7 @@ test('four places say how a camera sees all others', () => {
 
 test('four places on one line say nothing', () => {
   const places = [0, 1, 2, 3].flatMap((i) => sightingsAt(at(i * 100, i * 50), at(i * 90, i * 40)));
-  expect(() => homographyFrom(places)).toThrow(/on one line/);
+  expect(homographyFrom(places)).toBeNull();
 });
 
 test('paper goes down to where the camera sees its lower edge', () => {
@@ -121,8 +127,8 @@ test.each(OVERLAYS.map((overlay) => [overlay.id, overlay] as const))(
     const strips = await stripsOf(overlay);
     expect(strips.pieces.length).toBeGreaterThan(0);
     // The places are seen as they are, and not in a mirror.
-    const matrix = homographyFrom(
-      (overlay.places ?? []).flatMap(([place, photo]) => sightingsAt(place, photo)),
+    const matrix = exists(
+      homographyFrom((overlay.places ?? []).flatMap(([place, photo]) => sightingsAt(place, photo))),
     );
     const [a, b, , d, e] = matrix;
     expect(a * e - b * d).toBeGreaterThan(0);

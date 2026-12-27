@@ -11,11 +11,14 @@ import {
   seen,
 } from './homography.ts';
 
-/** How much each px of a photo looks like paper of one color: how colorful it is if it has its hue, and else 0. */
+/** What each px of a photo has of paper of one color. */
 interface PaperMap {
   readonly width: number;
   readonly height: number;
+  /** How colorful it is if it has the hue of the paper, and else 0. This says exactly where a strip begins. */
   readonly amounts: Float32Array;
+  /** From 0 to 1: 1 if no other paper of the design is more like it. This says which strip it is. */
+  readonly likeness: Float32Array;
 }
 
 /** Degrees. Paper in the shade has another hue than in the light, but not by more than the first of these. */
@@ -26,6 +29,12 @@ const [SAME_HUE, OTHER_HUE] = [25, 45];
  */
 const [GRAY, COLORED] = [15, 20];
 
+/**
+ * How far apart two colors are that count as almost the same paper: in what they are made of, from 0 to 1, and in how bright they
+ * are, as a logarithm. In the shade, paper gets much darker, but its color changes less.
+ */
+const [OTHER_MIX, OTHER_LIGHT] = [0.08, 0.5];
+
 /** One for each color of paper. */
 export async function papersIn(
   photo: Sharp,
@@ -34,20 +43,40 @@ export async function papersIn(
   // Without the grain of the photo
   const { data, info } = await photo.removeAlpha().blur(0.8).raw().toBuffer({ resolveWithObject: true });
   const { width, height } = info;
-  return new Map(
-    [...new Set(papers)].map((paper) => {
-      const { hue } = hueOf(...channelsOf(paper));
-      const amounts = new Float32Array(width * height);
-      for (let i = 0; i < amounts.length; i++) {
-        const color = hueOf(data[3 * i] ?? 0, data[3 * i + 1] ?? 0, data[3 * i + 2] ?? 0);
-        const apart = Math.abs(((color.hue - hue + 540) % 360) - 180);
-        const isSame = Math.min(1, Math.max(0, (OTHER_HUE - apart) / (OTHER_HUE - SAME_HUE)));
-        amounts[i] = isSame * Math.max(0, color.strength - GRAY);
-      }
-      return [paper, { width, height, amounts }];
-    }),
-  );
+  const known = [...new Set(papers)].map((paper) => ({
+    paper,
+    hue: hueOf(...channelsOf(paper)).hue,
+    mix: mixOf(...channelsOf(paper)),
+    amounts: new Float32Array(width * height),
+    likeness: new Float32Array(width * height),
+  }));
+  for (let i = 0; i < width * height; i++) {
+    const color = [data[3 * i] ?? 0, data[3 * i + 1] ?? 0, data[3 * i + 2] ?? 0] as const;
+    const { hue, strength } = hueOf(...color);
+    if (strength <= GRAY) continue;
+    const mix = mixOf(...color);
+    const likeness = known.map((one) => Math.exp(-apartOf(mix, one.mix)));
+    const most = Math.max(...likeness, Number.MIN_VALUE);
+    known.forEach((one, k) => {
+      const apart = Math.abs(((hue - one.hue + 540) % 360) - 180);
+      const isSame = Math.min(1, Math.max(0, (OTHER_HUE - apart) / (OTHER_HUE - SAME_HUE)));
+      one.amounts[i] = isSame * (strength - GRAY);
+      one.likeness[i] = (likeness[k] ?? 0) / most;
+    });
+  }
+  return new Map(known.map(({ paper, amounts, likeness }) => [paper, { width, height, amounts, likeness }]));
 }
+
+type Mix = readonly [red: number, green: number, blue: number, light: number];
+
+function mixOf(red: number, green: number, blue: number): Mix {
+  const length = Math.hypot(red, green, blue) || 1;
+  return [red / length, green / length, blue / length, Math.log(length)];
+}
+
+const apartOf = (one: Mix, other: Mix): number =>
+  (Math.hypot(one[0] - other[0], one[1] - other[1], one[2] - other[2]) / OTHER_MIX) ** 2 / 2 +
+  ((one[3] - other[3]) / OTHER_LIGHT) ** 2 / 2;
 
 const channelsOf = (color: string): [number, number, number] => [
   Number.parseInt(color.slice(1, 3), 16),
@@ -74,21 +103,34 @@ function hueOf(
 }
 
 /** Between px, too. Nothing outside of the photo is paper. */
-function amountAt({ width, height, amounts }: PaperMap, { x, y }: Place): number {
+function valueAt({ width, height }: PaperMap, values: Float32Array, { x, y }: Place): number {
   // The middle of the first px is at 0.5.
   const [across, below] = [x - 0.5, y - 0.5];
   const [left, top] = [Math.floor(across), Math.floor(below)];
   if (left < 0 || top < 0 || left >= width - 1 || top >= height - 1) return 0;
   const [right, down] = [across - left, below - top];
-  const at = (column: number, row: number) => amounts[row * width + column] ?? 0;
+  const at = (column: number, row: number) => values[row * width + column] ?? 0;
   return (
     (at(left, top) * (1 - right) + at(left + 1, top) * right) * (1 - down) +
     (at(left, top + 1) * (1 - right) + at(left + 1, top + 1) * right) * down
   );
 }
 
+/**
+ * px in the photo, across and down: places that someone reads by eye are off by some px, and strips can be so close to each other
+ * that the next one is nearer than the right one. So all of these are tried, and the best one is taken.
+ */
+const SHIFTS = [0, -9, 9, -18, 18, -27, 27];
 /** px in the photo: how far from where they should be edges are looked for, less each time, because it fits better each time. */
-const REACHES = [45, 35, 28, 22, 17, 13, 10, 8, 6, 6, 5, 5, 4, 4, 4, 4];
+const FIRST_REACHES = [16, 14, 12, 10, 8, 6];
+const LAST_REACHES = [12, 10, 8, 6, 6, 5, 5, 4, 4, 4, 4];
+/** For the first tries, this many lines are enough. */
+const FIRST_LINES = 300;
+/** px */
+const NEAR = 60;
+/** px in the photo. Nearer than this, an edge is where it should be. */
+const FITS = 3;
+
 /** px in the photo, at each side of an edge. A strip is wider than that, and the next one farther away. */
 const SIDE = 4;
 /** px of the design between two places where the edge of a strip is looked for. */
@@ -123,29 +165,70 @@ export interface Fit {
  * as close to theirs as possible, and starts again. The upper edge is where the color of the strip begins on the side to which
  * the paper goes down. At the lower one it ends there.
  */
-export function fitted(
-  rough: Homography,
-  lines: readonly Line[],
-  papers: ReadonlyMap<string, PaperMap>,
-): Fit {
-  let matrix = rough;
-  for (const reach of REACHES) {
-    const { edges } = edgesNear(matrix, lines, papers, reach);
-    if (edges.length < 50)
-      throw new Error('The lines of the design are nowhere near the strips. Are the places right?');
-    const spread = Math.max(0.5, 1.5 * medianOf(edges.map(({ off }) => Math.abs(off))));
-    const last = matrix;
-    const sightings = edges.map(({ place, across, down, off, clear }): Sighting => {
-      const { x, y } = seen(last, place);
-      // One that is far off is probably another strip.
-      const weight = clear * Math.max(0, 1 - (off / (3 * spread)) ** 2) ** 2;
-      return { place, across, down, distance: across * x + down * y + off, weight };
-    });
-    matrix = homographyFrom(sightings, last);
+export function fitted(rough: Homography, all: readonly Line[], papers: ReadonlyMap<string, PaperMap>): Fit {
+  const lines = all.filter((line) => canBeSeen(line, rough, defined([...papers.values()][0], 'paper')));
+  // Not simply every fourth, for example: in a regular pattern, those can all lead the same way.
+  const every = Math.max(1, Math.round(lines.length / FIRST_LINES));
+  const some = lines.filter((_, i) => i % every === Math.floor(i / every) % every);
+  let best: { readonly matrix: Homography; readonly score: number } | null = null;
+  for (const across of SHIFTS) {
+    for (const down of SHIFTS) {
+      const matrix = closer(movedBy(rough, across, down), some, papers, FIRST_REACHES);
+      if (!matrix) continue;
+      const { edges, looked } = edgesNear(matrix, some, papers, FITS);
+      const score = edges.reduce((sum, { clear }) => sum + clear, 0) / looked;
+      if (!best || score > best.score) best = { matrix, score };
+    }
   }
+  const matrix = best && closer(best.matrix, lines, papers, LAST_REACHES);
+  if (!matrix) throw new Error('The lines of the design are nowhere near the strips. Are the places right?');
   const { edges, looked } = edgesNear(matrix, lines, papers, 12);
   const offs = edges.map(({ off }) => Math.abs(off)).sort((one, other) => one - other);
   return { matrix, offs, found: edges.length / looked };
+}
+
+/** Also if it is only near the photo, because the homography isn't exact yet. */
+function canBeSeen({ from, to }: Line, matrix: Homography, { width, height }: PaperMap): boolean {
+  return [from, to].some((place) => {
+    if (depthAt(matrix, place) <= 0) return false;
+    const { x, y } = seen(matrix, place);
+    return x > -NEAR && y > -NEAR && x < width + NEAR && y < height + NEAR;
+  });
+}
+
+/** Everything is seen some px farther to the right and farther down. */
+const movedBy = ([a, b, c, d, e, f, g, h, i]: Homography, across: number, down: number): Homography => [
+  ...([a + across * g, b + across * h, c + across * i] as const),
+  ...([d + down * g, e + down * h, f + down * i] as const),
+  ...([g, h, i] as const),
+];
+
+/** null if there are hardly any strips, or if they don't say enough. */
+function closer(
+  start: Homography,
+  lines: readonly Line[],
+  papers: ReadonlyMap<string, PaperMap>,
+  reaches: readonly number[],
+): Homography | null {
+  let matrix = start;
+  for (const reach of reaches) {
+    const { edges } = edgesNear(matrix, lines, papers, reach);
+    if (edges.length < 50) return null;
+    const better = homographyFrom(sightingsOf(edges, matrix), matrix);
+    if (!better) return null;
+    matrix = better;
+  }
+  return matrix;
+}
+
+/** Edges that are far off count less, or not at all: they are probably those of other strips. */
+function sightingsOf(edges: readonly Edge[], matrix: Homography): readonly Sighting[] {
+  const spread = Math.max(0.5, 1.5 * medianOf(edges.map(({ off }) => Math.abs(off))));
+  return edges.map(({ place, across, down, off, clear }) => {
+    const { x, y } = seen(matrix, place);
+    const weight = clear * Math.max(0, 1 - (off / (3 * spread)) ** 2) ** 2;
+    return { place, across, down, distance: across * x + down * y + off, weight };
+  });
 }
 
 const medianOf = (values: readonly number[]): number =>
@@ -165,6 +248,7 @@ function edgesNear(
   for (const { from, to, paper } of lines) {
     if (depthAt(matrix, from) <= 0 || depthAt(matrix, to) <= 0) continue;
     const [start, end] = [seen(matrix, from), seen(matrix, to)];
+    if (!isInPhoto(start) && !isInPhoto(end)) continue;
     const length = Math.hypot(end.x - start.x, end.y - start.y);
     const normal = { x: (start.y - end.y) / length, y: (end.x - start.x) / length };
     const map = defined(papers.get(paper), 'paper');
@@ -179,9 +263,9 @@ function edgesNear(
       looked++;
       const across = normal.x * Math.sign(side);
       const below = normal.y * Math.sign(side);
-      const paperAt = (away: number) =>
-        amountAt(map, { x: middle.x + away * across, y: middle.y + away * below });
-      const edge = edgeIn(paperAt, reach);
+      const along = (values: Float32Array) => (away: number) =>
+        valueAt(map, values, { x: middle.x + away * across, y: middle.y + away * below });
+      const edge = edgeIn(along(map.amounts), along(map.likeness), reach);
       if (edge) edges.push({ place, across, down: below, ...edge });
     }
   }
@@ -189,16 +273,23 @@ function edgesNear(
 }
 
 /** The clearest place where paper begins, and the nearer one of two that are equally clear. */
-function edgeIn(paperAt: (away: number) => number, reach: number): Pick<Edge, 'off' | 'clear'> | null {
-  const amounts = Array.from({ length: 2 * (reach + SIDE) + 1 }, (_, i) => paperAt(i - reach - SIDE));
+function edgeIn(
+  amountAt: (away: number) => number,
+  likenessAt: (away: number) => number,
+  reach: number,
+): Pick<Edge, 'off' | 'clear'> | null {
+  const values = (at: (away: number) => number) =>
+    Array.from({ length: 2 * (reach + SIDE) + 1 }, (_, i) => at(i - reach - SIDE));
+  const [amounts, likeness] = [values(amountAt), values(likenessAt)];
   // Compared with the strip itself, because one in the shade is less colorful.
   const most = Math.max(COLORED, ...amounts);
   const clearAt = (off: number): number => {
-    let sum = 0;
+    let [more, like] = [0, 0];
     for (let i = 1; i <= SIDE; i++) {
-      sum += (amounts[off + reach + SIDE + i] ?? 0) - (amounts[off + reach + SIDE - i] ?? 0);
+      more += (amounts[off + reach + SIDE + i] ?? 0) - (amounts[off + reach + SIDE - i] ?? 0);
+      like += likeness[off + reach + SIDE + i] ?? 0;
     }
-    return sum / SIDE / most;
+    return ((more / SIDE) * (like / SIDE)) / most;
   };
   let best = { off: 0, score: Number.NEGATIVE_INFINITY };
   for (let off = -reach; off <= reach; off++) {

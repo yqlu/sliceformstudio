@@ -53,6 +53,7 @@ async function make(overlay: Overlay, places: NonNullable<Overlay['places']>): P
   const rough = homographyFrom(
     places.flatMap(([design, { x, y }]) => sightingsAt(design, { x: x * scale, y: y * scale })),
   );
+  if (!rough) throw new Error(`The places of ${id} are on one line, or two of them are the same`);
   const { matrix, offs, found } = fitted(rough, lines, await papersIn(sharp(data), Object.values(papers)));
 
   const drawing = drawingOnPhoto(pieces, matrix, size, { title, ground });
@@ -116,15 +117,14 @@ if (chosen.length === 0) {
   console.error(`There is no overlay ${wanted}. There are: ${OVERLAYS.map(({ id }) => id).join(', ')}`);
   process.exit(1);
 }
-const missing = chosen.map(({ photo }) => join(images, photo)).filter((file) => !existsSync(file));
-if (missing.length > 0) {
-  console.error(
-    `There is no ${missing.join(' and no ')}. Say where the photos are: npm run overlays -- royalty some/folder`,
-  );
-  process.exit(1);
-}
 await mkdir(OUT, { recursive: true });
 for (const overlay of chosen) {
-  if (overlay.places) await make(overlay, overlay.places);
+  const file = join(images, overlay.photo);
+  if (!existsSync(file)) {
+    console.error(
+      `${overlay.id}: there is no ${file}. If the photos are somewhere else: npm run overlays -- ${overlay.id} some/folder`,
+    );
+    process.exitCode = 1;
+  } else if (overlay.places) await make(overlay, overlay.places);
   else await makeGrids(overlay);
 }

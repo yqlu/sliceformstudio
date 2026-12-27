@@ -2,7 +2,7 @@
 
 # Sliceform Studio
 
-My name is Yongquan Lu ("YQ" to most people) and I am a paper artist and a software engineer at Google. Sliceform Studio (formerly Wallpaper) is a system I built with my advisor [Erik Demaine](http://erikdemaine.org) at [CSAIL](http://csail.mit.edu) to simplify the process of creating and designing sliceform paper artwork, an artform where long strips of paper are cut, folded, and slotted together to form geometric configurations. The bulk of this work was developed as part of my undergraduate computer science thesis at MIT.
+My name is Yongquan Lu ("YQ" to most people) and I am a software engineer by day and paper artist in my spare time. Sliceform Studio is a system I built with my advisor [Erik Demaine](http://erikdemaine.org) at [CSAIL](http://csail.mit.edu) to simplify the process of creating and designing sliceform paper artwork, an artform where long strips of paper are cut, folded, and slotted together to form geometric configurations. The bulk of this work was developed as part of my undergraduate computer science thesis at MIT.
 
 The source code is available on [Github](http://github.com/yqlu/sliceformstudio).
 
@@ -56,23 +56,23 @@ npm run test:e2e -- --project chromium
 
 `--project firefox` uses the Firefox that is installed on your computer.
 
+### The Theory
+
+For more information about the theory behind the application, please refer to [the 2015 Bridges Proceedings](http://archive.bridgesmathart.org/2015/bridges2015-367.html) or [the paper in the Journal of Symmetry](http://erikdemaine.org/papers/Sliceform_Symmetry/).
+
 ### The code
 
-| Folder | What |
-|---|---|
-| `src/editor` | The app, in React |
-| `src/core` | Everything that it knows about tiles, motifs and strips |
-| `src/pages`, `src/site` | The pages around it, in Astro |
-| `docs` | How the editor behaves and is put together, exact positions, the file format, how strips are drawn and how they keep their colors |
-| `tests` | Unit tests, browser tests, and the designs that they use |
+| Folder                  | What                                                                                                                              |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `src/editor`            | The app, in React                                                                                                                 |
+| `src/core`              | Everything that it knows about tiles, motifs and strips                                                                           |
+| `src/pages`, `src/site` | The pages around it, in Astro                                                                                                     |
+| `docs`                  | How the editor behaves and is put together, exact positions, the file format, how strips are drawn and how they keep their colors |
+| `tests`                 | Unit tests, browser tests, and the designs that they use                                                                          |
 
 `AGENTS.md` is for coding agents, and sums up the rules for working on this code.
 
 All colors of the app and the pages are in `src/editor/theme.css`, each with a value for light mode and one for dark mode. Drawings that are files of their own, such as those of the gallery, have a few of them again in `src/editor/drawing/fileColors.ts`, and a unit test fails if the two differ.
-
-### The Theory
-
-For more information about the theory behind the application, please refer to [the 2015 Bridges Proceedings](http://archive.bridgesmathart.org/2015/bridges2015-367.html) or [the paper in the Journal of Symmetry](http://erikdemaine.org/papers/Sliceform_Symmetry/).
 
 ### Attributions
 
@@ -83,10 +83,6 @@ I owe the concept of the pattern editor to [Craig Kaplan](https://isohedral.ca/)
 ### Contributions
 
 Any pull requests on Github are welcome!
-
-### Contact
-
-If you wish to contact me, email at: yqlu -at- sliceformstudio.com.
 
 ### Maintaining the gallery and the docs
 

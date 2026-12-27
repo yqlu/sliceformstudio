@@ -45,6 +45,7 @@ Other documents go deeper: `strip-drawing.md` for how strips are drawn, `paint-r
 
 - The group of the edge that was picked first goes to the other one. With "Join edges without moving tiles", nothing moves, and the edges are only linked.
 - Tiles that snap together or apart move there in 250 ms, and so do groups that a key or a button turns. The design changes at once, and only the drawing is behind. So another press, undo or any other change ends the motion.
+- What was broken moves apart by a fifth of an edge, away from the edges that broke. That shows what is no longer joined. So it holds for a piece that is enclosed on all sides too, although no direction is better than another there, and it ends up on its neighbors.
 - Nothing moves like that for undo, for links, or if the system asks for less motion.
 - A new join under the mouse stays green for 500 ms and counts as a part of its tile, because a click in that time is the second half of a double click. After that it is a join like any other, also if the mouse hasn't moved: it turns red, and a click does something to it. If the mouse leaves it and comes back, that is so at once. A click does what the marks say, however soon it comes after another one.
 
@@ -85,14 +86,26 @@ A click on a joined edge selects it. It only does more if there is nothing to ch
 10. Links are no part of a seam, nor of the border around tiles. They stay.
 11. Mouse and fingers do the same. A finger can't hover, but it sees the seam before anything breaks.
 
-**Why tiles can't be picked for a seam:** they could at first. But then there were two ways to take off a tile, and a click on a tile meant something else while a seam was there. Whoever wanted a second edge had to cross tiles, and the seam disappeared on each of them.
+**What was tried or thought about, and why it isn't so:**
 
-**Why a cut straight across is suggested first, and not the smallest piece:** the two were compared in a simulation on 167 designs, with someone who always picks the best edge. For pieces of two or three tiles, it makes no difference, and any number of tiles comes off by selecting them. But a cut across takes one edge like this instead of two.
+| Instead | Why not |
+|---|---|
+| Shift for picking edges, or a mode for splitting | Nobody would guess the key, and a mode needs a way in and a way out. Shift is there for tiles, where it means what it means everywhere: one more |
+| Tiles that can be picked for a seam too, in red | Then there are two ways to take off a tile, and a click on a tile means something else while a seam is there. Whoever wanted a second edge had to cross tiles, and the seam disappeared on each of them |
+| Every click on a tile selects one more | People click tiles all the time to get at a group or a motif, so tiles would pile up |
+| No buttons for the group while several tiles are selected | Not needed once each part of the bar has a name. "Delete" next to "Group of 25 tiles" is clear |
+| Selected tiles of several groups | Every button for the group would be about several groups at once |
+| Circles where a seam could still change | Solid and dashed say it already |
+| The smallest piece as the first suggestion | It was compared with a cut straight across in a simulation on 167 designs, with someone who always picks the best edge. For pieces of two or three tiles, it makes no difference, and any number of tiles comes off by selecting them. But a cut across takes one edge like this instead of two |
+| Pieces that are enclosed stay where they are when they come off | Then nobody sees that something has happened |
 
 ### Other things that hold everywhere
 
 - One action is one undo step, also if it takes several commands. A drag is one step when it ends, and so are quick repeats of the same key.
 - Whatever can be done with a mouse can be done with a keyboard and with fingers.
+- A second way to do a thing needs a reason. If it is better, it takes the place of the first one, and isn't put beside it.
+- A key that is held changes a click only in the way that people know from other programs.
+- On the way from one thing to the next, the mouse passes others. What somebody is working on may not disappear or change there.
 - Everything that a click does something to has the hand as its cursor, by one rule in `theme.css`. On the canvas, the cursor says what a press would do.
 - A tile with a mirror axis stands upright in the palette and when it comes to the canvas. Tiles that are placed already are never turned.
 - A design opens with all of it in view. The view in a file was made for another window.
@@ -157,6 +170,18 @@ There is one store, in `src/editor/store`.
 - Tiles that overlap are drawn in layers (`drawing/layers.ts`), and marks are drawn with the layer of their tile (`canvas/LayerMarks.tsx`).
 - `sceneOf` keeps what is where until the groups change. A new color makes a new design but no new scene.
 - In styles, give every width in an SVG a unit. Firefox ignores `calc()` without one.
+- `canvas/motion.ts` only moves what is drawn. When tiles come together, that is the design from before, so marks have to wait. When something breaks or turns, it is the new design, and what is selected moves along.
+- A button that marks something on the canvas listens to `onPointerOver`. React tells it of `onPointerEnter` before the canvas has heard that the mouse is gone, and then the canvas removes the mark. The button also has to take the mark away when it goes, because no event says so (`Detach` in `frame/SelectionBar.tsx`).
+- For browsers, Shift is a key like any other, and after it `:focus-visible` holds. So the canvas notes whether the mouse was last (`data-by-mouse`). Otherwise a click with Shift would show the hints for the keyboard.
+
+### Gaps and seams
+
+- A gap is a circle of free edges (`core/gap/gaps.ts`). `exact-positions.md` says why a filler is exact.
+- For a seam, a group is a net (`core/commands/seam.ts`): joined edges are the ways, and the corners between them are the nodes. All corners of a gap are one node, so crossing it costs nothing. A seam is a way through that net from outline to outline, or a circle.
+- Which corners are the same follows from the joins and not from places. So it makes no difference whether a group is exact.
+- The net only suggests. What a seam separates is always found by walking from tile to tile. So even in a group that isn't flat, no seam is shown that separates nothing.
+- If a seam has two parts, none of its edges can be left out, because each one connects the two. That is why the last click may break it at once.
+- Whenever the mouse gets to another edge, every layer of the group asks for the seam, and so does the bar. So nets, gaps and the last few seams are remembered.
 
 ### Strips
 
@@ -177,7 +202,10 @@ Lines are measured as they are drawn. So everything but lengths is wrong between
 
 - Take `test` and the helpers from `tests/e2e/support`, also if you only want a screenshot. They turn motion off, fail on errors in the console, and get around what Playwright does wrong in an installed Firefox.
 - Never read the screen right after an action. The canvas follows a frame later, colors fade in, and a dialog can be seen before it has the keyboard. Wait with `expect.poll` for what should be there, and not for a time.
-- What is pressed comes to the front, so its group has another number after that.
+- What is pressed comes to the front, so its group has another number after that. Find it by its shape (`tileWith`) and not by its number.
+- If something is marked under the mouse, also test the way from one target to the next, and not only the targets.
+- Two runs at the same time need folders of their own (`--output`). Otherwise they delete each other's files, and the errors look like faults of the app.
+- If the page is suddenly closed in Firefox, that is most likely Playwright, see `TOOL_CRASH` in `tests/e2e/support/test.ts`. Do the same clicks without reading anything before you believe that.
 - Fingers, high contrast and dropped files only work in Chromium. Skip those tests in Firefox, as the others do.
 - See a new test fail without your change. Then run it with `--repeat-each=20` in both browsers.
 - In a full run in Firefox, a test in `motion.spec.ts`, or the one that zooms the preview of a cutting template, can fail because the computer is busy. Run it alone a few times before you look for a cause.

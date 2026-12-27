@@ -16,6 +16,8 @@ An editor for paper strip sliceforms: people put tiles with motifs together, see
 
 The rules in there are decisions. If a task needs another rule, say so and ask. If behavior depends on many cases and has no rules yet, write those first, short and without exceptions, and then the code and a test for each.
 
+Before you add a way to click, drag or select, look whether there is one for the same thing already, and what the tables in `docs/editor.md` say was tried before. Then show a prototype that can be clicked, and wait for a yes.
+
 ## Where things are
 
 | Folder | What |
@@ -34,7 +36,8 @@ The rules in there are decisions. If a task needs another rule, say so and ask. 
 | Placed tile | One copy on the canvas |
 | Group | Tiles that are joined and move together |
 | Gap | An area that the tiles of a group enclose completely. In strips, it is the white area between them |
-| Seam | The joined edges along which someone splits a group: across it, as a loop, or around some tiles |
+| Seam | The joined edges along which someone splits a group: across it, or as a loop |
+| Detach | Take selected tiles off their group, along the border around them |
 | Motif | The recipe for the lines in a tile, such as Star or Hankin |
 | Strand | One line through a tile, from edge to edge |
 | Strip | Strands that go on in each other over several tiles. One piece of paper |
@@ -73,7 +76,7 @@ Try a new rule on every design in `tests/corpus`, and look for one that breaks i
 | If you change | Also change |
 |---|---|
 | Something that people notice | The docs (`src/site/docs`), the tutorial (`src/site/tutorial`) and the top entry of `CHANGELOG.md` |
-| How the app looks | `npm run pictures`, and look at the new pictures |
+| How the app looks | `npm run pictures`, all of them, because a bar or an icon is in many. Those that stay the same come out as the same file. Look at the new ones: a scene can go wrong without an error |
 | What a file can contain, or what a motif draws | What `docs/file-format.md` says under "Changing the format", also about files that people have |
 | Which photos the site uses, or their crop | `npm run photos`, and commit `src/site/photos.json` |
 

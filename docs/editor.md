@@ -45,7 +45,7 @@ Other documents go deeper: `strip-drawing.md` for how strips are drawn, `paint-r
 
 - The group of the edge that was picked first goes to the other one. With "Join edges without moving tiles", nothing moves, and the edges are only linked.
 - Tiles that snap together or apart move there in 250 ms, and so do groups that a key or a button turns. The design changes at once, and only the drawing is behind. So another press, undo or any other change ends the motion.
-- What was broken moves apart by a fifth of an edge, away from the edges that broke. That shows what is no longer joined. So it holds for a piece that is enclosed on all sides too, although no direction is better than another there, and it ends up on its neighbors.
+- What was broken moves apart by a fifth of an edge, away from the edges that broke. That shows what is no longer joined. So it holds for a piece that is enclosed on all sides too, although no direction is better than another there. For example, a bow tie that is detached from the middle of a tiling jumps onto one of its neighbors.
 - Nothing moves like that for undo, for links, or if the system asks for less motion.
 - A new join under the mouse stays green for 500 ms and counts as a part of its tile, because a click in that time is the second half of a double click. After that it is a join like any other, also if the mouse hasn't moved: it turns red, and a click does something to it. If the mouse leaves it and comes back, that is so at once. A click does what the marks say, however soon it comes after another one.
 
@@ -103,9 +103,9 @@ A click on a joined edge selects it. It only does more if there is nothing to ch
 
 - One action is one undo step, also if it takes several commands. A drag is one step when it ends, and so are quick repeats of the same key.
 - Whatever can be done with a mouse can be done with a keyboard and with fingers.
-- A second way to do a thing needs a reason. If it is better, it takes the place of the first one, and isn't put beside it.
-- A key that is held changes a click only in the way that people know from other programs.
-- On the way from one thing to the next, the mouse passes others. What somebody is working on may not disappear or change there.
+- A second way to do a thing needs a reason. If it is better, it takes the place of the first one, and isn't put beside it. For example, a tile could come off with "Detach" and by picking it for a seam, so the second way was removed.
+- A key that is held changes a click only in the way that people know from other programs. For example, Shift and a click select one more tile, but picking one more edge for a seam takes no key, because nobody would guess that.
+- On the way from one thing to the next, the mouse passes others. What somebody is working on may not disappear or change there. For example, a seam stays exactly as it is while the mouse crosses tiles on its way to the next edge.
 - Everything that a click does something to has the hand as its cursor, by one rule in `theme.css`. On the canvas, the cursor says what a press would do.
 - A tile with a mirror axis stands upright in the palette and when it comes to the canvas. Tiles that are placed already are never turned.
 - A design opens with all of it in view. The view in a file was made for another window.

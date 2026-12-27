@@ -1,9 +1,7 @@
-import { overlap } from '../geometry/overlap.ts';
 import { type Polygon, polygonEdges } from '../geometry/polygon.ts';
 import { type Affine, apply, invert } from '../geometry/space.ts';
-import type { Design, Group } from '../model/design.ts';
-import type { PlacedTile } from '../model/designIndex.ts';
-import { shapeEdges, shapeVertices } from '../model/shape.ts';
+import type { Crop, Design, Group } from '../model/design.ts';
+import { shapeEdges } from '../model/shape.ts';
 import type { TileShape } from '../model/tile.ts';
 import { edgeEnds, finishStrands, type Strand } from '../pattern/strand.ts';
 import { cutStrand, isInside } from './cutStrand.ts';
@@ -15,12 +13,8 @@ export const cropOf = ({ crop }: Pick<Group, 'crop'>): Polygon<'group'> | null =
 export const isCropped = ({ groups }: Pick<Design, 'groups'>): boolean =>
   groups.some((group) => cropOf(group) !== null);
 
-/** Whether a crop leaves some of a tile. */
-export const reaches = (crop: Polygon<'group'>, { def, toGroup }: PlacedTile): boolean =>
-  overlap(
-    shapeVertices(def.shape).map((vertex) => apply(toGroup, vertex)),
-    crop.toReversed(),
-  );
+/** It only keeps its place. The same one if it was off already. */
+export const turnedOff = (crop: Crop | null): Crop | null => (crop?.isOn ? { ...crop, isOn: false } : crop);
 
 /**
  * Drops strands outside the crop and cuts those that cross its border. The strands must be uncropped, with nearly parallel

@@ -24,8 +24,8 @@ export type Command =
   | { readonly kind: 'deleteGroup'; readonly group: GroupId }
   | {
       /**
-       * The group of the moving edge comes to lie against the fixed one, and the two groups become one. The larger one says
-       * how it is cropped, if at all.
+       * The group of the moving edge comes to lie against the fixed one, and the two groups become one. It has the crop of
+       * the larger one, if that has any, turned off.
        */
       readonly kind: 'joinEdges';
       readonly fixed: EdgeRef;
@@ -36,9 +36,12 @@ export type Command =
     }
   /** Glues two edges where they are. Nothing moves, and groups stay as they are. */
   | { readonly kind: 'linkEdges'; readonly link: Join }
-  /** A link just goes. A join takes others along, if it takes more to split the group in two. */
+  /**
+   * A link just goes. A join takes others along, if it takes more to split the group in two. Each part has the crop of the
+   * group in the same place, turned off.
+   */
   | { readonly kind: 'breakEdge'; readonly edge: EdgeRef }
-  /** Splits a group at all of these joined edges, and at no others. */
+  /** Splits a group at all of these joined edges, and at no others. For crops, it is like `breakEdge`. */
   | { readonly kind: 'breakSeam'; readonly edges: readonly EdgeRef[] }
   /** Joins the edges of each group that lie on each other. Tiles with rounded sizes can have missed some. */
   | { readonly kind: 'joinTouching' }
@@ -68,16 +71,16 @@ export type CommandError = {
     | 'tilesWouldOverlap';
 };
 
-/** What joining two groups did to their crops, or to what can be seen, without anybody asking for it. */
+/** What joining groups or taking one apart did to crops, without anybody asking for it. */
 export type CropChange =
-  /** Both had one, and only that of the larger group is left. */
+  /** Nothing is cropped any more, but every crop is still there. */
+  | 'turnedOff'
+  /** Both groups had one, and only that of the larger group is left, turned off. */
   | 'oneIsLeft'
   /** Only the smaller group had one, and it is gone. */
   | 'noneIsLeft'
   /** Both are equally large, only the one that moved had one, and it is gone. */
-  | 'noneOfEqualIsLeft'
-  /** The crop of the larger group hides whole tiles of the other one, which wasn't cropped. */
-  | 'hidesTiles';
+  | 'noneOfEqualIsLeft';
 
 /** What came of commands. */
 export type Outcome = Result<Design, CommandError> & { readonly cropChange?: CropChange | null };

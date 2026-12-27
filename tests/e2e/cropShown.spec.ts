@@ -50,7 +50,9 @@ test('the motif ends at a dashed line through the centers of the outer tiles', a
   await expect(editor.button('Undo')).toHaveAttribute('aria-disabled', 'true');
 });
 
-test('tiles beyond the dashed line can still be joined, broken off and moved', async ({ editor }) => {
+test('detaching a tile turns the crop off, and the switch gives it back to both parts', async ({
+  editor,
+}) => {
   await editor.open('festival');
   const corners = await dashedLine(editor);
   const [tiles] = await editor.groups();
@@ -59,7 +61,12 @@ test('tiles beyond the dashed line can still be joined, broken off and moved', a
   );
   await detach(editor, outermost);
   await expect.poll(async () => (await editor.groups()).length).toBe(2);
-  // Both parts keep the same square. The one that is broken off is a little apart, so that people can see it.
+  await expect(editor.notice).toContainText('The crop was turned off because the tiles changed.');
+  await expect(cropSwitch(editor)).not.toBeChecked();
+  expect(await dashedLine(editor)).toEqual([]);
+
+  // Both parts have the same square. The one that is broken off is a little apart, so that people can see it.
+  await cropSwitch(editor).click();
   const both = await dashedLine(editor);
   expect(both).toHaveLength(8);
   for (const corner of both) expect(Math.min(...corners.map((other) => far(corner, other)))).toBeLessThan(15);

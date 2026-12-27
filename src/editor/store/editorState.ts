@@ -90,6 +90,8 @@ export interface Notice {
   readonly action?: NoticeAction | undefined;
   /** Why something wasn't done. It goes away with the next thing that is. */
   readonly isRefusal?: boolean;
+  /** What a change did besides what somebody wanted. It isn't true any more after the next change. */
+  readonly isAboutChange?: boolean;
 }
 
 export interface NoticeAction {

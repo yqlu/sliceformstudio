@@ -1,5 +1,5 @@
-import { defined, err, ok, type TileId } from '../brand.ts';
-import { cropOf, cropStrands } from '../crop/crop.ts';
+import { defined, err, ok } from '../brand.ts';
+import { turnedOff } from '../crop/crop.ts';
 import { ontoEdge } from '../geometry/fit.ts';
 import type { Polygon } from '../geometry/polygon.ts';
 import { lieOnEachOther, placeLine } from '../geometry/segment.ts';
@@ -8,19 +8,10 @@ import { samePlace } from '../geometry/vector.ts';
 import type { Crop, Design, EdgeRef, Group, Join, MeasuredGroup } from '../model/design.ts';
 import { type DesignIndex, edgeInGroup, edgeOf, indexDesign } from '../model/designIndex.ts';
 import { shapeEdges } from '../model/shape.ts';
-import { strandsIn } from '../pattern/strandsIn.ts';
 import { APART } from '../tolerances.ts';
 import { measuredGroup, replaceGroup } from './changeGroup.ts';
 import type { Command, CommandError, CropChange, Outcome } from './command.ts';
-import {
-  areEquallyLong,
-  defHasEdge,
-  freeEdges,
-  hasEdge,
-  type PlacedEdge,
-  sameEdge,
-  wouldBeCroppedAndLinked,
-} from './edges.ts';
+import { areEquallyLong, defHasEdge, freeEdges, hasEdge, type PlacedEdge, sameEdge } from './edges.ts';
 import { mergeExactly } from './exactGroups.ts';
 import { singleTile } from './groups.ts';
 import { wouldOverlap } from './wouldOverlap.ts';
@@ -38,7 +29,6 @@ export function joinProblem(
     if (index.partner(fixed)) return { kind: 'edgeAlreadyJoined' };
     const edge = defined(shapeEdges(index.def(moving.def).shape)[moving.edge], 'edge');
     if (!areEquallyLong(edgeOf(index, fixed), edge)) return { kind: 'edgeLengthMismatch' };
-    if (wouldBeCroppedAndLinked(index, [index.tile(fixed.tile).group])) return { kind: 'croppedAndLinked' };
     return !mayOverlap && wouldOverlap(index, fixed, moving) ? { kind: 'tilesWouldOverlap' } : null;
   }
   if (!hasEdge(index, moving)) return { kind: 'notFound' };
@@ -52,7 +42,6 @@ export function joinProblem(
   }
   if (!areEquallyLong(edgeOf(index, fixed), edgeOf(index, moving))) return { kind: 'edgeLengthMismatch' };
   if (isSameGroup) return null;
-  if (wouldBeCroppedAndLinked(index, groups)) return { kind: 'croppedAndLinked' };
   return !mayOverlap && wouldOverlap(index, fixed, moving) ? { kind: 'tilesWouldOverlap' } : null;
 }
 
@@ -70,14 +59,9 @@ export function joinEdges(design: Design, command: JoinEdges, newId: () => strin
   if ('def' in moving) {
     const { tile, group } = singleTile(index.def(moving.def), fixedGroup.toCanvas, newId);
     const withCopy = { ...design, groups: [...design.groups, group] };
-    const joined = joinEdges(
-      withCopy,
-      // That was looked at just now.
-      { kind: 'joinEdges', fixed, moving: { tile, edge: moving.edge }, mayOverlap: true },
-      newId,
-    );
-    // Nobody has seen strips of the copy that could be gone now.
-    return { ...joined, cropChange: null };
+    // Whether tiles would overlap was looked at just now.
+    const same = { kind: 'joinEdges', fixed, moving: { tile, edge: moving.edge }, mayOverlap: true } as const;
+    return joinEdges(withCopy, same, newId);
   }
 
   const join = { a: fixed, b: moving };
@@ -90,37 +74,14 @@ export function joinEdges(design: Design, command: JoinEdges, newId: () => strin
   const { group, closed, cropChange } = merge(index, join);
   const merged = replaceGroup(replaceGroup(design, movingGroup.id, []), fixedGroup.id, [group]);
   const links = closed.length === 0 ? design.links : design.links.filter((link) => !closed.includes(link));
-  const joined = { ...merged, links };
-  const uncropped = [fixedGroup, movingGroup].filter((before) => !cropOf(before));
-  const seen = uncropped
-    .flatMap(({ id }) => index.tiles(id))
-    .filter(({ id }) => strandsIn(index).of(id).strands.length > 0);
-  const hidesTiles = hidesSome(
-    joined,
-    seen.map(({ id }) => id),
-  );
-  return { ...ok(joined), cropChange: cropChange ?? (hidesTiles ? 'hidesTiles' : null) };
-}
-
-/**
- * Whether a crop leaves no strand of one of these tiles, if that has any. That isn't about the tiles themselves: strands can
- * run along a border that only touches the crop, or be away from the part of a tile that the crop leaves.
- */
-function hidesSome(design: Design, tiles: readonly TileId[]): boolean {
-  const index = indexDesign(design);
-  return tiles.some((id) => {
-    const { group, def, toGroup } = index.tile(id);
-    const crop = cropOf(group);
-    const { strands } = strandsIn(index).of(id);
-    return crop && strands.length > 0 && cropStrands(strands, def.shape, toGroup, crop).length === 0;
-  });
+  return { ...ok({ ...merged, links }), cropChange };
 }
 
 interface Merged {
   readonly group: Group;
   /** Links whose edges lie on each other now. They are among the joins of the group. */
   readonly closed: readonly Join[];
-  readonly cropChange: Exclude<CropChange, 'hidesTiles'> | null;
+  readonly cropChange: CropChange | null;
 }
 
 /** Moves the group of the edge `b` against the edge `a`. */
@@ -147,12 +108,22 @@ function merge(index: DesignIndex, join: Join): Merged {
   const crops = [stays.crop, placedCrop(comes.crop, place)] as const;
   // The larger group decides.
   const [crop, other] = stays.tiles.length >= comes.tiles.length ? crops : [crops[1], crops[0]];
-  // The parts of a broken group have the same one, and it lies on itself when they are joined again.
-  const isLost = other && !(crop && isSamePolygon(crop.corners, other.corners));
   const isTie = stays.tiles.length === comes.tiles.length;
-  const noneIsLeft = isTie ? 'noneOfEqualIsLeft' : 'noneIsLeft';
-  const cropChange = isLost ? (crop ? 'oneIsLeft' : noneIsLeft) : null;
-  return { group: { ...group, crop }, closed, cropChange };
+  const cropChange = changeOf(crop, other);
+  return {
+    group: { ...group, crop: turnedOff(crop) },
+    closed,
+    cropChange: cropChange === 'noneIsLeft' && isTie ? 'noneOfEqualIsLeft' : cropChange,
+  };
+}
+
+/** What there is to say if the first of two crops is left, turned off. */
+function changeOf(crop: Crop | null, other: Crop | null): CropChange | null {
+  if (!crop) return other && 'noneIsLeft';
+  // The parts of a broken group have the same one, and it lies on itself when they are joined again.
+  if (other?.isOn && !isSamePolygon(crop.corners, other.corners)) return 'oneIsLeft';
+  // One that was off and is in another place only comes from tiles that were taken off and joined somewhere else.
+  return crop.isOn || other?.isOn ? 'turnedOff' : null;
 }
 
 /** Whichever corner is listed first. */

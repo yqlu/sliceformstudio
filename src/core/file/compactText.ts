@@ -1,8 +1,8 @@
 import type { Design } from '../model/design.ts';
 import { designInFile } from './designInFile.ts';
 
-/** The version that files are saved with. docs/file-format.md says what "beta" means and how it ends. */
-export const FILE_VERSION = '1.0-beta';
+/** The version that files are saved with. docs/file-format.md says when it has to change. */
+export const FILE_VERSION = '1.0';
 
 /**
  * A file that openDesign reads like one from saveDesign, for copies that are made often and that nobody looks at. It takes

@@ -87,6 +87,7 @@ describe('a file that can’t be opened', () => {
     ['{"version": "1.1"}', /newer version/],
     ['{"version": 1}', /unsupported format/],
     ['{"version": "1.0-beta"}', /unsupported format/],
+    ['{"version": "1.0"}', /damaged/],
     ['{"version": 0.3}', /damaged/],
   ])('%s', (text, words) => {
     expectPlain(messageFor(text));
@@ -94,7 +95,7 @@ describe('a file that can’t be opened', () => {
     expect(messageFor(text)).toContain('“star”');
   });
   test('one with the right ending is damaged, whatever is left of it', () => {
-    for (const text of ['', '{"version": "1.0-beta", "palette": [']) {
+    for (const text of ['', '{"version": "1.0", "palette": [']) {
       const opened = openDesign(text, idSource());
       if (opened.ok) throw new Error('This file opens');
       expectPlain(openMessage(opened.error, 'star.slfm'));

@@ -81,7 +81,7 @@ describe('a file of the current version', () => {
   });
 
   test('has all fields and variants. New ones need a new version, see docs/file-format.md', () => {
-    expect(FILE_VERSION).toBe('1.0-beta');
+    expect(FILE_VERSION).toBe('1.0');
     // These two are for files only.
     const besides = ['version', 'view'];
     const words = vocabularyOf(VERSION_1).filter((word) => !besides.includes(word));
@@ -176,7 +176,7 @@ describe('opening', () => {
     }
   });
 
-  test.each([2, 1.1, 17, '1.0', '1.1-beta', '12.0'])('a file of version %s needs a newer app', (version) => {
+  test.each([2, 1.1, 17, '1.1', '1.1-beta', '12.0'])('a file of version %s needs a newer app', (version) => {
     const text = JSON.stringify({ ...JSON.parse(VERSION_1), version });
     expect(open(text)).toEqual({ ok: false, error: { kind: 'newerVersion', version } });
     expect(open(JSON.stringify({ version }))).toEqual({
@@ -187,7 +187,18 @@ describe('opening', () => {
 
   test('the very first files of this app are refused, because their ids can mean other tiles now', () => {
     const text = JSON.stringify({ ...JSON.parse(VERSION_1), version: 1 });
-    expect(open(text)).toEqual({ ok: false, error: { kind: 'earlierBeta', flaw: null } });
+    expect(open(text)).toEqual({ ok: false, error: { kind: 'earlierBeta' } });
+  });
+
+  test('the last files of the beta open, because they are the same as those of version 1.0', () => {
+    const beta = VERSION_1.replace('"1.0"', '"1.0-beta"');
+    expect(beta).not.toBe(VERSION_1);
+    expect(saveDesign(openSaved(beta), VIEW)).toBe(VERSION_1);
+  });
+
+  test('files from earlier in the beta are refused, because they had other fields', () => {
+    const { links: _, ...earlier } = { ...JSON.parse(VERSION_1), version: '1.0-beta' };
+    expect(open(JSON.stringify(earlier))).toEqual({ ok: false, error: { kind: 'earlierBeta' } });
   });
 
   // biome-ignore lint/suspicious/noExplicitAny: it is about files that have anything in them
@@ -256,10 +267,7 @@ describe('opening', () => {
     const opened = open(changed(damage));
     expect(opened).toEqual({
       ok: false,
-      error: {
-        kind: 'earlierBeta',
-        flaw: { kind: 'inconsistent', problems: expect.arrayContaining([problem]) },
-      },
+      error: { kind: 'inconsistent', problems: expect.arrayContaining([problem]) },
     });
   });
 
@@ -288,7 +296,7 @@ describe('opening', () => {
       expect(open(tiles)).toEqual({ ok: false, error: at('') });
       // Each of these has four sides that run along others.
       const stacked = open(changed((f) => (f.groups[0].tiles = Array(MANY / 4).fill(tile))));
-      expect(!stacked.ok && stacked.error).toMatchObject({ flaw: { kind: 'inconsistent' } });
+      expect(!stacked.ok && stacked.error).toMatchObject({ kind: 'inconsistent' });
       const old = JSON.parse(corpusText('starter/hexagons'));
       old.polylist[0].tiles = Array(MANY).fill(0);
       expect(open(JSON.stringify(old))).toEqual({ ok: false, error: { kind: 'malformed', path: '' } });
@@ -353,7 +361,7 @@ describe('opening', () => {
 });
 
 function at(path: string): OpenError {
-  return { kind: 'earlierBeta', flaw: { kind: 'malformed', path } };
+  return { kind: 'malformed', path };
 }
 
 test('any JSON is the same after laying it out', async () => {
@@ -441,7 +449,7 @@ test('a damaged file is refused or gives a design that everything else can work 
   const check = (text: string) => {
     const opened = openDesign(text, idSource());
     if (!opened.ok) {
-      const { kind } = (opened.error.kind === 'earlierBeta' && opened.error.flaw) || opened.error;
+      const { kind } = opened.error;
       seen[kind === 'notJson' || kind === 'malformed' || kind === 'inconsistent' ? kind : 'other']++;
       return;
     }

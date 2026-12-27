@@ -1,5 +1,5 @@
 {
-  "version": "1.0-beta",
+  "version": "1.0",
   "palette": [
     {"shape":{"kind":"regular","sides":10},"motif":{"kind":"extendedRosette","angle":36,"depth":3}},
     {"shape":{"kind":"regular","sides":5},"motif":{"kind":"rosette","angle":36,"depth":2}},

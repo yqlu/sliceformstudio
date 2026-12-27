@@ -1,5 +1,5 @@
 {
-  "version": "1.0-beta",
+  "version": "1.0",
   "palette": [
     {"shape":{"kind":"regular","sides":4},"motif":{"kind":"hankin","angle":72.6,"offset":-0.25}},
     {

@@ -23,9 +23,13 @@ test('work goes on after a reload, one click away', async ({ editor, page }) => 
   await isKept(page);
 });
 
-test('a copy from before the format changed goes on with all that was in it', async ({ editor, page }) => {
+test('a copy from the last days of the beta goes on with all that was in it', async ({ editor, page }) => {
   await editor.open();
-  const text = readFileSync('tests/files/older-beta/rampart_colored.slfm', 'utf8');
+  const text = readFileSync('static/slfm_files/gallery/rampart_colored.slfm', 'utf8').replace(
+    '"version": "1.0"',
+    '"version": "1.0-beta"',
+  );
+  expect(text).toContain('1.0-beta');
   await page.evaluate((stored) => {
     const about = { name: 'my rampart', changedAt: Date.now(), isSaved: false, template: null };
     localStorage.setItem('sliceform-studio/design/older', `${JSON.stringify(about)}\n${stored}`);

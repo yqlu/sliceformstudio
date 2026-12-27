@@ -5,10 +5,8 @@ import type { Design } from '../model/design.ts';
 import { type ImportError, importSlfm } from '../slfm/importSlfm.ts';
 import { settleColors } from '../trace/settleColors.ts';
 import { checkedDesign, type Flaw } from './checkedDesign.ts';
-import { FILE_VERSION } from './compactText.ts';
 import { designInFile } from './designInFile.ts';
-import { readOlderBeta } from './olderBeta.ts';
-import { asOpened, type EarlierBeta, openCurrent } from './openCurrent.ts';
+import { BETA_VERSION, openCurrent } from './openCurrent.ts';
 
 export type { Flaw } from './checkedDesign.ts';
 
@@ -16,15 +14,16 @@ export type OpenError =
   | ImportError
   /** Saved by a newer version of the app. */
   | { readonly kind: 'newerVersion'; readonly version: string | number }
-  | Flaw
-  | EarlierBeta;
+  /** Saved while the app was being tested, before the format got its present shape. */
+  | { readonly kind: 'earlierBeta' }
+  | Flaw;
 
 const versioned = z.object({ version: z.union([z.string(), z.number()]) });
 /** The legacy app wrote the numbers 0.2 and 0.3. */
 const isLegacy = (version: string | number | undefined): boolean =>
   typeof version === 'string' ? !/^[1-9]\d*\.\d/.test(version) : version === undefined || version < 1;
-/** What the first files of this app had. They named things by ids that say something else now, so they aren't even tried. */
-const FIRST_TEST_VERSION = 1;
+/** The first files of this app had 1. They named things by ids that say something else now, so they aren't even tried. */
+const TEST_VERSIONS: readonly unknown[] = [1, BETA_VERSION];
 
 /**
  * Opens a file of any version. Those of the legacy app, 0.2 and 0.3, get exact positions where that is possible. All
@@ -42,11 +41,8 @@ export function openDesign(text: string, newId: () => string): Result<Design, Op
     const whole = checkedAsSaved(imported.value);
     return whole.ok ? ok(settleColors(whole.value)) : whole;
   }
-  if (version === FIRST_TEST_VERSION) return err({ kind: 'earlierBeta', flaw: null });
-  if (version !== FILE_VERSION) return err({ kind: 'newerVersion', version: version ?? '' });
-  const older = readOlderBeta(file.value);
-  const design = older.ok ? checkedAsSaved(older.value) : older;
-  return design.ok ? ok(asOpened(design.value, newId)) : err({ kind: 'earlierBeta', flaw: design.error });
+  if (TEST_VERSIONS.includes(version)) return err({ kind: 'earlierBeta' });
+  return err({ kind: 'newerVersion', version: version ?? '' });
 }
 
 /** For what was made of an older file. A damaged one could open otherwise, and then be refused after it was saved. */

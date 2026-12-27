@@ -28,14 +28,14 @@ const impossible = (input: unknown, message: string, path: PropertyKey[] = []) =
  * Damage can make a number so large that adding a pixel to it changes nothing. Looking for a free place on the canvas
  * would never end then.
  */
-export const number = z.number().min(Number.MIN_SAFE_INTEGER).max(Number.MAX_SAFE_INTEGER);
+const number = z.number().min(Number.MIN_SAFE_INTEGER).max(Number.MAX_SAFE_INTEGER);
 const place = z.int().min(0);
 /** edgeIndex wraps around. With one side more than the number says, it never does, so a wrong number stays wrong. */
-export const edge = place.transform((index) => edgeIndex(index, index + 1));
-export const tile = z.string().transform(tileId);
+const edge = place.transform((index) => edgeIndex(index, index + 1));
+const tile = z.string().transform(tileId);
 const definition = z.string().transform(tileDefId);
 
-export const point = z.object({ x: number, y: number });
+const point = z.object({ x: number, y: number });
 /**
  * This doesn't ask for a clean turn. Places in old files are rounded, so their matrices stretch tiles a little, and joining
  * multiplies them. Then a design could be saved and not opened again. Commands only need an inverse.
@@ -58,7 +58,7 @@ const shape = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('measured'), vertices: z.array(point).min(3) }),
 ]);
 
-export const symmetry = z.enum(['mirrorExtend', 'mirrorTruncate', 'none']);
+const symmetry = z.enum(['mirrorExtend', 'mirrorTruncate', 'none']);
 const template = z.object({
   edges: z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('every'), interval: number, start: number, span: number }),
@@ -91,7 +91,7 @@ const tileDef = z.object({
 const placedTile = z.object({ def: definition });
 
 const edgeRef = z.object({ tile, edge });
-export const join = z.object({ a: edgeRef, b: edgeRef });
+const join = z.object({ a: edgeRef, b: edgeRef });
 
 const crop = z.object({ corners: z.array(point), isOn: z.boolean() }).nullable();
 

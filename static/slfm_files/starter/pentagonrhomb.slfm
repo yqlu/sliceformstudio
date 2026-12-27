@@ -1,5 +1,5 @@
 {
-  "version": "1.0-beta",
+  "version": "1.0",
   "palette": [
     {"shape":{"kind":"regular","sides":5},"motif":{"kind":"star","angle":72,"depth":1}},
     {

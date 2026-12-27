@@ -1,32 +1,24 @@
 # Working on Sliceform Studio
 
-An editor for paper strip sliceforms: people put tiles with motifs together, see the strips of paper that they make, and save templates to cut them. It is a static site without any server code. The [README](README.md) says how to run, test and publish it, and [tools/README.md](tools/README.md) how to add designs to the gallery, and how photos, drawings and pictures of the app are made. This file is what an agent has to know on top of that.
+An editor for paper strip sliceforms: people put tiles with motifs together, see the strips of paper that they make, and save templates to cut them. It is a static site without any server code. The [README](README.md) says how to run, test and publish it, and [tools/README.md](tools/README.md) how to add designs to the gallery, and how photos, drawings and pictures of the app are made. The README also says what is in which folder. This file is what an agent has to know on top of that.
 
 ## Read before you change something
 
-| If it is about | Read |
+Only read what your task is about. Texts, pictures, the pages of the site and most small fixes need none of these.
+
+| If you change | Read |
 |---|---|
-| How something looks, reacts to a click or is ordered, or where its code belongs | `docs/editor.md` |
+| Buttons, bars, panels, tools or colors of the editor, or what a click, a drag or a key does | `docs/editor.md` |
+| How tiles are selected, joined, linked, cropped, detached or split, or how gaps are filled | `docs/tiles-and-groups.md` |
 | How strips are drawn: wide strips, gaps, loose ends | `docs/strip-drawing.md` |
-| Which strands make a strip, its slits, creases and lengths, over and under | "Tracing and outlines" in `docs/legacy-findings.md`, and the comments in `src/core/trace` |
 | Colors of strips after an edit | `docs/paint-rules.md` |
-| What a design or a file contains | `docs/file-format.md` |
-| Places, angles and lengths, typed sizes, tolerances | `docs/exact-positions.md` |
-| What the app before the rebuild did, its bugs, and what its files can contain | `docs/legacy-findings.md` |
+| What a design or a file contains, or what a motif draws | `docs/file-format.md` |
+| Places, angles and lengths, typed sizes | `docs/exact-positions.md` |
+| Browser tests | `tests/e2e/AGENTS.md` |
 
 The rules in there are decisions. If a task needs another rule, say so and ask. If behavior depends on many cases and has no rules yet, propose those first, short and without exceptions, and then write the code and a test for each. The tests keep them. Only a rule that holds beyond the feature goes into `docs/`.
 
 Before you add a way to click, drag or select, look whether there is one for the same thing already. Then show a prototype that can be clicked, and wait for a yes.
-
-## Where things are
-
-| Folder | What |
-|---|---|
-| `src/core` | Everything about tiles, motifs, strips and files. No browser, no React |
-| `src/editor`, `src/site` | The app in React, and the pages around it in Astro |
-| `static` | Files that the site serves as they are |
-| `tests/corpus`, `tests/recordings` | Designs from the app before the rebuild, and what that app made of them |
-| `photos` | The author's photos. Not in git |
 
 ## Words
 
@@ -38,12 +30,11 @@ Before you add a way to click, drag or select, look whether there is one for the
 | Gap | An area that the tiles of a group enclose completely. In strips, it is the white area between them |
 | Seam | The joined edges along which someone splits a group: across it, or as a loop |
 | Detach | Take selected tiles off their group, along the border around them |
-| Motif | The recipe for the lines in a tile, such as Star or Hankin |
+| Motif | The recipe for the lines in a tile, such as Star or Hankin. Its code is in `src/core/pattern` |
 | Strand | One line through a tile, from edge to edge |
 | Strip | Strands that go on in each other over several tiles. One piece of paper |
 | Exact, measured group | Tiles at places in whole numbers, or at rounded ones: from old files, or because a shape can't be exact |
-
-The papers say "pattern" for a motif and for a strand. The code for motifs is in `src/core/pattern`.
+| Relation | What the app calls a constraint in "Adjust lines" |
 
 ## Rules for code
 
@@ -63,13 +54,13 @@ npm run check
 
 This runs types, lint and all unit tests at the same time, and takes about a minute. For everything that people see, also:
 
-1. Run the browser tests that are about it, in both browsers: `npm run build`, then `npm run test:e2e -- joining strips --project chromium`, and the same with `--project firefox`. All of them take about ten minutes. `docs/editor.md` says how to write one.
-2. Look at it, in Firefox too, in light and dark mode, and in windows of 1440 × 900, 1024 × 768, 768 × 1024, 667 × 375 and 375 × 667, also with a panel, a selection or a message. Most faults were in low windows and in widths between phone and desktop. Tests don't see that something is ugly.
+1. Run the browser tests that are about it, in both browsers: `npm run build`, then `npm run test:e2e -- joining strips --project chromium`, and the same with `--project firefox`. All of them take about ten minutes.
+2. Look at it, in Firefox too, in light and dark mode, and in windows of 1440 × 900, 768 × 1024 and 375 × 667. Tests don't see that something is ugly.
 3. If port 4321 is taken, set `PORT` to another one for the tests. The server there can be somebody's running app. Playwright uses whatever answers on its port, so look which build that is.
 
-Try a new rule on every design in `tests/corpus`, and look for one that breaks it. Designs that people really made do things that nobody thinks of. **But that isn't enough.** Again and again, all of them came out right while a rule was wrong. None of them has two of these at once: a crop, linked edges, inferred tiles, several groups. So also try motif sliders at their very ends, random crops, edges that touch but aren't joined, tiles that are thousands of times as long as the others or thinner than 2 px, and random edits. `tests/unit/editor/randomEdits.test.ts` mixes edits with undo and saving, so add a new command there. `tests/unit/anyMotif.test.ts` makes random motifs, and `tests/support/randomDesign.ts` random tiles.
+Try a new rule for tiles or strips on every design in `tests/corpus`, which people made with the app before the rebuild. **That isn't enough:** none of them has two of a crop, linked edges, inferred tiles and several groups at once. So also try random ones. `randomEdits.test.ts` mixes edits with undo and saving, so add a new command there. `anyMotif.test.ts` makes random motifs, and `tests/support/randomDesign.ts` random tiles.
 
-`tests/recordings` is what the app before the rebuild really did. That app isn't here any more, but in commit `8157b6c`, together with the script that recorded it (`npm run record`). "Comparing with the previous version" in the README says how to run it. Never change a recording to make a test pass. If something differs on purpose, the test says so, and `docs/legacy-findings.md` why.
+`tests/recordings` is what the app before the rebuild really did. Never change a recording to make a test pass. If something differs on purpose, the test says so and why. "Comparing with the previous version" in the README says how to run that app, and `git show 9cbbc4d:docs/legacy-findings.md` lists its bugs.
 
 ## What to document
 

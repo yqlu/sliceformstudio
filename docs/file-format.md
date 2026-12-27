@@ -4,7 +4,7 @@ A `.slfm` file is JSON. The app writes version `"1.0"`: the `Design` type in `sr
 
 | Version | Written by | Read by |
 |---|---|---|
-| 0.2, 0.3 | The app before the rebuild | `src/core/slfm`, see "What files can contain" in `legacy-findings.md` |
+| 0.2, 0.3 | The app before the rebuild | `src/core/slfm`. The comments there say what such files can contain |
 | 1 | The first test versions of the new app, until 25 December 2026 | Nobody any more |
 | "1.0-beta" | Test versions, until 27 December 2026 | `openCurrent`, if it has `links`. That is the shape of version 1.0. Nobody reads those from before |
 | "1.0" | `saveDesign` in `src/core/file` | `openCurrent`, also in `src/core/file` |
@@ -13,15 +13,12 @@ A `.slfm` file is JSON. The app writes version `"1.0"`: the `Design` type in `sr
 
 **Version 1.0 is frozen.** Whatever somebody has saved keeps opening, in every later version of the app. "Changing the format" says what that means for a change.
 
-The designs of the site in `static/slfm_files`, which are the gallery and the tilings to start with, are files of the current version. So opening one doesn't take the code for old files. `npm run designs` makes them from the files of the legacy app in `tests/corpus`, and a unit test says when it has to run again. Everybody opens them, so there is no window that their view could be of, and it is the plain canvas at 100%.
-
-The editor also keeps designs in the storage of the browser. Those are files too, but `compactText` writes them: without layout and without the view, because it runs every few seconds while someone works.
+The designs of the site in `static/slfm_files` are files of the current version, so opening one doesn't take the code for old files. `npm run designs` makes them from those in `tests/corpus`, and a unit test says when it has to run again. The copies that the editor keeps in the browser are files too, but without layout and view (`compactText`).
 
 ## What is in a file
 
-- **Everything the user made, and nothing that follows from it.** Strands, crossings, strips, outlines and lengths are computed when they are needed. That goes for inferred tiles too, whose strands depend on the tiles next to them. So are the joins of an exact group. That is why files are much smaller than the legacy ones: about a tenth of the size for most, and far less for version 0.2.
-- **The view, which is the zoom and what part of the canvas is on the screen.** It isn't part of the design. `saveDesign` gets it separately, and `openDesign` ignores it, so a file without one opens too. The editor always opens a design with all of it in view, because the view in a file was made for a window of another size. It has a line of its own at the end, so it is easy to skip when comparing files.
-- **Not in a file:** the selection, undo steps, switches for beta features, dialogs.
+- **Everything the user made, and nothing that follows from it.** Strands, crossings, strips, outlines, lengths, and the joins of an exact group are computed when they are needed. That goes for inferred tiles too, whose strands depend on the tiles next to them.
+- **The view, which is the zoom and what part of the canvas is on the screen.** It isn't part of the design, and `openDesign` ignores it, because it was made for a window of another size.
 
 Exact lengths, angles and places are whole numbers and are never rounded. Other numbers have all the digits that JavaScript has, so a design is the same after saving and opening. The one difference is that JSON has no -0, which becomes 0.
 
@@ -37,21 +34,13 @@ The types in `design.ts`, `tile.ts` and `exact/ring.ts` say what each field is. 
 - **Groups, joins and links.** A group is one flat piece: its tiles lie edge to edge and move together. A measured group lists its `joins`. `links` are pairs of edges that are glued although they are apart in the drawing, as in the net of a cube, within a group or between two. An edge has one partner at most. Strips go on over both. The order of the links decides which group of a surface comes first when strips are traced.
 - **Crops.** `crop` has the corners of a convex polygon in the coordinates of its group, or is null. On the screen, the polygon is to the left of the way from one corner to the next. With `isOn: false` it cuts nothing and only keeps its corners. A crop that is on and links exclude each other within a group. No command makes both, but a file that has them opens.
 
-## Ids
+## Ids, paint and layout
 
 Nothing has an id in a file. Everything is named by its place in its list, from 0: the tile `"2.15"` is `groups[2].tiles[15]`, and the definition `"4"` is `palette[4]`. So a design always gives the same text, whatever ids it has in the app.
 
-`openDesign` gives everything a new id. With the names in the file, a tile that is added later could get one that is already used.
+A painted strip is a list of the strands that it ran through. Each is a pair, `["0.2",5]`: strand 5 of tile 0.2. If a crop line cut the strand, two more numbers say which part of it is painted, from 0 to 1: `["0.2",5,0,0.4]`. What a crop hides of a painted strip is there too, as a list of its own. If a file has two colors on one strip, `openDesign` decides by `paint-rules.md`.
 
-If a tile goes away, the lines of the tiles after it stay as they are. Only what refers to them changes: joins of measured groups, links and paint.
-
-## Paint
-
-A painted strip is a list of the strands that it ran through. Each is a pair, `["0.2",5]`: strand 5 of tile 0.2. If a crop line cut the strand, two more numbers say which part of it is painted, from 0 to 1: `["0.2",5,0,0.4]`. What a crop hides of a painted strip is there too, as a list of its own. If a file has two colors on one strip, `openDesign` decides by `paint-rules.md`. All other parts of a file have the names of their fields, but a painted design has hundreds of strands, and with names they were most of the file.
-
-## Layout
-
-`layOut` puts what fits into 100 characters on one line. Longer lists of objects have a line for each object. So a tile is a line, a painted strip is a line, and in git a small change to a design is a small change to the file. Fields are always in the order of the schema. None of this matters for opening a file.
+A tile is a line, and a painted strip is a line (`layOut`). So in git, a small change to a design is a small change to the file.
 
 ## Why it is JSON
 
@@ -64,9 +53,7 @@ A binary format such as Protocol Buffers was considered and isn't worth it. The 
 3. `validateDesign` checks that the parts fit together, for example that a painted strip runs through tiles that exist and that exact shapes close. Otherwise the error is `inconsistent`, with a list of problems.
 4. Settings are moved into the range of their sliders, and everything gets an id.
 
-A design from an old file goes through steps 2 and 3 as well, so whatever opens can be opened again after saving. A path then says where the mistake is in the design, not in the old file.
-
-A file is opened completely or not at all. `designSchema` only compiles if it has exactly the fields of the `Design` type, so neither can change without the other.
+A design from an old file goes through steps 2 and 3 as well, so whatever opens can be opened again after saving. A file is opened completely or not at all.
 
 **Unknown fields are ignored, and gone after saving.** That does no harm as long as every change to the format gets a new version, because a file of a known version then only has unknown fields if someone added them by hand.
 

@@ -19,19 +19,19 @@ Other documents go deeper: `strip-drawing.md` for how strips are drawn, `paint-r
 
 ### The top bar
 
-1. Undo, redo, Tiles and Strips, the name of the design and the ⋮ menu are always in sight. Everything else folds into a menu before the name runs out of room.
-2. What folds depends only on the width of the window, and each step brings something back:
+1. The logo, New, Open, Save, undo, redo, Tiles and Strips, the name of the design and the ⋮ menu are always in sight, and each takes one click.
+2. What else there is depends only on the width of the window. Each step adds something, and what isn't there yet is in the ⋮ menu:
 
-   | From    | What comes into the bar                                                                   |
-   | ------- | ----------------------------------------------------------------------------------------- |
-   | Phones  | The pages of the site in a menu behind the logo, "File", and Tiles and Strips in a row below |
-   | 640 px  | Tiles and Strips                                                                          |
-   | 1024 px | New, Open and Save instead of "File". Save as is in a menu beside Save                    |
-   | 1280 px | "Sliceform Studio" as a link to the home page, and links to the other pages               |
+   | From    | What comes in                                                                      |
+   | ------- | ---------------------------------------------------------------------------------- |
+   | Phones  | New, Open and Save as icons. Tiles and Strips are in a row below the bar           |
+   | 768 px  | Tiles and Strips are in the bar                                                    |
+   | 1024 px | The names of New, Open and Save, and an arrow beside Save with "Save as" behind it |
+   | 1280 px | "Sliceform Studio", and links to the other pages                                   |
 
-3. From 640 px on, a name of 23 letters fits, for fingers too. Whoever adds something to the bar measures that again.
-4. "Saved in this browser" is beside the name only where there is room for both, and otherwise below it. The name never moves because of it.
-5. The ⋮ menu is only about the editor, and has the same things in every window.
+3. From 768 px on, a name of 23 letters fits, for fingers too. Whoever adds something to the bar measures that again.
+4. Buttons that are only an icon all have the same width. For fingers, that is a little less on phones than elsewhere, because the name needs the room.
+5. "Saved in this browser" is beside the name only where there is room for both, and otherwise below it. The name never moves because of it.
 6. "Save" is about the design that someone works on, and has the floppy disk. "Download" is about what is made of it: pictures and cutting templates.
 
 ### What covers what

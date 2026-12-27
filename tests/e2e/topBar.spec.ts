@@ -1,16 +1,15 @@
 import { isKept, move, nameField } from './support/bar.ts';
 import type { EditorPage } from './support/editorPage.ts';
-import { downloadBy } from './support/files.ts';
 import { expect, test } from './support/test.ts';
 
 // The rules are under "The top bar" in docs/editor.md.
 
 /** One of the tilings to start with, and longer than nearly all names that people gave their designs. */
 const LONG_NAME = 'Nonagons and dodecagons';
-/** px. At each step, just before the next one, and as wide as iPads. */
-const WIDTHS = [320, 390, 639, 640, 744, 768, 820, 834, 1023, 1024, 1112, 1180, 1194, 1279, 1280, 1366, 1440];
+/** px. At each step, just before the next one, and as wide as phones and iPads. */
+const WIDTHS = [320, 390, 744, 767, 768, 820, 834, 1023, 1024, 1112, 1180, 1194, 1279, 1280, 1366, 1440];
 
-/** What somebody can click in the bar, from left to right or below it. */
+/** What somebody can click in the bar, from left to right and then below it. */
 const inBar = ({ page }: EditorPage): Promise<readonly string[]> =>
   page
     .getByRole('banner')
@@ -29,7 +28,6 @@ for (const [pointer, isTouch] of [
       ({ browserName }) => isTouch && browserName !== 'chromium',
       'Only Chromium has fingers for tests',
     );
-    // `isMobile` is an error in Firefox.
     if (isTouch) test.use({ hasTouch: true, isMobile: true });
 
     test('the name has room, and stays where it is while changes are kept', async ({ editor, page }) => {
@@ -50,8 +48,8 @@ for (const [pointer, isTouch] of [
         await page.setViewportSize({ width, height: 800 });
         expect(await name.boundingBox(), `the name at ${width} px`).toEqual(before.get(width));
         const isCut = await name.evaluate((field) => field.scrollWidth > field.clientWidth);
-        if (width >= 640) expect(isCut, `whether it is cut off at ${width} px`).toBe(false);
-        for (const shown of ['Undo', 'Redo', 'Tiles', 'Strips', 'More options']) {
+        if (width >= 768) expect(isCut, `whether it is cut off at ${width} px`).toBe(false);
+        for (const shown of ['New', 'Open', 'Save', 'Undo', 'Redo', 'Tiles', 'Strips', 'More options']) {
           await expect(editor.button(shown), `${shown} at ${width} px`).toBeInViewport({ ratio: 1 });
         }
         const status = page.getByRole('banner').getByText(/^Saved/);
@@ -59,70 +57,65 @@ for (const [pointer, isTouch] of [
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
       }
     });
+
+    test('icons without a name are equally far apart', async ({ editor, page }) => {
+      await editor.open('girih_ii');
+      for (const width of [390, 744, 768, 1023]) {
+        await page.setViewportSize({ width, height: 800 });
+        const middles: number[] = [];
+        for (const name of ['New', 'Open', 'Save', 'Undo', 'Redo']) {
+          const box = await editor.button(name).boundingBox();
+          if (!box) throw new Error(`${name} isn't there`);
+          middles.push(box.x + box.width / 2);
+        }
+        const [toOpen = 0, toSave = 0, toUndo = 0, toRedo = 0] = middles
+          .slice(1)
+          .map((x, i) => Math.round(x - (middles[i] ?? 0)));
+        expect([toSave, toRedo], `at ${width} px`).toEqual([toOpen, toOpen]);
+        // From 768 px on there is a line between the two groups.
+        if (width < 768) expect(toUndo).toBe(toOpen);
+        else expect(toUndo).toBeGreaterThan(toOpen);
+      }
+    });
   });
 }
 
-test('each step brings something back into the bar', async ({ editor, page }) => {
+test('each step adds something, and the menu has the rest', async ({ editor, page }) => {
   await editor.open('girih_ii');
-  const always = ['Undo', 'Redo', 'Tiles', 'Strips', 'More options'];
-  const file = ['New', 'Open', 'Save', 'More ways to save'];
-  for (const [width, expected] of [
-    [639, ['Pages', 'File', 'Undo', 'Redo', 'More options', 'Tiles', 'Strips']],
-    [640, ['Pages', 'File', ...always]],
-    [1023, ['Pages', 'File', ...always]],
-    [1024, ['Pages', ...file, ...always]],
-    [1279, ['Pages', ...file, ...always]],
-    [
-      1280,
-      ['Sliceform Studio', ...file, ...always.slice(0, 4), 'Gallery', 'Tutorial', 'Docs', 'More options'],
-    ],
-  ] as const) {
-    await page.setViewportSize({ width, height: 800 });
-    expect(await inBar(editor), `at ${width} px`).toEqual(expected);
-  }
-});
-
-test('the logo has all pages where there are no links to them', async ({ editor, page }) => {
-  await page.setViewportSize({ width: 1024, height: 768 });
-  await editor.open('girih_ii');
-  await editor.button('Pages').click();
-  const items = page.getByRole('menuitem');
-  await expect(items).toHaveText(['Home', 'Gallery', 'Tutorial', 'Docs']);
-  const addresses = await items.evaluateAll((links) => links.map((link) => link.getAttribute('href')));
-  expect(addresses).toEqual(['index.html', 'gallery.html', 'tutorial.html', 'docs.html']);
-});
-
-test('File has all that the bar has in wider windows, also for the keyboard', async ({ editor, page }) => {
-  await page.setViewportSize({ width: 820, height: 1180 });
-  await editor.open('girih_ii');
-  const file = editor.button('File');
-  await file.focus();
-  await page.keyboard.press('Enter');
-  await expect(page.getByRole('menuitem')).toHaveText([/^New/, /^Open/, /^Save/, /^Save as/]);
-  const { name } = await downloadBy(page, () => page.getByRole('menuitem', { name: /^Save(?! as)/ }).click());
-  expect(name).toBe('girih_ii.slfm');
-
-  for (const [item, title] of [
-    [/^New/, 'New design'],
-    [/^Open/, 'Open a design'],
-  ] as const) {
-    await file.click();
-    await page.getByRole('menuitem', { name: item }).press('Enter');
-    const dialog = page.getByRole('dialog', { name: title });
-    await expect(dialog).toBeVisible();
+  const start = ['Sliceform Studio', 'New', 'Open', 'Save'];
+  const middle = ['Undo', 'Redo', 'Tiles', 'Strips'];
+  const pages = ['Gallery', 'Tutorial', 'Docs'];
+  const narrow = [...start, ...middle, 'More options'];
+  const medium = [...start, 'More ways to save', ...middle, 'More options'];
+  const steps: readonly (readonly [number, readonly string[], readonly string[]])[] = [
+    [767, [...start, 'Undo', 'Redo', 'More options', 'Tiles', 'Strips'], ['Save as', ...pages]],
+    [768, narrow, ['Save as', ...pages]],
+    [1023, narrow, ['Save as', ...pages]],
+    [1024, medium, pages],
+    [1279, medium, pages],
+    [1280, [...start, 'More ways to save', ...middle, ...pages, 'More options'], []],
+  ];
+  for (const [width, inTheBar, inTheMenu] of steps) {
+    await page.setViewportSize({ width, height: 1000 });
+    expect(await inBar(editor), `in the bar at ${width} px`).toEqual(inTheBar);
+    await editor.button('More options').click();
+    await expect(page.getByRole('menuitem', { name: 'Clear the canvas' })).toBeVisible();
+    for (const name of ['Save as', ...pages]) {
+      const item = page.getByRole('menuitem', { name });
+      await expect(item, `${name} at ${width} px`).toBeVisible({ visible: inTheMenu.includes(name) });
+    }
     await page.keyboard.press('Escape');
-    await expect(dialog).toBeHidden();
-    await expect(file).toBeFocused();
+    await expect(page.getByRole('menu')).toBeHidden();
   }
 });
 
 test('a menu goes away with its button, as when a tablet is turned', async ({ editor, page }) => {
-  await page.setViewportSize({ width: 820, height: 1180 });
-  await editor.open('girih_ii');
-  await editor.button('File').click();
-  await expect(page.getByRole('menu')).toBeVisible();
   await page.setViewportSize({ width: 1180, height: 820 });
-  await expect(editor.button('File')).toBeHidden();
+  await editor.open('girih_ii');
+  await editor.button('More ways to save').click();
+  await expect(page.getByRole('menuitem', { name: 'Save as' })).toBeVisible();
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await expect(editor.button('More ways to save')).toBeHidden();
   await expect(page.getByRole('menu')).toBeHidden();
   // Nothing is left that would take the next click.
   await editor.button('New').click();

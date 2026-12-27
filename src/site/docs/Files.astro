@@ -1,5 +1,5 @@
 ---
-import { ChevronDown, FilePen, FilePlus, FolderOpen, Save } from 'lucide-react';
+import { ChevronDown, EllipsisVertical, FilePen, FilePlus, FolderOpen, Save } from 'lucide-react';
 import ButtonIcon from '../ButtonIcon.astro';
 import Heading from '../Heading.astro';
 import Icon from './Icon.astro';
@@ -15,7 +15,8 @@ import Icon from './Icon.astro';
 </p>
 <p>
   <Icon of={FilePen} /> “Save as” saves it under another name. It is in the
-  menu <ButtonIcon icon={ChevronDown} name="More ways to save" /> beside “Save”. In some browsers, such as Chrome and Edge, you can also choose a
+  menu <ButtonIcon icon={ChevronDown} name="More ways to save" /> beside “Save”, or in the
+  menu <ButtonIcon icon={EllipsisVertical} name="More options" /> if the window is narrow. In some browsers, such as Chrome and Edge, you can also choose a
   folder, and from then on “Save” updates the file there. In all others, each file goes where your browser puts downloads.
 </p>
 <p>
@@ -23,7 +24,6 @@ import Icon from './Icon.astro';
   dropping them anywhere on the page.
 </p>
 <p>If you want to start a new design, click the <Icon of={FilePlus} /> “New” button in the top bar.</p>
-<p>In a narrow window, such as on a phone, all of these are under “File” in the top bar.</p>
 
 <Heading level={3} id="kept">Designs saved in this browser</Heading>
 <p>

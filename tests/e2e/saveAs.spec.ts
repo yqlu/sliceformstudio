@@ -166,11 +166,11 @@ test.describe('Save as in other browsers', () => {
     await expect(editor.notice).toContainText('Saved as “star- 2.slfm”.');
   });
 
-  test('is under File on a phone', async ({ editor, page }) => {
+  test('is in the menu on a phone', async ({ editor, page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await editor.open('girih_ii');
     await expect(editor.button('More ways to save')).toBeHidden();
-    await editor.button('File').click();
+    await editor.button('More options').click();
     await page.getByRole('menuitem', { name: 'Save as' }).click();
     await expect(page.getByRole('dialog', { name: 'Save as' })).toBeVisible();
   });

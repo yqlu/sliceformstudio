@@ -42,7 +42,8 @@ export function fill(index: DesignIndex, gaps: readonly [Gap, ...Gap[]], newId: 
     if (!fit) return [];
     const edge = edgeIndex(fit.edge + fit.side, gap.edges.length);
     const fixed = defined(gap.edges[fit.side], 'edge around the gap');
-    return [{ kind: 'joinEdges', fixed, moving: { def: def.id, edge } }];
+    // No tile lies over a gap, so there is nothing that it could overlap.
+    return [{ kind: 'joinEdges', fixed, moving: { def: def.id, edge }, mayOverlap: true }];
   });
   return { def, commands: known ? joins : [{ kind: 'addTileDef', def }, ...joins] };
 }

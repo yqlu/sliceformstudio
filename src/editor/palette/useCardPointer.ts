@@ -5,6 +5,7 @@ import type { TileDef } from '../../core/model/tile.ts';
 import { addToCanvas } from '../actions/tiles.ts';
 import { followPress } from '../canvas/followPress.ts';
 import { joinEdges } from '../canvas/joinAndBreak.ts';
+import { joinCommand } from '../canvas/joinable.ts';
 import { precisionOf } from '../canvas/precision.ts';
 import { edgeAt, reachAt } from '../canvas/targets.ts';
 import { currentViewport } from '../canvas/Viewport.ts';
@@ -70,7 +71,7 @@ function clickCard({ id: def }: TileDef, edge: EdgeIndex | null): void {
   if (edge === null) {
     select({ kind: 'tileDef', def });
   } else if (selection.kind === 'edge') {
-    joinEdges(editorStore, { kind: 'joinEdges', fixed: selection.edge, moving: { def, edge } });
+    joinEdges(editorStore, joinCommand(selection.edge, { def, edge }, state.switches));
   } else if (selection.kind === 'paletteEdge' && selection.def === def && selection.edge === edge) {
     select(NOTHING);
   } else {

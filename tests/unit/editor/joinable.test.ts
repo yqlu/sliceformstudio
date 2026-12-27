@@ -1,5 +1,5 @@
 import * as fc from 'fast-check';
-import { describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import { defined, edgeIndex } from '../../../src/core/brand.ts';
 import type { Command } from '../../../src/core/commands/command.ts';
 import { sameEdge } from '../../../src/core/commands/edges.ts';
@@ -11,29 +11,37 @@ import { type Design, type EdgeRef, EMPTY_DESIGN } from '../../../src/core/model
 import { allTiles, edgeInGroup, indexDesign } from '../../../src/core/model/designIndex.ts';
 import { shapeEdges } from '../../../src/core/model/shape.ts';
 import {
-  isKeptApartByCrop,
   joinableEdges,
   joinCommand,
   nearestEdge,
+  nearestJoinable,
   type PickedEdge,
+  searchFor,
+  whyNoneFits,
 } from '../../../src/editor/canvas/joinable.ts';
+import type { Switches } from '../../../src/editor/store/editorState.ts';
 import { mustRun } from '../../support/commands.ts';
 import { idSource, openExact } from '../../support/compare.ts';
 import { largeStrata } from '../../support/largeDesign.ts';
 import { choice, commandFrom, EXACT_TILES, RECTANGLE } from '../../support/randomCommands.ts';
 
+const PLAIN: Switches = { linking: false, overlapping: false };
+const LINKING: Switches = { linking: true, overlapping: false };
+
 const edgesOf = (design: Design): readonly EdgeRef[] =>
   allTiles(indexDesign(design)).flatMap(({ id, def }) =>
     shapeEdges(def.shape).map((_, i, { length }) => ({ tile: id, edge: edgeIndex(i, length) })),
   );
-const found = (design: Design, picked: PickedEdge, linking: boolean): readonly EdgeRef[] =>
-  joinableEdges(indexDesign(design), picked, linking).flatMap(({ edges }) => edges.map(({ ref }) => ref));
+const found = (design: Design, picked: PickedEdge, switches: Switches = PLAIN): readonly EdgeRef[] =>
+  joinableEdges(indexDesign(design), picked, switches).flatMap(({ edges }) => edges.map(({ ref }) => ref));
+
+const switches: fc.Arbitrary<Switches> = fc.record({ linking: fc.boolean(), overlapping: fc.boolean() });
 
 describe('the edges that one can be joined to', () => {
   test('are those that a join isn’t refused for, in any design', async () => {
     const palette = [...EXACT_TILES, RECTANGLE];
     await fc.assert(
-      fc.property(fc.array(choice, { maxLength: 10 }), fc.nat(), fc.boolean(), (choices, n, linking) => {
+      fc.property(fc.array(choice, { maxLength: 10 }), fc.nat(), switches, (choices, n, on) => {
         const newId = idSource('new');
         const design = choices.reduce<Design>(
           (before, made) => {
@@ -46,10 +54,8 @@ describe('the edges that one can be joined to', () => {
         const def = defined(design.palette[n % design.palette.length], 'tile').id;
         for (const picked of [edges[n % Math.max(1, edges.length)], { def, edge: edgeIndex(n, 3) }]) {
           if (!picked) continue;
-          const accepted = edges.filter(
-            (fixed) => execute(design, joinCommand(fixed, picked, linking), newId).ok,
-          );
-          expect(found(design, picked, linking)).toEqual(accepted);
+          const accepted = edges.filter((fixed) => execute(design, joinCommand(fixed, picked, on), newId).ok);
+          expect(found(design, picked, on)).toEqual(accepted);
         }
       }),
       { seed: 20150729, numRuns: 60 },
@@ -82,17 +88,17 @@ describe('the edges that one can be joined to', () => {
       { kind: 'setCrop', group: defined(placed.groups[cropped], 'group').id, crop: { corners, isOn: true } },
       { kind: 'linkEdges', link: { a: edgeOf(placed, linked), b: edgeOf(placed, 2) } },
     );
-    const isKept = (now: Design, picked: PickedEdge, linking: boolean) =>
-      isKeptApartByCrop(indexDesign(now), picked, linking);
-    for (const linking of [false, true]) {
-      expect(isKept(design, edgeOf(design, cropped), linking)).toBe(true);
+    const isKept = (now: Design, picked: PickedEdge, on: Switches) =>
+      whyNoneFits(searchFor(indexDesign(now), picked, on).goOn(Infinity)) === 'croppedAndLinked';
+    for (const on of [PLAIN, LINKING]) {
+      expect(isKept(design, edgeOf(design, cropped), on)).toBe(true);
       // The linked ones can still be joined to each other.
-      expect(isKept(design, edgeOf(design, linked, 1), linking)).toBe(false);
+      expect(isKept(design, edgeOf(design, linked, 1), on)).toBe(false);
     }
     // One that fits is enough, and other lengths have nothing to do with crops.
     const more = run(design, place(600), place(800, RECTANGLE.id));
-    expect(isKept(more, edgeOf(more, cropped), false)).toBe(false);
-    expect(isKept(more, edgeOf(more, 4), false)).toBe(false);
+    expect(isKept(more, edgeOf(more, cropped), PLAIN)).toBe(false);
+    expect(isKept(more, edgeOf(more, 4), PLAIN)).toBe(false);
   });
 
   test('are found again after a change', () => {
@@ -101,8 +107,8 @@ describe('the edges that one can be joined to', () => {
     const place = (x: number): Command => ({ kind: 'placeTile', def: square.id, at: translation(x, 0) });
     const one = mustRun({ ...EMPTY_DESIGN, palette: [square] }, place(0), newId);
     const picked = { def: square.id, edge: edgeIndex(0, 4) };
-    expect(found(one, picked, false)).toHaveLength(4);
-    expect(found(mustRun(one, place(100), newId), picked, false)).toHaveLength(8);
+    expect(found(one, picked)).toHaveLength(4);
+    expect(found(mustRun(one, place(100), newId), picked)).toHaveLength(8);
   });
 
   test('are found in a few milliseconds among 1,160 tiles', () => {
@@ -111,13 +117,82 @@ describe('the edges that one can be joined to', () => {
     const [free] = joinableEdges(
       index,
       { def: defined(design.palette[0], 'tile').id, edge: edgeIndex(0, 3) },
-      false,
+      PLAIN,
     );
     expect(free?.edges.length).toBeGreaterThan(50);
     const picked = defined(free?.edges[0], 'edge').ref;
     const start = performance.now();
-    joinableEdges(index, picked, true);
+    joinableEdges(index, picked, LINKING);
     expect(performance.now() - start).toBeLessThan(100);
+  });
+});
+
+describe('if it takes long to find them', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+  const design = largeStrata();
+  const picked = { def: defined(design.palette[0], 'tile').id, edge: edgeIndex(0, 3) };
+  const all = found(design, picked);
+
+  /** Every look at the clock takes that many ms. */
+  function slowSearch(ms: number) {
+    let now = 0;
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    vi.spyOn(performance, 'now').mockImplementation(() => {
+      now += ms;
+      return now;
+    });
+    // A new switch is a new question.
+    const on = { ...PLAIN };
+    return { on, search: searchFor(indexDesign(design), picked, on) };
+  }
+  const refsOf = ({ joinable }: ReturnType<ReturnType<typeof searchFor>['fitting']>) =>
+    joinable.flatMap(({ edges }) => edges.map(({ ref }) => ref));
+
+  test('they come bit by bit while somebody is there to see them, and are the same in the end', () => {
+    const { search } = slowSearch(2);
+    const first = search.fitting();
+    expect(first.isComplete).toBe(false);
+    expect(search.fitting()).toBe(first);
+    vi.advanceTimersByTime(1000);
+    expect(search.fitting()).toBe(first);
+
+    const seen: number[] = [];
+    const stop = search.subscribe(() => seen.push(refsOf(search.fitting()).length));
+    vi.runOnlyPendingTimers();
+    vi.runOnlyPendingTimers();
+    expect(seen).toHaveLength(2);
+    stop();
+    vi.runAllTimers();
+    expect(seen).toHaveLength(2);
+
+    const stopAgain = search.subscribe(() => seen.push(refsOf(search.fitting()).length));
+    vi.runAllTimers();
+    stopAgain();
+    expect(search.fitting().isComplete).toBe(true);
+    expect(seen).toEqual(seen.toSorted((a, b) => a - b));
+    expect(refsOf(search.fitting())).toEqual(all);
+  });
+
+  test('one that nobody has looked at yet is still found under the pointer', () => {
+    const { on, search } = slowSearch(60);
+    const known = refsOf(search.fitting());
+    const index = indexDesign(design);
+    const missing = all.filter((edge) => !known.some((other) => sameEdge(edge, other)));
+    expect(missing.length).toBeGreaterThan(0);
+    for (const edge of missing.slice(0, 5)) {
+      const at = midpoint(placeLine(index.tile(edge.tile).group.toCanvas, edgeInGroup(index, edge)));
+      expect(nearestJoinable(index, picked, on, at, 5)).toEqual(edge);
+    }
+    expect(search.fitting().isComplete).toBe(false);
+  });
+
+  test('whoever needs all of them gets all of them', () => {
+    const { on, search } = slowSearch(60);
+    expect(search.fitting().isComplete).toBe(false);
+    expect(found(design, picked, on)).toEqual(all);
   });
 });
 
@@ -132,7 +207,7 @@ describe('the nearest edge', () => {
   };
   const index = indexDesign(design);
   const [first] = design.palette;
-  const joinable = joinableEdges(index, { def: defined(first, 'tile').id, edge: edgeIndex(0, 3) }, false);
+  const joinable = joinableEdges(index, { def: defined(first, 'tile').id, edge: edgeIndex(0, 3) }, PLAIN);
   const lines = joinable.flatMap(({ group, edges }) =>
     edges.map(({ ref }) => ({ ref, line: placeLine(group.toCanvas, edgeInGroup(index, ref)) })),
   );

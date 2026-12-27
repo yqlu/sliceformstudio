@@ -15,6 +15,19 @@ const regular = (sides: number): TileDef => ({
 export const SQUARE = regular(4);
 export const TRIANGLE = regular(3);
 export const DECAGON = regular(10);
+export const NONAGON = regular(9);
+export const OCTADECAGON = regular(18);
+const SIDE = { integer: 1, cosines: [], denominator: 1 };
+/** Closes the gap between two nonagons and two 18-gons. Half a turn is all that it can be turned by there. */
+export const STAR: TileDef = {
+  id: tileDefId('star'),
+  shape: {
+    kind: 'exact',
+    angles: [3, 10, 3, 11, 3, 10, 3, 11].map((num) => (num === 3 ? { num: 1, den: 3 } : { num, den: 9 })),
+    lengths: Array.from({ length: 8 }, () => SIDE),
+  },
+  motif: { kind: 'none' },
+};
 /** With sides of 100 and 50 px. Edge 0 is a long one. */
 export const RECTANGLE: TileDef = {
   id: tileDefId('rectangle'),

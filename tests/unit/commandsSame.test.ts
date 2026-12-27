@@ -151,6 +151,10 @@ function describeResult(before: Design, command: Command, after: Design): string
   return `joined${within}: ${was?.kind} to ${is?.kind}`;
 }
 
+/** Overlaps are only looked for between exact groups, so that is the one refusal that differs on purpose. */
+const anyJoin = (command: Command): Command =>
+  command.kind === 'joinEdges' ? { ...command, mayOverlap: true } : command;
+
 /** Mostly joins, so that groups get large. */
 const step = fc.oneof(
   { arbitrary: choice, weight: 1 },
@@ -168,9 +172,9 @@ test('any commands give the same groups, joins and refusals', async () => {
         const [newId, otherId] = [idSource('new'), idSource('new')];
         let [exact, other] = [start, measured(start)];
         for (const [i, next] of choices.entries()) {
-          const command = commandFrom(exact, next);
+          const command = anyJoin(commandFrom(exact, next));
           const result = run(exact, command, newId);
-          const wanted = run(other, commandFrom(other, next), otherId);
+          const wanted = run(other, anyJoin(commandFrom(other, next)), otherId);
           const where = `command ${i}, ${command.kind}`;
           const different = onlyInOne(command, result, wanted);
           // After this the two are different designs.

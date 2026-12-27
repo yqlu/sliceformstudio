@@ -10,9 +10,9 @@ import { highlight } from '../highlights.ts';
 import { breakEdge, joinEdges } from '../joinAndBreak.ts';
 import {
   CLICK_REACH,
-  joinableEdges,
   joinCommand,
   nearestEdge,
+  nearestJoinable,
   type PickedEdge,
   waitingEdge,
 } from '../joinable.ts';
@@ -80,7 +80,7 @@ export function tilesTool(store: EditorStore): CanvasTool {
       select(NOTHING);
     } else if (waiting) {
       // Also if it doesn't fit: the message says why, and the edge goes on waiting.
-      if (joinEdges(store, joinCommand(edge, waiting, switches.linking))) setJustJoined(edge);
+      if (joinEdges(store, joinCommand(edge, waiting, switches))) setJustJoined(edge);
     } else if (!index().partner(edge)) {
       select({ kind: 'edge', edge });
     } else {
@@ -169,8 +169,7 @@ export function tilesTool(store: EditorStore): CanvasTool {
     const isOnWaiting = waiting && target?.kind === 'edge' && isSameEdge(waiting, target.edge);
     if (!waiting || isOnWaiting) return plain;
     const reach = CLICK_REACH[pointer.precision] * pointer.screenPx;
-    const joinable = joinableEdges(index(), waiting, switches.linking);
-    const nearest = nearestEdge(joinable, pointer.at, reach);
+    const nearest = nearestJoinable(index(), waiting, switches, pointer.at, reach);
     const joinTo = nearest && isCovered(scene(), nearest, pointer.at) ? null : nearest;
     const isMisfit = joinTo === null && target?.kind === 'edge';
     return { ...plain, joinTo, isMisfit };

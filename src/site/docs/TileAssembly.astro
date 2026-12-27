@@ -68,7 +68,11 @@ const clip = 'rounded-popup border border-line';
   />
   <figcaption>Two clicks join the square, a drag joins the triangle, and another click separates the square again.</figcaption>
 </figure>
-<p>Note that edge joining is forbidden if the two edges have different lengths.</p>
+<p>
+  Note that edge joining is forbidden if the two edges have different lengths, or if tiles would <a href="#overlapping"
+    >overlap</a
+  >. So if a tile only fits into a gap one way round, only the edges where it does are highlighted.
+</p>
 
 <Heading level={4} id="seam">Splitting a group</Heading>
 <p>
@@ -129,6 +133,22 @@ const clip = 'rounded-popup border border-line';
   copy of a group takes along the groups that are joined to it. A group that has such edges can’t be <a href="#cropping"
     >cropped</a
   >.
+</p>
+
+<Heading level={4} id="overlapping">Letting tiles overlap</Heading>
+<aside>
+  <p>
+    This feature is experimental. To access it, turn on “Let tiles overlap” in the
+    menu <ButtonIcon icon={EllipsisVertical} name="More options" /> at the end of the top bar.
+  </p>
+</aside>
+<p>
+  Under normal circumstances, Sliceform Studio will forbid you from joining two edges if a tile would then cover another one.
+  You can disable this check with this switch. This is useful for tilings that wind around more than once, like helices.
+</p>
+<p>
+  Some tiles have rounded sizes, for example in a few designs of the old version. Those never fit together exactly, so the
+  check doesn’t apply to them.
 </p>
 
 <Heading level={3} id="copyDel">Copy and delete</Heading>

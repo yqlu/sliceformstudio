@@ -14,6 +14,8 @@ export function commandMessage(error: CommandError): string {
       return 'This tile is still on the canvas. Delete its copies there first.';
     case 'edgeLengthMismatch':
       return 'These edges can’t be joined because they have different lengths.';
+    case 'tilesWouldOverlap':
+      return 'These edges can’t be joined because tiles would overlap. Pick another edge.';
     case 'edgeAlreadyJoined':
       return 'This edge is already joined. Pick a free one.';
     case 'alreadyConnected':

@@ -3,7 +3,16 @@ import { expect, type Page, test } from '@playwright/test';
 /** The old docs had these, and links to them are out there. */
 const OLD_ANCHORS = [
   ...['tileSelect', 'regularPoly', 'regularFiller', 'almostReg', 'quasiperiodic', 'customPalette'],
-  ...['tileAssembly', 'canvasPop', 'tileManip', 'joinSep', 'planar', 'copyDel', 'canvasControl'],
+  ...[
+    'tileAssembly',
+    'canvasPop',
+    'tileManip',
+    'joinSep',
+    'planar',
+    'overlapping',
+    'copyDel',
+    'canvasControl',
+  ],
   ...['patternDesign', 'basicMotifs', 'hankin', 'infer', 'customPat', 'customDof', 'customEdgeMap'],
   ...['customOffset', 'customSymmetry', 'customMultiple', 'cropping', 'optimization'],
   ...['specifyConstraints', 'constraintSatisfaction', 'stripTrace', 'traceRules', 'color', 'displayParam'],

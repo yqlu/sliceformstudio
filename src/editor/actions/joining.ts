@@ -80,7 +80,7 @@ const goToEdge = (direction: string, step: Step): Action => ({
     const { edge, onto } = selection;
     const index = indexDesign(design);
     const middleOf = (ref: EdgeRef) => midpoint(edgeOnCanvas(index, ref));
-    const fitting = joinableEdges(index, edge, switches.linking).flatMap(({ edges }) => edges);
+    const fitting = joinableEdges(index, edge, switches).flatMap(({ edges }) => edges);
     const byDistance = sortedBy(fitting, ({ ref }) => distance(middleOf(ref), middleOf(edge)));
     const place = nextPlace(byDistance, ({ ref }) => onto !== undefined && sameEdge(ref, onto), step);
     const next = byDistance[place]?.ref;
@@ -107,7 +107,7 @@ const joinPicked: Action = {
     const { edge: moving, onto: fixed } = selection;
     // The next edge can be picked right away.
     const { group } = indexDesign(design).tile(fixed.tile);
-    joinEdges(editorStore, joinCommand(fixed, moving, switches.linking), {
+    joinEdges(editorStore, joinCommand(fixed, moving, switches), {
       select: () => ({ kind: 'group', group: group.id }),
     });
   },

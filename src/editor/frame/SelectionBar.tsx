@@ -10,10 +10,10 @@ import { ActionButton } from '../actions/ActionButton.tsx';
 import { fillAlike, fillGap } from '../actions/gaps.ts';
 import { breakPicked, detachTile, switchShape } from '../actions/seams.ts';
 import { addToCanvas, copySelection, deleteSelection, selectNothing, turnRight } from '../actions/tiles.ts';
-import { isKeptApartByCrop, joinableEdges, type PickedEdge } from '../canvas/joinable.ts';
+import { type Fitting, type PickedEdge, useFitting, waitingEdge, whyNoneFits } from '../canvas/joinable.ts';
 import { sceneOf } from '../canvas/scene.ts';
 import { seamOf } from '../canvas/seams.ts';
-import { selectionOf } from '../store/editorState.ts';
+import { type Switches, selectionOf } from '../store/editorState.ts';
 import { editorStore, useEditor } from '../store/editorStore.ts';
 import type { Selection } from '../store/mode.ts';
 import { editMotifLabel, gapName, groupLabel, SPLITS, seamLabel, tileNameIn } from '../text/names.ts';
@@ -27,8 +27,9 @@ import { IconButton } from '../ui/icon-button.tsx';
 export function SelectionBar() {
   const selection = useEditor(selectionOf);
   const { index } = useEditor(({ design }) => sceneOf(design));
-  const linking = useEditor(({ switches }) => switches.linking);
-  const label = labelFor(selection, index, linking);
+  const switches = useEditor((state) => state.switches);
+  const fitting = useFitting(index, waitingEdge(selection), switches);
+  const label = labelFor(selection, index, switches, fitting);
   const look = 'pointer-events-auto flex min-w-0 items-center border-line bg-popup column:mx-auto';
   return (
     <fieldset
@@ -44,12 +45,15 @@ export function SelectionBar() {
   );
 }
 
-function labelFor(selection: Selection, index: DesignIndex, linking: boolean): ReactNode {
+function labelFor(selection: Selection, index: DesignIndex, switches: Switches, fitting: Fitting): ReactNode {
   const nextStep = (picked: PickedEdge) => {
-    if (joinableEdges(index, picked, linking).length > 0) return 'Pick one of the marked edges';
-    if (!isKeptApartByCrop(index, picked, linking)) return 'No compatible edge on the canvas found';
+    if (fitting.joinable.length > 0) return 'Pick one of the marked edges';
+    if (!fitting.isComplete) return 'Looking for compatible edges…';
+    const why = whyNoneFits(fitting);
+    if (why === 'tilesWouldOverlap') return 'No edge found where tiles wouldn’t overlap';
+    if (why === null) return 'No compatible edge on the canvas found';
     const isCropped = 'tile' in picked && cropOf(index.tile(picked.tile).group) !== null;
-    return linking && isCropped
+    return switches.linking && isCropped
       ? 'This group is cropped, so its edges can’t be joined without moving tiles'
       : 'A group can’t be cropped and have edges joined without moving tiles';
   };

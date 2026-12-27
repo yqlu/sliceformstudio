@@ -76,6 +76,8 @@ export interface Switches {
    * nothing about the links that a design already has.
    */
   readonly linking: boolean;
+  /** Tiles that are joined next may cover others. If off, edges where they would aren't offered. */
+  readonly overlapping: boolean;
 }
 
 export interface Notice {

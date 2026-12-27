@@ -488,7 +488,7 @@ describe('opening and saving', () => {
     const rampart = openDesign(galleryText('rampart'), idSource());
     // It has links, but new edges snap until someone wants more of those.
     now().open(defined(rampart.ok ? rampart.value : null, 'Rampart'), 'rampart');
-    expect(now().switches).toEqual({ linking: false });
+    expect(now().switches).toEqual({ linking: false, overlapping: false });
   });
 });
 
@@ -589,11 +589,11 @@ describe('a switch', () => {
     now().run(place(SQUARE));
     const { design } = now();
     now().run({ kind: 'linkEdges', link: { a: edge(design, 0, 0), b: edge(design, 0, 2) } });
-    expect(now().switches).toEqual({ linking: true });
+    expect(now().switches).toEqual({ linking: true, overlapping: false });
     now().setSwitch('linking', false);
     now().undo();
     now().redo();
-    expect(now().switches).toEqual({ linking: false });
+    expect(now().switches).toEqual({ linking: false, overlapping: false });
     expect(now().notice).toBeNull();
   });
 });

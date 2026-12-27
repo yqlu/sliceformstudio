@@ -73,6 +73,12 @@ export const ROUNDING = 1e-5;
  */
 export const APART = 1;
 
+/**
+ * px. How far tiles that lie side by side can reach into each other. In one tiling with rounded sizes, that is a bit more than
+ * a pixel. Between exact groups there is nothing but noise, so `APART` is enough there.
+ */
+export const SIDE_BY_SIDE = 2 * APART;
+
 /** How the parts of cut strands that are painted compare. Both are fractions. */
 export const PAINTED = {
   /** Of a strand. Parts have 6 decimals, so two that touch can seem to be this far apart. */

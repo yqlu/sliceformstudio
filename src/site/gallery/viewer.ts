@@ -67,7 +67,10 @@ function fillIn(next: number): void {
 }
 
 function load(place: HTMLElement, card: HTMLElement | undefined): void {
-  for (const picture of place.querySelectorAll('img')) picture.loading = 'eager';
+  for (const picture of place.querySelectorAll('img')) {
+    // Of each drawing, there is another one for the other mode, which isn't shown.
+    if (getComputedStyle(picture).display !== 'none') picture.loading = 'eager';
+  }
   // Until the large photo is there, the one from the list takes its place, which is the middle of it.
   const small = card?.querySelector('img')?.currentSrc;
   const photo = place.querySelector<HTMLElement>('[data-photo]');

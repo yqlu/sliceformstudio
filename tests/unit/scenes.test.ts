@@ -1,7 +1,7 @@
 import { globSync } from 'node:fs';
 import sharp from 'sharp';
 import { expect, test } from 'vitest';
-import { MODES, nameIn } from '../../src/site/modes.ts';
+import { MODES, nameIn } from '../../src/editor/drawing/colorModes.ts';
 import { PREVIEW_SIZE } from '../../src/site/previews.ts';
 import { SCENES as DOCS } from '../../tools/pictures/scenes/docs.ts';
 import { SCENES as PREVIEWS } from '../../tools/pictures/scenes/previews.ts';

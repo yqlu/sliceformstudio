@@ -29,7 +29,7 @@ const WANTED: Readonly<Record<string, readonly [number, string]>> = {
 
 test('each name to start with opens the tiling that it says', () => {
   const found = STARTER_CATEGORIES.flatMap(({ starters }) => starters).map((starter) => {
-    const { groups, palette } = openSaved(readFileSync(`static/${starterUrl(starter, 'slfm')}`, 'utf8'));
+    const { groups, palette } = openSaved(readFileSync(`static/${starterUrl(starter)}`, 'utf8'));
     const count = groups.reduce((sum, { tiles }) => sum + tiles.length, 0);
     return [starter.name, [count, palette.map(({ shape }) => tileName(shape)).join(', ')]];
   });

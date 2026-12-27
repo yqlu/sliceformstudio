@@ -37,7 +37,7 @@ describe('the drawings of', () => {
     '$title show all tiles, all strips and their colors, and are small',
     async (design) => {
       const content = await designIn(`gallery/${fileOf(design)}`);
-      const [tiles, strips] = [await draw(design, 'tiles'), await draw(design, 'strips')];
+      const [tiles, strips] = [await draw(design, 'tiles', 'light'), await draw(design, 'strips', 'light')];
       for (const picture of [tiles, strips]) {
         expect(picture).not.toMatch(/NaN|undefined|Infinity|null/);
         expect(gzipSync(picture).length).toBeLessThan(40_000);
@@ -51,7 +51,10 @@ describe('the drawings of', () => {
   );
 
   test('tiles have joined edges in green, and the line around a crop', async () => {
-    const [cropped, whole] = [await draw(named('festival'), 'tiles'), await draw(named('royalty'), 'tiles')];
+    const [cropped, whole] = [
+      await draw(named('festival'), 'tiles', 'light'),
+      await draw(named('royalty'), 'tiles', 'light'),
+    ];
     for (const picture of [cropped, whole])
       expect(picture).toMatch(/stroke="var\(--edge-joined\)" [^>]*d="M/);
     expect(cropped).toContain('clip-path="url(#c0)"');
@@ -60,7 +63,7 @@ describe('the drawings of', () => {
   });
 
   test('steps of one design show the same part of it, with the line around its crop until there are strips', async () => {
-    const pictures = await Promise.all(STEPS.map((step) => drawStep(named('cathedral'), step)));
+    const pictures = await Promise.all(STEPS.map((step) => drawStep(named('cathedral'), step, 'light')));
     const [tiling = '', motifs = '', strips = ''] = pictures;
     const partIn = (picture: string) =>
       /viewBox="([^"]+)"/
@@ -81,9 +84,21 @@ describe('the drawings of', () => {
     expect(count(strips, '<path ')).toBe(stripViewOf(content).strips.length);
   });
 
+  test('dark strips have a light line in dark mode', async () => {
+    const cathedral = named('cathedral');
+    for (const [light, dark] of [
+      [await draw(cathedral, 'strips', 'light'), await draw(cathedral, 'strips', 'dark')],
+      [await drawStep(cathedral, 'strips', 'light'), await drawStep(cathedral, 'strips', 'dark')],
+    ] as const) {
+      expect(light).toContain('stroke="var(--dark-strip-line)"');
+      expect(dark).toBe(light.replace('--dark-strip-line:#000000', '--dark-strip-line:#d8dee8'));
+      expect(dark).not.toBe(light);
+    }
+  });
+
   test('a long band show only its middle', async () => {
     for (const drawing of ['tiles', 'strips'] as const) {
-      const viewBox = /viewBox="([^"]+)"/.exec(await draw(named('rampart'), drawing))?.[1];
+      const viewBox = /viewBox="([^"]+)"/.exec(await draw(named('rampart'), drawing, 'light'))?.[1];
       const [, , width, height] = (viewBox ?? '').split(' ').map(Number);
       expect(width).toBeCloseTo(height ?? 0, 0);
     }

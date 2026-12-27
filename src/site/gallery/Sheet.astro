@@ -1,5 +1,7 @@
 ---
+import type { Mode } from '../../editor/drawing/colorModes.ts';
 import { buttonStyle } from '../../editor/ui/button.tsx';
+import Drawing from '../Drawing.astro';
 import { photo } from '../photos.ts';
 import type { Design } from './designs.ts';
 import { appAddress, drawingUrl } from './drawings.ts';
@@ -20,9 +22,12 @@ const hasDiagrams = design.diagrams !== false;
 const file = photo(largePhoto(design));
 const drawings = hasDiagrams
   ? [
-      { src: drawingUrl(design, 'tiles'), alt: `The tiles of ${title}, with the lines on them` },
       {
-        src: drawingUrl(design, 'strips'),
+        src: (mode: Mode) => drawingUrl(design, 'tiles', mode),
+        alt: `The tiles of ${title}, with the lines on them`,
+      },
+      {
+        src: (mode: Mode) => drawingUrl(design, 'strips', mode),
         alt: `The strips of ${title}, which go over and under each other`,
       },
     ]
@@ -63,14 +68,7 @@ const sizes = `(max-aspect-ratio: 1/1) ${onTall}, ${onWide}`;
     />
     {
       drawings.map((drawing) => (
-        <img
-          {...drawing}
-          width="400"
-          height="400"
-          loading="lazy"
-          decoding="async"
-          class="aspect-square w-full object-contain p-[2%]"
-        />
+        <Drawing {...drawing} width={400} height={400} class="aspect-square w-full object-contain p-[2%]" />
       ))
     }
   </div>

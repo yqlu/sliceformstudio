@@ -221,7 +221,7 @@ describe('layers', () => {
 
   test('a picture draws each layer by itself', () => {
     // Some of its groups lie on top of each other.
-    const picture = pictureOf(openSaved(corpusText('old/irregular_v02'))) ?? '';
+    const picture = pictureOf(openSaved(corpusText('old/irregular_v02')), 'light') ?? '';
     // Tiles, their strands, and then their edges.
     expect(picture.match(/href="#t\d" \w+|<g /g)).toEqual([
       'href="#t0" fill',

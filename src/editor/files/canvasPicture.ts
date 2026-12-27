@@ -10,6 +10,7 @@ import { strandsIn } from '../../core/pattern/strandsIn.ts';
 import { endsOf, groupLayers, type Layer, outlineInGroup } from '../canvas/groupLayers.ts';
 import { lineWidths } from '../canvas/lineWidths.ts';
 import { type Box, boxAround } from '../drawing/box.ts';
+import type { Mode } from '../drawing/colorModes.ts';
 import { colorStyle } from '../drawing/fileColors.ts';
 import { dotsPath, matrix, polygonPath, segmentsPath, strandsPath } from '../drawing/paths.ts';
 
@@ -28,7 +29,7 @@ export const boxOfTiles = (index: DesignIndex): Box | null =>
  * Tiles as an SVG file, with everything that GroupDrawing draws of them: joined edges in their color, dots at free corners, and
  * the line around a crop, with nothing left outside it but edges.
  */
-export function canvasPicture(index: DesignIndex, part: Box): string {
+export function canvasPicture(index: DesignIndex, part: Box, mode: Mode): string {
   const [width, height] = [part.right - part.left, part.bottom - part.top];
   const px = lineWidths(SHOWN_SIZE / Math.max(width, height));
   const wide = (line: number): string => `stroke-width="${roundTo(line, 2)}"`;
@@ -64,7 +65,7 @@ export function canvasPicture(index: DesignIndex, part: Box): string {
   };
   const viewBox = [part.left, part.top, width, height].map((side) => roundTo(side, 1));
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox.join(' ')}" fill="none" stroke-linejoin="round">
-${colorStyle(['tile', 'tile-inferred', 'strand', 'edge-free', 'edge-joined', 'ink'])}
+${colorStyle(['tile', 'tile-inferred', 'strand', 'edge-free', 'edge-joined', 'ink'], mode)}
 <defs>${definitions.join('')}</defs>
 ${index.design.groups.map(groupPicture).join('\n')}
 </svg>`;

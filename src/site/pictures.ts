@@ -1,5 +1,5 @@
 import type { ImageMetadata } from 'astro';
-import { type Mode, nameIn } from './modes.ts';
+import { type Mode, nameIn } from '../editor/drawing/colorModes.ts';
 
 const files = import.meta.glob<{ default: ImageMetadata }>('./pictures/**/*.avif', { eager: true });
 const clips = import.meta.glob<{ default: string }>('./pictures/**/*.webm', { eager: true, query: '?url' });

@@ -1,6 +1,7 @@
 import { roundTo } from '../../core/geometry/numeric.ts';
 import { type Affine, apply, invert } from '../../core/geometry/space.ts';
 import type { Box } from '../drawing/box.ts';
+import type { Mode } from '../drawing/colorModes.ts';
 import { colorStyle } from '../drawing/fileColors.ts';
 import { matrix } from '../drawing/paths.ts';
 import { stripLine } from '../tracing/stripLine.ts';
@@ -55,15 +56,18 @@ interface PictureOptions {
   readonly title: string;
   /** How large it is when nobody says otherwise. As large as on the canvas at 1:1, if left out. */
   readonly size?: Size;
-  /** For a page of the site, which has its own ground: nothing is behind the strips, and dark ones can be seen in dark mode. */
-  readonly isOnPage?: boolean;
+  /**
+   * For a page of the site in this mode. It has its own ground, so nothing is behind the strips, and in dark mode, dark ones get a
+   * line that can be seen.
+   */
+  readonly pageMode?: Mode;
 }
 
 /** Strips as on the canvas, on white unless told otherwise, as an SVG file that any program can read. */
 export function stripPicture(
   { design, surfaces }: StripView,
   part: Box,
-  { title, size = sizeOf(part), isOnPage = false }: PictureOptions,
+  { title, size = sizeOf(part), pageMode }: PictureOptions,
 ): string {
   const [left, top] = [short(part.left), short(part.top)];
   const [width, height] = [short(sizeOf(part).width), short(sizeOf(part).height)];
@@ -71,7 +75,7 @@ export function stripPicture(
   const { outline } = design.settings;
   const line = outline ? ' stroke="#000000" stroke-width="0.5"' : '';
   const ownLine = (fill: string): string =>
-    isOnPage && outline && stripLine(fill) === 'dark-strip-line' ? ' stroke="var(--dark-strip-line)"' : '';
+    pageMode && outline && stripLine(fill) === 'dark-strip-line' ? ' stroke="var(--dark-strip-line)"' : '';
   const groups = surfaces.map(({ toCanvas, strips }) => {
     const paths = strips.map(
       ({ color, drawn }) =>
@@ -79,8 +83,8 @@ export function stripPicture(
     );
     return `<g transform="${matrix(toCanvas)}"${line}>\n${paths.join('\n')}\n</g>`;
   });
-  const ground = isOnPage
-    ? `${colorStyle(['dark-strip-line'])}\n`
+  const ground = pageMode
+    ? `${colorStyle(['dark-strip-line'], pageMode)}\n`
     : `<rect x="${left}" y="${top}" width="${width}" height="${height}" fill="#ffffff"/>\n`;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${short(size.width)}" height="${short(size.height)}" viewBox="${left} ${top} ${width} ${height}">
 <title>${asXml(title)}</title>

@@ -153,11 +153,16 @@ describe('the picture', () => {
     const text = corpusText('gallery/festival_colored').replaceAll(/#F44336/gi, '#1A237E');
     const design = openExactText(text);
     const view = stripViewOf(design);
-    const onPage = stripPicture(view, whole(design), { title: '', isOnPage: true });
+    const [onPage, inDark] = (['light', 'dark'] as const).map((pageMode) =>
+      stripPicture(view, whole(design), { title: '', pageMode }),
+    ) as [string, string];
     const own = [...onPage.matchAll(/fill="(.+?)" stroke="(.+?)"/g)].map(([, ...colors]) => colors.join());
     expect(own).toHaveLength(view.strips.filter(({ color }) => color === hexColor('#1A237E')).length);
     expect(new Set(own)).toEqual(new Set(['#1A237E,var(--dark-strip-line)']));
     expect(onPage).not.toContain('<rect');
+    expect(onPage).toContain('--dark-strip-line:#000000');
+    expect(inDark).toBe(onPage.replace('--dark-strip-line:#000000', '--dark-strip-line:#d8dee8'));
+    expect(onPage).not.toMatch(/@media|light-dark/);
     // One that is saved has no colors that depend on where it is.
     expect(pictureOf(design)).not.toContain('var(');
   });

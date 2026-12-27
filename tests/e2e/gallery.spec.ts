@@ -11,7 +11,7 @@ const photoOf = (page: Page, title: string) => page.getByRole('link', { name: ne
 const large = (page: Page) => page.getByRole('dialog');
 /** The design that people can see and hear of. Playwright also finds what is inert. */
 const sheet = (page: Page) => large(page).locator('.place:not([inert]) [data-sheet]');
-const shownPictures = (page: Page) => sheet(page).locator('img');
+const shownPictures = (page: Page) => sheet(page).locator('img').filter({ visible: true });
 const button = (page: Page, name: string) => large(page).getByRole('button', { name, exact: true });
 
 /** They aren't in git, and a page without them has empty pictures in their places. */

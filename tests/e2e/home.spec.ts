@@ -175,7 +175,7 @@ test('a photo with a name leads to its piece in the gallery', async ({ page }) =
 
 test('the workflow shows the same part in all steps', async ({ page }) => {
   await page.goto('/');
-  const steps = page.locator('ol img');
+  const steps = page.locator('ol img').filter({ visible: true });
   await expect(steps).toHaveCount(3);
   for (const step of await steps.all()) {
     await step.scrollIntoViewIfNeeded();

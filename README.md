@@ -134,6 +134,8 @@ npm run pictures
 
 All of them take about two and a half minutes. A picture that nothing has changed in comes out as exactly the same file, so git only shows those that look different. If you only change dark colors, those are the dark ones. If the app has changed so much that a scene can't find something any more, the script says which one, and still takes all others. The text in the pictures has the font of the system that they are taken on.
 
+The pictures that other sites and chats show next to a link are listed in `src/site/previews.ts`, one for each page. `npm run pictures -- previews` takes those of the app, and `npm run photos` makes the others. A page without one has only a title there.
+
 Everything the scenes need is in this repository: they open designs of the gallery, start from a tiling and do what a person would do, or build a design in `tools/pictures/designs.ts`.
 
 ### Comparing with the previous version

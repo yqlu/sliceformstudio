@@ -30,13 +30,3 @@ export function photo(name: PhotoName): PhotoFiles {
   const srcset = widths.map((px) => `${file(px)} ${px}w`).join(', ');
   return { width, height, src: file(Math.max(...widths)), srcset };
 }
-
-/** What other sites show next to a link to this one. */
-export const PREVIEW = existsSync('static/photos/preview.jpg')
-  ? {
-      src: '/photos/preview.jpg',
-      width: 1200,
-      height: 630,
-      alt: 'A sliceform of folded red, purple and blue paper strips, with stars between them',
-    }
-  : null;

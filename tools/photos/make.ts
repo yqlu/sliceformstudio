@@ -10,8 +10,9 @@ import { existsSync, readFileSync } from 'node:fs';
 import { mkdir, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import sharp from 'sharp';
+import { PREVIEW_SIZE } from '../../src/site/previews.ts';
 import { continueGround } from './continueGround.ts';
-import { PHOTO_SETS, type Photo, type PhotoSet, PREVIEW } from './list.ts';
+import { PHOTO_SETS, type Photo, type PhotoSet, PREVIEWS } from './list.ts';
 
 interface SizeInList {
   readonly width: number;
@@ -58,12 +59,14 @@ const made: (readonly [name: string, SizeInList])[] = [];
 for (const set of PHOTO_SETS) {
   for (const photo of set.photos) made.push(await make(photo, set));
 }
-const { from, width, height } = PREVIEW;
-await sharp(join(images, from))
-  .autoOrient()
-  .resize({ width, height, fit: 'cover' })
-  .jpeg({ quality: 82, mozjpeg: true })
-  .toFile(join(OUT, 'preview.jpg'));
+for (const { name, file, crop } of PREVIEWS) {
+  const photo = sharp(join(images, file)).autoOrient();
+  await (crop ? photo.extract(crop) : photo)
+    .resize({ ...PREVIEW_SIZE, fit: 'cover' })
+    // Few of those sites know WebP.
+    .jpeg({ quality: 82, mozjpeg: true })
+    .toFile(join(OUT, `${name}.jpg`));
+}
 
 const sizeOf = ({ width, height, widths, format }: SizeInList) =>
   `{ "width": ${width}, "height": ${height}, "widths": [${widths.join(', ')}]${format ? `, "format": "${format}"` : ''} }`;

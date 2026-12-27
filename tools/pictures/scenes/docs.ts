@@ -190,21 +190,7 @@ export const SCENES: readonly Scene[] = [
     name: 'docs/detaching',
     open: { tiling: 'Girih tiles' },
     window: { width: 780, height: 520 },
-    before: async (editor) => {
-      const { middle, left, top } = await editor.bounds();
-      const tiles = (await editor.groups()).flat();
-      // Beside each other, on the left of the one in the middle.
-      const from = { x: left + (middle.x - left) * 0.75, y: top + (middle.y - top) * 0.6 };
-      const chosen = tiles.toSorted((a, b) => far(a.middle, from) - far(b.middle, from)).slice(0, 3);
-      for (const [i, { middle: at }] of chosen.entries()) {
-        if (i > 0) await editor.page.keyboard.down('Shift');
-        await editor.page.mouse.click(at.x, at.y);
-      }
-      await editor.page.keyboard.up('Shift');
-      await editor.button('Detach these 3 tiles').hover();
-      // Long enough for the tooltip.
-      await editor.page.waitForTimeout(900);
-    },
+    before: aboutToDetach,
     part: ({ canvas }) => canvas,
   },
   {
@@ -425,6 +411,23 @@ export const SCENES: readonly Scene[] = [
 ];
 
 const moveAway = ({ page }: EditorPage) => page.mouse.move(0, 0);
+
+/** Three tiles of a group are selected, and a line shows where they would come off. */
+export async function aboutToDetach(editor: EditorPage): Promise<void> {
+  const { middle, left, top } = await editor.bounds();
+  const tiles = (await editor.groups()).flat();
+  // Beside each other, on the left of the one in the middle.
+  const from = { x: left + (middle.x - left) * 0.75, y: top + (middle.y - top) * 0.6 };
+  const chosen = tiles.toSorted((a, b) => far(a.middle, from) - far(b.middle, from)).slice(0, 3);
+  for (const [i, { middle: at }] of chosen.entries()) {
+    if (i > 0) await editor.page.keyboard.down('Shift');
+    await editor.page.mouse.click(at.x, at.y);
+  }
+  await editor.page.keyboard.up('Shift');
+  await editor.button('Detach these 3 tiles').hover();
+  // Long enough for the tooltip.
+  await editor.page.waitForTimeout(900);
+}
 
 /** Without the last px on all sides, where the page behind it can be seen. */
 async function dialog({ page }: EditorPage): Promise<Box> {

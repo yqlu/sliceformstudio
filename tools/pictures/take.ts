@@ -1,7 +1,8 @@
 // Takes the pictures and clips of the app that the pages show. Each one is a scene in tools/pictures/scenes, and is taken
-// in light and in dark mode, as docs/crop.avif and docs/crop-dark.avif.
+// in light and in dark mode, as docs/crop.avif and docs/crop-dark.avif in src/site/pictures.
+// Those for links on other sites are only taken in light mode, as static/previews/app.jpg.
 //
-//   npm run pictures                       all of them, into src/site/pictures
+//   npm run pictures                       all of them
 //   npm run pictures -- docs               those of one page
 //   npm run pictures -- docs/crop tutorial  single ones, by the beginning of their names
 
@@ -12,6 +13,7 @@ import { dev } from 'astro';
 import sharp from 'sharp';
 import { DOUBLE_CLICK } from '../../src/editor/canvas/PointerInput.ts';
 import { MODES, type Mode, nameIn } from '../../src/site/modes.ts';
+import { PREVIEW_SIZE } from '../../src/site/previews.ts';
 import { EditorPage } from '../../tests/e2e/support/editorPage.ts';
 import { film } from './film.ts';
 import { Hand, nextPicture, showMouse, snapByPictures, waitForPictures } from './hand.ts';
@@ -41,7 +43,8 @@ async function play({ scene, mode, name }: Taking, browser: Browser, baseURL: st
   const context = await browser.newContext({
     baseURL,
     viewport: scene.window ?? { width: 1280, height: 800 },
-    deviceScaleFactor: 2,
+    // A part of the window can be all of a preview.
+    deviceScaleFactor: scene.isPreview ? 3 : 2,
     // The app follows the system.
     colorScheme: mode,
     // Everything is at its place at once, but for tiles that snap in a clip.
@@ -61,10 +64,21 @@ async function play({ scene, mode, name }: Taking, browser: Browser, baseURL: st
   await scene.before?.(editor);
   await isSettled();
   const part = await wholePx(scene, editor);
-  const file = `${OUT}/${name}`;
+  const file = `${scene.isPreview ? 'static' : OUT}/${name}`;
   await mkdir(dirname(file), { recursive: true });
 
   const png = await page.screenshot({ clip: part });
+  if (scene.isPreview) {
+    // Few other sites know AVIF.
+    const jpeg = { quality: 85, chromaSubsampling: '4:4:4', mozjpeg: true };
+    await sharp(png)
+      .resize({ ...PREVIEW_SIZE, fit: 'cover' })
+      .jpeg(jpeg)
+      .toFile(`${file}.jpg`);
+    await context.close();
+    if (editor.complaints.length > 0) throw new Error(editor.complaints.join('\n'));
+    return `${file}.jpg`;
+  }
   // Drawings and text with fine lines in color: this looks the same and takes half as much as WebP.
   await sharp(png).avif({ quality: 45, chromaSubsampling: '4:4:4', effort: 6 }).toFile(`${file}.avif`);
   let written = `${file}.avif`;
@@ -107,7 +121,11 @@ async function wholePx({ part, window }: Scene, editor: EditorPage): Promise<Box
 
 const wanted = process.argv.slice(2);
 const takings = (await allScenes())
-  .flatMap((scene) => MODES.map((mode): Taking => ({ scene, mode, name: nameIn(mode, scene.name) })))
+  .flatMap((scene) =>
+    (scene.isPreview ? (['light'] as const) : MODES).map(
+      (mode): Taking => ({ scene, mode, name: nameIn(mode, scene.name) }),
+    ),
+  )
   .filter(({ name }) => !wanted.length || wanted.some((part) => name.startsWith(part)));
 if (!takings.length) throw new Error(`No scene begins with ${wanted.join(' or ')}`);
 

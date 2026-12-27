@@ -1,5 +1,5 @@
 ---
-import { PREVIEW } from './photos.ts';
+import { PREVIEW_SIZE, type PreviewName, preview } from './previews.ts';
 
 /** What other sites show for a link to a page. */
 interface Props {
@@ -7,9 +7,11 @@ interface Props {
   description: string;
   /** null if one page has many addresses, because other sites would lead all links to this one. */
   address: string | null;
+  picture?: PreviewName | undefined;
 }
 
-const { title, description, address } = Astro.props;
+const { title, description, address, picture } = Astro.props;
+const shown = picture && preview(picture);
 const onSite = (path: string) => new URL(path, Astro.site).href;
 ---
 
@@ -19,12 +21,12 @@ const onSite = (path: string) => new URL(path, Astro.site).href;
 <meta property="og:description" content={description} />
 {address !== null && <meta property="og:url" content={onSite(address)} />}
 {
-  PREVIEW && (
+  shown && (
     <>
-      <meta property="og:image" content={onSite(PREVIEW.src)} />
-      <meta property="og:image:width" content={String(PREVIEW.width)} />
-      <meta property="og:image:height" content={String(PREVIEW.height)} />
-      <meta property="og:image:alt" content={PREVIEW.alt} />
+      <meta property="og:image" content={onSite(shown.src)} />
+      <meta property="og:image:width" content={String(PREVIEW_SIZE.width)} />
+      <meta property="og:image:height" content={String(PREVIEW_SIZE.height)} />
+      <meta property="og:image:alt" content={shown.alt} />
       <meta name="twitter:card" content="summary_large_image" />
     </>
   )

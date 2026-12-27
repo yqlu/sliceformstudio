@@ -31,13 +31,27 @@ test.describe('every link of', () => {
   }
 });
 
-for (const address of ['/', '/app.html?template=festival'])
+for (const [address, file] of [
+  ['/', '/photos/preview-home.jpg'],
+  ['/gallery.html', '/photos/preview-gallery.jpg'],
+  ['/app.html?template=festival', '/previews/app.jpg'],
+  ['/docs.html', '/previews/docs.jpg'],
+  ['/tutorial.html', '/previews/tutorial.jpg'],
+] as const)
   test(`the picture for links on other sites to ${address} is there`, async ({ page, request }) => {
     await page.goto(address);
     const picture = page.locator('meta[property="og:image"]');
+    const isPhoto = file.startsWith('/photos/');
     // The photos aren't in git, and without them there is none.
-    test.skip((await picture.count()) === 0, 'Run npm run photos first');
+    test.skip(isPhoto && (await picture.count()) === 0, 'Run npm run photos first');
     const { origin, pathname } = new URL((await picture.getAttribute('content')) ?? '');
     expect(origin).toBe('https://www.sliceformstudio.com');
+    expect(pathname).toBe(file);
     expect((await request.get(pathname)).headers()['content-type']).toBe('image/jpeg');
   });
+
+test('links on other sites to a page that no picture fits have none', async ({ page }) => {
+  await page.goto('/changelog.html');
+  await expect(page.locator('meta[property="og:title"]')).toHaveCount(1);
+  await expect(page.locator('meta[property="og:image"], meta[name="twitter:card"]')).toHaveCount(0);
+});

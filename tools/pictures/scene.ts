@@ -17,6 +17,8 @@ export interface Box {
 export interface Scene {
   /** Its file in src/site/pictures without the ending, for example "docs/crop". In dark mode, that is "docs/crop-dark". */
   readonly name: string;
+  /** For links on other sites: only in light mode, and in static/previews, see src/site/previews.ts. */
+  readonly isPreview?: true;
   /** What is open at the beginning: a design of the gallery, or a tiling by its name on the start page. */
   readonly open?: { readonly gallery: string } | { readonly tiling: string };
   /** px. 1280 × 800 if nothing is said. */

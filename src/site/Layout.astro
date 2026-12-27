@@ -3,6 +3,7 @@ import './site.css';
 import Appearance from './Appearance.astro';
 import Footer from './Footer.astro';
 import Preview from './Preview.astro';
+import type { PreviewName } from './previews.ts';
 import TopBar from './TopBar.astro';
 
 /** What all pages around the app have in common. */
@@ -13,11 +14,13 @@ interface Props {
   description: string;
   /** The address from the root, as in the list of pages. null if nobody should find or pass on this page. */
   address: string | null;
+  /** The picture for links on other sites, if one fits. */
+  preview?: PreviewName;
   /** The page ends with a photo as wide as the window, so there is no room between that and the footer. */
   endsWithPhoto?: boolean;
 }
 
-const { title, description, address, endsWithPhoto = false } = Astro.props;
+const { title, description, address, preview, endsWithPhoto = false } = Astro.props;
 const name = title === null ? 'Sliceform Studio' : `${title} – Sliceform Studio`;
 const onSite = (path: string) => new URL(path, Astro.site).href;
 ---
@@ -37,7 +40,7 @@ const onSite = (path: string) => new URL(path, Astro.site).href;
       ) : (
         <>
           <link rel="canonical" href={onSite(address)} />
-          <Preview title={title ?? name} description={description} address={address} />
+          <Preview title={title ?? name} description={description} address={address} picture={preview} />
         </>
       )
     }

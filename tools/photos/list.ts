@@ -52,5 +52,12 @@ export const PHOTO_SETS: readonly PhotoSet[] = [
   { photos: [jpg('tutorial/step10')], widths: [600] },
 ];
 
-/** What other sites show next to a link to this one. Few of them know WebP. */
-export const PREVIEW = { from: 'gallery/royalty.jpg', width: 1200, height: 630 };
+/** What other sites show next to links to these pages, see src/site/previews.ts. Without a crop, it is the middle. */
+export const PREVIEWS: readonly Photo[] = [
+  { name: 'preview-home', file: 'gallery/strata.jpg' },
+  {
+    name: 'preview-gallery',
+    file: 'gallery/cathedral.jpg',
+    crop: { left: 0, top: 605, width: 4032, height: 2117 },
+  },
+];

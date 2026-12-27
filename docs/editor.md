@@ -15,7 +15,24 @@ Other documents go deeper: `strip-drawing.md` for how strips are drawn, `paint-r
 - **Yellow** tiles are inferred. They have no motif that all copies share, so they shouldn't look like those that have one. It is the light yellow of the app from 2017, and a dark one in dark mode. When other tiles turn blue because they are selected, these turn a stronger yellow, as they did then: blue on yellow would be a dirty green. The outline and the handles of the group are blue for all of its tiles.
 - A motif looks the same everywhere: in the palette, on the canvas, in the panel, in previews and in every tool. Edges of tiles stand out and lie in front, and strands are lighter.
 - Strips are paper, so they have exactly the color that someone picked, in light and in dark mode. In dark mode, a strip that is about as dark as the canvas gets a light outline. That depends on its own color only, not on what is next to it. Light mode has no such rule.
-- Pictures that are saved and cutting templates don't depend on the mode.
+- Downloaded pictures and cutting templates don't depend on the mode.
+
+### The top bar
+
+1. The logo, New, Open, Save, undo, redo, Tiles and Strips, the name of the design and the ⋮ menu are always in sight, and each takes one click.
+2. What else there is depends only on the width of the window. Each step adds something, and what isn't there yet is in the ⋮ menu:
+
+   | From    | What comes in                                                                      |
+   | ------- | ---------------------------------------------------------------------------------- |
+   | Phones  | New, Open and Save as icons. Tiles and Strips are in a row below the bar           |
+   | 768 px  | Tiles and Strips are in the bar                                                    |
+   | 1024 px | The names of New, Open and Save, and an arrow beside Save with "Save as" behind it |
+   | 1280 px | "Sliceform Studio", and links to the other pages                                   |
+
+3. From 768 px on, a name of 23 letters fits, for fingers too. Whoever adds something to the bar measures that again.
+4. New, Open and Save as icons have the same width as undo, redo and ⋮, so all are equally far apart. For fingers, that is a little less on phones than elsewhere, because the name needs the room.
+5. "Saved in this browser" is beside the name only where there is room for both, and otherwise below it. So a name of that length never moves because of it.
+6. "Save" is about the design that someone works on, and has the floppy disk. "Download" is about what is made of it: pictures and cutting templates.
 
 ### What covers what
 

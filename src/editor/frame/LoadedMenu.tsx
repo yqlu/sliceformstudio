@@ -1,5 +1,6 @@
 import { Eraser, FilePen } from 'lucide-react';
-import { type ReactElement, useSyncExternalStore } from 'react';
+import { type ReactElement, type ReactNode, useSyncExternalStore } from 'react';
+import { assertNever } from '../../core/brand.ts';
 import { isPossible } from '../actions/action.ts';
 import { saveAs } from '../actions/files.ts';
 import { keysLabel } from '../actions/keys.ts';
@@ -9,22 +10,56 @@ import { Menu, MenuChoice, MenuItem, MenuLink, MenuSection, MenuSwitch } from '.
 import { APPEARANCES, appearanceNow, canBeDark, chooseAppearance, onAppearance } from './appearance.ts';
 import { PAGES, TYPED_STRIPS } from './pages.ts';
 
+/** What the menus in the top bar are about. */
+export type BarMenuKind = 'saveAs' | 'options';
+
+interface LoadedMenuProps {
+  readonly menu: BarMenuKind;
+  readonly name: string;
+  readonly trigger: ReactElement;
+}
+
+export const LoadedMenu = ({ menu, name, trigger }: LoadedMenuProps) => (
+  <Menu align={menu === 'options' ? 'end' : 'start'} name={name} trigger={trigger}>
+    {contentOf(menu)}
+  </Menu>
+);
+
+function contentOf(menu: BarMenuKind): ReactNode {
+  switch (menu) {
+    case 'saveAs':
+      return <SaveAs />;
+    case 'options':
+      return <Options />;
+    default:
+      return assertNever(menu);
+  }
+}
+
+const SaveAs = () => (
+  <MenuItem
+    icon={<FilePen className="size-icon" aria-hidden />}
+    keys={keysLabel(saveAs)}
+    onSelect={saveAs.run}
+  >
+    {saveAs.label}
+  </MenuItem>
+);
+
 /**
- * What nobody should hit by accident, switches for what few designs need, how the app looks, and on small screens what has no
+ * What nobody should hit by accident, switches for what few designs need, how the app looks, and in narrow windows what has no
  * room in the bar.
  */
-export function LoadedMenu({ trigger }: { readonly trigger: ReactElement }) {
+function Options() {
   const { linking, overlapping } = useEditor((state) => state.switches);
   const canClear = useEditor((state) => isPossible(clearCanvas, state));
   const appearance = useSyncExternalStore(onAppearance, appearanceNow);
   const { setSwitch } = editorStore.getState();
   return (
-    <Menu align="end" trigger={trigger}>
-      <div className="mb-1 border-line border-b pb-1 column:hidden">
+    <>
+      <div className="mb-1 border-line border-b pb-1 wide:hidden">
         <MenuSection title="File">
-          <MenuItem icon={<FilePen className="size-icon" aria-hidden />} onSelect={saveAs.run}>
-            {saveAs.label}
-          </MenuItem>
+          <SaveAs />
         </MenuSection>
       </div>
       <div>
@@ -61,7 +96,7 @@ export function LoadedMenu({ trigger }: { readonly trigger: ReactElement }) {
           </MenuSection>
         )}
       </div>
-      <div className="mt-1 border-line border-t pt-1 wide:hidden">
+      <div className="mt-1 border-line border-t pt-1 pages:hidden">
         <MenuSection title="Pages">
           {PAGES.map(({ name, href }) => (
             <MenuLink key={href} href={href}>
@@ -70,6 +105,6 @@ export function LoadedMenu({ trigger }: { readonly trigger: ReactElement }) {
           ))}
         </MenuSection>
       </div>
-    </Menu>
+    </>
   );
 }

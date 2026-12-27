@@ -119,6 +119,8 @@
   --spacing: 0.25rem;
   --spacing-control: 2rem;
   --spacing-bar: 3rem;
+  /* How wide the buttons in it are that only have an icon. */
+  --spacing-bar-icon: var(--spacing-control);
   /* The top bar, and on a phone the switch between tiles and strips below it. */
   --spacing-header: calc(var(--spacing-bar) + var(--spacing-control) + 0.25rem);
   /* As a column, and as a strip at the bottom. */
@@ -138,6 +140,8 @@
   /* From here on the palette is a column, and from the next on the panel has its own place beside the canvas. */
   --breakpoint-column: 48rem;
   --breakpoint-wide: 64rem;
+  /* From here on the top bar has links to the other pages of the site. */
+  --breakpoint-pages: 80rem;
 
   --default-transition-duration: 120ms;
 }
@@ -187,6 +191,13 @@
     --spacing-bar: 3.5rem;
     --spacing-control: 2.75rem;
     --text-field: 1rem;
+  }
+}
+
+/* All of them have the width of the logo then, because each px counts for the name of the design. */
+@media (pointer: coarse) and (width < 48rem) {
+  :root {
+    --spacing-bar-icon: 2.5rem;
   }
 }
 

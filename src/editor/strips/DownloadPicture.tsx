@@ -4,7 +4,7 @@ import type { StripView } from '../tracing/stripView.ts';
 import { Button } from '../ui/button.tsx';
 
 /** The button that opens the dialog for pictures. At the bottom of the column, if that has room left. */
-export const SavePicture = ({ view }: { readonly view: StripView }) => (
+export const DownloadPicture = ({ view }: { readonly view: StripView }) => (
   <div className="mt-auto border-line border-t p-3">
     <Button
       className="w-full"
@@ -12,7 +12,7 @@ export const SavePicture = ({ view }: { readonly view: StripView }) => (
       onClick={() => editorStore.getState().showDialog({ kind: 'picture' })}
     >
       <ImageDown className="size-icon" aria-hidden />
-      Save picture
+      Download picture
     </Button>
   </div>
 );

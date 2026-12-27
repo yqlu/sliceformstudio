@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { openSaved } from '../support/savedFile.ts';
-import { nameField } from './support/bar.ts';
+import { nameField, saveAs } from './support/bar.ts';
 import type { EditorPage } from './support/editorPage.ts';
 import { downloadBy } from './support/files.ts';
 import { expect, test } from './support/test.ts';
@@ -61,7 +61,7 @@ test.describe('Save as with the window of the system', () => {
     await editor.open('girih_ii');
     await change(editor);
     await page.evaluate(() => (window.answer = 'my star.slfm'));
-    await editor.button('Save as').click();
+    await saveAs(editor);
     await expect(editor.notice).toContainText('Saved as “my star.slfm”.');
     await expect(nameField(page)).toHaveValue('my star');
     await expect(page.getByRole('banner')).not.toContainText(/Not saved|Saved in this browser/);
@@ -94,7 +94,7 @@ test.describe('Save as with the window of the system', () => {
   }) => {
     await editor.open('girih_ii');
     await page.evaluate(() => (window.answer = 'one.slfm'));
-    await editor.button('Save as').click();
+    await saveAs(editor);
     await expect(nameField(page)).toHaveValue('one');
     const before = await page.evaluate(() => window.disk['one.slfm']);
     await change(editor);
@@ -105,7 +105,7 @@ test.describe('Save as with the window of the system', () => {
     expect(tilesIn(refused.text)).toBe(202);
     await page.evaluate(() => (window.isReadOnly = false));
 
-    await editor.button('Save as').click();
+    await saveAs(editor);
     await expect.poll(async () => tilesIn(await page.evaluate(() => window.disk['one.slfm']))).toBe(202);
     await expect(page.getByRole('banner')).not.toContainText(/Not saved|Saved in this browser/);
     await page.evaluate((text) => (window.disk['one.slfm'] = text ?? ''), before);
@@ -127,7 +127,7 @@ test.describe('Save as with the window of the system', () => {
     await change(editor);
     await expect(page.getByText('Saved in this browser', { exact: true })).toBeVisible();
     await page.evaluate(() => (window.answer = 'second.slfm'));
-    await editor.button('Save as').click();
+    await saveAs(editor);
     await expect(nameField(page)).toHaveValue('second');
     await page.keyboard.press('d');
     await expect(page.getByText('Saved in this browser', { exact: true })).toBeVisible();
@@ -146,7 +146,7 @@ test.describe('Save as in other browsers', () => {
   test('asks for a name and downloads the file', async ({ editor, page }) => {
     await editor.open('girih_ii');
     await change(editor);
-    await editor.button('Save as').click();
+    await saveAs(editor);
     const dialog = page.getByRole('dialog', { name: 'Save as' });
     const name = dialog.getByRole('textbox', { name: 'Name' });
     await expect(name).toBeFocused();
@@ -169,7 +169,7 @@ test.describe('Save as in other browsers', () => {
   test('is in the menu on a phone', async ({ editor, page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await editor.open('girih_ii');
-    await expect(editor.button('Save as')).toBeHidden();
+    await expect(editor.button('More ways to save')).toBeHidden();
     await editor.button('More options').click();
     await page.getByRole('menuitem', { name: 'Save as' }).click();
     await expect(page.getByRole('dialog', { name: 'Save as' })).toBeVisible();

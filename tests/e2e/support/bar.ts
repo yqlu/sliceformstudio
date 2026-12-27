@@ -7,6 +7,12 @@ export const nameField = (page: Page): Locator => page.getByRole('textbox', { na
 export const isKept = (page: Page): Promise<void> =>
   expect(page.getByText('Saved in this browser', { exact: true })).toBeVisible();
 
+/** "Save as" is in the menu beside "Save". */
+export async function saveAs(editor: EditorPage): Promise<void> {
+  await editor.button('More ways to save').click();
+  await editor.page.getByRole('menuitem', { name: 'Save as' }).click();
+}
+
 /** Something to keep: moves the lowest group to the right, in px. */
 export async function move(editor: EditorPage, x: number): Promise<void> {
   await expect.poll(async () => (await editor.groups()).length).toBeGreaterThan(0);

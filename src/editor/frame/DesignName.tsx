@@ -13,12 +13,12 @@ export function DesignName() {
     <div className="@container relative flex h-full min-w-0 flex-1 items-center gap-2 px-1 column:px-3">
       {/* What is on its way isn't what Save would save. */}
       {!isWaiting && <NameField name={name} />}
-      {/* Below the name where it would take the room that the name needs, as on phones. */}
+      {/* Below the name where it would take the room that a long name needs. */}
       {hasChanges && (
-        <span className="pointer-events-none shrink-0 text-ink-muted text-small @max-3xs:absolute @max-3xs:bottom-1 @max-3xs:left-3.25 column:@max-3xs:left-5.25 @max-3xs:leading-none @max-3xs:peer-focus:invisible">
+        <span className="pointer-events-none shrink-0 text-ink-muted text-small @max-sm:absolute @max-sm:bottom-1 @max-sm:left-3.25 column:@max-sm:left-5.25 @max-sm:leading-none @max-sm:peer-focus:invisible">
           {isKept ? (
             <>
-              Saved<span className="@max-3xs:sr-only"> in this browser</span>
+              Saved<span className="@max-[8.5rem]:sr-only"> in this browser</span>
             </>
           ) : (
             'Not saved'

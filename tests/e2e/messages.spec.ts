@@ -81,7 +81,7 @@ for (const [width, height] of [
     await move(editor, 30);
     await expect(banner.getByText('Not saved')).toBeInViewport({ ratio: 1 });
     expect(await nameField(page).boundingBox()).toEqual(before);
-    // There is no room for "in this browser", but screen readers say it.
+    // Where there is no room for "in this browser", screen readers still say it.
     await expect(banner.getByText('Saved in this browser', { exact: true })).toBeInViewport({ ratio: 1 });
     expect(await nameField(page).boundingBox()).toEqual(before);
   });

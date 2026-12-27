@@ -1,5 +1,6 @@
 ---
-import { Download, FilePen, FilePlus, FolderOpen } from 'lucide-react';
+import { ChevronDown, EllipsisVertical, FilePen, FilePlus, FolderOpen, Save } from 'lucide-react';
+import ButtonIcon from '../ButtonIcon.astro';
 import Heading from '../Heading.astro';
 import Icon from './Icon.astro';
 ---
@@ -9,11 +10,13 @@ import Icon from './Icon.astro';
 <Heading level={3} id="loadSave">Load and save</Heading>
 <p>
   You can save your in-progress Sliceform Studio design as a <code>.slfm</code> file by clicking
-  the <Icon of={Download} /> “Save” button in the top bar or pressing the hotkey <kbd>S</kbd>. The file has the name of the design, which you can click
+  the <Icon of={Save} /> “Save” button in the top bar or pressing the hotkey <kbd>S</kbd>. The file has the name of the design, which you can click
   and change in the top bar.
 </p>
 <p>
-  <Icon of={FilePen} /> “Save as” saves it under another name. In some browsers, such as Chrome and Edge, you can also choose a
+  <Icon of={FilePen} /> “Save as” saves it under another name. It is in the
+  menu <ButtonIcon icon={ChevronDown} name="More ways to save" /> beside “Save”, or in the
+  menu <ButtonIcon icon={EllipsisVertical} name="More options" /> if the window is narrow. In some browsers, such as Chrome and Edge, you can also choose a
   folder, and from then on “Save” updates the file there. In all others, each file goes where your browser puts downloads.
 </p>
 <p>

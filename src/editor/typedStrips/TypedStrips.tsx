@@ -78,7 +78,7 @@ export default function TypedStrips() {
                 Cutting template
               </Button>
               <p aria-live="polite" className="min-w-0">
-                {saved !== null && savedMessage('saved', saved)}
+                {saved !== null && savedMessage('downloaded', saved)}
               </p>
             </div>
           </form>

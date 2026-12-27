@@ -1,0 +1,67 @@
+import type { Piece } from './design.ts';
+import { depthAt, type Homography, type Place, seen } from './homography.ts';
+
+/** px */
+export interface Size {
+  readonly width: number;
+  readonly height: number;
+}
+
+/** Nearer to the horizon than this, places get so far away from each other that a piece is only a streak. */
+const NEAR_HORIZON = 0.12;
+
+/** The strips as the camera sees them, in an SVG file as large as the photo. */
+export function drawingOnPhoto(
+  pieces: readonly Piece[],
+  matrix: Homography,
+  { width, height }: Size,
+  { title, ground }: { readonly title: string; readonly ground: string },
+): string {
+  const paths = new Map<string, string[]>();
+  for (const { outline, paper } of pieces) {
+    if (outline.some((place) => depthAt(matrix, place) < NEAR_HORIZON)) continue;
+    const places = outline.map((place) => seen(matrix, place));
+    const isBeside = (side: (place: Place) => boolean) => places.every(side);
+    if (isBeside(({ x }) => x < 0) || isBeside(({ x }) => x > width)) continue;
+    if (isBeside(({ y }) => y < 0) || isBeside(({ y }) => y > height)) continue;
+    const path = `M${places.map(({ x, y }) => `${short(x)} ${short(y)}`).join('L')}Z`;
+    paths.set(paper, [...(paths.get(paper) ?? []), path]);
+  }
+  const strips = [...paths].map(([paper, parts]) => `<path fill="${paper}" d="${parts.join('')}"/>`);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
+<title>${title}</title>
+<rect width="${width}" height="${height}" fill="${ground}"/>
+<g stroke="#000" stroke-width="1.5" stroke-linejoin="round">
+${strips.join('\n')}
+</g>
+</svg>
+`;
+}
+
+const short = (value: number): number => Math.round(value * 10) / 10;
+
+/** Lines with the px next to them, to read places from. It lies on a picture of this part. */
+export function grid({
+  left,
+  top,
+  width,
+  height,
+}: Size & { readonly left: number; readonly top: number }): string {
+  const step = 10 ** Math.floor(Math.log10(width / 5));
+  const size = width / 90;
+  const lines: string[] = [];
+  for (let x = Math.ceil(left / step) * step; x < left + width; x += step) {
+    lines.push(`<path d="M${x} ${top}v${height}"/><text x="${x + size / 4}" y="${top + size}">${x}</text>`);
+  }
+  for (let y = Math.ceil(top / step) * step; y < top + height; y += step) {
+    lines.push(
+      `<path d="M${left} ${y}h${width}"/><text x="${left + size / 4}" y="${y - size / 4}">${y}</text>`,
+    );
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${left} ${top} ${width} ${height}">
+<g stroke="#f0f" stroke-width="${width / 2000}" font-family="sans-serif" font-size="${size}">
+${lines.join('\n').replaceAll('<text', '<text stroke="none" fill="#f0f"')}
+</g>
+</svg>
+`;
+}

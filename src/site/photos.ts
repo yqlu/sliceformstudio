@@ -19,7 +19,7 @@ interface PhotoFiles {
   readonly srcset?: string;
 }
 
-/** One of the owner's photos. They aren't in git (see "Photos" in the README), and without them it is empty, but as large. */
+/** One of the owner's photos. They aren't in git (see "Photos" in tools/README.md), and without them it is empty, but as large. */
 export function photo(name: PhotoName): PhotoFiles {
   const { width, height, widths, format = 'webp' }: PhotoSizes = list[name];
   const file = (px: number) => `/photos/${name}-${px}.${format}`;

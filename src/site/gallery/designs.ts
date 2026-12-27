@@ -122,7 +122,7 @@ export const CATEGORIES: readonly Category[] = [
         year: 2017,
         description: '12-gons and fillers',
         shows: 'Nine rosettes of orange and yellow strips on a black ground, joined to a square',
-        ...inOldPicture('sunburst', 771),
+        photo: 'gallery/sunburst.jpg',
       },
       {
         id: 'festival',

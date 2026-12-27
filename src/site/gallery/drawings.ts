@@ -13,6 +13,9 @@ export function fileOf({ id }: Design): string {
   return existsSync(`static/slfm_files/gallery/${colored}.slfm`) ? colored : id;
 }
 
+/** Opens it in the app, as strips. */
+export const appAddress = (design: Design): string => `/app.html?template=${fileOf(design)}&strips=true`;
+
 /** What people see of a design next to its photo. */
 export type Drawing = 'tiles' | 'strips';
 

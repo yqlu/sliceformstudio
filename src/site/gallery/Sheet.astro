@@ -1,43 +1,46 @@
 ---
+import { buttonStyle } from '../../editor/ui/button.tsx';
 import { photo } from '../photos.ts';
 import type { Design } from './designs.ts';
-import { drawingUrl } from './drawings.ts';
+import { appAddress, drawingUrl } from './drawings.ts';
 import { largePhoto } from './photos.ts';
 
 /**
- * A design in large, as large as the element around it allows: the photo, and to the right of it the tiles above the strips. On a
- * tall screen, both are below the photo. The photo never gets larger than it is.
+ * A design in large, on a card that is as large as the element around it allows: the photo, to the right of it the tiles above
+ * the strips, and what it is called right below. On a tall screen, the drawings are below the photo. The photo never gets larger
+ * than it is.
  */
 interface Props {
   design: Design;
 }
 
 const { design } = Astro.props;
-const { title, shows } = design;
+const { id, title, year, description, shows } = design;
+const hasDiagrams = design.diagrams !== false;
 const file = photo(largePhoto(design));
-const drawings =
-  design.diagrams === false
-    ? []
-    : [
-        { src: drawingUrl(design, 'tiles'), alt: `The tiles of ${title}, with the lines on them` },
-        {
-          src: drawingUrl(design, 'strips'),
-          alt: `The strips of ${title}, which go over and under each other`,
-        },
-      ];
+const drawings = hasDiagrams
+  ? [
+      { src: drawingUrl(design, 'tiles'), alt: `The tiles of ${title}, with the lines on them` },
+      {
+        src: drawingUrl(design, 'strips'),
+        alt: `The strips of ${title}, which go over and under each other`,
+      },
+    ]
+  : [];
 const ratio = file.width / file.height;
 // Each drawing is a square, half as high as the photo, or on a tall screen half as wide.
-const half = drawings.length > 0 ? 0.5 : 0;
+const half = hasDiagrams ? 0.5 : 0;
 const wide = ratio + half;
 const tall = 1 / (1 / ratio + half);
-// What the bars of the viewer leave of the window.
-const onTall = `min(100vw, (100vh - 7rem) * ${tall.toFixed(3)})`;
-const onWide = `min((100vw - 8rem) * ${(ratio / wide).toFixed(3)}, (100vh - 4rem) * ${ratio.toFixed(3)})`;
+// About what the viewer, the frame and the caption leave of the window.
+const onTall = `min(100vw - 2rem, (100vh - 12rem) * ${tall.toFixed(3)})`;
+const onWide = `min((100vw - 9rem) * ${(ratio / wide).toFixed(3)}, (100vh - 8rem) * ${ratio.toFixed(3)})`;
 const sizes = `(max-aspect-ratio: 1/1) ${onTall}, ${onWide}`;
 ---
 
 <div
-  class:list={['sheet', drawings.length > 0 && 'with-drawings']}
+  data-sheet
+  class="card rounded-popup bg-canvas shadow-popup"
   style={{
     '--wide': wide,
     '--wide-most': `${file.width + half * file.height}px`,
@@ -46,35 +49,69 @@ const sizes = `(max-aspect-ratio: 1/1) ${onTall}, ${onWide}`;
     '--columns': `${2 * ratio}fr 1fr`,
   }}
 >
-  {/* Until it is there, the script shows the small one from the list behind it. */}
-  <img
-    data-photo
-    {...file}
-    sizes={file.srcset && sizes}
-    alt={shows}
-    loading="lazy"
-    decoding="async"
-    class="h-auto w-full bg-table bg-contain bg-center bg-no-repeat"
-    style={{ 'aspect-ratio': ratio }}
-  />
-  {
-    drawings.map((drawing) => (
-      <img
-        {...drawing}
-        width="400"
-        height="400"
-        loading="lazy"
-        decoding="async"
-        class="aspect-square w-full object-contain p-[2%]"
-      />
-    ))
-  }
+  <div class:list={['pictures', hasDiagrams && 'with-drawings']}>
+    {/* Until it is there, the script shows the small one from the list behind it. */}
+    <img
+      data-photo
+      {...file}
+      sizes={file.srcset && sizes}
+      alt={shows}
+      loading="lazy"
+      decoding="async"
+      class="h-auto w-full bg-table bg-contain bg-center bg-no-repeat"
+      style={{ 'aspect-ratio': ratio }}
+    />
+    {
+      drawings.map((drawing) => (
+        <img
+          {...drawing}
+          width="400"
+          height="400"
+          loading="lazy"
+          decoding="async"
+          class="aspect-square w-full object-contain p-[2%]"
+        />
+      ))
+    }
+  </div>
+  <div class="caption flex items-center justify-between gap-3 px-1.5">
+    <div class="min-w-0">
+      <h2 id={`viewer-${id}`} class="font-semibold text-title column:text-heading">{title} ({year})</h2>
+      <p data-description class="text-body text-ink-muted column:text-caption">{description}</p>
+    </div>
+    {
+      hasDiagrams && (
+        <a href={appAddress(design)} class={buttonStyle({ look: 'main' })}>
+          View in app
+        </a>
+      )
+    }
+  </div>
 </div>
 
 <style>
-  .sheet {
+  .card {
+    --frame: 0.5rem;
+    --caption: 4rem;
+
     display: grid;
-    width: min(100cqw, 100cqh * var(--wide), var(--wide-most));
+    /* Below a narrow photo, the caption needs more room than that has. */
+    min-width: min(100cqw, 20rem);
+    padding: var(--frame) var(--frame) 0;
+    justify-items: center;
+  }
+  .caption {
+    /* As wide as the card, without making it wider. */
+    width: 0;
+    min-width: 100%;
+    min-height: var(--caption);
+  }
+  .pictures {
+    --across: calc(100cqw - 2 * var(--frame));
+    --down: calc(100cqh - var(--frame) - var(--caption));
+
+    display: grid;
+    width: min(var(--across), var(--down) * var(--wide), var(--wide-most));
   }
   .with-drawings {
     grid-template-columns: var(--columns);
@@ -84,8 +121,8 @@ const sizes = `(max-aspect-ratio: 1/1) ${onTall}, ${onWide}`;
     }
   }
   @container (aspect-ratio < 1) {
-    .sheet {
-      width: min(100cqw, 100cqh * var(--tall), var(--tall-most));
+    .pictures {
+      width: min(var(--across), var(--down) * var(--tall), var(--tall-most));
     }
     .with-drawings {
       grid-template-columns: 1fr 1fr;
@@ -94,6 +131,11 @@ const sizes = `(max-aspect-ratio: 1/1) ${onTall}, ${onWide}`;
         grid-row: auto;
         grid-column: span 2;
       }
+    }
+  }
+  @media (width >= 48rem) and (height >= 40rem) {
+    .card {
+      --caption: 4.75rem;
     }
   }
 </style>

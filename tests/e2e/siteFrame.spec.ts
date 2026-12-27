@@ -86,31 +86,21 @@ for (const [address, name] of [
   });
 }
 
-test('the old address of the newsletter form leads to it on every page', async ({ page }) => {
+test('the footer has the copyright and links with icons, on every page', async ({ page }) => {
   for (const address of PAGES) {
-    await page.goto(`${address}#mc_embed_signup`);
-    await expect(page.locator('form')).toHaveId('mc_embed_signup');
-    await expect(page.getByRole('button', { name: 'Subscribe' })).toBeInViewport({ ratio: 1 });
+    await page.goto(address);
+    const footer = page.getByRole('contentinfo');
+    await expect(footer).toHaveText(`©2016–${new Date().getFullYear()} Sliceform Studio`);
+    const links = footer.getByRole('link');
+    await expect(links).toHaveCount(3);
+    for (const [name, href] of [
+      ['GitHub', 'https://github.com/yqlu/sliceformstudio'],
+      ['Facebook', 'https://www.facebook.com/sliceformstudio'],
+      ['Instagram', 'https://www.instagram.com/sliceformstudio'],
+    ] as const) {
+      const link = footer.getByRole('link', { name, exact: true });
+      await expect(link).toHaveAttribute('href', href);
+      await expect(link.locator('svg')).toBeVisible();
+    }
   }
-});
-
-test('the newsletter form sends what the old one did, to the same place', async ({ page }) => {
-  await page.goto('/');
-  const form = page.locator('form');
-  await expect(form).toHaveAttribute(
-    'action',
-    'https://sliceformstudio.us12.list-manage.com/subscribe/post?u=f8bb95640de1a1574e2dfb079&id=0c1e80d3f6',
-  );
-  await expect(form).toHaveAttribute('method', 'post');
-  await page.getByRole('textbox', { name: 'Subscribe to the mailing list:' }).fill('someone@example.com');
-  // Never sends it.
-  const sent = await form.evaluate((element) => {
-    if (!(element instanceof HTMLFormElement)) throw new Error('Not a form');
-    return [...new FormData(element, element.querySelector('button'))];
-  });
-  expect(sent).toEqual([
-    ['EMAIL', 'someone@example.com'],
-    ['subscribe', 'Subscribe'],
-    ['b_f8bb95640de1a1574e2dfb079_0c1e80d3f6', ''],
-  ]);
 });

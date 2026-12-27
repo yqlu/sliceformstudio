@@ -1,26 +1,21 @@
 ---
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
-import { buttonStyle } from '../../editor/ui/button.tsx';
 import { DESIGNS } from './designs.ts';
 import Sheet from './Sheet.astro';
 
-/** Shows one design in the whole window. The script fills in what is the same as in the list. */
+/** Shows one design in front of the list, which stays there but gets dark. Without a script, nothing opens it. */
+
+const button =
+  'on-dark inline-flex size-12 items-center justify-center rounded-control text-on-photo transition-colors hover:not-data-disabled:bg-on-photo/20 data-disabled:opacity-30';
 ---
 
 <dialog
   id="viewer"
-  aria-labelledby="viewer-title"
   autofocus
-  class="m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-canvas text-ink outline-none"
+  class="m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-lightbox text-ink outline-none"
 >
-  <div
-    aria-live="polite"
-    aria-atomic="true"
-    class="flex h-bar min-w-0 flex-col justify-center px-4 [grid-area:title] column:h-auto column:flex-row column:items-baseline column:justify-start column:gap-3 column:self-center"
-  >
-    <h2 id="viewer-title" class="truncate font-semibold text-title"></h2>
-    <p id="viewer-description" class="truncate text-body text-ink-muted"></p>
-  </div>
+  {/* Says which one it is when someone goes on. */}
+  <p id="viewer-now" aria-live="polite" class="sr-only"></p>
   <div id="viewer-row" class="row" tabindex="-1">
     {
       DESIGNS.map((design) => (
@@ -30,80 +25,86 @@ import Sheet from './Sheet.astro';
       ))
     }
   </div>
-  <button
-    id="viewer-back"
-    type="button"
-    aria-label="Previous design"
-    class={buttonStyle({ look: 'icon', className: 'm-1 [grid-area:back] column:h-auto column:w-14' })}
-  >
-    <ChevronLeft className="size-6" aria-hidden />
+  <button id="viewer-back" type="button" aria-label="Previous design" class:list={[button, 'back']}>
+    <ChevronLeft className="size-7" aria-hidden />
   </button>
-  <a
-    id="viewer-app"
-    href="/app.html"
-    class={buttonStyle({ look: 'main', className: 'self-center justify-self-center max-column:my-2 [grid-area:app]' })}
-  >
-    View in app
-  </a>
-  <button
-    id="viewer-on"
-    type="button"
-    aria-label="Next design"
-    class={buttonStyle({ look: 'icon', className: 'm-1 [grid-area:on] column:h-auto column:w-14' })}
-  >
-    <ChevronRight className="size-6" aria-hidden />
+  <button id="viewer-on" type="button" aria-label="Next design" class:list={[button, 'on']}>
+    <ChevronRight className="size-7" aria-hidden />
   </button>
-  <button
-    id="viewer-close"
-    type="button"
-    aria-label="Close"
-    class={buttonStyle({ look: 'icon', className: 'm-2 self-center justify-self-end [grid-area:close]' })}
-  >
-    <X className="size-5" aria-hidden />
+  <button id="viewer-close" type="button" aria-label="Close" class:list={[button, 'close']}>
+    <X className="size-6" aria-hidden />
   </button>
 </dialog>
 
 <style>
-  /* The page behind must stay where it is. */
+  /* The page behind can be seen, so it must stay where it is, also when its scroll bar goes. The script measures that. */
   :global(html:has(#viewer[open])) {
     overflow: hidden;
+    padding-right: var(--scroll-bar, 0);
   }
 
   dialog[open] {
-    display: grid;
-    /* The buttons are at the bottom on a phone, where thumbs are. */
-    grid-template:
-      "title title close" auto
-      "row row row" minmax(0, 1fr)
-      "back app on" auto / auto minmax(0, 1fr) auto;
-  }
-  @media (width >= 48rem) {
-    dialog[open] {
-      grid-template:
-        "title title app close" auto
-        "back row row on" minmax(0, 1fr) / auto minmax(0, 1fr) auto auto;
+    transition: opacity calc(2 * var(--default-transition-duration));
+
+    @starting-style {
+      opacity: 0;
     }
   }
 
   .row {
-    position: relative;
     display: flex;
-    grid-area: row;
+    height: 100%;
     overflow-x: auto;
     overscroll-behavior: contain;
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
     outline: none;
   }
+  /* On a phone that stands upright, the buttons are below the design, where thumbs are. Else they are beside it. */
   .place {
     display: grid;
     flex: none;
     width: 100%;
-    padding-block: 0.5rem;
+    padding: 3.25rem 0.5rem 3.75rem;
     container-type: size;
     place-items: center;
     scroll-snap-align: start;
     scroll-snap-stop: always;
+  }
+  .back,
+  .on,
+  .close {
+    position: absolute;
+  }
+  .back {
+    bottom: 0.375rem;
+    left: 0.5rem;
+  }
+  .on {
+    right: 0.5rem;
+    bottom: 0.375rem;
+  }
+  .close {
+    top: 0.125rem;
+    right: 0.5rem;
+  }
+  @media (width >= 48rem) or (orientation: landscape) {
+    .place {
+      padding: 0.5rem 4rem;
+    }
+    .back,
+    .on {
+      top: calc(50% - 1.5rem);
+      bottom: auto;
+    }
+    .close {
+      top: 0.5rem;
+    }
+  }
+  @media (width >= 48rem) and (height >= 40rem) {
+    .place {
+      padding: 1.5rem 4rem;
+    }
   }
 </style>
 

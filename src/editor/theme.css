@@ -46,6 +46,9 @@
   /* On the table, around white paper. The colors that a cutter needs have to be seen there too. */
   --color-desk: light-dark(transparent, #7d899b);
   --color-backdrop: light-dark(rgb(24 33 47 / 0.32), rgb(0 0 0 / 0.55));
+  /* Around a large photo, and what is written on a photo or next to it. Photos are the same in both modes, and so is this. */
+  --color-lightbox: rgb(8 11 16 / 0.8);
+  --color-on-photo: #ffffff;
 
   --color-ink: light-dark(#18212f, #e8ecf2);
   --color-ink-muted: light-dark(#526074, #a9b4c3);

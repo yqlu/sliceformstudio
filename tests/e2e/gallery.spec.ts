@@ -9,8 +9,9 @@ const LAST = DESIGNS.at(-1)?.title ?? '';
 
 const photoOf = (page: Page, title: string) => page.getByRole('link', { name: new RegExp(`^${title}: `) });
 const large = (page: Page) => page.getByRole('dialog');
-/** The pictures that people can see and hear of. Playwright also finds what is inert. */
-const shownPictures = (page: Page) => large(page).locator('.place:not([inert]) img');
+/** The design that people can see and hear of. Playwright also finds what is inert. */
+const sheet = (page: Page) => large(page).locator('.place:not([inert]) [data-sheet]');
+const shownPictures = (page: Page) => sheet(page).locator('img');
 const button = (page: Page, name: string) => large(page).getByRole('button', { name, exact: true });
 
 /** They aren't in git, and a page without them has empty pictures in their places. */
@@ -25,12 +26,15 @@ const travel = (page: Page, steps: -1 | 1) =>
     setTimeout(() => history.go(by));
   }, steps);
 
-/** The design is there: its name, its address, and its pictures where people see them. */
+/** The design is there: its name, its address, and its pictures where people see them, with the name right below. */
 async function expectShown(page: Page, title: string): Promise<void> {
   const design = DESIGNS.find((other) => other.title === title);
   if (!design) throw new Error(`There is no ${title}`);
   await expect(large(page)).toHaveAccessibleName(`${title} (${design.year})`);
-  await expect(large(page)).toContainText(design.description);
+  await expect(sheet(page)).toContainText(design.description);
+  await expect(large(page).locator('[aria-live]')).toHaveText(
+    `${title} (${design.year}), ${design.description}`,
+  );
   await expect(page).toHaveURL(new RegExp(`/gallery\\.html#${design.id}$`));
   const drawings = [
     `The tiles of ${title}, with the lines on them`,
@@ -45,6 +49,7 @@ async function expectShown(page: Page, title: string): Promise<void> {
     await expect(picture).toHaveJSProperty('complete', true);
     expect(await picture.evaluate((img: HTMLImageElement) => img.naturalWidth), name).toBeGreaterThan(0);
   }
+  await expect(sheet(page).getByRole('heading')).toBeInViewport({ ratio: 0.99 });
 }
 
 test.describe('the list', () => {
@@ -91,7 +96,8 @@ test.describe('a design in large', () => {
     for (const close of [
       () => page.keyboard.press('Escape'),
       () => button(page, 'Close').click(),
-      () => page.mouse.click(720, 60),
+      () => page.mouse.click(30, 200),
+      () => page.mouse.click(720, 8),
       () => travel(page, -1),
     ]) {
       await photoOf(page, 'Hibiscus').click();
@@ -105,6 +111,29 @@ test.describe('a design in large', () => {
     expect(await page.evaluate(() => history.length)).toBe(steps + 1);
     await travel(page, 1);
     await expectShown(page, 'Hibiscus');
+  });
+
+  test('stays open after a click on it', async ({ page }) => {
+    await page.goto('gallery.html#hibiscus');
+    await shownPictures(page).last().click();
+    await sheet(page).getByRole('heading').click();
+    await sheet(page).click({ position: { x: 3, y: 100 } });
+    await expectShown(page, 'Hibiscus');
+  });
+
+  test('the list stays where it is behind it, and can be seen', async ({ page }) => {
+    await page.goto('gallery.html');
+    const photo = photoOf(page, 'Garden');
+    await photo.scrollIntoViewIfNeeded();
+    const before = await photo.boundingBox();
+    await photo.click();
+    await expectShown(page, 'Garden');
+    expect(await photo.boundingBox()).toEqual(before);
+    const alpha = await large(page).evaluate((dialog) =>
+      Number(/[\d.]+(?=\)$)/.exec(getComputedStyle(dialog).backgroundColor)?.[0]),
+    );
+    expect(alpha).toBeGreaterThan(0.5);
+    expect(alpha).toBeLessThan(0.95);
   });
 
   test('buttons and arrow keys go on, and stop at the ends', async ({ page }) => {
@@ -159,9 +188,9 @@ test.describe('a design in large', () => {
     await expectShown(page, 'Strata');
     await button(page, 'Next design').click();
     await expectShown(page, 'Pleiades');
-    await expect(large(page).getByRole('link')).toHaveCount(0);
+    await expect(sheet(page).getByRole('link')).toHaveCount(0);
     await button(page, 'Previous design').click();
-    await large(page).getByRole('link', { name: 'View in app' }).click();
+    await sheet(page).getByRole('link', { name: 'View in app' }).click();
     await expect(page).toHaveURL(/\/app\.html\?template=strata_colored&strips=true$/);
     await editor.canvas.locator('path[data-strip]').first().waitFor({ state: 'attached' });
   });
@@ -203,7 +232,7 @@ test.describe('a design in large', () => {
     await page.goto('changelog.html');
     await page.goto('gallery.html#strata');
     await expectShown(page, 'Strata');
-    await large(page).getByRole('link', { name: 'View in app' }).click();
+    await sheet(page).getByRole('link', { name: 'View in app' }).click();
     await expect(page).toHaveURL(/\/app\.html/);
     await travel(page, -1);
     await expectShown(page, 'Strata');
@@ -231,9 +260,12 @@ test.describe('a design in large', () => {
   for (const [width, height] of [
     [1440, 900],
     [768, 1024],
+    [667, 375],
     [375, 667],
   ] as const) {
-    test(`every picture fits into ${width} × ${height} px, and is no larger than it is`, async ({ page }) => {
+    test(`every picture fits into ${width} × ${height} px with its name right below, and is no larger than it is`, async ({
+      page,
+    }) => {
       await page.setViewportSize({ width, height });
       await page.goto('gallery.html');
       await photoOf(page, FIRST).click();
@@ -258,6 +290,25 @@ test.describe('a design in large', () => {
           expect(bottom, title).toBeLessThanOrEqual(row.y + row.height);
           expect(Math.min(right - left, bottom - top), title).toBeGreaterThan(120);
           expect(zoom, title).toBeLessThanOrEqual(1.001);
+        }
+        const name = await sheet(page).getByRole('heading').boundingBox();
+        if (!name) throw new Error('Not on the screen');
+        const end = Math.max(...pictures.map(({ bottom }) => bottom));
+        expect(name.y, title).toBeGreaterThanOrEqual(end);
+        expect(name.y - end, title).toBeLessThan(24);
+        const card = await sheet(page).boundingBox();
+        if (!card) throw new Error('Not on the screen');
+        expect(card.y, title).toBeGreaterThanOrEqual(0);
+        expect(card.y + card.height, title).toBeLessThanOrEqual(height);
+        for (const place of ['Close', 'Previous design', 'Next design']) {
+          const beside = await button(page, place).boundingBox();
+          if (!beside) throw new Error('Not on the screen');
+          const isApart =
+            beside.x >= card.x + card.width ||
+            beside.x + beside.width <= card.x ||
+            beside.y >= card.y + card.height ||
+            beside.y + beside.height <= card.y;
+          expect(isApart, `${place} next to ${title}`).toBe(true);
         }
         await page.keyboard.press('ArrowRight');
       }

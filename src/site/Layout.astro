@@ -13,9 +13,11 @@ interface Props {
   description: string;
   /** The address from the root, as in the list of pages. null if nobody should find or pass on this page. */
   address: string | null;
+  /** The page ends with a photo as wide as the window, so there is no room between that and the footer. */
+  endsWithPhoto?: boolean;
 }
 
-const { title, description, address } = Astro.props;
+const { title, description, address, endsWithPhoto = false } = Astro.props;
 const name = title === null ? 'Sliceform Studio' : `${title} – Sliceform Studio`;
 const onSite = (path: string) => new URL(path, Astro.site).href;
 ---
@@ -49,7 +51,7 @@ const onSite = (path: string) => new URL(path, Astro.site).href;
       Skip to the content
     </a>
     <TopBar address={address} />
-    <main id="content" class="flex-1">
+    <main id="content" class:list={['flex-1', !endsWithPhoto && 'pb-24']}>
       <slot />
     </main>
     <Footer />

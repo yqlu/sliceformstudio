@@ -2,7 +2,7 @@
 import Photo from '../Photo.astro';
 import { photo } from '../photos.ts';
 import type { Design } from './designs.ts';
-import { fileOf } from './drawings.ts';
+import { appAddress } from './drawings.ts';
 import { largePhoto, thumbnail } from './photos.ts';
 
 /** A design in the list. Without a script, its photo leads to the large one. */
@@ -38,8 +38,7 @@ const hasDiagrams = design.diagrams !== false;
   {
     hasDiagrams && (
       <a
-        data-app
-        href={`/app.html?template=${fileOf(design)}&strips=true`}
+        href={appAddress(design)}
         class="text-accent underline underline-offset-4 hover:text-accent-hover"
       >
         View in app<span class="sr-only">: {title}</span>

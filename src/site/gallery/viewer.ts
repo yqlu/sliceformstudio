@@ -1,12 +1,10 @@
 /**
- * Shows one design of the gallery as large as the window. The address says which one, as in gallery.html#medallion, so people
- * can pass it on, and Back closes it. The pictures are in a row that scrolls, so fingers and touchpads need no script.
+ * Shows one design of the gallery in front of the others. The address says which one, as in gallery.html#medallion, so people
+ * can pass it on, and Back closes it. The designs are in a row that scrolls, so fingers and touchpads need no script.
  */
 
 const dialog = only('#viewer', HTMLDialogElement);
-const title = only('#viewer-title', HTMLElement);
-const description = only('#viewer-description', HTMLElement);
-const app = only('#viewer-app', HTMLAnchorElement);
+const now = only('#viewer-now', HTMLElement);
 const row = only('#viewer-row', HTMLElement);
 const back = only('#viewer-back', HTMLButtonElement);
 const on = only('#viewer-on', HTMLButtonElement);
@@ -38,19 +36,21 @@ function follow(): void {
     return;
   }
   fillIn(next);
-  if (!dialog.open) dialog.showModal();
+  if (!dialog.open) {
+    const { style, clientWidth } = document.documentElement;
+    style.setProperty('--scroll-bar', `${innerWidth - clientWidth}px`);
+    dialog.showModal();
+  }
   bringIntoView();
 }
 
 /** Everything but the row. */
 function fillIn(next: number): void {
   shown = next;
-  const card = cards[next];
-  title.textContent = card?.querySelector('h3')?.textContent ?? '';
-  description.textContent = card?.querySelector('p')?.textContent ?? '';
-  const inApp = card?.querySelector<HTMLAnchorElement>('[data-app]');
-  app.hidden = !inApp;
-  if (inApp) app.href = inApp.href;
+  const title = places[next]?.querySelector('h2');
+  const description = places[next]?.querySelector('[data-description]');
+  dialog.setAttribute('aria-labelledby', title?.id ?? '');
+  now.textContent = `${title?.textContent}, ${description?.textContent}`;
   // A button that is really disabled would lose the keyboard.
   for (const [button, isAtEnd] of [
     [back, next === 0],
@@ -123,9 +123,9 @@ dialog.addEventListener('close', () => {
 back.addEventListener('click', () => go(-1));
 on.addEventListener('click', () => go(1));
 only('#viewer-close', HTMLButtonElement).addEventListener('click', () => dialog.close());
-// Next to the pictures
-row.addEventListener('click', ({ target }) => {
-  if (!(target instanceof HTMLImageElement)) dialog.close();
+// Beside the design
+dialog.addEventListener('click', ({ target }) => {
+  if (target instanceof Element && !target.closest('[data-sheet], button')) dialog.close();
 });
 // Not on the dialog, because nothing in it has the keyboard after a click on a picture.
 addEventListener('keydown', (event) => {

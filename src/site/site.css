@@ -8,7 +8,6 @@
 @source not "../pages/strips.astro";
 @source "../editor/frame/Logo.tsx";
 @source "../editor/ui/button.tsx";
-@source "../editor/ui/field.ts";
 
 @theme {
   /* These pages are read and not used, so their text is larger than in the app. */
@@ -35,6 +34,10 @@
   html {
     /* The bar at the top must not cover what a link leads to. */
     scroll-padding-top: calc(var(--spacing-bar) + 1rem);
+  }
+  /* What can be clicked in front of a photo. */
+  .on-dark:focus-visible {
+    outline-color: var(--color-on-photo);
   }
   body {
     background: var(--color-canvas);

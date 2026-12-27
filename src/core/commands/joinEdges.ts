@@ -1,9 +1,10 @@
 import { defined, err, ok, type TileId } from '../brand.ts';
 import { cropOf, cropStrands } from '../crop/crop.ts';
+import { ontoEdge } from '../geometry/fit.ts';
 import type { Polygon } from '../geometry/polygon.ts';
 import { lieOnEachOther, placeLine } from '../geometry/segment.ts';
 import { type Affine, apply, compose } from '../geometry/space.ts';
-import { cross, direction, dot, type Line, midpoint, norm, samePlace } from '../geometry/vector.ts';
+import { samePlace } from '../geometry/vector.ts';
 import type { Crop, Design, EdgeRef, Group, Join, MeasuredGroup } from '../model/design.ts';
 import { type DesignIndex, edgeInGroup, edgeOf, indexDesign } from '../model/designIndex.ts';
 import { shapeEdges } from '../model/shape.ts';
@@ -22,13 +23,14 @@ import {
 } from './edges.ts';
 import { mergeExactly } from './exactGroups.ts';
 import { singleTile } from './groups.ts';
+import { wouldOverlap } from './wouldOverlap.ts';
 
 type JoinEdges = Extract<Command, { kind: 'joinEdges' }>;
 
 /** Why two edges can't be joined. null if they can. */
 export function joinProblem(
   index: DesignIndex,
-  { fixed, moving }: Pick<JoinEdges, 'fixed' | 'moving'>,
+  { fixed, moving, mayOverlap = false }: Omit<JoinEdges, 'kind'>,
 ): CommandError | null {
   if (!hasEdge(index, fixed)) return { kind: 'notFound' };
   if ('def' in moving) {
@@ -36,7 +38,8 @@ export function joinProblem(
     if (index.partner(fixed)) return { kind: 'edgeAlreadyJoined' };
     const edge = defined(shapeEdges(index.def(moving.def).shape)[moving.edge], 'edge');
     if (!areEquallyLong(edgeOf(index, fixed), edge)) return { kind: 'edgeLengthMismatch' };
-    return wouldBeCroppedAndLinked(index, [index.tile(fixed.tile).group]) ? CROPPED_AND_LINKED : null;
+    if (wouldBeCroppedAndLinked(index, [index.tile(fixed.tile).group])) return { kind: 'croppedAndLinked' };
+    return !mayOverlap && wouldOverlap(index, fixed, moving) ? { kind: 'tilesWouldOverlap' } : null;
   }
   if (!hasEdge(index, moving)) return { kind: 'notFound' };
   if (sameEdge(fixed, moving)) return { kind: 'alreadyConnected' };
@@ -48,17 +51,19 @@ export function joinProblem(
     return { kind: 'alreadyConnected' };
   }
   if (!areEquallyLong(edgeOf(index, fixed), edgeOf(index, moving))) return { kind: 'edgeLengthMismatch' };
-  return !isSameGroup && wouldBeCroppedAndLinked(index, groups) ? CROPPED_AND_LINKED : null;
+  if (isSameGroup) return null;
+  if (wouldBeCroppedAndLinked(index, groups)) return { kind: 'croppedAndLinked' };
+  return !mayOverlap && wouldOverlap(index, fixed, moving) ? { kind: 'tilesWouldOverlap' } : null;
 }
-const CROPPED_AND_LINKED: CommandError = { kind: 'croppedAndLinked' };
 
 /**
  * Moves the moving edge's group until the two edges lie on each other, and merges it into the fixed edge's. Other edges
  * that end up in the same place are joined too, also if they were linked to each other.
  */
-export function joinEdges(design: Design, { fixed, moving }: JoinEdges, newId: () => string): Outcome {
+export function joinEdges(design: Design, command: JoinEdges, newId: () => string): Outcome {
+  const { fixed, moving } = command;
   const index = indexDesign(design);
-  const problem = joinProblem(index, { fixed, moving });
+  const problem = joinProblem(index, command);
   if (problem) return err(problem);
   const fixedGroup = index.tile(fixed.tile).group;
 
@@ -67,7 +72,8 @@ export function joinEdges(design: Design, { fixed, moving }: JoinEdges, newId: (
     const withCopy = { ...design, groups: [...design.groups, group] };
     const joined = joinEdges(
       withCopy,
-      { kind: 'joinEdges', fixed, moving: { tile, edge: moving.edge } },
+      // That was looked at just now.
+      { kind: 'joinEdges', fixed, moving: { tile, edge: moving.edge }, mayOverlap: true },
       newId,
     );
     // Nobody has seen strips of the copy that could be gone now.
@@ -187,24 +193,4 @@ function touchingPairs(fixed: readonly PlacedEdge[], moving: readonly PlacedEdge
     taken.add(match);
     return [{ a: edge.ref, b: match.ref }];
   });
-}
-
-/** Turns the moving edge to run against the fixed one, with their middles in the same place. */
-function ontoEdge(fixed: Line<'group'>, moving: Line<'group'>): Affine<'group', 'group'> {
-  const to = direction(fixed);
-  const from = direction(moving);
-  const lengths = norm(to) * norm(from);
-  // A side can be typed so short that both its ends are rounded to the same place. It has no direction then.
-  const cos = lengths === 0 ? -1 : -dot(from, to) / lengths;
-  const sin = lengths === 0 ? 0 : -cross(from, to) / lengths;
-  const target = midpoint(fixed);
-  const middle = midpoint(moving);
-  return {
-    a: cos,
-    b: sin,
-    c: -sin,
-    d: cos,
-    e: target.x - (cos * middle.x - sin * middle.y),
-    f: target.y - (sin * middle.x + cos * middle.y),
-  };
 }

@@ -47,7 +47,7 @@ function addCluster(design: Design, { first, more }: Cluster, newId: () => strin
     const added = defined(pick(next.palette, which), 'definition');
     if (!fixed) break;
     const moving = { def: added.id, edge: edgeIndex(edge, shapeEdges(added.shape).length) };
-    const result = run(next, { kind: 'joinEdges', fixed, moving }, newId);
+    const result = run(next, { kind: 'joinEdges', fixed, moving, mayOverlap: true }, newId);
     if (result.ok) next = result.value;
   }
   return next;
@@ -78,7 +78,7 @@ describe('joining two groups', () => {
         const fixed = pick(freeEdges(design, 0), onto);
         const moving = pick(freeEdges(design, 1), from);
         fc.pre(fixed !== undefined && moving !== undefined);
-        const joined = mustRun(design, { kind: 'joinEdges', fixed, moving }, newId);
+        const joined = mustRun(design, { kind: 'joinEdges', fixed, moving, mayOverlap: true }, newId);
         const index = indexDesign(joined);
         expect(joined.groups).toHaveLength(1);
         expect(tileIds(joined, 0)).toEqual([...tileIds(design, 0), ...tileIds(design, 1)]);
@@ -126,7 +126,7 @@ describe('joining two groups', () => {
           const fixed = pick(freeEdges(design, 0), onto);
           const moving = pick(freeEdges(design, 1), from);
           fc.pre(fixed !== undefined && moving !== undefined);
-          const command: Command = { kind: 'joinEdges', fixed, moving };
+          const command: Command = { kind: 'joinEdges', fixed, moving, mayOverlap: true };
           let elsewhere = design;
           design.groups.forEach((group, g) => {
             const toCanvas = defined(poses[g], 'pose');

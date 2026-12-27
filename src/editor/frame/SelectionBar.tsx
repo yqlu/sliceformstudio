@@ -12,11 +12,11 @@ import { fillAlike, fillGap } from '../actions/gaps.ts';
 import { breakPicked, switchShape } from '../actions/seams.ts';
 import { addToCanvas, copySelection, deleteSelection, selectNothing, turnRight } from '../actions/tiles.ts';
 import { endHighlight, highlight } from '../canvas/highlights.ts';
-import { isKeptApartByCrop, joinableEdges, type PickedEdge } from '../canvas/joinable.ts';
+import { type Fitting, type PickedEdge, useFitting, waitingEdge, whyNoneFits } from '../canvas/joinable.ts';
 import { sceneOf } from '../canvas/scene.ts';
 import { seamOf } from '../canvas/seams.ts';
 import { type SelectedGroup, selectedTiles, sharedDef } from '../canvas/selectedTiles.ts';
-import { selectionOf } from '../store/editorState.ts';
+import { type Switches, selectionOf } from '../store/editorState.ts';
 import { editorStore, useEditor } from '../store/editorStore.ts';
 import type { Selection } from '../store/mode.ts';
 import {
@@ -49,7 +49,8 @@ const NO_PART: Part = { label: null };
 export function SelectionBar() {
   const selection = useEditor(selectionOf);
   const { index } = useEditor(({ design }) => sceneOf(design));
-  const linking = useEditor(({ switches }) => switches.linking);
+  const switches = useEditor((state) => state.switches);
+  const fitting = useFitting(index, waitingEdge(selection), switches);
   const isEmpty = selection.kind === 'none';
   const look = 'pointer-events-auto flex min-w-0 rounded-control border border-line bg-popup column:mx-auto';
   return (
@@ -57,7 +58,7 @@ export function SelectionBar() {
       {/* What is behind the parts is the line between them, wherever that is. */}
       <div className={isEmpty ? undefined : 'flex min-w-0 flex-wrap gap-px rounded-l-control bg-line'}>
         <PartOfBar {...partForTiles(selection, index)} />
-        <PartOfBar {...partFor(selection, index, linking)} />
+        <PartOfBar {...partFor(selection, index, switches, fitting)} />
       </div>
       {!isEmpty && (
         <div className="flex items-center border-line border-l">
@@ -137,7 +138,7 @@ function Detach({ group, tiles = [] }: SelectedGroup) {
   );
 }
 
-function partFor(selection: Selection, index: DesignIndex, linking: boolean): Part {
+function partFor(selection: Selection, index: DesignIndex, switches: Switches, fitting: Fitting): Part {
   switch (selection.kind) {
     case 'none':
       return NO_PART;
@@ -174,10 +175,10 @@ function partFor(selection: Selection, index: DesignIndex, linking: boolean): Pa
       return {
         label: selection.onto
           ? 'Press Enter to join these two edges'
-          : nextStepFor(selection.edge, index, linking),
+          : nextStepFor(selection.edge, index, switches, fitting),
       };
     case 'paletteEdge':
-      return { label: nextStepFor(selection, index, linking) };
+      return { label: nextStepFor(selection, index, switches, fitting) };
     case 'gap': {
       const gap = gapAt(index, selection.edge);
       const alike = gap ? gapsLike(index, gap).length : 0;
@@ -224,11 +225,14 @@ function partFor(selection: Selection, index: DesignIndex, linking: boolean): Pa
   }
 }
 
-function nextStepFor(picked: PickedEdge, index: DesignIndex, linking: boolean): string {
-  if (joinableEdges(index, picked, linking).length > 0) return 'Pick one of the marked edges';
-  if (!isKeptApartByCrop(index, picked, linking)) return 'No compatible edge on the canvas found';
+function nextStepFor(picked: PickedEdge, index: DesignIndex, switches: Switches, fitting: Fitting): string {
+  if (fitting.joinable.length > 0) return 'Pick one of the marked edges';
+  if (!fitting.isComplete) return 'Looking for compatible edges…';
+  const why = whyNoneFits(fitting);
+  if (why === 'tilesWouldOverlap') return 'No edge found where tiles wouldn’t overlap';
+  if (why === null) return 'No compatible edge on the canvas found';
   const isCropped = 'tile' in picked && cropOf(index.tile(picked.tile).group) !== null;
-  return linking && isCropped
+  return switches.linking && isCropped
     ? 'This group is cropped, so its edges can’t be joined without moving tiles'
     : 'A group can’t be cropped and have edges joined without moving tiles';
 }

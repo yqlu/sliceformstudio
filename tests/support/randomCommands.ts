@@ -157,7 +157,7 @@ export function commandFrom(design: Design, { kind, n, flag, by }: Choice): Comm
       return { kind, group };
     case 'joinEdges': {
       const moving = flag ? { def, edge: edgeIndex(r, 4) } : real(edges, r, noEdge);
-      return { kind, fixed: real(edges, q, noEdge), moving };
+      return { kind, fixed: real(edges, q, noEdge), moving, mayOverlap: p % 2 === 0 };
     }
     case 'linkEdges':
       return { kind, link: { a: real(edges, q, noEdge), b: real(edges, r, noEdge) } };

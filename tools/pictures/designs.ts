@@ -4,10 +4,11 @@ import type { Command } from '../../src/core/commands/command.ts';
 import { executeAll } from '../../src/core/commands/execute.ts';
 import { openDesign } from '../../src/core/file/openDesign.ts';
 import { saveDesign } from '../../src/core/file/saveDesign.ts';
-import { identity } from '../../src/core/geometry/space.ts';
+import { identity, rotation } from '../../src/core/geometry/space.ts';
 import { type Design, EMPTY_DESIGN } from '../../src/core/model/design.ts';
 import { allTiles, indexDesign } from '../../src/core/model/designIndex.ts';
 import { changeTiles } from '../../src/core/model/group.ts';
+import { typedTileDef } from '../../src/core/typed/newTileDef.ts';
 
 // Designs for single pictures that would take many clicks to make.
 
@@ -92,4 +93,25 @@ export function fifthOfPenrose(): Design {
     palette: design.palette.map((def) => ({ ...def, motif: { kind: 'none' } })),
     groups: [changeTiles(defined(group, 'group'), (tiles) => tiles.filter(({ id }) => isInFifth.get(id)))],
   };
+}
+
+/**
+ * Three quarters of a ring, from five tiles that turn by 54 degrees each. Two of these make one and a half turns, and the
+ * second turn is a third of a tile further on than the first, so that both can be seen.
+ */
+export function threeQuartersOfRing(): Design {
+  // Edge 0 is at the inside of the ring, and the edges 1 and 3 are at the ends of a tile.
+  const typed = { lengths: '[1, 1.5, 1 + 3*cos(63), 1.5]', angles: '[117, 63, 63, 117]' };
+  const tile = typedTileDef(typed, newId);
+  if (!tile.ok) throw new Error(`The tile can’t be made: ${tile.error.kind}`);
+  const def = tile.value;
+  let design: Design = { ...EMPTY_DESIGN, palette: [def] };
+  // The open quarter is on the right.
+  design = changed(design, { kind: 'placeTile', def: def.id, at: rotation((-153 * Math.PI) / 180) });
+  for (let count = 1; count < 5; count++) {
+    const last = defined(design.groups[0]?.tiles.at(-1), 'last tile').id;
+    const fixed = { tile: last, edge: edgeIndex(1, 4) };
+    design = changed(design, { kind: 'joinEdges', fixed, moving: { def: def.id, edge: edgeIndex(3, 4) } });
+  }
+  return design;
 }

@@ -7,7 +7,7 @@ import { selectionOf, shownDesign } from '../../store/editorState.ts';
 import { NOTHING } from '../../store/mode.ts';
 import { highlight } from '../highlights.ts';
 import { joinEdges } from '../joinAndBreak.ts';
-import { DROP_REACH, joinableEdges, joinCommand, nearestEdge, waitingEdge } from '../joinable.ts';
+import { DROP_REACH, joinCommand, nearestJoinable, waitingEdge } from '../joinable.ts';
 import { setJustJoined } from '../justJoined.ts';
 import { liftGroup } from '../liftGroup.ts';
 import { sceneOf } from '../scene.ts';
@@ -51,9 +51,8 @@ export function joinByEdge(store: EditorStore, edge: EdgeRef, from: CanvasPointe
   const { select, switches, ...state } = store.getState();
   // One edge at a time.
   if (waitingEdge(selectionOf(state))) select(NOTHING);
-  const others = joinableEdges(index, edge, switches.linking).filter((other) => other.group !== group);
   const edgeNear = ({ at, precision, screenPx }: CanvasPointer) =>
-    nearestEdge(others, at, DROP_REACH[precision] * screenPx);
+    nearestJoinable(index, edge, switches, at, DROP_REACH[precision] * screenPx, group);
   const placeAt = movedWith(from, group);
   const moving = follow(store, edge.tile, group, placeAt);
   return {
@@ -68,7 +67,7 @@ export function joinByEdge(store: EditorStore, edge: EdgeRef, from: CanvasPointe
         return;
       }
       moving.cancel();
-      const join = joinCommand(fixed, edge, switches.linking);
+      const join = joinCommand(fixed, edge, switches);
       const move = { kind: 'transformGroup', group: group.id, toCanvas: placeAt(pointer) } as const;
       // From there it goes to the edge, or stays if joining doesn't move anything.
       if (joinEdges(store, join, switches.linking ? { after: move } : { start: move })) setJustJoined(edge);

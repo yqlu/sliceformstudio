@@ -195,7 +195,8 @@ describe('the result is measured, and the chosen edges are joined,', () => {
     const steps = add(add(three, [0, 0], 0, 2), [1, 1], 0, 3);
     const both: Design = { ...pair, groups: [...pair.groups, ...steps.groups] };
     expect(kinds(both)).toEqual(['exact', 'exact']);
-    const design = join(both, [0, 0, 0], [1, 2, 2]);
+    const [fixed, moving] = [edgeAt(both, [0, 0, 0]), edgeAt(both, [1, 2, 2])];
+    const design = mustRun(both, { kind: 'joinEdges', fixed, moving, mayOverlap: true }, newId);
     expect(kinds(design)).toEqual(['measured']);
     expect(joinsAt(design)).toEqual(
       ['[[0,3],[1,1],true]', '[[0,0],[4,2],true]', '[[2,0],[3,2],true]', '[[3,1],[4,3],true]'].sort(),

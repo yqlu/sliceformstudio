@@ -135,3 +135,5 @@ If you wish to contact me, email at: yqlu -at- sliceformstudio.com.
 ### License
 
 Distributed under the MIT License.
+
+The site contains code of npm packages, and most of their licenses ask that their text goes along with it. So `npm run build` writes `dist/licenses.txt`, with the licenses of exactly those packages that are in the site. The footer has a link to it, which leads nowhere with `npm run dev`. If a package comes without a license file, the build stops and says so. Then find its license, and put the text into `tools/licenses/<package>.txt`.

@@ -14,7 +14,7 @@ import { PAGES, TYPED_STRIPS } from './pages.ts';
  * room in the bar.
  */
 export function LoadedMenu({ trigger }: { readonly trigger: ReactElement }) {
-  const { linking } = useEditor((state) => state.switches);
+  const { linking, overlapping } = useEditor((state) => state.switches);
   const canClear = useEditor((state) => isPossible(clearCanvas, state));
   const appearance = useSyncExternalStore(onAppearance, appearanceNow);
   const { setSwitch } = editorStore.getState();
@@ -35,6 +35,13 @@ export function LoadedMenu({ trigger }: { readonly trigger: ReactElement }) {
             help="For designs that don’t lie flat, like cylinders and polyhedra"
           >
             Join edges without moving tiles
+          </MenuSwitch>
+          <MenuSwitch
+            isOn={overlapping}
+            onChange={(isOn) => setSwitch('overlapping', isOn)}
+            help="For designs that wind around more than once, like helices"
+          >
+            Let tiles overlap
           </MenuSwitch>
           <MenuLink href={TYPED_STRIPS.href}>{TYPED_STRIPS.name}</MenuLink>
         </MenuSection>

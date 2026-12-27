@@ -7,8 +7,23 @@ import type { EditorPage, Place } from '../../../tests/e2e/support/editorPage.ts
 import { LinesTool } from '../../../tests/e2e/support/linesTool.ts';
 import { switchTo } from '../../../tests/e2e/support/strips.ts';
 import { far, shifted } from '../../../tests/e2e/support/tileParts.ts';
-import { fifthOfPenrose, fileOf, rowsOfStars, siteDesign, withoutFillers } from '../designs.ts';
-import { aroundTiles, type Box, belowBar, boxOf, canvasAndPanel, type Scene } from '../scene.ts';
+import {
+  fifthOfPenrose,
+  fileOf,
+  rowsOfStars,
+  siteDesign,
+  threeQuartersOfRing,
+  withoutFillers,
+} from '../designs.ts';
+import {
+  aroundTiles,
+  type Box,
+  belowBar,
+  besideColumn,
+  boxOf,
+  canvasAndPanel,
+  type Scene,
+} from '../scene.ts';
 
 /** About as wide as text is on the page, so that hardly anything gets smaller. The palette is still beside the canvas. */
 const WINDOW = { width: 780, height: 560 };
@@ -232,6 +247,50 @@ export const SCENES: readonly Scene[] = [
       await hand.drag(from, turned(shifted(to, toCenter), center, 3), 0.9);
       await hand.moveTo(shifted(middle, { x: 200, y: 180 }), 0.5);
       await hand.wait(1);
+    },
+  },
+  {
+    name: 'docs/overlapping',
+    window: { width: 980, height: 500 },
+    before: async (editor) => {
+      await editor.openText(fileOf(threeQuartersOfRing()), 'ring');
+      await zoomOnMiddle(editor, 400);
+      const { middle } = await editor.canvasBox();
+      const { middle: now } = await editor.bounds();
+      const free = shifted(middle, { x: 300, y: 180 });
+      await editor.drag(free, shifted(free, { x: middle.x - 190 - now.x, y: middle.y - now.y }));
+      await moveAway(editor);
+    },
+    part: besideColumn,
+    clip: async (hand, editor) => {
+      const { middle } = await editor.canvasBox();
+      // Between the ring and the menu.
+      const free = shifted(middle, { x: -25, y: 185 });
+      await hand.moveTo(free, 0);
+      await hand.click(editor.button('More options'), 0.9);
+      await hand.wait(0.2);
+      await hand.click(editor.page.getByRole('menuitemcheckbox', { name: 'Let tiles overlap' }), 0.5);
+      await hand.wait(0.5);
+      await hand.click(free, 0.6);
+      // The third of the five tiles is opposite the open quarter.
+      const { middle: handle } = await editor.tile(0, 2);
+      await hand.click(handle, 0.6);
+      await hand.click(editor.button('Copy'), 0.6);
+      const copy = await editor.tile(1, 2);
+      await hand.drag(copy.middle, shifted(copy.middle, { x: 360 }), 1);
+      const [end, start] = [(await editor.tile(0, 4)).edges[1], (await editor.tile(1, 0)).edges[3]];
+      if (!end || !start) throw new Error('An end is missing');
+      await hand.wait(0.2);
+      await hand.drag(start, end, 1.4);
+      await hand.moveTo(shifted(middle, { x: 60, y: 60 }), 0.6);
+      await hand.wait(0.6);
+      // All of it is one group now.
+      const { middle: held } = await editor.tile(0, 2);
+      await hand.drag(held, shifted(held, { x: 190 }), 1);
+      await hand.wait(0.4);
+      // Without the blue, the second turn is easier to tell from the first.
+      await hand.click(shifted(middle, { x: 300, y: 120 }), 0.6);
+      await hand.wait(1.2);
     },
   },
   {

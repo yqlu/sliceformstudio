@@ -287,4 +287,4 @@ function keepPanel(panel: Panel | null, { palette }: Design): Panel | null {
   }
 }
 
-const DEFAULT_SWITCHES: Switches = { linking: false };
+const DEFAULT_SWITCHES: Switches = { linking: false, overlapping: false };

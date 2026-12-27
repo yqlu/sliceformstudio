@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { DECAGON, designText, place, SQUARE, squares } from './support/designs.ts';
 import type { EditorPage, Place } from './support/editorPage.ts';
 import { expect, test } from './support/test.ts';
@@ -178,6 +179,32 @@ test('“Detach” shows the border first, and what comes off in one piece stays
   await editor.button('Undo').click();
   await expect.poll(() => sizes(editor)).toEqual([16]);
   await expect(editor.button('Undo')).toBeDisabled();
+});
+
+test('a tile from the middle lies on its neighbors once it is off, and still finds its place again', async ({
+  editor,
+  page,
+}) => {
+  await editor.openText(readFileSync('static/slfm_files/starter/812filler.slfm', 'utf8'));
+  const bowTie = (await editor.groups()).flat().find(({ vertices }) => vertices.length === 6);
+  if (!bowTie) throw new Error('There is no bow tie');
+  const { middle: center } = await editor.bounds();
+  await click(editor, bowTie.middle);
+  await editor.button('Detach this tile').click();
+  await expect.poll(() => sizes(editor)).toEqual([1, 12]);
+  // Of all edges that are as long, only those around the gap are left, because elsewhere tiles would overlap.
+  await editor.canvas.focus();
+  await page.keyboard.press('e');
+  await expect(bar(editor)).toContainText('Pick one of the marked edges');
+  await page.keyboard.press('ArrowRight');
+  await expect(bar(editor)).toContainText('Press Enter to join these two edges');
+  await page.keyboard.press('Enter');
+  await expect.poll(() => sizes(editor)).toEqual([13]);
+  // The others have moved too when it came off.
+  const { middle: now } = await editor.bounds();
+  const place = shifted(bowTie.middle, { x: now.x - center.x, y: now.y - center.y });
+  const back = (await editor.groups()).flat().filter(({ vertices }) => vertices.length === 6);
+  expect(Math.min(...back.map(({ middle }) => far(middle, place)))).toBeLessThan(0.5);
 });
 
 test('tiles that don’t touch come off one by one', async ({ editor }) => {

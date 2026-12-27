@@ -7,7 +7,7 @@ import type { TileDef } from '../../core/model/tile.ts';
 import type { Follower } from '../canvas/followPress.ts';
 import { highlight } from '../canvas/highlights.ts';
 import { joinEdges } from '../canvas/joinAndBreak.ts';
-import { DROP_REACH, joinableEdges, nearestEdge } from '../canvas/joinable.ts';
+import { DROP_REACH, joinCommand, nearestJoinable } from '../canvas/joinable.ts';
 import { setJustJoined } from '../canvas/justJoined.ts';
 import { precisionOf } from '../canvas/precision.ts';
 import type { Viewport } from '../canvas/Viewport.ts';
@@ -24,11 +24,17 @@ export function dragFromCard(def: TileDef, edge: EdgeIndex | null, viewport: Vie
       ? { x: 0, y: 0 }
       : apply(turnOf(def), midpoint(defined(shapeEdges(def.shape)[edge], 'edge')));
   const picked = edge === null ? null : { def: def.id, edge };
-  const joinable = picked ? joinableEdges(indexDesign(design), picked, switches.linking) : [];
+  const index = indexDesign(design);
 
   const edgeNear = (event: PointerEvent) =>
-    viewport.isInside(event)
-      ? nearestEdge(joinable, viewport.toCanvas(event), DROP_REACH[precisionOf(event)] / viewport.zoom)
+    picked && viewport.isInside(event)
+      ? nearestJoinable(
+          index,
+          picked,
+          switches,
+          viewport.toCanvas(event),
+          DROP_REACH[precisionOf(event)] / viewport.zoom,
+        )
       : null;
   const stop = () => {
     highlight(null);
@@ -56,7 +62,7 @@ export function dragFromCard(def: TileDef, edge: EdgeIndex | null, viewport: Vie
       } as const;
       const fixed = edgeNear(event);
       if (picked && fixed) {
-        const join = { kind: 'joinEdges', fixed, moving: picked } as const;
+        const join = joinCommand(fixed, picked, switches);
         if (joinEdges(editorStore, join, { start: place })) setJustJoined(fixed);
         return;
       }

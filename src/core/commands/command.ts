@@ -31,6 +31,8 @@ export type Command =
       readonly fixed: EdgeRef;
       /** From the palette: add a copy, already joined. */
       readonly moving: EdgeRef | { readonly def: TileDefId; readonly edge: EdgeIndex };
+      /** Otherwise it is refused if tiles of two exact groups would overlap. */
+      readonly mayOverlap?: boolean;
     }
   /** Glues two edges where they are. Nothing moves, and groups stay as they are. */
   | { readonly kind: 'linkEdges'; readonly link: Join }
@@ -61,7 +63,9 @@ export type CommandError = {
     /** Fewer than three corners for a crop, or all on one line. */
     | 'noCropArea'
     /** A group would have a crop that is on, and links. A crop is an outline on the flat drawing, and linked edges have none. */
-    | 'croppedAndLinked';
+    | 'croppedAndLinked'
+    /** Tiles of the two groups would cover a common area. */
+    | 'tilesWouldOverlap';
 };
 
 /** What joining two groups did to their crops, or to what can be seen, without anybody asking for it. */

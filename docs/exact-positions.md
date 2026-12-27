@@ -49,7 +49,7 @@ What this changes:
 
 ## Exact and measured groups
 
-A group is exact as a whole or not at all. If one tile has no exact shape, or tiles only nearly fit, the whole group is **measured**: its tiles have decimals and it lists its joins. Everything works for both kinds. `DesignIndex` hides the difference, so code that isn't about exactness never has to ask which one it is.
+A group is exact as a whole or not at all. If one tile has no exact shape, or tiles only nearly fit, the whole group is **measured**: its tiles have decimals and it lists its joins. Everything works for both kinds, but that tiles would overlap is only noticed between exact groups. `DesignIndex` hides the difference, so code that isn't about exactness never has to ask which one it is.
 
 Where groups lie on the canvas is always a decimal, because people put them there by hand. Only places within a group are exact.
 
@@ -74,6 +74,16 @@ Sizes that someone types for a new tile aren't corrected silently. If they type 
 ## What stays in decimals
 
 **Motifs aren't exact.** Their angles come from sliders and their control points are dragged. So strands, crossings, strips and crops are ordinary decimals, worked out from exact corners. All copies of a tile get their strands from the same calculation, so they always match. For these there are tolerances, and `tolerances.ts` says for each how far apart things really are in all designs.
+
+## Overlaps: what was tried
+
+The rules for tiles that would overlap are in `editor.md`. These other ways were tried or thought through, and are worse:
+
+- **Exact arithmetic.** It can tell whether two corners are in the same place, but on which side of a line a corner is needs decimals anyway. It isn't missed: between exact tiles, a shared area is either less than 0.0002 px wide or more than 0.5 px. So 1 px is safe.
+- **Clipper.** It gives an area, and a long sliver from rounding has a larger one than a small real overlap. What counts is how deep it is. But it is a good reference for tests.
+- **Testing single points beside each edge.** That missed overlaps in about 1 of 1,000 awkward pairs.
+- **Measured groups with a wider tolerance.** With 1 px, about 4% of the larger pieces of real tilings couldn't go back to their place, because a small error in the angle becomes several px at the other end. Even with 5 px, a few couldn't. So measured groups aren't checked at all.
+- **A web worker.** It would copy the design and delay the marks, to save about 10 ms. For the rare groups with extremely long outlines, slices are enough.
 
 ## When you change something here
 

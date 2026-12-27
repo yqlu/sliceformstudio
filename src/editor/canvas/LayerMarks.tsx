@@ -19,7 +19,7 @@ import { editorStore, useEditor } from '../store/editorStore.ts';
 import { NOTHING, type Selection } from '../store/mode.ts';
 import { isInLayer, layerOfJoin, layerOfTile, layerPathIds, outlineInGroup } from './groupLayers.ts';
 import { type Highlight, useHighlight } from './highlights.ts';
-import { joinableEdges, type PickedEdge } from './joinable.ts';
+import { type PickedEdge, useFitting } from './joinable.ts';
 import { useMotion } from './motion.ts';
 import { sceneOf } from './scene.ts';
 import { seamOf } from './seams.ts';
@@ -505,9 +505,9 @@ const JoinableMarks = memo(function JoinableMarks({
   picked,
   ...place
 }: MarkProps & { readonly picked: PickedEdge }) {
-  const linking = useEditor((state) => state.switches.linking);
-  const edges = joinableEdges(place.index, picked, linking)
-    .filter(({ group }) => group.id === place.group)
+  const switches = useEditor((state) => state.switches);
+  const edges = useFitting(place.index, picked, switches)
+    .joinable.filter(({ group }) => group.id === place.group)
     .flatMap((here) => here.edges)
     .filter(({ ref }) => isHere(ref.tile, place));
   if (edges.length === 0) return null;

@@ -18,6 +18,7 @@ function crowded(): string {
     kind: 'joinEdges',
     fixed: edge(0, onto),
     moving: edge(tile, 0),
+    mayOverlap: true,
   });
   return designText([DECAGON], ...commands, join(1, 0), join(2, 1));
 }

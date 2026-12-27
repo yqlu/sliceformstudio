@@ -45,6 +45,10 @@ Other documents go deeper: `strip-drawing.md` for how strips are drawn, `paint-r
 ### Joining and breaking
 
 - The group of the edge that was picked first goes to the other one. With "Join edges without moving tiles", nothing moves, and the edges are only linked.
+- Two edges can be joined if they are equally long and no tile of one group would then overlap a tile of the other. Only such edges are marked, and a click on another one says why it can't be joined. Tiles overlap if a point of one is more than 1 px inside the other. What overlaps within a group already doesn't matter, and neither do other groups.
+- Overlaps are only looked for between exact groups. In measured ones, rounding errors add up to several px, and nobody could tell them from an overlap. There, only the length counts.
+- "Let tiles overlap" turns that off, for tilings that wind around more than once. Linking two edges never asks, because where linked tiles lie means nothing.
+- Edges are marked at once. Only between groups with extremely long outlines, they come bit by bit, the nearest ones first. A click or a drop never waits for that: whether two edges can be joined is known right away.
 - Tiles that snap together or apart move there in 250 ms, and so do groups that a key or a button turns. The design changes at once, and only the drawing is behind. So another press, undo or any other change ends the motion.
 - What was broken moves apart by a fifth of an edge, away from the edges that broke. That shows what is no longer joined. So it holds for a piece that is enclosed on all sides too, although no direction is better than another there. For example, a bow tie that is detached from the middle of a tiling jumps onto one of its neighbors.
 - Nothing moves like that for undo, for links, or if the system asks for less motion.
@@ -155,6 +159,7 @@ There is one store, in `src/editor/store`.
 - It is SVG. Tiles, edges and corners are found by geometry (`canvas/targets.ts`) and not by events of single shapes.
 - `canvas/PointerInput.ts` turns events into clicks and drags, and the tool of the mode says what they mean.
 - During a gesture, only a finished layer moves. The design changes once, at the end. With 1,160 tiles this moves at 60 frames per second, and it should stay like that.
+- `canvas/joinable.ts` finds the edges to mark, and `core/commands/wouldOverlap.ts` says whether tiles would overlap. It only looks at tiles along the outline of a group, finds those nearby in a grid, and works out each way that two shapes lie next to each other only once. With two groups of 1,160 tiles, that takes about 10 ms for all edges together.
 - Tiles that overlap are drawn in layers (`drawing/layers.ts`), and marks are drawn with the layer of their tile (`canvas/LayerMarks.tsx`).
 - `sceneOf` keeps what is where until the groups change. A new color makes a new design but no new scene.
 - In styles, give every width in an SVG a unit. Firefox ignores `calc()` without one.

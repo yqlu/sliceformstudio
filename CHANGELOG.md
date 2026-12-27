@@ -4,8 +4,6 @@
 - Added undo and redo
 - Added support for touch, small screens and the keyboard
 - Added dark mode support
-- The name of your design has more room in the top bar on tablets
-- “Save as” is in the menu beside “Save”, and “Save picture” is now “Download picture”
 - Saves your designs in the browser while you work
 - Adds support for representing exact tile lengths and angles to avoid rounding error in large tilings
 - Added ability to define a new tile from the gaps between tiles

@@ -30,8 +30,8 @@ Other documents go deeper: `strip-drawing.md` for how strips are drawn, `paint-r
    | 1280 px | "Sliceform Studio", and links to the other pages                                   |
 
 3. From 768 px on, a name of 23 letters fits, for fingers too. Whoever adds something to the bar measures that again.
-4. Buttons that are only an icon all have the same width. For fingers, that is a little less on phones than elsewhere, because the name needs the room.
-5. "Saved in this browser" is beside the name only where there is room for both, and otherwise below it. The name never moves because of it.
+4. New, Open and Save as icons have the same width as undo, redo and ⋮, so all are equally far apart. For fingers, that is a little less on phones than elsewhere, because the name needs the room.
+5. "Saved in this browser" is beside the name only where there is room for both, and otherwise below it. So a name of that length never moves because of it.
 6. "Save" is about the design that someone works on, and has the floppy disk. "Download" is about what is made of it: pictures and cutting templates.
 
 ### What covers what

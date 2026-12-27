@@ -94,6 +94,9 @@ test('what can’t be loaded is missing, the rest works, and the next click trie
   await page.keyboard.press('Escape');
   await editor.button('More options').click();
   await expect(page.getByRole('menuitem', { name: 'Clear the canvas' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await editor.button('More ways to save').click();
+  await expect(page.getByRole('menuitem')).toHaveText([/^Save as/]);
 });
 
 test.describe('if the messages themselves are missing', () => {

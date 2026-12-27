@@ -45,8 +45,7 @@ const Bar = () => (
     {/* A part of Save. In narrower windows, what it has is in the menu at the end. */}
     <BarMenu
       menu="saveAs"
-      look="icon"
-      aria-label="More ways to save"
+      name="More ways to save"
       className="max-w-6 rounded-l-none max-wide:hidden pointer-coarse:max-w-control"
     >
       <ChevronDown className="size-3" aria-hidden />
@@ -64,7 +63,7 @@ const Bar = () => (
         </a>
       ))}
     </nav>
-    <BarMenu menu="options" look="icon" aria-label="More options" className="max-w-bar-icon">
+    <BarMenu menu="options" name="More options" className="max-w-bar-icon">
       <EllipsisVertical className="size-icon" aria-hidden />
     </BarMenu>
   </div>
@@ -77,11 +76,15 @@ interface BarButtonProps {
 }
 
 /** An action important enough to have its name in the bar, if there is room. */
-const BarButton = ({ action, icon: Icon, className = '' }: BarButtonProps) => (
-  <Tooltip text={action.label} keys={keysLabel(action)}>
-    <Button look="quiet" onClick={action.run} className={`max-wide:w-bar-icon max-wide:px-0 ${className}`}>
-      <Icon className="size-icon" aria-hidden />
-      <span className="sr-only wide:not-sr-only">{action.label}</span>
-    </Button>
-  </Tooltip>
-);
+function BarButton({ action, icon: Icon, className = '' }: BarButtonProps) {
+  const keys = keysLabel(action);
+  return (
+    // Beside its name, a tooltip without a shortcut would say nothing new.
+    <Tooltip text={action.label} keys={keys} className={keys ? '' : 'wide:hidden'}>
+      <Button look="quiet" onClick={action.run} className={`max-wide:w-bar-icon max-wide:px-0 ${className}`}>
+        <Icon className="size-icon" aria-hidden />
+        <span className="sr-only wide:not-sr-only">{action.label}</span>
+      </Button>
+    </Tooltip>
+  );
+}

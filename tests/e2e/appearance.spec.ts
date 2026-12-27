@@ -252,7 +252,7 @@ test.describe('strips in dark mode', () => {
     await expectOutlines(editor, [YELLOW_IN_BLACK, 'rgb(70, 82, 101) in none']);
   });
 
-  test('are saved as in light mode, on white', async ({ editor, page }) => {
+  test('are downloaded as in light mode, on white', async ({ editor, page }) => {
     const saved = async (format: RegExp) => {
       await editor.button('Download picture').click();
       const dialog = page.getByRole('dialog', { name: 'Download picture' });

@@ -37,7 +37,7 @@ const close = () => editorStore.getState().showDialog(null);
 /** Drawing keeps the browser busy, so what the dialog says about it has to be on the screen before. */
 const nextPaint = () => new Promise<void>((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
 
-/** Saves what strip view shows as a picture. */
+/** Downloads what strip view shows as a picture. */
 export function PictureDialog() {
   const strips = stripViewOf(useEditor(shownDesign));
   const title = useEditor((state) => state.fileName);

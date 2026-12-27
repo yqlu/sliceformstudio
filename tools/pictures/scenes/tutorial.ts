@@ -17,9 +17,13 @@ const WIDTH = 704;
 /** Low, so that the tiles are small. The part has the palette, half of the canvas and the button that undoes. */
 const JOINING = { width: 1024, height: 500 };
 const LEFT = { x: 0, y: 0, width: WIDTH, height: JOINING.height };
-/** In these, the canvas has that width. */
-const CANVAS = { width: 200 + WIDTH, height: 500 };
+/** In this one, the canvas has that width. */
 const STRIPS = { width: 200 + WIDTH, height: 680 };
+/**
+ * The canvas with the bar above it. In a window of this width, the canvas begins right below the left edge of Save. In a narrower
+ * one, it would begin below Redo, and Undo would be outside of the picture. As high as pictures of that width are.
+ */
+const BELOW_SAVE = { canvas: { width: 1024, height: 585 }, strips: { width: 1024, height: 796 } };
 /** There is room for the panel next to the canvas. */
 const PATTERNS = { width: 1024, height: 720 };
 
@@ -66,7 +70,7 @@ export const SCENES: readonly Scene[] = [
   {
     name: 'tutorial/canvas',
     open,
-    window: CANVAS,
+    window: BELOW_SAVE.canvas,
     before: async (editor) => {
       await toFourColumns(editor);
       await editor.button('Zoom to fit').click();
@@ -120,7 +124,7 @@ export const SCENES: readonly Scene[] = [
   {
     name: 'tutorial/strips',
     open,
-    window: STRIPS,
+    window: BELOW_SAVE.strips,
     before: toStrips,
     part: besideColumn,
   },

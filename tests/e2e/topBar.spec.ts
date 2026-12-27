@@ -63,9 +63,11 @@ for (const [pointer, isTouch] of [
       for (const width of [390, 744, 768, 1023]) {
         await page.setViewportSize({ width, height: 800 });
         const middles: number[] = [];
+        const { width: ofMenu } = (await editor.button('More options').boundingBox()) ?? {};
         for (const name of ['New', 'Open', 'Save', 'Undo', 'Redo']) {
           const box = await editor.button(name).boundingBox();
           if (!box) throw new Error(`${name} isn't there`);
+          expect(box.width, `${name} at ${width} px`).toBe(ofMenu);
           middles.push(box.x + box.width / 2);
         }
         const [toOpen = 0, toSave = 0, toUndo = 0, toRedo = 0] = middles
@@ -106,6 +108,28 @@ test('each step adds something, and the menu has the rest', async ({ editor, pag
     }
     await page.keyboard.press('Escape');
     await expect(page.getByRole('menu')).toBeHidden();
+  }
+});
+
+test('a tooltip names what is only an icon, and doesn’t repeat what is there', async ({ editor, page }) => {
+  await editor.open('girih_ii');
+  const tooltip = (text: string) => page.locator('[data-base-ui-portal]').getByText(text, { exact: true });
+  for (const [width, button, isShown] of [
+    [1024, 'More ways to save', true],
+    [1024, 'More options', true],
+    [1024, 'New', false],
+    [1023, 'New', true],
+  ] as const) {
+    await page.setViewportSize({ width, height: 768 });
+    await page.mouse.move(600, 600);
+    await expect(tooltip(button)).toHaveCount(0);
+    await editor.button(button).hover();
+    if (isShown) await expect(tooltip(button), `${button} at ${width} px`).toBeVisible();
+    else {
+      // Longer than the others take.
+      await page.waitForTimeout(800);
+      await expect(tooltip(button), `${button} at ${width} px`).toBeHidden();
+    }
   }
 });
 

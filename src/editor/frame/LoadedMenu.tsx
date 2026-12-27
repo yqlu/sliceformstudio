@@ -15,11 +15,12 @@ export type BarMenuKind = 'saveAs' | 'options';
 
 interface LoadedMenuProps {
   readonly menu: BarMenuKind;
+  readonly name: string;
   readonly trigger: ReactElement;
 }
 
-export const LoadedMenu = ({ menu, trigger }: LoadedMenuProps) => (
-  <Menu align={menu === 'options' ? 'end' : 'start'} trigger={trigger}>
+export const LoadedMenu = ({ menu, name, trigger }: LoadedMenuProps) => (
+  <Menu align={menu === 'options' ? 'end' : 'start'} name={name} trigger={trigger}>
     {contentOf(menu)}
   </Menu>
 );

@@ -232,7 +232,7 @@ test.describe('pictures of strips', () => {
     expect(difference(png, await readPicture(drawn))).toBeLessThan(0.005);
   });
 
-  test('what is in view is saved as the canvas shows it', async ({ editor, page }) => {
+  test('what is in view is downloaded as the canvas shows it', async ({ editor, page }) => {
     // Then the canvas is as wide as the smallest picture, so that both have the same px.
     await page.setViewportSize({ width: 1000, height: 700 });
     await openStrips(editor, 'festival_colored');

@@ -237,7 +237,8 @@ export const SCENES: readonly Scene[] = [
   },
   {
     name: 'docs/overlapping',
-    window: { width: 980, height: 500 },
+    // The canvas begins right below the left edge of Save.
+    window: { width: 1024, height: 528 },
     before: async (editor) => {
       await editor.openText(fileOf(threeQuartersOfRing()), 'ring');
       await zoomOnMiddle(editor, 400);

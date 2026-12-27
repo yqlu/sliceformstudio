@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { MODES, type Mode } from '../../src/site/modes.ts';
+import { MODES, type Mode } from '../../src/editor/drawing/colorModes.ts';
 import { readPicture, shareOf } from './support/pictures.ts';
 import { expect, test } from './support/test.ts';
 
@@ -164,13 +164,28 @@ for (const mode of MODES) {
       });
     }
 
-    test('the drawings of the gallery and the docs follow the choice', async ({ page }) => {
-      await page.goto('/gallery.html#festival');
-      const tiles = page.getByAltText('The tiles of Festival, with the lines on them');
-      await expect.poll(() => share(tiles, TILE[mode])).toBeGreaterThan(0.1);
-      await page.goto('/docs.html');
-      const tiling = page.getByAltText('Hexagons, each with a motif');
-      await expect.poll(() => share(tiling, TILE[mode])).toBeGreaterThan(0.1);
+    // Playwright's browsers would also show a file in the right colors that asks for them itself, but Safari wouldn't.
+    test('all drawings follow the choice, and only the files for that are loaded', async ({ page }) => {
+      const asked = new Set<string>();
+      page.on('request', (request) => {
+        const { pathname } = new URL(request.url());
+        if (/^\/slfm_files\/.*\.svg$/.test(pathname)) asked.add(pathname);
+      });
+      for (const [address, name, count] of [
+        ['/', /^Thirteen tiles with twelve sides/, 3],
+        // It has loaded the ones next to it too.
+        ['/gallery.html#festival', 'The tiles of Festival, with the lines on them', 6],
+        ['/docs.html', 'Hexagons, each with a motif', 3],
+      ] as const) {
+        asked.clear();
+        await page.goto(address);
+        const drawing = page.getByAltText(name).filter({ visible: true });
+        await expect(drawing).toHaveCount(1);
+        await drawing.scrollIntoViewIfNeeded();
+        await expect.poll(() => share(drawing, TILE[mode]), address).toBeGreaterThan(0.1);
+        await expect.poll(() => asked.size, address).toBeGreaterThanOrEqual(count);
+        expect([...asked].filter((file) => file.endsWith('-dark.svg') !== (mode === 'dark'))).toEqual([]);
+      }
       // This one is a drawing on paper.
       const strips = page.getByRole('img', { name: /^Two long strips/ });
       expect(await share(strips, CANVAS.light)).toBeGreaterThan(0.5);

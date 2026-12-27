@@ -1,12 +1,14 @@
 import { X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import type { Design } from '../../core/model/design.ts';
+import type { Mode } from '../drawing/colorModes.ts';
 import { editorStore, useEditor } from '../store/editorStore.ts';
 import { CANNOT_KEEP } from '../text/messages.ts';
 import { timeAgo } from '../text/time.ts';
 import { Button } from '../ui/button.tsx';
 import { IconButton } from '../ui/icon-button.tsx';
 import { claimedDesigns } from './claims.ts';
-import { DESIGN_GRID, DesignButton } from './DesignButton.tsx';
+import { DESIGN_GRID, DesignButton, type DesignPictures } from './DesignButton.tsx';
 import { bringBack, type KeptDesign, keptDesigns, removeKept } from './keptDesigns.ts';
 import { openKept } from './openKept.ts';
 import { pictureOf } from './picture.ts';
@@ -40,7 +42,7 @@ interface KeptCardProps {
 function KeptCard({ kept, isElsewhere }: KeptCardProps) {
   const [isRemoved, setRemoved] = useState(false);
   const card = useRef<HTMLLIElement>(null);
-  const picture = usePicture(kept);
+  const pictures = usePictures(kept);
   const change = (remove: boolean) => {
     if (remove) removeKept(kept.id);
     else if (!bringBack(kept)) return editorStore.getState().say(CANNOT_KEEP, 'error');
@@ -59,7 +61,7 @@ function KeptCard({ kept, isElsewhere }: KeptCardProps) {
           <DesignButton
             name={kept.name}
             about={isElsewhere ? 'Open in another tab' : timeAgo(kept.changedAt)}
-            picture={picture}
+            pictures={pictures}
             onClick={() => void openKept(kept)}
           />
           {isElsewhere === false && (
@@ -74,17 +76,23 @@ function KeptCard({ kept, isElsewhere }: KeptCardProps) {
 }
 
 /** Drawn from the design, so that nothing but the design has to be stored. */
-function usePicture({ text }: KeptDesign): string | null {
-  const [picture, setPicture] = useState<string | null>(null);
+function usePictures({ text }: KeptDesign): DesignPictures | null {
+  const [pictures, setPictures] = useState<DesignPictures | null>(null);
   useEffect(() => {
     let isGone = false;
     void openText(text).then((opened) => {
-      const svg = !isGone && opened?.ok ? pictureOf(opened.value) : null;
-      if (svg) setPicture(`data:image/svg+xml,${encodeURIComponent(svg)}`);
+      if (isGone || !opened?.ok) return;
+      const [light, dark] = [addressOf(opened.value, 'light'), addressOf(opened.value, 'dark')];
+      if (light && dark) setPictures({ light, dark });
     });
     return () => {
       isGone = true;
     };
   }, [text]);
-  return picture;
+  return pictures;
+}
+
+function addressOf(design: Design, mode: Mode): string | null {
+  const svg = pictureOf(design, mode);
+  return svg && `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }

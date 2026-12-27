@@ -1,3 +1,5 @@
+import { type Mode, nameIn } from '../drawing/colorModes.ts';
+
 export interface Starter {
   readonly name: string;
   /** In static/slfm_files/starter, without the ending. */
@@ -58,6 +60,8 @@ export const STARTER_CATEGORIES: readonly StarterCategory[] = [
   },
 ];
 
-/** The design itself, and a picture of it that is made from it when the site is built. */
-export const starterUrl = ({ file }: Pick<Starter, 'file'>, ending: 'slfm' | 'svg'): string =>
-  `slfm_files/starter/${file}.${ending}`;
+export const starterUrl = ({ file }: Pick<Starter, 'file'>): string => `slfm_files/starter/${file}.slfm`;
+
+/** Of a picture that is made from the design when the site is built. */
+export const starterPictureUrl = ({ file }: Pick<Starter, 'file'>, mode: Mode): string =>
+  `slfm_files/starter/${nameIn(mode, file)}.svg`;

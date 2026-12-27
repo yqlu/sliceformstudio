@@ -1,5 +1,7 @@
 ---
+import { type Mode, nameIn } from '../editor/drawing/colorModes.ts';
 import { buttonStyle } from '../editor/ui/button.tsx';
+import Drawing from '../site/Drawing.astro';
 import About from '../site/home/About.astro';
 import Ending from '../site/home/Ending.astro';
 import Opening from '../site/home/Opening.astro';
@@ -9,19 +11,19 @@ import Layout from '../site/Layout.astro';
 
 const STEPS = [
   {
-    src: '/slfm_files/home/cathedral-tiling.svg',
+    step: 'tiling',
     alt: 'Thirteen tiles with twelve sides, joined at their edges, and a dashed line around the part that will be used',
     title: 'Pick a base tiling',
     text: 'Select your set of tiles from over fifteen presets.',
   },
   {
-    src: '/slfm_files/home/cathedral-motifs.svg',
+    step: 'motifs',
     alt: 'The same tiles, with curved lines that form a flower in each, up to the dashed line',
     title: 'Inscribe patterns',
     text: 'Generate traditional motifs for each tile, or design your own.',
   },
   {
-    src: '/slfm_files/home/cathedral-strips.svg',
+    step: 'strips',
     alt: 'What was inside the dashed line, as red, purple and turquoise strips that go over and under each other',
     title: 'Trace and color strips',
     text: 'Automatically convert your tiles to a set of strips and add some color.',
@@ -71,15 +73,13 @@ const start = buttonStyle({
     <h2 class={title}>The Workflow</h2>
     <ol class="mt-6 grid gap-8 min-[36rem]:grid-cols-3 column:mt-10">
       {
-        STEPS.map(({ src, alt, title: name, text }) => (
+        STEPS.map(({ step, alt, title: name, text }) => (
           <li class="grid grid-cols-[2fr_3fr] items-center gap-4 min-[36rem]:block">
-            <img
-              src={src}
+            <Drawing
+              src={(mode: Mode) => `/slfm_files/home/cathedral-${nameIn(mode, step)}.svg`}
               alt={alt}
-              width="400"
-              height="368"
-              loading="lazy"
-              decoding="async"
+              width={400}
+              height={368}
               class="aspect-12/11 w-full object-contain"
             />
             <div>

@@ -1,5 +1,6 @@
 ---
-import { STARTER_CATEGORIES, starterUrl } from '../../editor/files/starters.ts';
+import { STARTER_CATEGORIES, starterPictureUrl } from '../../editor/files/starters.ts';
+import Drawing from '../Drawing.astro';
 
 /** One of the tilings that a design can start with, called as in the app. More about its name can follow. */
 interface Props {
@@ -13,14 +14,12 @@ if (!tiling) throw new Error(`There is no tiling ${file}`);
 ---
 
 <figure>
-  <img
-    src={`/${starterUrl(tiling, 'svg')}`}
+  <Drawing
+    src={(mode) => `/${starterPictureUrl(tiling, mode)}`}
     alt={`${tiling.name}, each with a motif`}
-    width="200"
-    height="150"
-    loading="lazy"
-    decoding="async"
-    class="mx-auto block aspect-4/3 h-auto w-50 max-w-full object-contain"
+    width={200}
+    height={150}
+    class="mx-auto aspect-4/3 h-auto w-50 max-w-full object-contain"
   />
   <figcaption>{tiling.name}<slot /></figcaption>
 </figure>

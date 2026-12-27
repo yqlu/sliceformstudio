@@ -77,14 +77,18 @@ test('the pictures are drawings of the designs, and only come when someone sees 
   const dialog = page.getByRole('dialog', { name: 'New design' });
   await dialog.getByRole('button', { name: 'Girih tiles' }).scrollIntoViewIfNeeded();
   const sizes = () =>
-    dialog.locator('img').evaluateAll((images) =>
-      images.map((image) => {
-        if (!(image instanceof HTMLImageElement)) throw new Error('Not an image');
-        return image.complete ? image.naturalWidth : 0;
-      }),
-    );
+    dialog
+      .locator('img')
+      .filter({ visible: true })
+      .evaluateAll((images) =>
+        images.map((image) => {
+          if (!(image instanceof HTMLImageElement)) throw new Error('Not an image');
+          return image.complete ? image.naturalWidth : 0;
+        }),
+      );
   await expect.poll(async () => (await sizes()).every((width) => width > 50)).toBe(true);
   expect(await sizes()).toHaveLength(19);
+  // Those for dark mode don't come.
   expect(new Set(pictures).size).toBe(19);
 });
 

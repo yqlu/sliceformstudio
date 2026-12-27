@@ -6,6 +6,7 @@ import { shapeVertices } from '../../core/model/shape.ts';
 import { isDrawn } from '../../core/model/tile.ts';
 import { strandsIn } from '../../core/pattern/strandsIn.ts';
 import { boxAround } from '../drawing/box.ts';
+import type { Mode } from '../drawing/colorModes.ts';
 import { colorStyle } from '../drawing/fileColors.ts';
 import { layersOf } from '../drawing/layers.ts';
 import { matrix, polygonPath, strandsPath } from '../drawing/paths.ts';
@@ -20,7 +21,7 @@ const LINE = 'vector-effect="non-scaling-stroke"';
  * A design as an SVG file: outlines and strands as on the canvas, but no marks for joined edges. null if there is nothing
  * on the canvas.
  */
-export function pictureOf(design: Design): string | null {
+export function pictureOf(design: Design, mode: Mode): string | null {
   // indexDesign keeps the last few for the design at hand and its previews.
   const index = new DesignIndex(design);
   const tiles = allTiles(index);
@@ -70,7 +71,7 @@ export function pictureOf(design: Design): string | null {
 <use href="#t${number}" stroke="var(--edge-free)" stroke-width="${edgeWidth}"/>`;
   };
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox.join(' ')}" fill="none" stroke-linejoin="round">
-${colorStyle(['tile', 'tile-inferred', 'strand', 'edge-free'])}
+${colorStyle(['tile', 'tile-inferred', 'strand', 'edge-free'], mode)}
 <defs>${[...definitions, ...numbers.map(outlineOf)].join('')}</defs>
 ${numbers.map(layer).join('\n')}
 </svg>`;

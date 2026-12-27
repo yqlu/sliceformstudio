@@ -8,6 +8,7 @@
 @source not "../pages/strips.astro";
 @source "../editor/frame/Logo.tsx";
 @source "../editor/ui/button.tsx";
+@source "../editor/drawing/colorModes.ts";
 
 @theme {
   /* These pages are read and not used, so their text is larger than in the app. */

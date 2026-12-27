@@ -168,7 +168,7 @@ for (const [system, chosen] of [
       }
       await editor.open();
       // In a file of its own
-      const picture = editor.button('Squares').locator('img');
+      const picture = editor.button('Squares').locator('img').filter({ visible: true });
       const tiles = async () => shareWith(await readPicture(await picture.screenshot()), TILE[chosen]);
       await expect.poll(tiles).toBeGreaterThan(0.2);
       await choose(editor, 'Same as system');
@@ -186,7 +186,10 @@ test('designs in the storage of the browser have pictures in both modes', async 
     localStorage.setItem('sliceform-studio/design/old', `${JSON.stringify(about)}\n${text}`);
   }, corpusText('starter/squares'));
   await page.reload();
-  const picture = page.getByRole('button', { name: /^before/ }).locator('img');
+  const picture = page
+    .getByRole('button', { name: /^before/ })
+    .locator('img')
+    .filter({ visible: true });
   const tiles = async (mode: keyof typeof TILE) =>
     shareWith(await readPicture(await picture.screenshot()), TILE[mode]);
   await expect.poll(() => tiles('light')).toBeGreaterThan(0.2);
@@ -284,7 +287,7 @@ test.describe('in a browser that doesn’t know light-dark()', () => {
   test.use({ colorScheme: 'dark' });
   test.beforeEach(async ({ context }) => {
     // For these browsers it is just a word.
-    await context.route(/\.(css|svg)$/, async (route) => {
+    await context.route(/\.css$/, async (route) => {
       const response = await route.fetch();
       await route.fulfill({ response, body: (await response.text()).replaceAll('light-dark(', 'unknown(') });
     });
@@ -317,7 +320,9 @@ test.describe('in a browser that doesn’t know light-dark()', () => {
 
   test('so have the pages and their pictures', async ({ page }) => {
     await page.goto('/gallery.html#festival');
-    const drawing = page.getByAltText('The tiles of Festival, with the lines on them');
+    const drawing = page
+      .getByAltText('The tiles of Festival, with the lines on them')
+      .filter({ visible: true });
     const tiles = async () => shareWith(await readPicture(await drawing.screenshot()), TILE.light);
     await expect.poll(tiles).toBeGreaterThan(0.1);
     await page.goto('/docs.html');

@@ -11,7 +11,7 @@ import { type Browser, chromium } from '@playwright/test';
 import { dev } from 'astro';
 import sharp from 'sharp';
 import { DOUBLE_CLICK } from '../../src/editor/canvas/PointerInput.ts';
-import { MODES, type Mode, nameIn } from '../../src/site/modes.ts';
+import { MODES, type Mode, nameIn } from '../../src/editor/drawing/colorModes.ts';
 import { EditorPage } from '../../tests/e2e/support/editorPage.ts';
 import { film } from './film.ts';
 import { Hand, nextPicture, showMouse, snapByPictures, waitForPictures } from './hand.ts';

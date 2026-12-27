@@ -1,0 +1,29 @@
+---
+import { MODES, type Mode, SHOWN_IN } from '../editor/drawing/colorModes.ts';
+
+/** A drawing that is made from a design, in light or in dark mode, as the page is. */
+interface Props {
+  /** Its address in a mode. */
+  src: (mode: Mode) => string;
+  alt: string;
+  width: number;
+  height: number;
+  class: string;
+}
+
+const { src, alt, width, height, class: className } = Astro.props;
+---
+
+{
+  MODES.map((mode) => (
+    <img
+      src={src(mode)}
+      alt={alt}
+      width={width}
+      height={height}
+      loading="lazy"
+      decoding="async"
+      class:list={[SHOWN_IN[mode], className]}
+    />
+  ))
+}

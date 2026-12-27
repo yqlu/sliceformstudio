@@ -16,7 +16,7 @@ test('work goes on after a reload, one click away', async ({ editor, page }) => 
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Pick up where you left off' })).toBeVisible();
   const card = page.getByRole('button', { name: /^my squares just now$/ });
-  await expect(card.locator('img')).toHaveAttribute('src', /^data:image\/svg/);
+  await expect(card.locator('img').filter({ visible: true })).toHaveAttribute('src', /^data:image\/svg/);
   await card.click();
   await expect(nameField(page)).toHaveValue('my squares');
   expect((await editor.groups()).flat()).toHaveLength(13);
@@ -36,7 +36,7 @@ test('a copy from the last days of the beta goes on with all that was in it', as
   }, text);
   await page.reload();
   const card = page.getByRole('button', { name: /^my rampart/ });
-  await expect(card.locator('img')).toHaveAttribute('src', /^data:image\/svg/);
+  await expect(card.locator('img').filter({ visible: true })).toHaveAttribute('src', /^data:image\/svg/);
   await card.click();
   await expect(nameField(page)).toHaveValue('my rampart');
   expect((await editor.groups()).flat()).toHaveLength(72);

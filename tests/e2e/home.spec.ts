@@ -79,6 +79,25 @@ for (const [width, height] of SIZES) {
   });
 }
 
+for (const [width, height] of [
+  [360, 800],
+  [430, 932],
+  [820, 1180],
+] as const) {
+  test(`the first screen has no large empty places at ${width} × ${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    const photo = await boxOf(page.getByAltText(FIRST_PHOTO));
+    const title = await boxOf(page.getByRole('heading', { level: 1 }));
+    const button = await boxOf(page.getByRole('link', { name: 'Get started' }).first());
+    const end = await topOf(page.locator('main > section').nth(1));
+    // Nebula ends at 88% of the width of its photo.
+    expect(title.y - (photo.y + 0.88 * photo.width)).toBeLessThan(90);
+    expect(end - (button.y + button.height)).toBeLessThan(90);
+    await expect(page.getByRole('heading', { name: 'Use Sliceform Studio to...' })).toBeInViewport();
+  });
+}
+
 test('photos stay where they are while the page moves over them', async ({ page }) => {
   await page.goto('/');
   for (const name of PIECES) {

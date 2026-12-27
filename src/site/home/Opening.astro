@@ -107,11 +107,11 @@ const [across, upright] = [photo('index/undergrowth'), photo('index/nebula')];
 
   @media screen and (max-aspect-ratio: 1/1) {
     .opening {
+      /* Only as high as the piece at its full width and the text need, however tall the screen is. */
+      --high: max(min(100svh - var(--spacing-bar), 79.5vw + 19rem), 17rem);
       /* The piece is 76% as wide as the photo, and 65.7% as high as that is wide. 12rem are for the text. */
       --wide: max(87vw, min(121vw, (0.84 * var(--high) - 12rem) / 0.657));
-      /* Where the piece begins. On tall phones that is lower, but never so low that the photo itself begins there. */
-      --free: calc(0.94 * var(--high) - 0.657 * var(--wide) - 12rem);
-      --begin: min(0.22 * var(--wide), max(0.07 * var(--high), 0.35 * var(--free)));
+      --begin: calc(0.07 * var(--high));
 
       background: var(--color-photo-navy);
     }

@@ -71,11 +71,22 @@ Try a new rule on every design in `tests/corpus`, and look for one that breaks i
 
 `tests/recordings` is what the app before the rebuild really did. That app isn't here any more, but in commit `8157b6c`, together with the script that recorded it (`npm run record`). "Comparing with the previous version" in the README says how to run it. Never change a recording to make a test pass. If something differs on purpose, the test says so, and `docs/legacy-findings.md` why.
 
+## What to document
+
+For every feature, consider both:
+
+- **For people who use the app:** the top entry of `CHANGELOG.md` and the docs (`src/site/docs`). The tutorial (`src/site/tutorial`) only if core functionality changes.
+- **For developers and agents:** the README, this file and `docs/`.
+
+In both, rather be brief than complete. Leave out:
+
+- Changes that are only about looks.
+- What people expect of any software, such as that undo takes back a change, that "Cancel" cancels, or that dark mode follows the system. Test it, but don't explain it.
+
 ## What changes together
 
 | If you change | Also change |
 |---|---|
-| Something that people notice | The docs (`src/site/docs`), the tutorial (`src/site/tutorial`) and the top entry of `CHANGELOG.md` |
 | How the app looks | `npm run pictures`, all of them, because a bar or an icon is in many. Those that stay the same come out as the same file. Look at the new ones: a scene can go wrong without an error |
 | What a file can contain, or what a motif draws | What `docs/file-format.md` says under "Changing the format", also about files that people have |
 | Which photos the site uses, or their crop | `npm run photos`, and commit `src/site/photos.json` |

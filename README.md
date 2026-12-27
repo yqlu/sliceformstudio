@@ -110,7 +110,7 @@ To add a design:
 4. Run `npm run photos`, and commit the new `src/site/photos.json`.
 5. Look at it at `/gallery.html#<id>`.
 
-For some designs, there is no better original than a picture in `photos/gallery-diagrams` that has the photo and drawings in one. Those photos are cut out of it. If you find one, put it into `photos/gallery` and change `photo` and `crop`.
+For some designs, the photo by itself is missing or not much larger than in the picture in `photos/gallery-diagrams`, which has the photo and drawings in one. Those photos are cut out of it. If you have a larger one, put it into `photos/gallery` and change `photo` and `crop`.
 
 #### Designs
 

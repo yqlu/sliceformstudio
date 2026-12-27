@@ -28,7 +28,7 @@ export interface Part {
 
 /**
  * The gallery of the old site had one picture for each design, with the photo at the left and the diagrams at the right. Where
- * nobody has the photo by itself in a better quality, it is cut out of that one. `end` is where it ends, in px from the left. Its
+ * the photo by itself isn't much larger or is missing, it is cut out of that one. `end` is where it ends, in px from the left. Its
  * white frame isn't equally wide everywhere.
  */
 const inOldPicture = (name: string, end: number): Pick<Design, 'photo' | 'crop'> => ({
@@ -60,7 +60,8 @@ export const CATEGORIES: readonly Category[] = [
         year: 2016,
         description: 'Decagons',
         shows: 'Two round sliceforms on white paper, a red and green one and behind it a red and blue one',
-        ...inOldPicture('wreath', 1021),
+        photo: 'gallery/wreath.jpg',
+        crop: { left: 29, top: 15, width: 2014, height: 1481 },
       },
       {
         id: 'pentille',
@@ -207,7 +208,8 @@ export const CATEGORIES: readonly Category[] = [
         year: 2016,
         description: '16-gons and octagons',
         shows: 'A square sliceform of red and yellow strips on a black ground between two hands',
-        ...inOldPicture('fireworks', 979),
+        photo: 'gallery/fireworks.jpg',
+        crop: { left: 259, top: 201, width: 3237, height: 2485 },
       },
       {
         id: 'fireworks_ii',
@@ -215,7 +217,8 @@ export const CATEGORIES: readonly Category[] = [
         year: 2016,
         description: '18-gons and 9-gons',
         shows: 'Seven large flowers of orange and pink strips on a black ground, joined to each other',
-        ...inOldPicture('fireworks_ii', 981),
+        photo: 'gallery/fireworks_ii.jpg',
+        crop: { left: 11, top: 12, width: 3906, height: 2992 },
       },
       {
         id: 'kaleidoscope',
@@ -223,7 +226,8 @@ export const CATEGORIES: readonly Category[] = [
         year: 2017,
         description: '12-gons, hexagons and squares',
         shows: 'Two hands that hold a round sliceform of dark blue strips with star-shaped openings',
-        ...inOldPicture('kaleidoscope', 993),
+        photo: 'gallery/kaleidoscope.jpg',
+        crop: { left: 37, top: 8, width: 3970, height: 3004 },
       },
       {
         id: 'vineyard',
@@ -249,7 +253,8 @@ export const CATEGORIES: readonly Category[] = [
         year: 2016,
         description: 'Altair tiles',
         shows: 'A square mesh of thin yellow strips on a black ground',
-        ...inOldPicture('altair', 840),
+        photo: 'gallery/altair.jpg',
+        crop: { left: 63, top: 12, width: 3290, height: 2951 },
       },
       {
         id: 'girih_i',
@@ -301,7 +306,8 @@ export const CATEGORIES: readonly Category[] = [
         year: 2015,
         description: '12-gons and triangles',
         shows: 'Seven rosettes of red and orange strips on dark crumpled paper, joined to each other',
-        ...inOldPicture('brimstone', 760),
+        photo: 'gallery/brimstone.jpg',
+        crop: { left: 107, top: 12, width: 2789, height: 2770 },
       },
       {
         id: 'strata',

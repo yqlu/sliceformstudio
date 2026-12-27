@@ -55,9 +55,9 @@ for (const [name, width, height] of [
       expect(right).toBeLessThanOrEqual((await editor.pencil(0).boundingBox())?.x ?? 0);
     });
 
-    test('the pages of the site are in the menu', async ({ editor, page }) => {
+    test('the pages of the site are behind the logo', async ({ editor, page }) => {
       await editor.open();
-      await editor.button('More options').tap();
+      await editor.button('Pages').tap();
       await expect(page.getByRole('menuitem', { name: 'Tutorial' })).toHaveAttribute('href', 'tutorial.html');
     });
   });

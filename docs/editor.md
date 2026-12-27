@@ -15,7 +15,24 @@ Other documents go deeper: `strip-drawing.md` for how strips are drawn, `paint-r
 - **Yellow** tiles are inferred. They have no motif that all copies share, so they shouldn't look like those that have one. It is the light yellow of the app from 2017, and a dark one in dark mode. When other tiles turn blue because they are selected, these turn a stronger yellow, as they did then: blue on yellow would be a dirty green. The outline and the handles of the group are blue for all of its tiles.
 - A motif looks the same everywhere: in the palette, on the canvas, in the panel, in previews and in every tool. Edges of tiles stand out and lie in front, and strands are lighter.
 - Strips are paper, so they have exactly the color that someone picked, in light and in dark mode. In dark mode, a strip that is about as dark as the canvas gets a light outline. That depends on its own color only, not on what is next to it. Light mode has no such rule.
-- Pictures that are saved and cutting templates don't depend on the mode.
+- Downloaded pictures and cutting templates don't depend on the mode.
+
+### The top bar
+
+1. Undo, redo, Tiles and Strips, the name of the design and the ⋮ menu are always in sight. Everything else folds into a menu before the name runs out of room.
+2. What folds depends only on the width of the window, and each step brings something back:
+
+   | From    | What comes into the bar                                                                   |
+   | ------- | ----------------------------------------------------------------------------------------- |
+   | Phones  | The pages of the site in a menu behind the logo, "File", and Tiles and Strips in a row below |
+   | 640 px  | Tiles and Strips                                                                          |
+   | 1024 px | New, Open and Save instead of "File". Save as is in a menu beside Save                    |
+   | 1280 px | "Sliceform Studio" as a link to the home page, and links to the other pages               |
+
+3. From 640 px on, a name of 23 letters fits, for fingers too. Whoever adds something to the bar measures that again.
+4. "Saved in this browser" is beside the name only where there is room for both, and otherwise below it. The name never moves because of it.
+5. The ⋮ menu is only about the editor, and has the same things in every window.
+6. "Save" is about the design that someone works on, and has the floppy disk. "Download" is about what is made of it: pictures and cutting templates.
 
 ### What covers what
 

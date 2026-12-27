@@ -3,7 +3,7 @@ import { useEditor } from '../store/editorStore.ts';
 import { stripViewOf } from '../tracing/stripView.ts';
 import { ColorList } from './ColorList.tsx';
 import { CropRow } from './CropRow.tsx';
-import { SavePicture } from './SavePicture.tsx';
+import { DownloadPicture } from './DownloadPicture.tsx';
 import { StripSettings } from './StripSettings.tsx';
 
 /** What the palette is for tiles: the colors to paint with, and how strips look. */
@@ -17,7 +17,7 @@ export function StripsColumn() {
       <ColorList view={view} />
       <CropRow design={view.design} count={view.strips.length} />
       <StripSettings settings={view.design.settings} />
-      <SavePicture view={view} />
+      <DownloadPicture view={view} />
     </section>
   );
 }

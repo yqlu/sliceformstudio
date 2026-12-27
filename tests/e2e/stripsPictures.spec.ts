@@ -170,12 +170,12 @@ async function zoomIn(editor: EditorPage): Promise<void> {
   }).toPass();
 }
 
-const dialogOf = ({ page }: EditorPage) => page.getByRole('dialog', { name: 'Save picture' });
+const dialogOf = ({ page }: EditorPage) => page.getByRole('dialog', { name: 'Download picture' });
 async function openDialog(editor: EditorPage): Promise<Locator> {
-  await editor.button('Save picture').click();
+  await editor.button('Download picture').click();
   return dialogOf(editor);
 }
-const saveIn = (dialog: Locator) => dialog.getByRole('button', { name: 'Save', exact: true });
+const saveIn = (dialog: Locator) => dialog.getByRole('button', { name: 'Download', exact: true });
 
 async function save(editor: EditorPage, format: string, part = 'The whole design') {
   const dialog = await openDialog(editor);
@@ -193,7 +193,7 @@ test.describe('pictures of strips', () => {
     const { name, bytes } = await save(editor, 'Medium PNG, 1600 × 1600 px');
     expect(name).toBe('festival_colored.png');
     await expect(dialogOf(editor)).toBeHidden();
-    await expect(editor.notice).toContainText('Saved as “festival_colored.png”.');
+    await expect(editor.notice).toContainText('Downloaded as “festival_colored.png”.');
 
     const picture = await readPicture(bytes);
     expect([picture.width, picture.height]).toEqual([1600, 1600]);
@@ -278,7 +278,7 @@ test.describe('pictures of strips', () => {
     await expect(dialog).toContainText('.svg');
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
-    await expect(editor.button('Save picture')).toBeFocused();
+    await expect(editor.button('Download picture')).toBeFocused();
 
     await openDialog(editor);
     await expect(dialog.getByRole('radio', { name: 'What is in view' })).toBeChecked();
@@ -302,19 +302,19 @@ test.describe('pictures of strips', () => {
     await name.fill('a/b: "ü" & 星.svg');
     const { name: file, bytes } = await pictureBy(page, () => name.press('Enter'));
     expect(file).toBe('a-b- -ü- & 星.svg');
-    await expect(editor.notice).toContainText('Saved as “a-b- -ü- & 星.svg”.');
+    await expect(editor.notice).toContainText('Downloaded as “a-b- -ü- & 星.svg”.');
     expect(bytes.toString('utf8')).toContain('<title>-Tom- &amp; Ünal 星</title>');
     expect((await readPicture(bytes)).width).toBeGreaterThan(300);
   });
 
   test('without strips there is nothing to save', async ({ editor, page }) => {
     await openStrips(editor, 'festival');
-    await expect(editor.button('Save picture')).toBeEnabled();
+    await expect(editor.button('Download picture')).toBeEnabled();
     await switchTo(page, 'Tiles');
     await editor.canvas.focus();
     await page.keyboard.press('n');
     await switchTo(page, 'Strips');
-    await expect(editor.button('Save picture')).toBeDisabled();
+    await expect(editor.button('Download picture')).toBeDisabled();
   });
 });
 
@@ -370,7 +370,7 @@ test.describe('while a picture is being drawn', () => {
     await expect(saveIn(dialog)).toBeDisabled();
     await goOn(editor);
     await expect(dialog).toBeHidden();
-    await expect(editor.notice).toContainText('Saved as “festival.png”.');
+    await expect(editor.notice).toContainText('Downloaded as “festival.png”.');
     expect(downloads).toBe(1);
   });
 

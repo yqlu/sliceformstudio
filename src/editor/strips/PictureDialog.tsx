@@ -92,11 +92,11 @@ export function PictureDialog() {
     const file = `${allowed}${ending}`;
     download(file, picture);
     close();
-    editorStore.getState().say(savedMessage('saved', file));
+    editorStore.getState().say(savedMessage('downloaded', file));
   };
   return (
     <Dialog
-      title="Save picture"
+      title="Download picture"
       size="wide"
       onClose={close}
       // On a phone, the keyboard would cover the choices.
@@ -122,7 +122,7 @@ export function PictureDialog() {
             disabled={progress === 'working'}
             focusableWhenDisabled
           >
-            Save
+            Download
           </Button>
         </>
       }

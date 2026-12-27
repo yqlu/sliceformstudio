@@ -80,7 +80,7 @@ test('the template of a color has its strips, says what they need, and becomes a
   const right = Math.max(...linesOf(file, 'outlines').flatMap((strip) => strip.map(({ to }) => to.x)));
   expect(((right - 5) / 90) * 25.4).toBeCloseTo(378.5, 1);
   await expect(dialog).toBeHidden();
-  await expect(editor.notice).toContainText('Saved as “festival_colored_yellow.svg”.');
+  await expect(editor.notice).toContainText('Downloaded as “festival_colored_yellow.svg”.');
 });
 
 test('the browser can read the file', async ({ editor, page }) => {
@@ -111,7 +111,7 @@ test('Enter in the name saves the file under that name', async ({ editor, page }
   await expect(dialog.getByText('Type a name for the file.')).toBeHidden();
   expect((await downloadBy(page, () => name.press('Enter'))).name).toBe('a-b.svg');
   await expect(dialog).toBeHidden();
-  await expect(editor.notice).toContainText('Saved as “a-b.svg”.');
+  await expect(editor.notice).toContainText('Downloaded as “a-b.svg”.');
   // The design is still there, and has its own name.
   await expect(editor.canvas.locator('path[data-strip]')).toHaveCount(50);
   await expect(page.getByRole('banner').getByRole('textbox')).toHaveValue('festival_colored');

@@ -44,7 +44,7 @@ test('typed lengths become a cutting template, and 1 is 1 mm', async ({ page }) 
   expect(placesOf(readTemplate(text), 'slits')).toEqual([[10]]);
   expect(placesOf(readTemplate(text), 'creases')).toEqual([[30.5]]);
   await expect(dialog).toBeHidden();
-  await expect(page.getByText('Saved as “strips.svg”.')).toBeVisible();
+  await expect(page.getByText('Downloaded as “strips.svg”.')).toBeVisible();
 });
 
 test('a mistake is named with its place, and there is no template until it is gone', async ({ page }) => {

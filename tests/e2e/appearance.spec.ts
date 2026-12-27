@@ -254,11 +254,11 @@ test.describe('strips in dark mode', () => {
 
   test('are saved as in light mode, on white', async ({ editor, page }) => {
     const saved = async (format: RegExp) => {
-      await editor.button('Save picture').click();
-      const dialog = page.getByRole('dialog', { name: 'Save picture' });
+      await editor.button('Download picture').click();
+      const dialog = page.getByRole('dialog', { name: 'Download picture' });
       await dialog.getByRole('radio', { name: format }).click();
       const { bytes } = await pictureBy(page, () =>
-        dialog.getByRole('button', { name: 'Save', exact: true }).click(),
+        dialog.getByRole('button', { name: 'Download', exact: true }).click(),
       );
       return bytes;
     };

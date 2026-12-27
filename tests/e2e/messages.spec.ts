@@ -44,7 +44,7 @@ test('an open menu is in front of a message', async ({ editor, page }) => {
   const message = editor.notice.getByRole('dialog');
   await expect(message).toContainText('Saved as');
   await editor.button('More options').click();
-  const item = page.getByRole('menuitem', { name: 'Save as' });
+  const item = page.getByRole('menuitemcheckbox', { name: 'Join edges without moving tiles' });
   await expect(item).toBeVisible();
   expect(await overlap(message, item)).toBe(true);
   // Fails if something else would get the click. The message goes away by itself, but not that soon.
@@ -81,7 +81,7 @@ for (const [width, height] of [
     await move(editor, 30);
     await expect(banner.getByText('Not saved')).toBeInViewport({ ratio: 1 });
     expect(await nameField(page).boundingBox()).toEqual(before);
-    // There is no room for "in this browser", but screen readers say it.
+    // Where there is no room for "in this browser", screen readers still say it.
     await expect(banner.getByText('Saved in this browser', { exact: true })).toBeInViewport({ ratio: 1 });
     expect(await nameField(page).boundingBox()).toEqual(before);
   });

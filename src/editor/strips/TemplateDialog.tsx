@@ -37,7 +37,7 @@ export function TemplateDialog({ color }: { readonly color: HexColor | null }) {
       advice={ADVICE_FOR_DESIGN}
       numbers={<FinishedPiece view={view} />}
       fileName={templateName(editorStore.getState().fileName, color)}
-      onSaved={(fileName) => editorStore.getState().say(savedMessage('saved', fileName))}
+      onSaved={(fileName) => editorStore.getState().say(savedMessage('downloaded', fileName))}
       onClose={() => editorStore.getState().showDialog(null)}
     />
   );

@@ -1,6 +1,6 @@
 # Working on Sliceform Studio
 
-An editor for paper strip sliceforms: people put tiles with motifs together, see the strips of paper that they make, and save templates to cut them. It is a static site without any server code. The [README](README.md) says how to run, test and publish it, and how photos, designs and pictures of the app are made. This file is what an agent has to know on top of that.
+An editor for paper strip sliceforms: people put tiles with motifs together, see the strips of paper that they make, and save templates to cut them. It is a static site without any server code. The [README](README.md) says how to run, test and publish it, and [tools/README.md](tools/README.md) how to add designs to the gallery, and how photos, drawings and pictures of the app are made. This file is what an agent has to know on top of that.
 
 ## Read before you change something
 
@@ -76,7 +76,7 @@ Try a new rule on every design in `tests/corpus`, and look for one that breaks i
 For every feature, consider both:
 
 - **For people who use the app:** the top entry of `CHANGELOG.md` and the docs (`src/site/docs`). The tutorial (`src/site/tutorial`) only if core functionality changes.
-- **For developers and agents:** the README, this file and `docs/`.
+- **For developers and agents:** the README, `tools/README.md` for scripts, this file and `docs/`.
 
 In both, rather be brief than complete. Leave out:
 

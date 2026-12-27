@@ -10,7 +10,7 @@ import Matching from './Matching.astro';
 <p>
   Select “Strips” at the top of the screen. Sliceform Studio automatically figures out how to trace patterns across the
   joined edges at the boundary of tiles and match them up. Your tiles have been converted into interlaced strips weaving
-  through the design! With “Tiles” you go back, and the strips follow whatever you change there.
+  through the design!
 </p>
 
 <Heading level={3} id="traceRules">Tracing rules</Heading>
@@ -93,32 +93,6 @@ import Matching from './Matching.astro';
   the <ButtonIcon icon={Pencil} name="Change" /> button beside a color, you give all of its strips another one. “Take off all
   colors” below the list starts over.
 </p>
-
-<Heading level={3} id="colorRules">How strips keep their color</Heading>
-<p>
-  Each strip is one piece of paper, so it has one color from end to end. You can still go back and change tiles and motifs
-  after painting. These rules decide which color a strip has then:
-</p>
-<ul>
-  <li>
-    If strips become one because tiles are joined, the new strip gets the color that is on most of its length. Parts that
-    aren’t painted don’t count. If two colors are equally long, the one higher in the list wins.
-  </li>
-  <li>If a strip breaks into pieces, every piece keeps its color.</li>
-  <li>
-    Moving, turning and separating tiles changes no color. A copy is painted like its original, and a new tile gets the
-    colors of the strips that go on in it.
-  </li>
-  <li>
-    If you change a motif, a strand that connects the same two edges of the tile as one before keeps its color. All other
-    strands are new and not painted. The same goes for inferred tiles when their neighbors change.
-  </li>
-  <li>
-    A crop cuts strips like scissors, and each piece that you can see is a strip of its own. What is hidden keeps its color
-    and can’t be painted.
-  </li>
-</ul>
-<p>If you want something else, just paint those strips again.</p>
 
 <Heading level={3} id="displayParam">Display parameters</Heading>
 <p>

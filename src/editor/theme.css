@@ -94,6 +94,15 @@
   --color-strip-aside: light-dark(#dcdcdc, #465265);
   /* Where two strips can't be put together. */
   --color-conflict: light-dark(#d92d20, #ff6b5e);
+  /*
+   * In the docs, behind the patterns that go on in each other across an edge. Red and green cross, so red is darker for those who
+   * can't tell the two apart.
+   */
+  --color-match-blue: light-dark(#a8c8f4, #2c5596);
+  --color-match-red: light-dark(#eda6a6, #a03a40);
+  --color-match-green: light-dark(#cfe6ae, #4c6b2b);
+  --color-match-orange: light-dark(#fbcd9d, #93571c);
+  --color-match-purple: light-dark(#cdb5e8, #67499a);
 
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
   --text-small: 0.75rem;

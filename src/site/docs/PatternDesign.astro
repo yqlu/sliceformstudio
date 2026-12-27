@@ -28,17 +28,8 @@ const RAYS = { angle: degrees(70), offset: 0.3 };
     alt="The motif of a decagon is being edited beside a canvas with seven decagons. The panel shows the motifs Star, Rosette, Extended rosette, Hankin rays, Inferred, Custom and No motif as small drawings, a larger drawing of the star that is chosen, and the sliders Angle and Depth."
     class="border border-line"
   />
-  <figcaption>The motifs that a decagon can have. The canvas shows every change right away, in all copies of the tile.</figcaption>
+  <figcaption>The motifs that a decagon can have.</figcaption>
 </figure>
-<p>
-  At the top are all motifs that the tile can have. If you point at one, the canvas shows what it would look like, and a
-  click chooses it. Beside each slider, you can also type an exact number. “Apply” keeps your changes, and “Cancel” drops
-  them.
-</p>
-<p>
-  The lines of a motif are called strands. Each one leads from one edge of the tile to another. If strands leave the tile,
-  they turn red, and the panel tells you what to change.
-</p>
 
 <Heading level={3} id="basicMotifs">Basic motifs</Heading>
 <p>
@@ -77,7 +68,7 @@ const RAYS = { angle: degrees(70), offset: 0.3 };
 </Three>
 <p>Note that these motifs are only applicable to regular polygonal tiles.</p>
 
-<Heading level={3} id="hankin">Hankin motifs</Heading>
+<Heading level={3} id="hankin">Hankin ray motifs</Heading>
 <p>
   The “Hankin rays” option is a convenient choice to inscribe a pattern within an irregular filler polygon that is
   consistent with the other tiles in the set.
@@ -95,8 +86,7 @@ const RAYS = { angle: degrees(70), offset: 0.3 };
 </p>
 <aside>
   <p>
-    Note that for some polygons and some values of angles and offsets a matching of all <i>2n</i> rays is not possible. The
-    tile stays empty then, and the panel tells you which angle would work.
+    Note that for some polygons and some values of angles and offsets a matching of all <i>2n</i> rays is not possible.
   </p>
 </aside>
 <Three>
@@ -141,8 +131,7 @@ const RAYS = { angle: degrees(70), offset: 0.3 };
 </figure>
 <p>
   As with “Hankin rays”, some experimentation is needed. Sliceform Studio may not be able to construct proper patterns for
-  certain polygons under certain boundary conditions. Such a copy stays empty, and the panel tells you how many there are
-  and why.
+  certain polygons under certain boundary conditions.
 </p>
 
 <CustomMotif />

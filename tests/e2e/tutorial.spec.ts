@@ -3,7 +3,6 @@ import { ColorList } from './support/colorList.ts';
 import type { EditorPage } from './support/editorPage.ts';
 import { downloadBy } from './support/files.ts';
 import { MotifPanel } from './support/motifPanel.ts';
-import { askedElsewhere } from './support/site.ts';
 import { stripsOf, switchTo } from './support/strips.ts';
 import { expect, test } from './support/test.ts';
 import { ACCENT, at, card, detach, far, marks, middlesOf, shifted } from './support/tileParts.ts';
@@ -72,7 +71,7 @@ test('all steps of the tutorial work as it says', async ({ editor, page }) => {
   });
 
   await test.step('3: joining tiles', async () => {
-    expect(says[2]).toEqual(['Detach this tile', 'Undo']);
+    expect(says[2]).toEqual(['Split into …', 'Detach this tile']);
     const column = await firstColumn(editor);
     const join = edgeTowards(at(column, 0), 180);
     // The edges glow while one is dragged.
@@ -88,6 +87,13 @@ test('all steps of the tutorial work as it says', async ({ editor, page }) => {
     await joinFromPalette(editor, column);
     const sides = at(await sidesOf(editor), 0);
     expect([count(sides, 8), count(sides, 4), sides.length]).toEqual([12, 6, 18]);
+
+    const edge = edgeTowards(at(await firstColumn(editor), 0), 0);
+    await page.mouse.click(edge.x, edge.y);
+    await page.getByRole('button', { name: /^Split into/ }).click();
+    expect(await sidesOf(editor)).toHaveLength(2);
+    await editor.button('Undo').click();
+    expect((await sidesOf(editor)).map(({ length }) => length)).toEqual([18]);
 
     await detach(editor, at(await firstColumn(editor), 0));
     expect((await sidesOf(editor)).map(({ length }) => length).sort()).toEqual([1, 17]);
@@ -174,7 +180,7 @@ test('all steps of the tutorial work as it says', async ({ editor, page }) => {
   });
 
   await test.step('8: export image', async () => {
-    expect(says[7]).toEqual(['Save picture', 'Save', 'Save']);
+    expect(says[7]).toEqual(['Save picture']);
     const dialog = page.getByRole('dialog', { name: 'Save picture' });
     for (const [format, file] of [
       [/^Medium PNG/, 'Octagons and squares.png'],
@@ -228,26 +234,6 @@ test('all steps of the tutorial work as it says', async ({ editor, page }) => {
     expect(await colors.counts()).toEqual(['Red, 18 strips', 'Blue, 19 strips', 'Not painted, 1 strip']);
     expect((await stripsOf(editor)).length).toBe(38);
   });
-});
-
-test('nothing comes from YouTube before someone plays the video', async ({ page }) => {
-  await page.route(/youtube/, (route) => route.fulfill({ contentType: 'text/html', body: '' }));
-  const elsewhere = askedElsewhere(page);
-  await page.goto('/tutorial.html');
-  const link = page.getByRole('link', { name: 'Introduction to Sliceform Studio' });
-  await expect(link).toHaveAttribute('href', 'https://www.youtube.com/watch?v=6A_qLrI-wOE');
-  await page.waitForLoadState('networkidle');
-  expect(elsewhere).toEqual([]);
-
-  const { width, height } = (await link.boundingBox()) ?? {};
-  await link.press('Enter');
-  const video = page.getByTitle('Introduction to Sliceform Studio');
-  await expect(video).toBeFocused();
-  // The text below it stays where it was.
-  expect(await video.boundingBox()).toMatchObject({ width, height });
-  await expect
-    .poll(() => elsewhere)
-    .toEqual(['https://www.youtube-nocookie.com/embed/6A_qLrI-wOE?autoplay=1']);
 });
 
 for (const hasMotion of [true, false]) {

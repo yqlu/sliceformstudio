@@ -18,13 +18,14 @@ const BELOW = {
 } as const;
 const PATTERNS = { ...ABOVE, ...BELOW };
 type Name = keyof typeof PATTERNS;
-/** Those that cross each other have another color. */
+/** Each pair has a color of its own. */
 const MATCHED: readonly (readonly [Name, Name, string])[] = [
-  ['a', 'v', 'stroke-accent/25'],
-  ['b', 'x', 'stroke-accent/25'],
-  ['c', 'w', 'stroke-pressed'],
-  ['e', 'y', 'stroke-accent/25'],
-  ['f', 'g', 'stroke-accent/25'],
+  ['a', 'v', 'stroke-match-blue'],
+  ['c', 'w', 'stroke-match-green'],
+  // Over the one that it crosses.
+  ['b', 'x', 'stroke-match-red'],
+  ['e', 'y', 'stroke-match-orange'],
+  ['f', 'g', 'stroke-match-purple'],
 ];
 const EDGE = 254;
 const end = (name: Name) => PATTERNS[name].slice(0, 2).join(' ');

@@ -19,7 +19,7 @@ const TYPED = [
 <Heading level={2} id="tileSelect">Tile selection</Heading>
 <p>
   When the app first starts up, you are asked to “Start a design” by picking a tiling. Different sets of tiles fit
-  together differently and have different symmetries. “New” in the top bar shows the same tilings again.
+  together differently and have different symmetries.
 </p>
 
 <Heading level={3} id="regularPoly">Regular tiles</Heading>
@@ -107,8 +107,7 @@ const TYPED = [
 </figure>
 <p>
   Instead of a decimal, you can also type a fraction such as <code>360/7</code>, or use <code>phi</code>,{' '}
-  <code>sqrt</code>, <code>cos</code>, <code>sin</code> and <code>tan</code>. That is worth it, because tiles with rounded sizes don’t fit
-  together exactly. If a number looks rounded, such as 1.62 for phi, the dialog offers you the exact one.
+  <code>sqrt</code>, <code>cos</code>, <code>sin</code> and <code>tan</code>. You should use exact values if possible to ensure your tiles fit together without loss of precision. If a number looks rounded, such as 1.62 for phi, the dialog offers you the exact one.
 </p>
 <div class="figures text-center">
   {
@@ -154,7 +153,7 @@ const TYPED = [
 </p>
 <p>
   Since the palette is effectively the template for everything in the canvas, you are not allowed to delete a tile in the
-  palette if there are instances of that tile on the canvas. The app then offers to show them to you.
+  palette if there are instances of that tile on the canvas.
 </p>
 
 <Heading level={4} id="copyTile">Copying a tile</Heading>

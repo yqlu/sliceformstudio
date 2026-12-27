@@ -45,10 +45,10 @@ test('the contents name all chapters and sections, stay in view and mark where o
       .evaluate((link) => link instanceof HTMLElement && link.click());
   await click('Pattern design');
   await expect(marked(page)).toHaveText(['Pattern design']);
-  await click('Hankin motifs');
-  await expect(marked(page)).toHaveText(['Hankin motifs']);
+  await click('Hankin ray motifs');
+  await expect(marked(page)).toHaveText(['Hankin ray motifs']);
   await expect(marked(page)).toBeInViewport({ ratio: 1 });
-  await expect(page.getByRole('heading', { name: 'Hankin motifs' })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('heading', { name: 'Hankin ray motifs' })).toBeInViewport({ ratio: 1 });
   // Only this chapter shows its sections.
   await expect(contents(page).getByRole('link', { name: 'Undo and redo' })).toHaveCount(0);
 

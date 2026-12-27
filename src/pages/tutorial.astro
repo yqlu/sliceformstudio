@@ -1,12 +1,11 @@
 ---
-import { Maximize, Pencil, Scissors, Undo2, Unlink, X } from 'lucide-react';
+import { Maximize, Pencil, Scissors, Unlink, X } from 'lucide-react';
 import ButtonIcon from '../site/ButtonIcon.astro';
 import Clip from '../site/Clip.astro';
 import Layout from '../site/Layout.astro';
 import Photo from '../site/Photo.astro';
 import Picture from '../site/Picture.astro';
 import Step from '../site/tutorial/Step.astro';
-import Video from '../site/tutorial/Video.astro';
 
 // What is in quotes here is on the screen, and tests/e2e/tutorial.spec.ts does all steps with these names.
 ---
@@ -19,12 +18,6 @@ import Video from '../site/tutorial/Video.astro';
   <div class="mx-auto max-w-page px-4 pt-10 column:px-6 column:pt-14">
     <div class="prose">
       <h1>Tutorial</h1>
-      <h2 class="mt-8">Video Introduction</h2>
-      <Video id="6A_qLrI-wOE" title="Introduction to Sliceform Studio" />
-      <p>
-        The video shows an earlier version of Sliceform Studio, and the steps below are for the present one.
-      </p>
-
       <h2>Step-by-step guide</h2>
       <p>
         In this tutorial, you will walk through the basic workflow of creating your own design in Sliceform Studio.
@@ -75,9 +68,8 @@ import Video from '../site/tutorial/Video.astro';
           until your design has a fourth column.
         </p>
         <p>
-          To take a tile off again, click on it and then
-          on <ButtonIcon icon={Unlink} name="Detach this tile" /> at the bottom of the canvas. To put it back,
-          click <ButtonIcon icon={Undo2} name="Undo" /> at the top of the page.
+          To take tiles apart, select an edge and click “Split into …”, or select a tile and
+          click <ButtonIcon icon={Unlink} name="Detach this tile" />.
         </p>
         <Clip
           slot="pictures"
@@ -89,14 +81,13 @@ import Video from '../site/tutorial/Video.astro';
       <Step number={4} name="Canvas control">
         <p>
           Drag the tiles to move them around the canvas; drag vertices to rotate them around. Tiles that are joined
-          stay together. Undo the rotation before you go on, so that your design is straight again.
+          stay together.
         </p>
         <p>
           Pan and zoom by dragging and scrolling on the canvas respectively. You can also reset the zoom level via the <ButtonIcon
             icon={Maximize}
             name="Zoom to fit"
-          /> and percent buttons on the bottom left corner of the canvas: one shows your whole design, the other goes to
-          100%.
+          /> and percent buttons on the bottom left corner of the canvas.
         </p>
         <Clip
           slot="pictures"
@@ -163,12 +154,7 @@ import Video from '../site/tutorial/Video.astro';
 
       <Step number={8} name="Export image">
         <p>
-          You can export your digital design as a PNG or SVG image: click “Save picture” at the bottom left corner,
-          choose a format, and click “Save”.
-        </p>
-        <p>
-          The design itself is saved in this browser, and you find it on the start page. To have it as a file, which you
-          can also open on another computer, click “Save” at the top of the page.
+          You can export your digital design as a PNG or SVG image by clicking “Save picture”.
         </p>
         <p>If you are not interested in paper assembly, you can stop here!</p>
         <Picture

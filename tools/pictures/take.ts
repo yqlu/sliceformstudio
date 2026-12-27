@@ -14,7 +14,7 @@ import { DOUBLE_CLICK } from '../../src/editor/canvas/PointerInput.ts';
 import { MODES, type Mode, nameIn } from '../../src/site/modes.ts';
 import { EditorPage } from '../../tests/e2e/support/editorPage.ts';
 import { film } from './film.ts';
-import { Hand, nextPicture, showMouse, waitForPictures } from './hand.ts';
+import { Hand, nextPicture, showMouse, snapByPictures, waitForPictures } from './hand.ts';
 import { type Box, boxOf, type Scene } from './scene.ts';
 import { isDrawn, watch } from './settled.ts';
 
@@ -44,13 +44,14 @@ async function play({ scene, mode, name }: Taking, browser: Browser, baseURL: st
     deviceScaleFactor: 2,
     // The app follows the system.
     colorScheme: mode,
-    // Everything is at its place at once.
+    // Everything is at its place at once, but for tiles that snap in a clip.
     reducedMotion: 'reduce',
   });
   if (scene.clip) {
     await context.addInitScript(showMouse);
     // A new join takes that long to react.
     await context.addInitScript(waitForPictures, DOUBLE_CLICK);
+    await context.addInitScript(snapByPictures);
   }
   const page = await context.newPage();
   const isSettled = watch(page);

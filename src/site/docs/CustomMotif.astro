@@ -14,23 +14,23 @@ const KITE = typed('phi, 1, 1, phi', '72, 144, 72, 72');
 
 const POINTS = [
   {
-    points: [[-0.1, 0.75]],
-    alt: 'A decagon with a star. A blue line leads from an edge to one control handle.',
+    points: [[0.1, 0.62]],
+    alt: 'A dodecagon with a star of six points. A blue line leads from an edge to one control handle.',
   },
   {
     points: [
-      [-0.3, 0.35],
-      [-0.3, 0.95],
+      [0.5, 0.3],
+      [0.46, 0.9],
     ],
-    alt: 'A decagon with rounder lines. The blue line has a corner at the first of two control handles.',
+    alt: 'A dodecagon with six strands that have more corners. The blue line has one at the first of two control handles.',
   },
   {
     points: [
-      [-0.35, 0.3],
-      [-0.4, 0.8],
-      [-0.1, 1.05],
+      [0.5, 0.3],
+      [0.71, 1.25],
+      [0.37, 1.47],
     ],
-    alt: 'A decagon with lines like petals. The blue line leads through three control handles.',
+    alt: 'A dodecagon with six petals that cross their neighbors. The blue line leads through three control handles.',
   },
 ] as const;
 
@@ -43,11 +43,12 @@ const RULES = [
 const pairs = (interval: number, span: number) =>
   JSON.stringify(edgePairs(every(interval, span), 12).map(({ start, end }) => [start, end]));
 
+/** The last control handle is closer than the next corner or crossing, so that it covers neither. */
 const FLIPS = [
   {
     list: '[[0,1],[3,2,true]]',
     shape: KITE,
-    points: [[-0.1, 0.4]],
+    points: [[-0.04, 0.16]],
     alt: 'A kite with two strands that mirror each other',
   },
   {
@@ -55,14 +56,14 @@ const FLIPS = [
     shape: DECAGON,
     points: [
       [0.4, 0.5],
-      [0.5, 1.2],
+      [0.45, 0.85],
     ],
     alt: 'A decagon with four strands that mirror each other in two directions',
   },
   {
     list: '[[0,1],[2,1,true],[3,4],[5,4,true]]',
     shape: BOWTIE,
-    points: [[0.1, 0.3]],
+    points: [[0.06, 0.18]],
     alt: 'A bowtie with four strands that mirror each other in two directions',
   },
 ] as const;
@@ -101,7 +102,7 @@ const SYMMETRIES: readonly { symmetry: CustomTemplate['symmetry']; name: string;
   {
     POINTS.map(({ points, alt }) => (
       <figure>
-        <TileFigure shape={DECAGON} motif={custom({ edges: every(1, 3), points })} alt={alt} />
+        <TileFigure shape={DODECAGON} motif={custom({ edges: every(2, 2), points })} alt={alt} />
         <figcaption>
           {points.length} control {points.length === 1 ? 'handle' : 'handles'}
         </figcaption>
@@ -230,10 +231,10 @@ const SYMMETRIES: readonly { symmetry: CustomTemplate['symmetry']; name: string;
   <TileFigure
     shape={DODECAGON}
     motif={custom(
-      { edges: every(3, 2, 1), points: [[0.1, 0.6]] },
-      { edges: every(3, 2), points: [[0, 0.8]], symmetry: 'mirrorTruncate' },
+      { edges: every(6, 3, 1), points: [[-0.1, 0.59]] },
+      { edges: every(3, 2), points: [[0.06, 0.92]], symmetry: 'mirrorTruncate' },
     )}
-    alt="A dodecagon with four blue strands of two lines each and four gray ones of three lines each, which cross them"
+    alt="A dodecagon with two blue strands of two lines each, which cross in the middle, and four gray ones of three lines each around them"
   />
   <figcaption class="text-center">
     Two patterns with different symmetries and edge mappings superimposed on the same tile

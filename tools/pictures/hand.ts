@@ -40,6 +40,7 @@ export class Hand {
     await this.#page.waitForTimeout(REACTION);
     await this.wait(0.2);
   }
+  /** A tile that snaps is still on its way for a moment, so wait before you ask where it is. */
   async release(): Promise<void> {
     await this.#page.mouse.up();
     await this.#page.waitForTimeout(REACTION);
@@ -106,6 +107,21 @@ export function waitForPictures(delay: number): void {
       timer.run();
     }
   });
+}
+/**
+ * Tiles snap together and apart as they do in the app, but by the time of the clip and not by the clock, for the same reason.
+ * Before its first picture, they are at their places at once. Style sheets still leave out all motion, because nothing could
+ * make their transitions wait.
+ */
+export function snapByPictures(): void {
+  const { matchMedia: ask, requestAnimationFrame: draw } = window;
+  let time: number | null = null;
+  addEventListener('clip-picture', (event) => {
+    time = (time ?? performance.now()) + (event as CustomEvent<number>).detail;
+  });
+  window.matchMedia = (query) =>
+    ask(time !== null && query === '(prefers-reduced-motion: reduce)' ? 'not all' : query);
+  window.requestAnimationFrame = (run) => draw((now) => run(time ?? now));
 }
 /** Before each picture of a clip. */
 export const nextPicture = (page: Page): Promise<void> =>

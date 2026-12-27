@@ -1,3 +1,5 @@
+<img src="static/favicon.svg" alt="" width="88">
+
 # Sliceform Studio
 
 My name is Yongquan Lu ("YQ" to most people) and I am a paper artist and a software engineer at Google. Sliceform Studio (formerly Wallpaper) is a system I built with my advisor [Erik Demaine](http://erikdemaine.org) at [CSAIL](http://csail.mit.edu) to simplify the process of creating and designing sliceform paper artwork, an artform where long strips of paper are cut, folded, and slotted together to form geometric configurations. The bulk of this work was developed as part of my undergraduate computer science thesis at MIT.

@@ -66,7 +66,7 @@ for (const [width, height] of SIZES) {
     const middle = { x: photo.x + 0.311 * photo.width, y: photo.y + 0.393 * photo.width };
     for (const part of [
       page.getByRole('heading', { name: 'Try it out.' }),
-      page.getByText('Sliceform Studio is open source and available free of charge.'),
+      page.getByText('Sliceform Studio is open source and freely available.'),
       page.getByRole('link', { name: 'Get started' }).last(),
     ]) {
       await expect(part).toBeInViewport({ ratio: 1 });

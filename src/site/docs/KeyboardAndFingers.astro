@@ -37,6 +37,12 @@ const TABLES: readonly { readonly title: string; readonly rows: readonly (readon
         'Pick one of its free edges. Then the arrow keys go to the edges that it fits.',
       ],
       [[['Enter']], 'Join the two edges. In the palette, add a copy of the tile to the canvas.'],
+      [[['F'], ['Shift', 'F']], 'Go to the next or the previous gap between tiles'],
+      [[['Enter'], ['Shift', 'Enter']], 'Fill the gap, or all gaps of the same shape'],
+      [
+        [['B']],
+        'Begin a seam in the selected group. Then the arrow keys move its last edge, B picks another one, and Enter breaks the group along it.',
+      ],
       [[['N']], 'Clear the canvas'],
       [[['Esc']], 'Select nothing'],
     ],
@@ -138,5 +144,6 @@ const TABLES: readonly { readonly title: string; readonly rows: readonly (readon
 </p>
 <p>
   A tap on a joined edge doesn’t separate the tiles right away, because a finger can’t hover to see what would happen. The edges
-  that would break turn red first. Tap once more, or use the “Break this join” button at the bottom of the canvas.
+  that would break turn red first. Tap once more, or use the “Break this join” button at the bottom of the canvas. The button next
+  to it begins a <a href="#seam">seam</a>, and then you tap on the edges that it runs through.
 </p>

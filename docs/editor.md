@@ -54,7 +54,7 @@ Other documents go deeper: `strip-drawing.md` for how strips are drawn, `paint-r
 A tile that fills a gap has its sides and angles from the tiles around it, so nobody has to type them.
 
 1. A **gap** is an area that the tiles of one group enclose completely. Its sides are their free edges, and its corners are theirs. Where several groups lie next to each other is a matter of the hand, so they never enclose one together.
-2. It is no gap if a tile of the group covers a part of it, if one of its edges is linked, or if a side of it is only a part of an edge. No tile could be joined to all sides there.
+2. It is no gap if a tile of the group covers a part of it, if one of its edges is linked, or if a side of it is only a part of an edge. Between tiles with rounded sizes, it can also be that they are more than a pixel off. No tile could be joined to all sides there.
 3. A gap of an exact group has an exact shape, and filling it leaves the group exact, in the same ring. Its lengths are those of edges that are there, and its angles are what is left of a full turn.
 4. Pointing at a gap marks it, and a click selects it. That adds nothing yet. The bar at the bottom fills it, or all gaps of the group with the same shape at once, which are marked too. Turned ones have the same shape, and mirrored ones don't, because a tile can't be flipped.
 5. If the palette has a tile of that shape, that one is used, and of several the last one. Otherwise a new one comes to the palette, without a motif. Either way it is selected there afterwards.

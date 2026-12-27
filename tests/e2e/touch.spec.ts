@@ -171,8 +171,9 @@ test.describe('on a small phone', () => {
     }
     await expect(editor.button('Undo')).toBeDisabled();
 
-    // A tap of its own works at once.
-    await tap(editor, middle);
+    // A tap of its own works at once. In the same place it would count as the second half of a double tap.
+    const clear = (await editor.groups()).flat().find((tile) => tile.middle.y < box.y - 20);
+    await tap(editor, at(clear ? [clear.middle] : [], 0));
     await bar(editor).getByRole('button', { name: 'Delete' }).tap();
     expect(await sizes(editor)).toEqual([]);
   });

@@ -378,7 +378,12 @@ const isGapHere = (gap: Gap, { group, layer, index }: MarkProps): boolean =>
 /** Dark, as the outline of a group under the pointer. */
 function GapUnderPointer({ edge, ...place }: GapMarkProps) {
   const gap = gapAt(place.index, edge);
-  if (!gap || !isGapHere(gap, place)) return null;
+  // As a group, it looks the same as before if it is selected.
+  const isSelected = useEditor((state) => {
+    const selection = selectionOf(state);
+    return selection.kind === 'gap' && gapAt(place.index, selection.edge) === gap;
+  });
+  if (!gap || isSelected || !isGapHere(gap, place)) return null;
   return <path d={polygonPath(gap.corners)} className={`fill-ink/6 ${line({ look: 'group' })}`} />;
 }
 

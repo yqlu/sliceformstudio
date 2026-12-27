@@ -1,5 +1,6 @@
 ---
 import { Copy, Trash2 } from 'lucide-react';
+import Clip from '../Clip.astro';
 import Heading from '../Heading.astro';
 import Picture from '../Picture.astro';
 import Icon from './Icon.astro';
@@ -79,7 +80,10 @@ const TYPED = [
 </p>
 
 <Heading level={4} id="addTile">Adding a new tile</Heading>
-<p>There are two ways to add a new tile to your palette; both are accessed via “Add tile” above the palette.</p>
+<p>
+  There are three ways to add a new tile to your palette. Two are accessed via “Add tile” above the palette, and the third
+  is to <a href="#fillGap">fill a gap</a> between tiles that are on the canvas.
+</p>
 <p>
   “Regular polygon” is the simpler option. You pick the number of sides with a slider, from 3 to 18. All sides have the
   same length as those of the regular tiles above.
@@ -120,6 +124,25 @@ const TYPED = [
     ))
   }
 </div>
+
+<Heading level={4} id="fillGap">Filling a gap</Heading>
+<p>
+  Star and bowtie shaped fillers don’t have to be typed. Join regular tiles until they enclose a gap, and click on it. “Fill
+  with a tile” in the bar at the bottom of the canvas then makes a tile with exactly this shape. If the group has several gaps
+  of the same shape, they are marked too, and “Fill all” fills them all at once.
+</p>
+<figure>
+  <Clip
+    name="docs/filling"
+    alt="Nine 12-gons that are joined to each other enclose four gaps in the shape of a star. The mouse clicks on one of them, and all four are marked. A click on “Fill all 4” fills them with a new tile, which is also in the palette now."
+    class="rounded-popup border border-line"
+  />
+  <figcaption>Four gaps, one new tile.</figcaption>
+</figure>
+<p>
+  The new tile has no motif yet. It is selected in the palette, so you can add one right away. If the palette already has a tile of
+  that shape, the gap is filled with that one. A gap has to be enclosed on all sides by tiles of one group.
+</p>
 
 <Heading level={4} id="deleteTile">Deleting a tile</Heading>
 <p>

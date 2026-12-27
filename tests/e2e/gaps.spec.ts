@@ -65,6 +65,8 @@ test('a click on a gap selects it, and the bar fills it', async ({ editor, page 
   await expect(bar(editor)).toContainText('Gap with 8 sides');
   // The other one has the same shape.
   await expect.poll(async () => (await outlines(editor)).filter((color) => color === ACCENT).length).toBe(2);
+  // Under the mouse as well.
+  expect(new Set(await outlines(editor))).toEqual(new Set([ACCENT]));
   expect(await count(editor)).toBe(6);
   await expect(editor.button('Undo')).toBeDisabled();
 

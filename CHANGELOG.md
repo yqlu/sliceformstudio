@@ -10,6 +10,8 @@ The bulk of Sliceform Studio was developed as part of my undergraduate computer 
 - Changed the format of `.slfm` files. Files of the old app still open
 - Renamed Optimization to 'Adjust lines'. You list everything that you want first, and one run works it all out
 - Moved cropping and inferred motifs out of beta. Each group of tiles has its own crop, and inferred motifs follow the tiles next to them by themselves
+- Added ability to fill the gaps between tiles. A click makes a tile with the exact shape of a gap, so there is no need to work out its angles
+- Added ability to break a group of tiles along a seam of your choice
 - Added ability to edit several patterns of a custom motif together
 - Strips keep their color when tiles or motifs change
 - Moved the generation of strips from typed lengths to a page of its own

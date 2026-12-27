@@ -1,5 +1,14 @@
 ---
-import { Copy, EllipsisVertical, Maximize, Redo2, SunMoon, Trash2, Undo2 } from 'lucide-react';
+import {
+  Copy,
+  EllipsisVertical,
+  Maximize,
+  Redo2,
+  SquareSplitHorizontal,
+  SunMoon,
+  Trash2,
+  Undo2,
+} from 'lucide-react';
 import ButtonIcon from '../ButtonIcon.astro';
 import Clip from '../Clip.astro';
 import Heading from '../Heading.astro';
@@ -84,6 +93,25 @@ const clip = 'rounded-popup border border-line';
   </figure>
 </div>
 <p>Note that edge joining is forbidden if the two edges have different lengths.</p>
+
+<Heading level={4} id="seam">Breaking along a seam</Heading>
+<p>
+  To decide yourself where a group is split, hold <kbd>Shift</kbd> and click on a joined edge. A red seam then runs through it, from
+  one side of the group to the other. Click on more edges to make the seam run through those as well, or click on one with
+  a dot to let go of it. Nothing comes apart until you click “Break” in the bar at the bottom of the canvas.
+</p>
+<figure>
+  <Clip
+    name="docs/seam"
+    alt="In a group of Girih tiles, two joined edges are clicked. After the first click, a red seam runs through the group, and after the second one, it runs through both edges. “Break” splits the group there, and one half is dragged away."
+    class={clip}
+  />
+  <figcaption>Two clicks for the seam, and one to break it.</figcaption>
+</figure>
+<p>
+  The <Icon of={SquareSplitHorizontal} /> “Break along a seam” button for the selected group does the same without <kbd>Shift</kbd>.
+  If the edges that you clicked already separate the tiles, for example all around one tile, the seam has no others.
+</p>
 
 <Heading level={4} id="planar">Joining edges without moving tiles</Heading>
 <aside>

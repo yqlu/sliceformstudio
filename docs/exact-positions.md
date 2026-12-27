@@ -45,7 +45,7 @@ What this changes:
 - **Turning** a tile only moves whole numbers around. A group can be copied and turned as often as you like.
 - **Two edges are joined** if each one starts where the other ends. So the joins of an exact group are in no list.
 - **Finding what is at a place** is a look-up and not a search.
-- **A filler is as exact as the tiles around it.** The bow tie in Festival has corners of 210°, which is a full turn minus a dodecagon, and of 75°, which is a full turn minus a dodecagon and an octagon.
+- **A filler is as exact as the tiles around it.** The bow tie in Festival has corners of 210°, which is a full turn minus a dodecagon, and of 75°, which is a full turn minus a dodecagon and an octagon. So the shape of a gap between exact tiles can be read off in whole numbers (`src/core/gap`), and a tile that fills it needs no larger ring.
 
 ## Exact and measured groups
 
@@ -88,4 +88,5 @@ Sizes that someone types for a new tile aren't corrected silently. If they type 
 | `src/core/exact` | Numbers: rings, angles, lengths, and reading them from what someone types |
 | `src/core/model/exactShape.ts`, `exactGroup.ts` | Corners and edges of exact tiles, putting one tile against another |
 | `src/core/recognize` | From decimals to exact shapes and places |
+| `src/core/gap` | The gaps that a group encloses, and the tiles that fill them |
 | `src/core/commands/exactGroups.ts` | Keeps groups exact when they are joined and broken |

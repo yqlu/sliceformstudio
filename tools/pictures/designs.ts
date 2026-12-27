@@ -61,6 +61,17 @@ export function rowsOfStars(angles: readonly number[]): Design {
   return design;
 }
 
+/** A tiling to start with, with only its regular tiles. The others are gone from the palette too. */
+export function withoutFillers(name: string): Design {
+  const design = siteDesign(`starter/${name}`);
+  const palette = design.palette.filter(({ shape }) => shape.kind === 'regular');
+  const isLeft = new Set(palette.map(({ id }) => id));
+  const groups = design.groups.map((group) =>
+    changeTiles(group, (tiles) => tiles.filter(({ def }) => isLeft.has(def))),
+  );
+  return { ...design, palette, groups };
+}
+
 /** One fifth of the Penrose tiling that a design can start with, without motifs. Four copies of it make the rest. */
 export function fifthOfPenrose(): Design {
   const design = siteDesign('starter/kitesdarts');

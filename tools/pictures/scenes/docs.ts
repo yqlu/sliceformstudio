@@ -7,7 +7,7 @@ import type { EditorPage, Place } from '../../../tests/e2e/support/editorPage.ts
 import { LinesTool } from '../../../tests/e2e/support/linesTool.ts';
 import { switchTo } from '../../../tests/e2e/support/strips.ts';
 import { far, shifted } from '../../../tests/e2e/support/tileParts.ts';
-import { fifthOfPenrose, fileOf, rowsOfStars, siteDesign } from '../designs.ts';
+import { fifthOfPenrose, fileOf, rowsOfStars, siteDesign, withoutFillers } from '../designs.ts';
 import { aroundTiles, type Box, belowBar, boxOf, canvasAndPanel, type Scene } from '../scene.ts';
 
 /** About as wide as text is on the page, so that hardly anything gets smaller. The palette is still beside the canvas. */
@@ -27,6 +27,32 @@ export const SCENES: readonly Scene[] = [
       await moveAway(editor);
     },
     part: dialog,
+  },
+  {
+    name: 'docs/filling',
+    window: { width: 780, height: 520 },
+    before: async (editor) => {
+      await editor.openText(fileOf(withoutFillers('12filler')), 'without_fillers');
+      await moveAway(editor);
+    },
+    part: belowBar,
+    clip: async (hand, editor) => {
+      const { middle } = await editor.bounds();
+      const tiles = (await editor.groups()).flat().map((tile) => tile.middle);
+      // The gap is in the middle of four tiles.
+      const near = tiles.toSorted((a, b) => far(a, middle) - far(b, middle));
+      const [center = middle, beside = middle] = near;
+      const step = { x: beside.x - center.x, y: beside.y - center.y };
+      const gap = shifted(center, { x: (step.x - step.y) / 2, y: (step.x + step.y) / 2 });
+      await hand.moveTo(shifted(middle, { x: 250, y: 150 }), 0);
+      await hand.moveTo(gap, 0.8);
+      await hand.wait(0.4);
+      await hand.press();
+      await hand.release();
+      await hand.wait(0.6);
+      await hand.click(editor.page.getByRole('button', { name: /^Fill all/ }));
+      await hand.wait(1.2);
+    },
   },
   {
     name: 'docs/adding',
@@ -111,6 +137,42 @@ export const SCENES: readonly Scene[] = [
       await hand.release();
       await hand.moveTo(shifted(middle, { x: 180, y: 150 }), 0.6);
       await hand.wait(0.6);
+    },
+  },
+  {
+    name: 'docs/seam',
+    open: { tiling: 'Girih tiles' },
+    window: { width: 780, height: 520 },
+    before: (editor) => moveAway(editor),
+    part: ({ canvas }) => canvas,
+    clip: async (hand, editor) => {
+      const { middle, left, right, top } = await editor.bounds();
+      const edges = (await editor.groups()).flat().flatMap((tile) => tile.edges);
+      const joined = edges.filter((edge, i) => edges.some((other, k) => k !== i && far(edge, other) < 1));
+      const at = (x: number, y: number) =>
+        nearest(joined, { x: left + (right - left) * x, y: top + (middle.y - top) * 2 * y });
+      await hand.moveTo(shifted(middle, { x: 230, y: 160 }), 0);
+      await hand.click((await editor.tile(0)).middle);
+      await hand.wait(0.3);
+      await hand.click(editor.button('Break along a seam'));
+      await hand.wait(0.3);
+      await hand.moveTo(at(0.3, 0.42), 0.8);
+      await hand.wait(0.5);
+      await hand.press();
+      await hand.release();
+      await hand.wait(0.4);
+      await hand.moveTo(at(0.75, 0.6), 0.8);
+      await hand.wait(0.6);
+      await hand.press();
+      await hand.release();
+      await hand.wait(0.5);
+      await hand.click(editor.button('Break'));
+      await hand.wait(0.3);
+      // The smaller part is in front.
+      const [part = []] = (await editor.groups()).slice(-1);
+      const { middle: held } = part[0] ?? { middle };
+      await hand.drag(held, shifted(held, { x: 20, y: held.y < middle.y ? -60 : 60 }), 0.9);
+      await hand.wait(0.8);
     },
   },
   ...(['together', 'apart'] as const).map(

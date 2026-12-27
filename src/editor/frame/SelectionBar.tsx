@@ -1,4 +1,5 @@
-import { Copy, Pencil, RotateCw, Slice, SquarePlus, Trash2, Unlink, X } from 'lucide-react';
+import { Copy, Pencil, RotateCw, SquarePlus, SquareSplitHorizontal, Trash2, Unlink, X } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { assertNever } from '../../core/brand.ts';
 import { cropOf } from '../../core/crop/crop.ts';
 import { gapsLike } from '../../core/gap/filler.ts';
@@ -50,7 +51,7 @@ export function SelectionBar() {
   );
 }
 
-function labelFor(selection: Selection, index: DesignIndex, linking: boolean): string | null {
+function labelFor(selection: Selection, index: DesignIndex, linking: boolean): ReactNode {
   const nextStep = (picked: PickedEdge) => {
     if (joinableEdges(index, picked, linking).length > 0) return 'Pick one of the marked edges';
     if (!isKeptApartByCrop(index, picked, linking)) return 'No compatible edge on the canvas found';
@@ -65,9 +66,13 @@ function labelFor(selection: Selection, index: DesignIndex, linking: boolean): s
     case 'tileDef':
       return `${tileNameIn(index.design, index.def(selection.def))} in the palette`;
     case 'group':
-      return groupLabel(
-        index.tiles(selection.group).length,
-        index.surface(selection.group).groups.length - 1,
+      return (
+        <GroupLabel
+          text={groupLabel(
+            index.tiles(selection.group).length,
+            index.surface(selection.group).groups.length - 1,
+          )}
+        />
       );
     case 'edge':
       return selection.onto ? 'Press Enter to join these two edges' : nextStep(selection.edge);
@@ -84,6 +89,17 @@ function labelFor(selection: Selection, index: DesignIndex, linking: boolean): s
     default:
       return assertNever(selection);
   }
+}
+
+/** Beside the buttons of a narrow bar, there is only room for how many tiles it has. */
+function GroupLabel({ text }: { readonly text: string }) {
+  const [, start = '', rest = text] = /^(Group of )(.+)$/.exec(text) ?? [];
+  return (
+    <>
+      <span className="@max-[27rem]:sr-only">{start}</span>
+      {rest}
+    </>
+  );
 }
 
 interface ButtonsProps {
@@ -112,7 +128,7 @@ function Buttons({ selection, index }: ButtonsProps) {
           {selection.tile && <EditMotif def={index.tile(selection.tile).def} index={index} />}
           <ActionButton action={turnRight} icon={RotateCw} side="top" />
           {index.joins(selection.group).length > 0 && (
-            <ActionButton action={beginSeam} icon={Slice} side="top" />
+            <ActionButton action={beginSeam} icon={SquareSplitHorizontal} side="top" />
           )}
           <CopyAndDelete />
           <Cancel />
@@ -126,7 +142,7 @@ function Buttons({ selection, index }: ButtonsProps) {
             {breakSelection.label}
           </Button>
           {index.partner(selection.edge)?.isLink === false && (
-            <ActionButton action={beginSeam} icon={Slice} side="top" />
+            <ActionButton action={beginSeam} icon={SquareSplitHorizontal} side="top" />
           )}
           <Cancel />
         </>

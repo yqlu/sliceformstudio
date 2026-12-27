@@ -3,7 +3,7 @@ import { wrap } from '../exact/integers.ts';
 import { type ExactLength, piFraction, type RingSize } from '../exact/ring.ts';
 import { EDGE_UNIT } from '../geometry/numeric.ts';
 import { overlap } from '../geometry/overlap.ts';
-import { type Polygon, polygonEdges } from '../geometry/polygon.ts';
+import type { Polygon } from '../geometry/polygon.ts';
 import { placeLine } from '../geometry/segment.ts';
 import { apply, type Point } from '../geometry/space.ts';
 import { direction, type Line, midpoint, samePlace } from '../geometry/vector.ts';
@@ -85,12 +85,14 @@ function findGaps(index: DesignIndex, group: Group): readonly Gap[] {
     group.kind === 'exact'
       ? [exactSides(index, tiles, group), { full: 2 * group.ring.order, least: 1 }]
       : [measuredSides(index, tiles), { full: 2 * Math.PI, least: LEAST_CREASE }];
-  return outlinesOf(sides, turns).flatMap((outline): readonly Gap[] => {
+  const outlines = outlinesOf(sides, turns);
+  const covers = outlines.length > 0 ? tiles.map(coverOf) : [];
+  return outlines.flatMap((outline): readonly Gap[] => {
     const corners = outline.map(({ side }, i) =>
       midpoint([side.line[0], defined(outline.at(i - 1), 'side').side.line[1]]),
     );
     const shape = group.kind === 'exact' ? exactShapeOf(outline, group.ring) : measuredShapeOf(corners);
-    if (!shape || isCovered(corners, tiles)) return [];
+    if (!shape || isCovered(corners, covers)) return [];
     const edges = outline.map(({ side }) => side.edge);
     const lines = outline.map(({ side: { line } }): Line<'group'> => [line[1], line[0]]);
     const isExact = group.kind === 'exact';
@@ -222,22 +224,36 @@ function measuredShapeOf(corners: Polygon<'group'>): TileShape {
   return read.ok ? read.value.readings[0].shape : { kind: 'measured', vertices };
 }
 
+/** What a tile lies over. */
+interface Cover {
+  readonly outline: Polygon<'group'>;
+  readonly box: Box;
+}
+const coverOf = ({ def, toGroup }: PlacedTile): Cover => {
+  const outline = shapeVertices(def.shape).map((corner) => apply(toGroup, corner));
+  return { outline, box: boxOf(outline) };
+};
+
 /** Whether a tile lies over a part of it. Tiles can overlap, and then what is between their edges isn't free. */
-function isCovered(corners: Polygon<'group'>, tiles: readonly PlacedTile[]): boolean {
-  const [left, right] = rangeOf(corners.map(({ x }) => x));
-  const [top, bottom] = rangeOf(corners.map(({ y }) => y));
-  return tiles.some(({ def, toGroup }) => {
-    const outline = shapeVertices(def.shape).map((corner) => apply(toGroup, corner));
-    const isAway =
-      outline.every(({ x }) => x <= left) ||
-      outline.every(({ x }) => x >= right) ||
-      outline.every(({ y }) => y <= top) ||
-      outline.every(({ y }) => y >= bottom);
-    return !isAway && overlap(corners, outline);
-  });
+function isCovered(corners: Polygon<'group'>, covers: readonly Cover[]): boolean {
+  const own = boxOf(corners);
+  return covers.some(
+    ({ outline, box }) =>
+      box.left < own.right &&
+      own.left < box.right &&
+      box.top < own.bottom &&
+      own.top < box.bottom &&
+      overlap(corners, outline),
+  );
 }
 
-const rangeOf = (values: readonly number[]) => [Math.min(...values), Math.max(...values)] as const;
-
-/** Its sides, as lines. */
-export const sidesOfGap = ({ corners }: Gap): readonly Line<'group'>[] => polygonEdges(corners);
+interface Box {
+  readonly left: number;
+  readonly right: number;
+  readonly top: number;
+  readonly bottom: number;
+}
+function boxOf(corners: Polygon<'group'>): Box {
+  const [xs, ys] = [corners.map(({ x }) => x), corners.map(({ y }) => y)];
+  return { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) };
+}

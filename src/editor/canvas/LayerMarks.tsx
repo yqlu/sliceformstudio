@@ -9,6 +9,7 @@ import { type Line, midpoint } from '../../core/geometry/vector.ts';
 import type { EdgeRef, Join } from '../../core/model/design.ts';
 import { type DesignIndex, edgeInGroup } from '../../core/model/designIndex.ts';
 import { shapeVertices } from '../../core/model/shape.ts';
+import { isDrawn, type TileDef } from '../../core/model/tile.ts';
 import { segmentsPath } from '../drawing/paths.ts';
 import { selectionOf, shownDesign } from '../store/editorState.ts';
 import { editorStore, useEditor } from '../store/editorStore.ts';
@@ -20,6 +21,10 @@ import { useMotion } from './motion.ts';
 import { sceneOf } from './scene.ts';
 
 const SELECTED_AREA = 'fill-accent/16';
+/** Inferred tiles are yellow and stay it. On white, so much yellow would hide the strands if it didn't leave them dark. */
+const SELECTED_INFERRED = 'fill-inferred-selected mix-blend-multiply dark:mix-blend-normal';
+const selectedArea = (def: TileDef): string => (isDrawn(def) ? SELECTED_AREA : SELECTED_INFERRED);
+
 const line = cva('[stroke-linecap:round]', {
   variants: {
     look: {
@@ -248,10 +253,10 @@ function GroupMark({ tile, hasOutline, ...place }: GroupMarkProps) {
     (edited ?? index.tile(tile).def.id) === index.tile(tile).def.id;
   return (
     <>
-      <use href={`#${ids.tiles}`} className={SELECTED_AREA} />
+      <AreaMark {...place} />
       {/* A second time, to show whose motif can be edited, or is being edited. */}
       {isAboutTile && index.tiles(group).length > 1 && (
-        <path d={outlineInGroup(index.tile(tile))} className={SELECTED_AREA} />
+        <path d={outlineInGroup(index.tile(tile))} className={selectedArea(index.tile(tile).def)} />
       )}
       {hasOutline && (
         <>
@@ -263,13 +268,34 @@ function GroupMark({ tile, hasOutline, ...place }: GroupMarkProps) {
   );
 }
 
+/** The area of all tiles, which takes a path of its own for each color. */
+const AreaMark = memo(function AreaMark(place: MarkProps) {
+  const { group, layer, index } = place;
+  const tiles = index.tiles(group).filter(({ id }) => isHere(id, place));
+  const inferred = tiles.filter(({ def }) => !isDrawn(def));
+  if (inferred.length === 0)
+    return <use href={`#${layerPathIds(group, layer).tiles}`} className={SELECTED_AREA} />;
+  const others = tiles.filter(({ def }) => isDrawn(def));
+  return [others, inferred].map(
+    (alike) =>
+      alike[0] && (
+        <path
+          key={selectedArea(alike[0].def)}
+          d={alike.map(outlineInGroup).join('')}
+          className={selectedArea(alike[0].def)}
+        />
+      ),
+  );
+});
+
 /** All tiles of one definition. */
 function CopyMarks({ def, ...place }: MarkProps & { readonly def: TileDefId }) {
   const copies = place.index
     .tiles(place.group)
     .filter((tile) => tile.def.id === def && isHere(tile.id, place));
-  if (copies.length === 0) return null;
-  return <path d={copies.map(outlineInGroup).join('')} className={SELECTED_AREA} />;
+  const [first] = copies;
+  if (!first) return null;
+  return <path d={copies.map(outlineInGroup).join('')} className={selectedArea(first.def)} />;
 }
 
 function VertexMark({

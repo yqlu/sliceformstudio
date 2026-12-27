@@ -5,6 +5,7 @@
 export const FILE_COLORS = {
   canvas: ['#ffffff', '#14181f'],
   tile: ['#f8fafc', '#1b212a'],
+  'tile-inferred': ['#fffbd4', '#312e13'],
   strand: ['#7f8ca0', '#74829a'],
   'edge-free': ['#465369', '#b9c4d4'],
   'edge-joined': ['#1f8048', '#4fbf7f'],

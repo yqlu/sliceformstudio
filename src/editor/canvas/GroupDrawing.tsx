@@ -3,6 +3,7 @@ import { freeEdges } from '../../core/commands/edges.ts';
 import { cropOf } from '../../core/crop/crop.ts';
 import type { Group } from '../../core/model/design.ts';
 import type { DesignIndex } from '../../core/model/designIndex.ts';
+import { isDrawn } from '../../core/model/tile.ts';
 import { type SharedStrands, strandsIn } from '../../core/pattern/strandsIn.ts';
 import { dotsPath, matrix, polygonPath, segmentsPath, strandsPath } from '../drawing/paths.ts';
 import { useEditor } from '../store/editorStore.ts';
@@ -56,7 +57,7 @@ const GroupContent = memo(function GroupContent({ group, index, isCropped }: Gro
 }, looksTheSame);
 
 /**
- * All outlines are one path, and all edges are three, because one long path is drawn much faster than many short ones.
+ * All outlines are one path, with those of inferred tiles once more in their color, and all edges are three, because one long path is drawn much faster than many short ones.
  * Strands come before them, because the drawing is about tiles.
  *
  * Colors are on the elements around the paths, so that highlights can use the same paths in other colors.
@@ -66,6 +67,7 @@ const GroupContent = memo(function GroupContent({ group, index, isCropped }: Gro
 function LayerDrawing({ layer, group, index, isCropped }: GroupContentProps & { readonly layer: Layer }) {
   const { tiles, joins, linked } = layer;
   const free = freeEdges(index, tiles).map(({ line }) => line);
+  const inferred = tiles.filter(({ def }) => !isDrawn(def));
   const ids = layerPathIds(group.id, layer.number);
   const strands = strandsIn(index);
   const clip = isCropped ? { clipPath: `url(#${cropId(group)})` } : undefined;
@@ -74,6 +76,9 @@ function LayerDrawing({ layer, group, index, isCropped }: GroupContentProps & { 
       {isCropped && <use href={`#${ids.tiles}`} className="fill-canvas" />}
       <g className="fill-tile" {...clip}>
         <path id={ids.tiles} d={tiles.map(outlineInGroup).join('')} />
+        {inferred.length > 0 && (
+          <path d={inferred.map(outlineInGroup).join('')} className="fill-tile-inferred" />
+        )}
       </g>
       <g className="stroke-(length:--strand-width) stroke-strand" {...clip}>
         {tiles.map(({ id, toGroup }) => (

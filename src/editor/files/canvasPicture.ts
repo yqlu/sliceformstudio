@@ -5,6 +5,7 @@ import { apply } from '../../core/geometry/space.ts';
 import type { Group } from '../../core/model/design.ts';
 import { allTiles, type DesignIndex } from '../../core/model/designIndex.ts';
 import { shapeVertices } from '../../core/model/shape.ts';
+import { isDrawn } from '../../core/model/tile.ts';
 import { strandsIn } from '../../core/pattern/strandsIn.ts';
 import { endsOf, groupLayers, type Layer, outlineInGroup } from '../canvas/groupLayers.ts';
 import { lineWidths } from '../canvas/lineWidths.ts';
@@ -40,7 +41,12 @@ export function canvasPicture(index: DesignIndex, part: Box): string {
     const motifs = tiles.map(
       ({ id, toGroup }) => `<use href="#${ids.get(strands.of(id))}" transform="${matrix(toGroup)}"/>`,
     );
-    return `<path fill="var(--tile)"${clip} d="${tiles.map(outlineInGroup).join('')}"/>
+    const inferred = tiles.filter(({ def }) => !isDrawn(def));
+    const yellow =
+      inferred.length > 0
+        ? `\n<path fill="var(--tile-inferred)"${clip} d="${inferred.map(outlineInGroup).join('')}"/>`
+        : '';
+    return `<path fill="var(--tile)"${clip} d="${tiles.map(outlineInGroup).join('')}"/>${yellow}
 <g stroke="var(--strand)" ${wide(px.strand)}${clip}>${motifs.join('')}</g>
 <path stroke="var(--edge-free)" ${wide(px.edge)} d="${segmentsPath(edges)}"/>
 <path stroke="var(--edge-joined)" ${wide(px.edge)} d="${segmentsPath([...joins, ...linked])}"/>
@@ -58,7 +64,7 @@ export function canvasPicture(index: DesignIndex, part: Box): string {
   };
   const viewBox = [part.left, part.top, width, height].map((side) => roundTo(side, 1));
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox.join(' ')}" fill="none" stroke-linejoin="round">
-${colorStyle(['tile', 'strand', 'edge-free', 'edge-joined', 'ink'])}
+${colorStyle(['tile', 'tile-inferred', 'strand', 'edge-free', 'edge-joined', 'ink'])}
 <defs>${definitions.join('')}</defs>
 ${index.design.groups.map(groupPicture).join('\n')}
 </svg>`;

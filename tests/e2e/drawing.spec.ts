@@ -1,10 +1,11 @@
 import type { Locator } from '@playwright/test';
-import { degrees, radians, tileDefId } from '../../src/core/brand.ts';
+import { degrees, edgeIndex, radians, tileDefId, tileId } from '../../src/core/brand.ts';
+import type { Command } from '../../src/core/commands/command.ts';
 import { EMPTY_DESIGN } from '../../src/core/model/design.ts';
 import type { TileDef } from '../../src/core/model/tile.ts';
 import { corpusText } from '../support/recordings.ts';
 import { savedText } from '../support/savedFile.ts';
-import { designText, place, RECTANGLE, SQUARE } from './support/designs.ts';
+import { DECAGON, designText, place, RECTANGLE, SQUARE, TRIANGLE } from './support/designs.ts';
 import type { EditorPage, Place, TileOnScreen } from './support/editorPage.ts';
 import { MotifPanel } from './support/motifPanel.ts';
 import { expect, test } from './support/test.ts';
@@ -51,6 +52,66 @@ test('strands of inferred tiles are there too', async ({ editor }) => {
   await editor.openText(corpusText('old/5star_infer_v02'));
   await expectStrandsInPlace(editor);
 });
+
+/** Where a tile is free of strands: near a corner. */
+const nearCorner = ({ middle, vertices }: TileOnScreen): Place => {
+  const corner = at(vertices, 0);
+  return { x: corner.x + (middle.x - corner.x) * 0.3, y: corner.y + (middle.y - corner.y) * 0.3 };
+};
+/** The parts of a color. Browsers round a little differently when one lies over another. */
+const partsOf = (color: string): readonly number[] => (color.match(/\d+/g) ?? []).map(Number);
+
+for (const [mode, { tile, inferred, selected, inferredSelected }] of [
+  [
+    'light',
+    {
+      tile: 'rgb(248, 250, 252)',
+      inferred: 'rgb(255, 251, 212)',
+      selected: 'rgb(213, 225, 245)',
+      inferredSelected: 'rgb(255, 242, 139)',
+    },
+  ],
+  [
+    'dark',
+    {
+      tile: 'rgb(27, 33, 42)',
+      inferred: 'rgb(49, 46, 19)',
+      selected: 'rgb(40, 54, 76)',
+      inferredSelected: 'rgb(82, 76, 25)',
+    },
+  ],
+] as const) {
+  test(`inferred tiles are yellow, also if they are selected, in ${mode} mode`, async ({ editor, page }) => {
+    const square: TileDef = { ...SQUARE, motif: { kind: 'infer' } };
+    const joined = (def: TileDef, edge: number): Command => ({
+      kind: 'joinEdges',
+      fixed: { tile: tileId('made0'), edge: edgeIndex(edge, 10) },
+      moving: { def: def.id, edge: edgeIndex(0, 3) },
+    });
+    await page.emulateMedia({ colorScheme: mode });
+    await editor.openText(
+      designText([DECAGON, square, TRIANGLE], place(DECAGON, 0, 0), joined(square, 0), joined(TRIANGLE, 5)),
+    );
+    const [ofDecagon, ofSquare] = [await editor.tileWith(10), await editor.tileWith(4)].map(nearCorner);
+    const isDrawn = async (place: Place | undefined, color: string) => {
+      const drawn = partsOf(await colorAt(editor, place ?? { x: 0, y: 0 }));
+      return partsOf(color).every((part, i) => Math.abs(part - (drawn[i] ?? Number.NaN)) <= 1);
+    };
+    await expect.poll(() => isDrawn(ofDecagon, tile)).toBe(true);
+    await expect.poll(() => isDrawn(ofSquare, inferred)).toBe(true);
+    for (const [name, color] of [
+      ['Decagon', tile],
+      ['Square', inferred],
+    ] as const)
+      await expect(card(editor, name).locator('svg > path').first()).toHaveCSS('fill', color);
+
+    // What is clicked is marked a second time.
+    const { middle } = await editor.tileWith(3);
+    await page.mouse.click(middle.x, middle.y);
+    await expect.poll(() => isDrawn(ofDecagon, selected)).toBe(true);
+    await expect.poll(() => isDrawn(ofSquare, inferredSelected)).toBe(true);
+  });
+}
 
 test('edges are green where tiles are joined, and gray everywhere else', async ({ editor }) => {
   await editor.open('girih_ii');

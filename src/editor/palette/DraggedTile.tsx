@@ -6,6 +6,7 @@ import { shapeEdges } from '../../core/model/shape.ts';
 import type { TileDef } from '../../core/model/tile.ts';
 import { lineWidths } from '../canvas/lineWidths.ts';
 import { matrix, motifPath, outlinePath, segmentsPath } from '../drawing/paths.ts';
+import { tileFill } from '../drawing/tileFill.ts';
 import { turnOf } from '../drawing/turn.ts';
 
 interface Picture {
@@ -49,7 +50,7 @@ const TilePicture = memo(function TilePicture({ def, zoom, held }: Picture) {
       className="block overflow-visible fill-none [stroke-linejoin:round]"
     >
       <g transform={`scale(${zoom}) ${matrix(turnOf(def))}`}>
-        <path d={outlinePath(def.shape)} className="fill-tile" />
+        <path d={outlinePath(def.shape)} className={tileFill(def)} />
         <path d={motifPath(def)} className="stroke-strand" strokeWidth={strand} />
         <path d={outlinePath(def.shape)} className="stroke-edge-free" strokeWidth={edge} />
         {held !== null && (

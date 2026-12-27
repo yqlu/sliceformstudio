@@ -1,4 +1,6 @@
 import type { Locator } from '@playwright/test';
+import { APPEARANCE_KEY } from '../../src/editor/frame/appearance.ts';
+import { corpusText } from '../support/recordings.ts';
 import { MotifPanel } from './support/motifPanel.ts';
 import { expect, test } from './support/test.ts';
 
@@ -45,3 +47,27 @@ test('what is chosen, selected or can’t be used has a border or a color of its
   const tab = (name: string) => page.getByRole('tab', { name });
   await expectToStandOut(tab('Regular polygon'), tab('Sides and angles'));
 });
+
+for (const [system, chosen, blend] of [
+  ['dark', 'light', 'normal'],
+  ['light', 'dark', 'multiply'],
+] as const) {
+  test(`a ${system} system decides how selected inferred tiles look, also if ${chosen} was chosen`, async ({
+    editor,
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: system });
+    await page.addInitScript(([key, value]) => localStorage.setItem(key, value), [
+      APPEARANCE_KEY,
+      chosen,
+    ] as const);
+    await editor.openText(corpusText('old/5star_infer_v02'));
+    const { middle } = await editor.tile(0);
+    await page.mouse.click(middle.x, middle.y);
+    // The color and how it is laid over the strands belong together.
+    const mark = editor.canvas.locator('.fill-inferred-selected').first();
+    await expect(mark).toHaveCSS('mix-blend-mode', blend);
+    const alpha = system === 'dark' ? '0.16' : '0.45';
+    await expect(mark).toHaveCSS('fill', `rgba(255, 235, 59, ${alpha})`);
+  });
+}

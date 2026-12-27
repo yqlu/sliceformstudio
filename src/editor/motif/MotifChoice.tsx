@@ -94,5 +94,5 @@ const MotifCard = memo(function MotifCard({
 /** As it would be on one of the copies. That one stays the same, because finding it takes a while in a large design. */
 function InferredDrawing({ def }: { readonly def: TileDef }) {
   const [strands] = useState(() => inferredExample(editorStore.getState().design, def));
-  return <TileDrawing def={def} size={DRAWING_SIZE} strands={strands} />;
+  return <TileDrawing def={{ ...def, motif: { kind: 'infer' } }} size={DRAWING_SIZE} strands={strands} />;
 }

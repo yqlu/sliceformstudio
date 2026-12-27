@@ -6,6 +6,7 @@ import type { CustomTemplate, TileDef } from '../../core/model/tile.ts';
 import { edgePairs } from '../../core/pattern/customTemplate.ts';
 import type { Strand } from '../../core/pattern/strand.ts';
 import { matrix, outlinePath, segmentsPath, strandsPath } from '../drawing/paths.ts';
+import { tileFill } from '../drawing/tileFill.ts';
 import { ControlPoints } from './ControlPoints.tsx';
 import { type DrawingSize, drawingFrame } from './drawingFrame.ts';
 import { leavesTile } from './problem.ts';
@@ -69,7 +70,7 @@ function Drawing(props: MotifDrawingProps & { readonly size: DrawingSize }) {
       className="size-full fill-none [stroke-linecap:round] [stroke-linejoin:round]"
     >
       <g aria-hidden transform={matrix(frame)}>
-        <path d={outlinePath(shape)} className="fill-tile" />
+        <path d={outlinePath(shape)} className={tileFill(def)} />
         {LOOKS.map((look) => (
           <path
             key={look}

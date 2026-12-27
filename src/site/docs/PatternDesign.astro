@@ -123,7 +123,8 @@ const RAYS = { angle: degrees(70), offset: 0.3 };
 <p>
   The “Inferred” option is similar to Hankin above, just that the boundary conditions are deduced from its neighbors, not
   from user-defined parameters. This can be very powerful since a different pattern can be generated separately for each
-  tile on the canvas.
+  tile on the canvas. All other motifs look the same in every copy of a tile. To tell the two apart, inferred tiles are
+  yellow.
 </p>
 <p>
   Inferred tiles always follow their neighbors. If you change a motif next to them, or join or separate tiles, their
@@ -132,7 +133,7 @@ const RAYS = { angle: degrees(70), offset: 0.3 };
 <figure>
   <Picture
     name="docs/inferred"
-    alt="Two rows of five octagons with stars that get sharper from left to right. In each of the four squares between them, the lines of the stars around it go on, so each square has another pattern."
+    alt="Two rows of five octagons with stars that get sharper from left to right. In each of the four yellow squares between them, the lines of the stars around it go on, so each square has another pattern."
   />
   <figcaption>
     Example of patterns inferred from smoothly varying boundary conditions. All four squares are copies of the same tile.

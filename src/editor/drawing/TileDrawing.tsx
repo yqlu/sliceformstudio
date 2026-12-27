@@ -6,6 +6,7 @@ import type { TileDef } from '../../core/model/tile.ts';
 import type { Strand } from '../../core/pattern/strand.ts';
 import { boxAround } from './box.ts';
 import { matrix, motifPath, polygonPath, segmentsPath, strandsPath } from './paths.ts';
+import { tileFill } from './tileFill.ts';
 import { turnOf } from './turn.ts';
 
 /** px around the drawing, for the width of its lines. */
@@ -50,7 +51,7 @@ export function TileDrawing({ def, size, strands, marks = [], ref }: TileDrawing
       viewBox={`${box.left - margin} ${box.top - margin} ${width + 2 * margin} ${height + 2 * margin}`}
       className="max-h-full max-w-full overflow-visible fill-none"
     >
-      <path d={polygonPath(corners)} className="fill-tile" />
+      <path d={polygonPath(corners)} className={tileFill(def)} />
       <path
         d={strands ? strandsPath(strands) : motifPath(def)}
         transform={matrix(turn)}

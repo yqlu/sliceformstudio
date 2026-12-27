@@ -77,14 +77,20 @@ test.describe('an inferred motif', () => {
 
     const squares = async () => (await editor.strandPaths()).filter(({ sides }) => sides === 4);
     const drawn = async () => (await squares()).map(({ path }) => path).join(' ');
+    // Not with a locator, see TOOL_CRASH.
+    const isYellow = () =>
+      editor.page.evaluate(() => document.querySelector('[data-canvas] .fill-tile-inferred') !== null);
     const filled = async () => (await squares()).filter(({ path }) => path).length;
     const before = await drawn();
+    expect(await isYellow()).toBe(false);
     await panel.motif('Inferred').hover();
     await expect.poll(drawn).not.toBe(before);
+    expect(await isYellow()).toBe(true);
     const [inferred, copies] = [await drawn(), await filled()];
     expect(copies).toBeGreaterThan(8);
     await panel.region.getByRole('heading').hover();
     await expect.poll(drawn).toBe(before);
+    expect(await isYellow()).toBe(false);
 
     await panel.motif('Inferred').click();
     await expect(panel.region).toContainText('Each copy on the canvas continues the strands');

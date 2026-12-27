@@ -48,20 +48,23 @@ describe.each(MODES)('in %s mode', (mode) => {
     ['edge-free', 'tile'],
     ['edge-joined', 'canvas'],
     ['edge-joined', 'tile'],
+    ['edge-free', 'tile-inferred'],
+    ['edge-joined', 'tile-inferred'],
     ['edge-break', 'canvas'],
     ['conflict', 'canvas'],
     // On the canvas, in the palette and on the start page
     ['strand', 'tile'],
+    ['strand', 'tile-inferred'],
     ['strand', 'table'],
     ['strand', 'canvas'],
   ])('%s can be told from %s', (line, ground) => {
     expect(between(line, ground)).toBeGreaterThan(3);
   });
 
-  test('the edges of tiles stand out from the strands on them', () => {
-    expect(between('edge-free', 'tile')).toBeGreaterThan(2 * between('strand', 'tile'));
+  test.each(['tile', 'tile-inferred'])('the edges of a %s stand out from the strands on it', (tile) => {
+    expect(between('edge-free', tile)).toBeGreaterThan(2 * between('strand', tile));
     // Its color sets it apart too.
-    expect(between('edge-joined', 'tile')).toBeGreaterThan(1.4 * between('strand', 'tile'));
+    expect(between('edge-joined', tile)).toBeGreaterThan(1.4 * between('strand', tile));
   });
 
   test('strips that something isn’t about stay behind the others', () => {

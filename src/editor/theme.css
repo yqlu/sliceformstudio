@@ -7,9 +7,12 @@
 /* In a panel that can show a large drawing and still has room for what is below it. */
 @custom-variant roomy (@container (height >= 18rem));
 
-/* Only in dark mode, for what a color can't say, such as which one of two pictures is there. Paper is always light. */
+/*
+ * Only in dark mode, for what a color can't say, such as which one of two pictures is there. Paper is always light. As for colors,
+ * the system decides in a high contrast mode, whatever someone has chosen.
+ */
 @custom-variant dark {
-  @media screen {
+  @media screen and (forced-colors: none) {
     &:where(:root[data-appearance="dark"] *) {
       @slot;
     }
@@ -18,6 +21,9 @@
     &:where(:root:not([data-appearance="light"]) *) {
       @slot;
     }
+  }
+  @media screen and (prefers-color-scheme: dark) and (forced-colors: active) {
+    @slot;
   }
 }
 
@@ -66,6 +72,10 @@
    * as light as they can be and still be seen well.
    */
   --color-tile: light-dark(#f8fafc, #1b212a);
+  /* Its strands follow from the tiles next to it, and aren't the same in all copies. Light yellow as in the legacy app. */
+  --color-tile-inferred: light-dark(#fffbd4, #312e13);
+  /* Lies over it where others get a little of the accent, because blue on yellow is a dirty green. */
+  --color-inferred-selected: light-dark(rgb(255 235 59 / 0.45), rgb(255 235 59 / 0.16));
   --color-strand: light-dark(#7f8ca0, #74829a);
   /* How strands were before they were adjusted. */
   --color-strand-before: light-dark(#b9c3d1, #465265);

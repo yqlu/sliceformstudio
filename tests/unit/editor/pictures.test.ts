@@ -1,6 +1,8 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { EMPTY_DESIGN } from '../../../src/core/model/design.ts';
+import { allTiles, indexDesign } from '../../../src/core/model/designIndex.ts';
+import { canvasPicture } from '../../../src/editor/files/canvasPicture.ts';
 import { pictureOf } from '../../../src/editor/files/picture.ts';
 import { STARTER_CATEGORIES, starterUrl } from '../../../src/editor/files/starters.ts';
 import { largeStrata } from '../../support/largeDesign.ts';
@@ -31,8 +33,22 @@ describe('the picture of a design', () => {
   test('shows the strands of inferred tiles, once for each kind of surroundings', () => {
     const picture = pictureOf(openSaved(corpusText('old/5star_infer_v02'))) ?? '';
     expect(count(picture, 'href="#s')).toBe(16);
-    // One for the outlines, one for the other tile, and the rest for five inferred ones.
-    expect(count(picture, '<path ')).toBe(7);
+    // One for the outlines, one for the other tile, five for inferred ones, and one for the areas of those.
+    expect(count(picture, '<path ')).toBe(8);
+  });
+
+  test('and the one of what is on the canvas have inferred tiles in yellow, and no others', () => {
+    const design = openSaved(corpusText('old/5star_infer_v02'));
+    const index = indexDesign(design);
+    const inferred = allTiles(index).filter(({ def }) => def.motif.kind === 'infer');
+    expect(inferred.length).toBeGreaterThan(0);
+    const all = { left: 0, top: 0, right: 100, bottom: 100 };
+    for (const picture of [pictureOf(design) ?? '', canvasPicture(index, all)]) {
+      const [, areas = ''] = /<path fill="var\(--tile-inferred\)" d="([^"]+)"/.exec(picture) ?? [];
+      expect(count(areas, 'Z')).toBe(inferred.length);
+      expect(count(picture, 'fill="var(--tile-inferred)"')).toBe(1);
+    }
+    expect(pictureOf(openSaved(corpusText('starter/hexagons')))).not.toContain('var(--tile-inferred)');
   });
 
   test('has thinner lines if there are many tiles', () => {

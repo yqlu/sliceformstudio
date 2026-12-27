@@ -1,6 +1,6 @@
 {
  "settings": {
-  "thickness": 5,
+  "thickness": 10,
   "extension": 0.3,
   "outline": true,
   "stripHeight": 15,
@@ -3263,8 +3263,8 @@
   "cut": null,
   "colors": [
    {
-    "hex": "#8BC34A",
-    "name": "Light Green",
+    "hex": "#4FC3F7",
+    "name": "Light Blue 300",
     "strips": [
      [0,26],
      [0,6],
@@ -3285,8 +3285,8 @@
     ]
    },
    {
-    "hex": "#F44336",
-    "name": "Red",
+    "hex": "#1976D2",
+    "name": "Blue 700",
     "strips": [
      [0,2],
      [0,38],
@@ -3329,13 +3329,13 @@
     ]
    },
    {
-    "hex": "#FFC107",
-    "name": "Amber",
+    "hex": "#B2EBF2",
+    "name": "Cyan 100",
     "strips": [[0,0],[0,8],[0,23],[0,42],[0,46],[0,29],[0,28],[0,31],[0,63],[0,58],[0,47],[0,16]]
    },
    {
-    "hex": "#9C27B0",
-    "name": "Purple",
+    "hex": "#BBDEFB",
+    "name": "Blue 100",
     "strips": [[0,1],[0,4],[0,7],[0,37],[0,41],[0,22],[0,9],[0,14],[0,51],[0,56],[0,34],[0,32]]
    }
   ],

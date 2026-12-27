@@ -152,10 +152,6 @@ export const SCENES: readonly Scene[] = [
       const at = (x: number, y: number) =>
         nearest(joined, { x: left + (right - left) * x, y: top + (middle.y - top) * 2 * y });
       await hand.moveTo(shifted(middle, { x: 230, y: 160 }), 0);
-      await hand.click((await editor.tile(0)).middle);
-      await hand.wait(0.3);
-      await hand.click(editor.button('Break along a seam'));
-      await hand.wait(0.3);
       await hand.moveTo(at(0.3, 0.42), 0.8);
       await hand.wait(0.5);
       await hand.press();
@@ -175,32 +171,26 @@ export const SCENES: readonly Scene[] = [
       await hand.wait(0.8);
     },
   },
-  ...(['together', 'apart'] as const).map(
-    (state): Scene => ({
-      name: `docs/break-${state}`,
-      open: { tiling: 'Hexagons' },
-      window: { width: 1080, height: 540 },
-      before: async (editor) => {
-        await zoomOnMiddle(editor, 120);
-        const { bottom, middle } = await editor.bounds();
-        const tiles = (await editor.groups()).flat();
-        const lowest = nearest(
-          tiles.map((tile) => tile.middle),
-          { x: middle.x, y: bottom },
-        );
-        const edge = { x: lowest.x, y: (lowest.y + middle.y) / 2 };
-        if (state === 'together') await editor.page.mouse.move(edge.x, edge.y);
-        else {
-          await editor.page.mouse.click(edge.x, edge.y);
-          await moveAway(editor);
-        }
-      },
-      part: async (editor) => {
-        const { middle } = await editor.canvasBox();
-        return { x: middle.x - 200, y: middle.y - 200, width: 400, height: 400 };
-      },
-    }),
-  ),
+  {
+    name: 'docs/seam-tiles',
+    open: { tiling: 'Girih tiles' },
+    window: { width: 780, height: 520 },
+    before: async (editor) => {
+      const { middle, left, top } = await editor.bounds();
+      const tiles = (await editor.groups()).flat();
+      // Beside each other, on the left of the one in the middle.
+      const from = { x: left + (middle.x - left) * 0.75, y: top + (middle.y - top) * 0.6 };
+      const [first, second, third] = tiles.toSorted((a, b) => far(a.middle, from) - far(b.middle, from));
+      if (!first || !second || !third) throw new Error('There are too few tiles');
+      const edges = tiles.flatMap((tile) => tile.edges);
+      const joined = first.edges.find((edge) => edges.filter((other) => far(edge, other) < 1).length === 2);
+      if (!joined) throw new Error('Nothing is joined');
+      for (const { x, y } of [joined, first.middle, second.middle, third.middle])
+        await editor.page.mouse.click(x, y);
+      await moveAway(editor);
+    },
+    part: ({ canvas }) => canvas,
+  },
   {
     name: 'docs/copying',
     window: { width: 980, height: 540 },

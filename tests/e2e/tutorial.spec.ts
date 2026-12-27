@@ -6,7 +6,7 @@ import { MotifPanel } from './support/motifPanel.ts';
 import { askedElsewhere } from './support/site.ts';
 import { stripsOf, switchTo } from './support/strips.ts';
 import { expect, test } from './support/test.ts';
-import { ACCENT, at, card, far, marks, middlesOf, RED, shifted } from './support/tileParts.ts';
+import { ACCENT, at, card, detach, far, marks, middlesOf, shifted } from './support/tileParts.ts';
 import {
   edgeTowards,
   firstColumn,
@@ -72,7 +72,7 @@ test('all steps of the tutorial work as it says', async ({ editor, page }) => {
   });
 
   await test.step('3: joining tiles', async () => {
-    expect(says[2]).toEqual(['Undo']);
+    expect(says[2]).toEqual(['Detach this tile', 'Undo']);
     const column = await firstColumn(editor);
     const join = edgeTowards(at(column, 0), 180);
     // The edges glow while one is dragged.
@@ -89,9 +89,7 @@ test('all steps of the tutorial work as it says', async ({ editor, page }) => {
     const sides = at(await sidesOf(editor), 0);
     expect([count(sides, 8), count(sides, 4), sides.length]).toEqual([12, 6, 18]);
 
-    await page.mouse.move(join.x, join.y);
-    await expect.poll(() => colorsOn(editor)).toContain(RED);
-    await page.mouse.click(join.x, join.y);
+    await detach(editor, at(await firstColumn(editor), 0));
     expect((await sidesOf(editor)).map(({ length }) => length).sort()).toEqual([1, 17]);
     await editor.button('Undo').click();
     expect((await sidesOf(editor)).map(({ length }) => length)).toEqual([18]);

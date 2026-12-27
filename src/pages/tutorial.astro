@@ -1,5 +1,5 @@
 ---
-import { Maximize, Pencil, Scissors, Undo2, X } from 'lucide-react';
+import { Maximize, Pencil, Scissors, Undo2, Unlink, X } from 'lucide-react';
 import ButtonIcon from '../site/ButtonIcon.astro';
 import Clip from '../site/Clip.astro';
 import Layout from '../site/Layout.astro';
@@ -75,13 +75,14 @@ import Video from '../site/tutorial/Video.astro';
           until your design has a fourth column.
         </p>
         <p>
-          You can break edges apart again by clicking on them. Red lines show what will come apart. To put it back
-          together, click <ButtonIcon icon={Undo2} name="Undo" /> at the top of the page.
+          To take a tile off again, click on it and then
+          on <ButtonIcon icon={Unlink} name="Detach this tile" /> at the bottom of the canvas. To put it back,
+          click <ButtonIcon icon={Undo2} name="Undo" /> at the top of the page.
         </p>
         <Clip
           slot="pictures"
           name="tutorial/joining"
-          alt="The octagon and the square are joined to the tiling by their edges. Two octagons and a square come straight from the palette, and the tiling has a fourth column. Then an octagon is broken off and put back."
+          alt="The octagon and the square are joined to the tiling by their edges. Two octagons and a square come straight from the palette, and the tiling has a fourth column. Then an octagon is detached and put back."
         />
       </Step>
 

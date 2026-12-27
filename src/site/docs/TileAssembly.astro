@@ -1,14 +1,5 @@
 ---
-import {
-  Copy,
-  EllipsisVertical,
-  Maximize,
-  Redo2,
-  SquareSplitHorizontal,
-  SunMoon,
-  Trash2,
-  Undo2,
-} from 'lucide-react';
+import { Copy, EllipsisVertical, Maximize, Redo2, SunMoon, Trash2, Undo2, Unlink } from 'lucide-react';
 import ButtonIcon from '../ButtonIcon.astro';
 import Clip from '../Clip.astro';
 import Heading from '../Heading.astro';
@@ -65,7 +56,10 @@ const clip = 'rounded-popup border border-line';
   tile; their common edge should turn green, indicating that they are joined together. One of the two edges can also be in
   the palette. Then a new copy of that tile is added.
 </p>
-<p>A joined edge turns red when you hover on it. Clicking on it will separate the two tiles again.</p>
+<p>
+  If nothing else holds the two tiles together, their common edge turns red when you hover on it. Clicking on it will separate
+  them again.
+</p>
 <figure>
   <Clip
     name="docs/joining"
@@ -74,43 +68,42 @@ const clip = 'rounded-popup border border-line';
   />
   <figcaption>Two clicks join the square, a drag joins the triangle, and another click separates the square again.</figcaption>
 </figure>
-<p>
-  When the tiles are joined in a cluster along multiple edges, sometimes it is necessary to detach multiple edges such that
-  the two tiles are separated. Sliceform Studio will infer the minimum number of edges required to separate tiles along that
-  edge, and turns all of them red.
-</p>
-<div class="figures text-center grid-cols-2">
-  <figure>
-    <Picture
-      name="docs/break-together"
-      alt="Seven hexagons that are joined to each other. The three edges between the lowest one and the others are red."
-    />
-    <figcaption>Separating two tiles joined on multiple edges.</figcaption>
-  </figure>
-  <figure>
-    <Picture name="docs/break-apart" alt="The lowest hexagon by itself, a little below the other six" />
-    <figcaption>Breaking the minimal number of edges to separate the two tiles.</figcaption>
-  </figure>
-</div>
 <p>Note that edge joining is forbidden if the two edges have different lengths.</p>
 
-<Heading level={4} id="seam">Breaking along a seam</Heading>
+<Heading level={4} id="seam">Splitting a group</Heading>
 <p>
-  To decide yourself where a group is split, hold <kbd>Shift</kbd> and click on a joined edge. A red seam then runs through it, from
-  one side of the group to the other. Click on more edges to make the seam run through those as well, or click on one with
-  a dot to let go of it. Nothing comes apart until you click “Break” in the bar at the bottom of the canvas.
+  In a larger group, there are many ways to take two tiles apart. To detach a single tile, click on it and
+  then on <Icon of={Unlink} /> “Detach this tile” in the bar at the bottom of the canvas.
+</p>
+<p>
+  To split the group somewhere else, click on a joined edge. That selects the edge, and a red seam shows where the group would
+  be split. The edge that you picked is solid, and everything that is dashed is a suggestion. Click on more edges to make the
+  seam run through those as well, or click on a picked one again to let go of it. Nothing comes apart until you click
+  “Break” in the bar.
 </p>
 <figure>
   <Clip
     name="docs/seam"
-    alt="In a group of Girih tiles, two joined edges are clicked. After the first click, a red seam runs through the group, and after the second one, it runs through both edges. “Break” splits the group there, and one half is dragged away."
+    alt="In a group of Girih tiles, two joined edges are clicked. After the first click, a dashed red seam runs from it across the group, and after the second one, it runs through both edges. “Break” splits the group there, and one half is dragged away."
     class={clip}
   />
-  <figcaption>Two clicks for the seam, and one to break it.</figcaption>
+  <figcaption>Two edges for the seam, and “Break” to split the group.</figcaption>
 </figure>
 <p>
-  The <Icon of={SquareSplitHorizontal} /> “Break along a seam” button for the selected group does the same without <kbd>Shift</kbd>.
-  If the edges that you clicked already separate the tiles, for example all around one tile, the seam has no others.
+  You can also say what should come off. Click on any joined edge first, and then on the tiles themselves. The seam runs around
+  them, however many they are.
+</p>
+<figure>
+  <Picture
+    name="docs/seam-tiles"
+    alt="A group of Girih tiles, in which three tiles beside each other are red. A solid red seam runs around them, and the bar says that the group is split into 53 and 3 tiles."
+    class={clip}
+  />
+  <figcaption>Three tiles that are about to come off.</figcaption>
+</figure>
+<p>
+  A seam along edges can be a loop too. From the third edge on, it closes by itself if that is the shorter way. If you
+  wanted something else, use “Run to the outline” or “Close the loop” in the bar.
 </p>
 
 <Heading level={4} id="planar">Joining edges without moving tiles</Heading>

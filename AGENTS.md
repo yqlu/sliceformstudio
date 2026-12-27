@@ -34,7 +34,7 @@ The rules in there are decisions. If a task needs another rule, say so and ask. 
 | Placed tile | One copy on the canvas |
 | Group | Tiles that are joined and move together |
 | Gap | An area that the tiles of a group enclose completely. In strips, it is the white area between them |
-| Seam | The joined edges along which someone splits a group |
+| Seam | The joined edges along which someone splits a group: across it, as a loop, or around some tiles |
 | Motif | The recipe for the lines in a tile, such as Star or Hankin |
 | Strand | One line through a tile, from edge to edge |
 | Strip | Strands that go on in each other over several tiles. One piece of paper |

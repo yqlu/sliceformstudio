@@ -4,7 +4,6 @@ import { switchTo } from '../../../tests/e2e/support/strips.ts';
 import { at, far, shifted } from '../../../tests/e2e/support/tileParts.ts';
 import {
   addColumn,
-  edgeTowards,
   firstColumn,
   setOctagon,
   setSquare,
@@ -51,15 +50,14 @@ export const SCENES: readonly Scene[] = [
     open,
     window: JOINING,
     before: (editor) => takeTilesOut(editor),
-    part: async () => LEFT,
+    // Wider than the others, because the bar with the button that detaches a tile is in the middle of the canvas.
+    part: async () => ({ ...LEFT, width: 900 }),
     clip: async (hand, editor) => {
-      const corner = at(await firstColumn(editor), 0);
       await addColumn(editor, hand);
       // The new octagon at the top comes off and is put back.
-      await hand.moveTo(edgeTowards(corner, 180));
-      await hand.wait(0.6);
-      await hand.press();
-      await hand.release();
+      await hand.click(at(await firstColumn(editor), 0).middle);
+      await hand.wait(0.4);
+      await hand.click(editor.button('Detach this tile'));
       await hand.wait(0.8);
       await hand.click(editor.button('Undo'));
       await hand.wait(0.8);

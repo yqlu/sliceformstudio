@@ -40,9 +40,12 @@ const TABLES: readonly { readonly title: string; readonly rows: readonly (readon
       [[['F'], ['Shift', 'F']], 'Go to the next or the previous gap between tiles'],
       [[['Enter'], ['Shift', 'Enter']], 'Fill the gap, or all gaps of the same shape'],
       [
-        [['B']],
-        'Begin a seam in the selected group. Then the arrow keys move its last edge, B picks another one, and Enter breaks the group along it.',
+        [['B'], ['T']],
+        'Pick a joined edge to cut the selected group along, or a tile to take off. Then the arrow keys move it, and the same key picks another one.',
       ],
+      [[['L']], 'Close the seam to a loop, or run it to the outline'],
+      [[['Enter']], 'Break the group along the seam'],
+      [[['Backspace'], ['Delete']], 'Let go of the last picked edge or tile'],
       [[['N']], 'Clear the canvas'],
       [[['Esc']], 'Select nothing'],
     ],
@@ -143,7 +146,7 @@ const TABLES: readonly { readonly title: string; readonly rows: readonly (readon
   and drag the empty canvas to pan. Two fingers zoom. On a small screen, the palette is at the bottom.
 </p>
 <p>
-  A tap on a joined edge doesn’t separate the tiles right away, because a finger can’t hover to see what would happen. The edges
-  that would break turn red first. Tap once more, or use the “Break this join” button at the bottom of the canvas. The button next
-  to it begins a <a href="#seam">seam</a>, and then you tap on the edges that it runs through.
+  A finger can’t hover to see what would happen. So a tap on a joined edge of a larger group only selects it. The <a
+    href="#seam">seam</a
+  > turns red, and “Break” at the bottom of the canvas splits the group there.
 </p>

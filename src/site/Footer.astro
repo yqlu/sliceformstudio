@@ -24,7 +24,10 @@ const FOLLOW = [
 
 <footer class="border-line border-t bg-table text-caption">
   <div class="mx-auto flex max-w-page flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-4 column:px-6">
-    <p class="text-ink-muted">©2016–{new Date().getFullYear()} Sliceform Studio</p>
+    <p class="text-ink-muted">
+      ©2016–{new Date().getFullYear()} Sliceform Studio ·{' '}
+      <a href="/licenses.txt" class="py-1 underline underline-offset-2 transition-colors hover:text-ink">Licenses</a>
+    </p>
     <ul class="-mx-2.5 flex">
       {
         FOLLOW.map(({ name, href, icon }) => (

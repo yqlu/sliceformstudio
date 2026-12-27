@@ -90,9 +90,9 @@ test('the footer has the copyright and links with icons, on every page', async (
   for (const address of PAGES) {
     await page.goto(address);
     const footer = page.getByRole('contentinfo');
-    await expect(footer).toHaveText(`©2016–${new Date().getFullYear()} Sliceform Studio`);
+    await expect(footer).toHaveText(`©2016–${new Date().getFullYear()} Sliceform Studio · Licenses`);
     const links = footer.getByRole('link');
-    await expect(links).toHaveCount(3);
+    await expect(links).toHaveCount(4);
     for (const [name, href] of [
       ['GitHub', 'https://github.com/yqlu/sliceformstudio'],
       ['Facebook', 'https://www.facebook.com/sliceformstudio'],
@@ -103,4 +103,14 @@ test('the footer has the copyright and links with icons, on every page', async (
       await expect(link.locator('svg')).toBeVisible();
     }
   }
+});
+
+test('the footer leads to the licenses of all packages that the site has code from', async ({ page }) => {
+  await page.goto('/changelog.html');
+  await page.getByRole('contentinfo').getByRole('link', { name: 'Licenses' }).click();
+  await expect(page).toHaveURL('/licenses.txt');
+  const text = page.locator('body');
+  for (const name of ['astro', 'clipper-lib', 'lucide-react', 'react-dom', 'tailwindcss', 'vite'])
+    await expect(text).toContainText(new RegExp(`^${name} \\d`, 'm'));
+  await expect(text).toContainText('Claudéric Demers');
 });

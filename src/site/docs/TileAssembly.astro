@@ -1,5 +1,5 @@
 ---
-import { Copy, EllipsisVertical, Maximize, Redo2, SunMoon, Trash2, Undo2, Unlink } from 'lucide-react';
+import { Copy, EllipsisVertical, Maximize, Redo2, Trash2, Undo2, Unlink } from 'lucide-react';
 import ButtonIcon from '../ButtonIcon.astro';
 import Clip from '../Clip.astro';
 import Heading from '../Heading.astro';
@@ -17,8 +17,7 @@ const clip = 'rounded-popup border border-line';
   palette.
 </p>
 <p>
-  Drag tiles out from the palette on the left to the main canvas (the large area next to it). The palette keeps its tiles, so
-  you can take as many copies as you need. If you hold a tile by one of its edges and let go of it at an edge on the
+  Drag tiles out from the palette on the left to the main canvas (the large area next to it). If you hold a tile by one of its edges and let go of it at an edge on the
   canvas, the two are <a href="#joinSep">joined</a> right away. A double-click on a tile in the palette also adds a copy.
 </p>
 <figure>
@@ -71,18 +70,16 @@ const clip = 'rounded-popup border border-line';
 <p>
   Note that edge joining is forbidden if the two edges have different lengths, or if tiles would <a href="#overlapping"
     >overlap</a
-  >. So if a tile only fits into a gap one way round, only the edges where it does are highlighted.
+  >. Only compatible edges are highlighted.
 </p>
 
 <Heading level={4} id="seam">Splitting a group</Heading>
 <p>
-  In a larger group, there are many ways to take two tiles apart. To detach a single tile, click on it and
+  In a larger group, there are many ways to separate two tiles. To detach a single tile, click on it and
   then on <Icon of={Unlink} /> “Detach this tile” in the bar at the bottom of the canvas.
 </p>
 <p>
-  To split the group somewhere else, click on a joined edge. That selects the edge, and a red seam shows where the group would
-  be split. The edge that you picked is solid, and everything that is dashed is a suggestion. Click on more edges to make the
-  seam run through those as well, or click on a picked one again to deselect it.
+  To split the group somewhere else, click on a joined edge. That selects the edge, and a dashed seam suggests where it should be split. Click on more edges to refine the suggestion, or click on a picked one again to deselect it.
 </p>
 <figure>
   <Clip
@@ -117,7 +114,7 @@ const clip = 'rounded-popup border border-line';
   </p>
 </aside>
 <p>
-  Under normal circumstances, Sliceform Studio will forbid you from joining two edges belonging to the same tile or to
+  By default, Sliceform Studio will forbid you from joining two edges belonging to the same tile or to
   tiles in the same group. You can disable this check with this switch. Now when you click on two edges in succession, the
   two tiles will no longer snap together, but the edges will still turn green to indicate that they are now joined. They
   are dashed, so that you can tell them from the others.
@@ -143,8 +140,8 @@ const clip = 'rounded-popup border border-line';
   </p>
 </aside>
 <p>
-  Under normal circumstances, Sliceform Studio will forbid you from joining two edges if a tile would then cover another one.
-  You can disable this check with this switch. This is useful for tilings that wind around more than once, like helices.
+  By default, Sliceform Studio will forbid you from joining two edges if a tile would then cover another one.
+  You can disable this check with this switch. This is useful for tilings that intentionally overlap each other, such as helices that wind around more than once.
 </p>
 <figure>
   <Clip
@@ -155,8 +152,7 @@ const clip = 'rounded-popup border border-line';
   <figcaption>Two copies of three quarters of a ring make one and a half turns.</figcaption>
 </figure>
 <p>
-  Some tiles have rounded sizes, for example in a few designs of the old version. Those never fit together exactly, so the
-  check doesn’t apply to them.
+  This check is only possible when your tiles have exact dimensions and not rounded decimal values, where imprecision can accumulate over larger groups.
 </p>
 
 <Heading level={3} id="copyDel">Copy and delete</Heading>
@@ -194,18 +190,4 @@ const clip = 'rounded-popup border border-line';
   The buttons in the bottom left corner of the canvas are useful canvas control utilities. <Icon of={Maximize} /> “Zoom to
   fit” automatically zooms to fit everything on the canvas, while a click on the percentage (“Zoom to 100%”) resets the
   scale.
-</p>
-
-<Heading level={3} id="darkMode">Dark mode</Heading>
-<p>
-  If a large white canvas is hard on your eyes, you can have everything dark. At first, the app and all pages are light or dark
-  as your system is. To choose yourself, use “Appearance” in the
-  menu <ButtonIcon icon={EllipsisVertical} name="More options" /> at the end of the top bar. On the other pages, it is
-  behind <ButtonIcon icon={SunMoon} name="Appearance" /> there, and on phones in the menu. Your choice counts for the app and
-  all pages, and this browser remembers it.
-</p>
-<p>
-  What you make stays the same. Strips have the colors that you pick, because they are paper, and only those that are about as
-  dark as the canvas get a light outline, so that you can see them. Pictures that you save are always on white, and
-  cutting templates have the same colors in both modes.
 </p>

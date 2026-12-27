@@ -41,7 +41,7 @@ const nameOf = (kind: ConstraintKind) =>
 </p>
 <p>
   To activate it, select the <Icon of={Equal} /> “Adjust lines” button below the palette. You then pick line segments on the
-  canvas and list any number of constraints that you would like to impose on them, and the “Adjust” button optimizes all of
+  canvas and specify constraints that you would like to impose on them, and the “Adjust” button optimizes all of
   them together.
 </p>
 
@@ -53,8 +53,8 @@ const nameOf = (kind: ConstraintKind) =>
 </p>
 <p>
   The column on the left now lists the constraints that you can choose for the two segments, and how far they are from
-  meeting each one. Click on a constraint, and it is added to your list. Nothing moves yet. Some constraints only need one
-  segment, for example if you want it to have a certain length. Pick just that one, and choose what you want.
+  meeting each one. Click on a constraint to add to your list. Some constraints only need one
+  segment, for example if you want it to have a certain length.
 </p>
 <figure>
   <Picture
@@ -68,9 +68,7 @@ const nameOf = (kind: ConstraintKind) =>
   </figcaption>
 </figure>
 <p>
-  The second segment follows the first. If that isn’t enough, the first one moves too, and the list tells you so. You can
-  also select yourself which control handles may vary: a click on a filled point makes it stay, and a click on a hollow one
-  lets it move. This is because sometimes you might want a segment <i>AB</i> to have equal length with <i>CD</i>, but you
+  To satisfy the constraint, the optimization procedure will adjust the second segment to follow the first. You can also select yourself which control handles may vary. Filled points are fixed and hollow points can vary. This is because sometimes you might want a segment <i>AB</i> to have equal length with <i>CD</i>, but you
   would only want to vary point <i>A</i> (not <i>B</i>, <i>C</i> or <i>D</i>) to accomplish this.
 </p>
 <figure>
@@ -117,8 +115,7 @@ const nameOf = (kind: ConstraintKind) =>
 <Heading level={3} id="constraintSatisfaction">Satisfying constraints</Heading>
 <p>
   If there are multiple constraints, you may hover over one in the list to highlight which segments it uses. You can go on to
-  specify more, or actually initiate the optimization by clicking the “Adjust” button. It works out the whole list together,
-  so that no constraint undoes what another one has achieved.
+  specify more, or actually initiate the optimization by clicking the “Adjust” button. Under the hood, your list of geometric constraints is transformed into a gradient descent optimization problem and it tries to satisfy all of them at once.
 </p>
 <p>
   The optimization often takes less than a second. When it is completed, the patterns on the canvas will update
@@ -135,20 +132,20 @@ const nameOf = (kind: ConstraintKind) =>
 </figure>
 <p>
   Note that the optimization process doesn’t just change the lines you picked out; it operates on the underlying tile, and
-  therefore updates every instance of that line in the entire canvas. One “Undo” takes all of it back.
+  therefore updates every instance of that line in the entire canvas.
 </p>
 <p>
-  You can still change the list and click “Adjust” again. It then starts from the lines as they were at first, so the result
+  You can still change the list and click “Adjust” again. It then triggers the gradient descent from the initial state, so the result
   is the same as if you had listed everything at once.
 </p>
 <p>
   Weights become relevant when you specify incompatible constraints that cannot be satisfied simultaneously (e.g. setting the
-  same pair of segments to be both parallel and perpendicular), so the list only shows them then. In those cases, Sliceform
+  same pair of segments to be both parallel and perpendicular). In those cases, Sliceform
   Studio will still try to move around the patterns to satisfy the total sum of objectives. If you want finer-grained control
   to bias the optimizer to solving one constraint in favor of a second one, you can provide a larger weight to the former
   constraint and a smaller one to the latter.
 </p>
-<p>The list stays as long as the design is open. Only the lines are saved with the design.</p>
+<p>The list of constraints persists for the duration of your session, though constraints may become invalid or obsolete as you edit the tilings. When you save your design, however, only the results get saved, not the constraints themselves.</p>
 <p>
   For more detail about the technical implementation of this feature, you can refer to <a
     href="http://archive.bridgesmathart.org/2016/bridges2016-371.html">our Bridges 2016 paper</a

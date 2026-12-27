@@ -3,6 +3,7 @@ import { largeStrata } from '../support/largeDesign.ts';
 import { corpusText } from '../support/recordings.ts';
 import { savedText } from '../support/savedFile.ts';
 import { ColorList } from './support/colorList.ts';
+import type { Place } from './support/editorPage.ts';
 import { openStrips, RED, stripsOf, switchTo, UNPAINTED } from './support/strips.ts';
 import { expect, test } from './support/test.ts';
 import { at } from './support/tileParts.ts';
@@ -341,8 +342,11 @@ test.describe('dragging a row', () => {
     await expect(list.lifted).toContainText('Strip 30');
     await expect.poll(() => list.pointedOut()).toEqual([30]);
     await list.over(list.row(31));
+    await expect.poll(async () => (await list.listed())[0]).toEqual(['Red', 29, 31, 0, 28, 7, 8, 5, 16]);
     const room = await list.landing.boundingBox();
     await expect.poll(() => list.pointedOut()).toEqual([30]);
+    // All others have faded.
+    await expect.poll(() => list.colorOf(31)).toBe(UNPAINTED);
     const held = await stripsOf(editor);
     await page.mouse.up();
     await expect(list.landing).toHaveCount(0);
@@ -413,6 +417,47 @@ test.describe('dragging a row', () => {
     expect((await list.listed())[2]?.at(-1)).toBe(30);
   });
 
+  test('goes by where the mouse is let go, also if it was on its way a moment before', async ({
+    editor,
+    page,
+  }) => {
+    const list = new ColorList(editor);
+    await openStrips(editor, PAINTED);
+    await list.caret('Red').click();
+    /** Moves the mouse there and lets go, before the page can draw anything in between. */
+    const flickTo = async (place: Place) => {
+      await page.evaluate(({ x, y }) => {
+        for (const type of ['pointermove', 'pointerup']) {
+          const event = { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerType: 'mouse' };
+          // The mouse has the number 1 in Chromium and 0 in Firefox.
+          for (const pointerId of [0, 1])
+            document.body.dispatchEvent(new PointerEvent(type, { ...event, pointerId }));
+        }
+      }, place);
+      await page.mouse.up();
+      await expect(list.landing).toHaveCount(0);
+    };
+    const yellow = await list.brush('Yellow').boundingBox();
+    if (!yellow) throw new Error('There is no Yellow');
+    const onYellow = { x: yellow.x + yellow.width / 2, y: yellow.y + yellow.height / 2 };
+
+    // It was over its own color until then.
+    await list.lift(30);
+    await flickTo(onYellow);
+    await expect.poll(() => list.colorOf(30)).toBe(YELLOW);
+    expect((await list.counts())[2]).toBe('Yellow, 17 strips');
+    await editor.button('Undo').click();
+    await expect.poll(() => list.colorOf(30)).toBe(RED);
+
+    // It was over yellow until then, and beside the list it goes back.
+    await list.lift(30);
+    await list.over(list.brush('Yellow'));
+    await expect.poll(() => list.colorOf(30)).toBe(YELLOW);
+    await flickTo({ x: 1420, y: 880 });
+    await expect.poll(() => list.colorOf(30)).toBe(RED);
+    await expect(editor.button('Undo')).toBeDisabled();
+  });
+
   test('scrolls a long list also from above the name of its color', async ({ editor, page }) => {
     await page.setViewportSize({ width: 1366, height: 650 });
     const list = new ColorList(editor);
@@ -427,6 +472,7 @@ test.describe('dragging a row', () => {
       { x: box.x + box.width + 200, y: top },
       { x, y: box.y - 20 },
     ]) {
+      await list.isReadyToDrag();
       await page.mouse.move(x, box.y + 250);
       await page.mouse.down();
       await page.mouse.move(x, box.y + 260, { steps: 4 });

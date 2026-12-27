@@ -1,6 +1,7 @@
 import {
   AutoScroller,
   Cursor,
+  type DragEndEvent,
   type DragMoveEvent,
   type DragStartEvent,
   Feedback,
@@ -62,15 +63,25 @@ interface RowDragsProps {
 /** The rows in here can be dragged. What that does is up to whoever uses it. */
 export function RowDrags({ drag, onStart, onPoint, onStep, onEnd, lifted, children }: RowDragsProps) {
   const pointerAt = useRef<number | null>(null);
+  /** Where the pointer was in the window when the list last heard of it. */
+  const heardAt = useRef({ x: 0, y: 0 });
 
-  const start = ({ operation: { source, activatorEvent } }: DragStartEvent) => {
+  const start = ({ operation: { source, position, activatorEvent } }: DragStartEvent) => {
     if (!source?.element) return;
     pointerAt.current = null;
+    heardAt.current = position.initial;
     onStart({
       strip: String(source.id),
       rowHeight: source.element.getBoundingClientRect().height,
       by: kindOf(activatorEvent),
     });
+  };
+  const point = (to: { readonly x: number; readonly y: number }, operation: DragMoveEvent['operation']) => {
+    const { position, shape } = operation;
+    heardAt.current = to;
+    const isBeside = shape && Math.abs(to.x - position.initial.x) > shape.initial.boundingRectangle.width;
+    pointerAt.current = isBeside ? null : to.y;
+    onPoint(pointerAt.current);
   };
   const move = (event: DragMoveEvent) => {
     if (event.nativeEvent instanceof KeyboardEvent) {
@@ -78,12 +89,19 @@ export function RowDrags({ drag, onStart, onPoint, onStep, onEnd, lifted, childr
       event.preventDefault();
       onStep(event.nativeEvent.key === 'ArrowUp' ? -1 : 1);
     } else if (event.to) {
-      const { position, shape } = event.operation;
-      const isBeside =
-        shape && Math.abs(event.to.x - position.initial.x) > shape.initial.boundingRectangle.width;
-      pointerAt.current = isBeside ? null : event.to.y;
-      onPoint(pointerAt.current);
+      point(event.to, event.operation);
     }
+  };
+  const end = ({ canceled, nativeEvent, operation }: DragEndEvent) => {
+    if (!canceled && nativeEvent instanceof PointerEvent) {
+      // The library tells of moves once in a frame, and forgets the last one if the pointer is let go before that. A quick hand or
+      // a busy computer would drop the row where the pointer was before. If it has rested since, what is shown counts: the list
+      // can have moved under it to make room. A px can be rounding.
+      const { clientX: x, clientY: y } = nativeEvent;
+      const { current: heard } = heardAt;
+      if (Math.max(Math.abs(x - heard.x), Math.abs(y - heard.y)) > 1) point({ x, y }, operation);
+    }
+    onEnd(!canceled ? 'dropped' : nativeEvent ? 'canceled' : 'left');
   };
 
   const isDragged = drag !== null;
@@ -114,9 +132,7 @@ export function RowDrags({ drag, onStart, onPoint, onStep, onEnd, lifted, childr
       plugins={PLUGINS}
       onDragStart={start}
       onDragMove={move}
-      onDragEnd={({ canceled, nativeEvent }) =>
-        onEnd(!canceled ? 'dropped' : nativeEvent ? 'canceled' : 'left')
-      }
+      onDragEnd={end}
     >
       {children}
       {drag?.by === 'keyboard' && (

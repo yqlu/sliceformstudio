@@ -124,8 +124,19 @@ export class ColorList {
     await this.choose(color);
   }
 
+  /**
+   * The library winds up a drag for some frames after the list is as before, and takes no other press in that time. Only a test is
+   * so quick that it notices.
+   */
+  async isReadyToDrag(): Promise<void> {
+    await expect(this.page.locator('[data-dnd-dragging]')).toHaveCount(0);
+    await this.page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    );
+  }
   /** Holds the row of a strip with the mouse. */
   async lift(strip: number): Promise<void> {
+    await this.isReadyToDrag();
     await this.row(strip).scrollIntoViewIfNeeded();
     const { x, y } = await middleOf(this.row(strip));
     await this.page.mouse.move(x, y);

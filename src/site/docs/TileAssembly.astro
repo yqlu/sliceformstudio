@@ -70,39 +70,45 @@ const clip = 'rounded-popup border border-line';
 </figure>
 <p>Note that edge joining is forbidden if the two edges have different lengths.</p>
 
-<Heading level={4} id="seam">Splitting a group</Heading>
+<Heading level={4} id="detach">Detaching tiles</Heading>
 <p>
   In a larger group, there are many ways to take two tiles apart. To detach a single tile, click on it and
   then on <Icon of={Unlink} /> “Detach this tile” in the bar at the bottom of the canvas.
 </p>
 <p>
-  To split the group somewhere else, click on a joined edge. That selects the edge, and a red seam shows where the group would
-  be split. The edge that you picked is solid, and everything that is dashed is a suggestion. Click on more edges to make the
-  seam run through those as well, or click on a picked one again to deselect it.
-  “Break” in the bar then splits the group, and so does a click on the last edge of the seam that is still dashed.
-</p>
-<figure>
-  <Clip
-    name="docs/seam"
-    alt="In a group of Girih tiles, two joined edges are clicked. After the first click, a dashed red seam runs from it across the group, and after the second one, it runs through both edges. “Break” splits the group there, and one half is dragged away."
-    class={clip}
-  />
-  <figcaption>Two edges for the seam, and “Break” to split the group.</figcaption>
-</figure>
-<p>
-  You can also decide which tiles should be detached from the larger group. Click on any joined edge first, and then on the
-  tiles themselves. The seam runs around them, however many they are.
+  To detach several tiles at once, click on the first one, and hold <kbd>Shift</kbd> while you click on the others. All of them
+  turn a stronger blue than the rest of the group. When you hover on <Icon of={Unlink} />, a red line shows where they will come
+  off. Tiles that are next to each other stay joined.
 </p>
 <figure>
   <Picture
-    name="docs/seam-tiles"
-    alt="A group of Girih tiles, in which three tiles beside each other are red. A solid red seam runs around them, and the bar says that the group is split into 53 and 3 tiles."
+    name="docs/detaching"
+    alt="A selected group of Girih tiles, in which three tiles next to each other are a stronger blue. The mouse is on the button “Detach these 3 tiles” in the bar, and a red line runs around the three."
     class={clip}
   />
   <figcaption>Three tiles that are about to come off.</figcaption>
 </figure>
+
+<Heading level={4} id="seam">Splitting a group</Heading>
 <p>
-  A seam along edges can be a loop too. From the third edge on, it closes by itself if that is the shorter way. If you
+  To split a group somewhere else, click on a joined edge. That selects the edge, and a red seam shows where the group would
+  be split. The edge that you picked is solid, and everything that is dashed is a suggestion. Click on more edges to make the
+  seam run through those as well, or click on a picked one again to deselect it.
+</p>
+<p>
+  The button in the bar says how many tiles each part will have, and splits the group. A click on the last edge of the seam
+  that is still dashed does the same.
+</p>
+<figure>
+  <Clip
+    name="docs/seam"
+    alt="In a group of Girih tiles, two joined edges are clicked. After the first click, a dashed red seam runs from it across the group, and after the second one, it runs through both edges. A click on “Split into” in the bar splits the group there, and one half is dragged away."
+    class={clip}
+  />
+  <figcaption>Two edges for the seam, and one click to split the group.</figcaption>
+</figure>
+<p>
+  A seam can be a loop too. From the third edge on, it closes by itself if that is the shorter way. If you
   wanted something else, use “Run to the outline” or “Close the loop” in the bar.
 </p>
 
@@ -138,6 +144,12 @@ const clip = 'rounded-popup border border-line';
   selection by clicking the <Icon of={Copy} /> “Copy” button and delete your selection by clicking the{' '}
   <Icon of={Trash2} /> “Delete” button in the bar at the bottom of the canvas. You can also use the hotkeys <kbd>D</kbd> (for duplicate)
   and <kbd>Backspace</kbd> to do the same thing.
+</p>
+<p>
+  If the tile is part of a group, the bar has two parts. The first one is for the tile that you clicked on, and the second one
+  is for the entire group. So “Copy” and “Delete” are always about all of its tiles. To copy or delete only some of them, <a
+    href="#detach">detach</a
+  > them first.
 </p>
 <p>
   Copying a group of tiles can save you a lot of work when you are making a symmetric configuration of tiles.

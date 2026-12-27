@@ -2,7 +2,6 @@ import type { TileId } from '../../core/brand.ts';
 import { seamAround } from '../../core/commands/seam.ts';
 import type { Point } from '../../core/geometry/space.ts';
 import { type DesignIndex, indexDesign } from '../../core/model/designIndex.ts';
-import { highlight } from '../canvas/highlights.ts';
 import { detachTiles } from '../canvas/joinAndBreak.ts';
 import { middleOfTile } from '../canvas/scene.ts';
 import { type SelectedGroup, selectedTiles, sharedDef } from '../canvas/selectedTiles.ts';
@@ -133,8 +132,6 @@ export const detach: Action = {
     if (!border) return;
     const def = sharedDef(selectedTiles(now.index, now.selection));
     const what = tilesLabel(now.index.design, now.tiles.length, def);
-    // The button that showed it is gone.
-    highlight(null);
     detachTiles(editorStore, now.selection.group, now.tiles, border);
     announce(`${what} detached`);
   },

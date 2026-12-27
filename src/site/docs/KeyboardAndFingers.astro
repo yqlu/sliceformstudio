@@ -39,13 +39,16 @@ const TABLES: readonly { readonly title: string; readonly rows: readonly (readon
       [[['Enter']], 'Join the two edges. In the palette, add a copy of the tile to the canvas.'],
       [[['F'], ['Shift', 'F']], 'Go to the next or the previous gap between tiles'],
       [[['Enter'], ['Shift', 'Enter']], 'Fill the gap, or all gaps of the same shape'],
+      [[['T'], ['Shift', 'T']], 'Select the next tile of the group, or one more tile'],
+      [[['Shift', 'Arrow keys']], 'Go from the last selected tile to the tiles around it'],
+      [[['Enter']], 'Detach the selected tiles'],
       [
-        [['B'], ['T']],
-        'Pick a joined edge to cut the selected group along, or a tile to take off. Then the arrow keys move it, and the same key picks another one.',
+        [['B']],
+        'Pick a joined edge to split the selected group along. Then the arrow keys move it, and B picks another one.',
       ],
       [[['L']], 'Close the seam to a loop, or run it to the outline'],
-      [[['Enter']], 'Break the group along the seam'],
-      [[['Backspace'], ['Delete']], 'Let go of the last picked edge or tile'],
+      [[['Enter']], 'Split the group along the seam'],
+      [[['Backspace'], ['Delete']], 'Let go of the last picked edge'],
       [[['N']], 'Clear the canvas'],
       [[['Esc']], 'Select nothing'],
     ],
@@ -148,5 +151,8 @@ const TABLES: readonly { readonly title: string; readonly rows: readonly (readon
 <p>
   A finger can’t hover to see what would happen. So a tap on a joined edge of a larger group only selects it. The <a
     href="#seam">seam</a
-  > turns red, and “Break” at the bottom of the canvas splits the group there.
+  > turns red, and the button at the bottom of the canvas splits the group there.
+</p>
+<p>
+  To select several tiles of a group, tap on one of them and then on “Select several” at the bottom of the canvas.
 </p>

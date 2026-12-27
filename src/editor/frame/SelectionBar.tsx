@@ -1,5 +1,5 @@
 import { Copy, Pencil, SquarePlus, Trash2, Unlink, X } from 'lucide-react';
-import { type ReactNode, useId } from 'react';
+import { type ReactNode, useId, useLayoutEffect } from 'react';
 import { assertNever } from '../../core/brand.ts';
 import { cropOf } from '../../core/crop/crop.ts';
 import { gapsLike } from '../../core/gap/filler.ts';
@@ -120,6 +120,9 @@ function partForTiles(selection: Selection, index: DesignIndex): Part {
 function Detach({ group, tiles = [] }: SelectedGroup) {
   const show = () => highlight({ kind: 'detach', group, tiles });
   const hide = () => endHighlight('detach');
+  // A key can take the button away while the mouse is on it.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: with other tiles, the border is another one
+  useLayoutEffect(() => hide, [tiles]);
   return (
     <ActionButton
       action={detach}

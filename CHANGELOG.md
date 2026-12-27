@@ -11,7 +11,8 @@ The bulk of Sliceform Studio was developed as part of my undergraduate computer 
 - Renamed Optimization to 'Adjust lines'. You list everything that you want first, and one run works it all out
 - Moved cropping and inferred motifs out of beta. Each group of tiles has its own crop, and inferred motifs follow the tiles next to them by themselves
 - Added ability to fill the gaps between tiles. A click makes a tile with the exact shape of a gap, so there is no need to work out its angles
-- Added ability to split a group of tiles where you want. A click on a joined edge selects it and suggests where to cut, and clicks on more edges or on tiles change that. It only breaks at once if there is nothing left to choose
+- Added ability to split a group of tiles where you want. A click on a joined edge selects it and suggests where to cut, and clicks on more edges change that. It only breaks at once if there is nothing left to choose
+- Added ability to select several tiles of a group with Shift and detach them. The bar at the bottom of the canvas says which buttons are for the tiles and which are for their group
 - Added ability to edit several patterns of a custom motif together
 - Strips keep their color when tiles or motifs change
 - Moved the generation of strips from typed lengths to a page of its own

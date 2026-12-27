@@ -41,7 +41,8 @@ function TilesHint() {
   const { group, tiles = [], isSeveral } = selection;
   if (under && index.hasTile(under) && index.tile(under).group.id !== group)
     return <NextStep>{ONLY_ONE_GROUP}</NextStep>;
-  if (isSeveral) return <NextStep>Tap more tiles, or a selected one to let go of it.</NextStep>;
+  // In a low window, the button that is on has to be enough.
+  if (isSeveral) return <NextStep needsRoom>Tap more tiles, or a selected one to let go of it.</NextStep>;
   if (tiles.length === 0 || tiles.length === index.tiles(group).length) return null;
   return <NextStep forMouse>Shift-click selects more tiles.</NextStep>;
 }

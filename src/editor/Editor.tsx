@@ -35,7 +35,7 @@ export default function Editor() {
         <TopBar />
         <main className="relative flex min-h-0 flex-1 flex-col-reverse column:flex-row">
           <SideColumn />
-          <div className="relative min-h-0 min-w-0 flex-1">
+          <div className="@container-size relative min-h-0 min-w-0 flex-1">
             <Canvas />
             <EmptyCanvas />
             <Opening />

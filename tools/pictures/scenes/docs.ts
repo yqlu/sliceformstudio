@@ -162,7 +162,7 @@ export const SCENES: readonly Scene[] = [
       await hand.press();
       await hand.release();
       await hand.wait(0.5);
-      await hand.click(editor.button('Break'));
+      await hand.click(editor.page.getByRole('button', { name: /^Split into/ }));
       await hand.wait(0.3);
       // The smaller part is in front.
       const [part = []] = (await editor.groups()).slice(-1);
@@ -172,7 +172,7 @@ export const SCENES: readonly Scene[] = [
     },
   },
   {
-    name: 'docs/seam-tiles',
+    name: 'docs/detaching',
     open: { tiling: 'Girih tiles' },
     window: { width: 780, height: 520 },
     before: async (editor) => {
@@ -180,14 +180,15 @@ export const SCENES: readonly Scene[] = [
       const tiles = (await editor.groups()).flat();
       // Beside each other, on the left of the one in the middle.
       const from = { x: left + (middle.x - left) * 0.75, y: top + (middle.y - top) * 0.6 };
-      const [first, second, third] = tiles.toSorted((a, b) => far(a.middle, from) - far(b.middle, from));
-      if (!first || !second || !third) throw new Error('There are too few tiles');
-      const edges = tiles.flatMap((tile) => tile.edges);
-      const joined = first.edges.find((edge) => edges.filter((other) => far(edge, other) < 1).length === 2);
-      if (!joined) throw new Error('Nothing is joined');
-      for (const { x, y } of [joined, first.middle, second.middle, third.middle])
-        await editor.page.mouse.click(x, y);
-      await moveAway(editor);
+      const chosen = tiles.toSorted((a, b) => far(a.middle, from) - far(b.middle, from)).slice(0, 3);
+      for (const [i, { middle: at }] of chosen.entries()) {
+        if (i > 0) await editor.page.keyboard.down('Shift');
+        await editor.page.mouse.click(at.x, at.y);
+      }
+      await editor.page.keyboard.up('Shift');
+      await editor.button('Detach these 3 tiles').hover();
+      // Long enough for the tooltip.
+      await editor.page.waitForTimeout(900);
     },
     part: ({ canvas }) => canvas,
   },

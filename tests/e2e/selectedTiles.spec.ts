@@ -161,6 +161,13 @@ test('“Detach” shows the border first, and what comes off in one piece stays
   await expect.poll(() => redEdges(editor)).toBe(6);
   await page.mouse.move(5, 300);
   await expect.poll(() => redEdges(editor)).toBe(0);
+  // Nothing is left of it if a key changes the selection meanwhile.
+  await button.hover();
+  await expect.poll(() => redEdges(editor)).toBe(6);
+  await page.keyboard.press('Escape');
+  await expect.poll(() => redEdges(editor)).toBe(0);
+  await click(editor, await middleOf(editor, 1, 1));
+  await shiftClick(editor, await middleOf(editor, 2, 1));
   await button.click();
   await expect.poll(() => sizes(editor)).toEqual([2, 14]);
   await expect(bar(editor)).toHaveText('Group of 2 tiles');
@@ -277,6 +284,19 @@ test.describe('with fingers', () => {
     expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(375);
     await editor.button('Detach these 2 tiles').tap();
     await expect.poll(() => sizes(editor)).toEqual([2, 14]);
+  });
+
+  test('on a phone that lies on its side, nothing lies over the bar at the top', async ({ editor, page }) => {
+    await page.setViewportSize({ width: 667, height: 375 });
+    await editor.openText(GRID);
+    const { x, y } = await middleOf(editor, 0, 0);
+    await page.touchscreen.tap(x, y);
+    await editor.button('Select several').tap();
+    await expect(page.getByText('Tap more tiles, or a selected one to let go of it.')).toBeHidden();
+    const canvas = await editor.canvasBox();
+    const box = await bar(editor).boundingBox();
+    expect(box?.y).toBeGreaterThanOrEqual(canvas.y);
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(667);
   });
 
   test('another group says why it isn’t selected, and the last tile ends it', async ({ editor, page }) => {

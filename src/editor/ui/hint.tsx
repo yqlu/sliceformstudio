@@ -11,11 +11,15 @@ interface HintProps {
 interface NextStepProps extends HintProps {
   /** Fingers can't do it. */
   readonly forMouse?: boolean;
+  /** Shown only where it leaves something of the canvas. */
+  readonly needsRoom?: boolean;
 }
 
 /** What to do next. Someone who uses the keyboard on the canvas sees the keys instead. */
-export const NextStep = ({ forMouse = false, children }: NextStepProps) => (
-  <p className={`${LINE} keyboard-on-canvas:hidden ${forMouse ? 'pointer-coarse:hidden' : ''}`}>
+export const NextStep = ({ forMouse = false, needsRoom = false, children }: NextStepProps) => (
+  <p
+    className={`${LINE} keyboard-on-canvas:hidden ${forMouse ? 'pointer-coarse:hidden' : ''} ${needsRoom ? 'not-roomy:hidden' : ''}`}
+  >
     <span className={TEXT}>{children}</span>
   </p>
 );

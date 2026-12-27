@@ -16,7 +16,7 @@ const boxOf = async (part: Locator) => {
 };
 /** Pieces whose names are on their photos. */
 const PIECES = ['Strata (2016)', 'Cathedral (2017)', 'Iridescence (2011)'];
-const FIRST_PHOTO = /^A sliceform of colored paper strips on a dark ground/;
+const FIRST_PHOTO = 'A sliceform of colored paper strips, seen from above';
 const photoOf = (page: Page, name: string) =>
   page.getByRole('figure').filter({ has: page.getByRole('link', { name, exact: true }) });
 /** By the wheel's way, without its motion. */
@@ -44,8 +44,8 @@ for (const [width, height] of SIZES) {
     expect(photo.y).toBeLessThanOrEqual(48.5);
     const isUpright = height > width;
     if (!isUpright) expect(photo.x + photo.width).toBeGreaterThanOrEqual(width - 0.5);
-    // Where the paper ends in the photos: Nebula at its lower edge, and Undergrowth at its right.
-    const end = isUpright ? photo.y + 0.88 * photo.width : photo.x + (0.745 / 1.24) * photo.width;
+    // Where the paper ends in the photos: Rampart at its lower edge, and Undergrowth at its right.
+    const end = isUpright ? photo.y + 0.59 * photo.width : photo.x + (0.745 / 1.24) * photo.width;
     for (const part of [
       page.getByRole('heading', { level: 1 }),
       page.getByText('Design and create your own paper strip sliceforms.'),
@@ -91,8 +91,8 @@ for (const [width, height] of [
     const title = await boxOf(page.getByRole('heading', { level: 1 }));
     const button = await boxOf(page.getByRole('link', { name: 'Get started' }).first());
     const end = await topOf(page.locator('main > section').nth(1));
-    // Nebula ends at 88% of the width of its photo.
-    expect(title.y - (photo.y + 0.88 * photo.width)).toBeLessThan(90);
+    // Rampart ends at 59% of the width of its photo.
+    expect(title.y - (photo.y + 0.59 * photo.width)).toBeLessThan(90);
     expect(end - (button.y + button.height)).toBeLessThan(90);
     await expect(page.getByRole('heading', { name: 'Use Sliceform Studio to...' })).toBeInViewport();
   });

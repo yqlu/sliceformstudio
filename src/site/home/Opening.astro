@@ -2,27 +2,26 @@
 import { photo } from '../photos.ts';
 
 /**
- * The first screen: one piece on a dark ground, and beside it what is in the slot. On screens that stand upright it is another
- * piece, with the text below it, where its even ground goes on in one color. The first photo was too narrow for that. Its ground
- * goes on in the file, see tools/photos/continueGround.ts.
+ * The first screen: one piece on a dark ground, and beside it what is in the slot. That photo was too narrow for the text, so its
+ * ground goes on in the file, see tools/photos/continueGround.ts. On screens that stand upright it is another piece, on a light
+ * ground, with the text below it, where the ground goes on in one color.
  */
-const [across, upright] = [photo('index/undergrowth'), photo('index/nebula')];
+const [across, upright] = [photo('index/undergrowth'), photo('index/rampart')];
 ---
 
 <section class="opening">
   <picture>
-    {/* Sharp enough on phones without the px of the largest file. */}
     <source
       media="(max-aspect-ratio: 1/1)"
       width={upright.width}
       height={upright.height}
       srcset={upright.srcset ?? upright.src}
-      sizes="(width < 48rem) 80vw, 121vw"
+      sizes="181vw"
     />
     <img
       {...across}
       sizes={across.srcset && 'max(114vw, 171vh, 43rem)'}
-      alt="A sliceform of colored paper strips on a dark ground, seen from above"
+      alt="A sliceform of colored paper strips, seen from above"
       fetchpriority="high"
       decoding="async"
     />
@@ -108,26 +107,27 @@ const [across, upright] = [photo('index/undergrowth'), photo('index/nebula')];
   @media screen and (max-aspect-ratio: 1/1) {
     .opening {
       /* Only as high as the piece at its full width and the text need, however tall the screen is. */
-      --high: max(min(100svh - var(--spacing-bar), 79.5vw + 19rem), 17rem);
-      /* The piece is 76% as wide as the photo, and 65.7% as high as that is wide. 12rem are for the text. */
-      --wide: max(87vw, min(121vw, (0.84 * var(--high) - 12rem) / 0.657));
-      --begin: calc(0.07 * var(--high));
+      --high: max(min(100svh - var(--spacing-bar), 86vw + 19rem), 17rem);
+      /* The piece is 45% as wide as the photo, and 47.5% as high as that is wide. 12rem are for the text. */
+      --wide: max(100vw, min(181vw, (0.84 * var(--high) - 12rem) / 0.475));
+      /* Where the piece begins. In the photo, it does at 11.5% of the width from the top, and there is nothing above that. */
+      --begin: min(0.1 * var(--high), 0.115 * var(--wide));
 
-      background: var(--color-photo-navy);
+      background: var(--color-photo-frost);
+      color-scheme: light;
     }
     img {
-      /* The piece begins at 22.4% of the width from the top, and its middle is at 57.8% from the left. */
-      top: calc(var(--begin) - 0.224 * var(--wide));
-      left: calc(50% - 0.578 * var(--wide));
+      top: calc(var(--begin) - 0.115 * var(--wide));
+      /* Its middle is at 30.7% from the left. */
+      left: min(0px, 50% - 0.307 * var(--wide));
       width: var(--wide);
-      mask-composite: intersect;
-      mask-image:
-        linear-gradient(to bottom, black 86%, transparent), linear-gradient(to right, black 96.5%, transparent);
+      mask-image: linear-gradient(to bottom, black 82%, transparent);
     }
     .text {
       width: 100%;
       padding: 0 clamp(1rem, 5vw, 3rem);
-      inset: calc(var(--begin) + 0.657 * var(--wide)) 0 0;
+      inset: calc(var(--begin) + 0.475 * var(--wide)) 0 0;
+      color: var(--color-ink);
     }
     .text :global(h1) {
       width: auto;

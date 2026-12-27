@@ -47,18 +47,8 @@ export const PHOTO_SETS: readonly PhotoSet[] = [
     widths: [1000, 1700, 2400, 3600],
     format: 'avif',
   },
-  // For screens that stand upright, without the tweezers at its right.
-  {
-    photos: [
-      {
-        name: 'index/nebula',
-        file: 'gallery/nebula.jpg',
-        crop: { left: 0, top: 0, width: 2880, height: 3024 },
-      },
-    ],
-    widths: [800, 1280, 1920],
-    format: 'avif',
-  },
+  // For the first screen of phones. There is no larger one of it.
+  { photos: [{ name: 'index/rampart', file: 'gallery/rampart.png' }], widths: [800, 1200], format: 'avif' },
   { photos: [jpg('tutorial/step10')], widths: [600] },
 ];
 

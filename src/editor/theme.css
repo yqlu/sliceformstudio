@@ -58,7 +58,7 @@
   /* The home page is like a sheet with openings above large photos. These are its shadow, and the grounds of three photos. */
   --color-sheet-shadow: rgb(0 0 0 / 0.45);
   --color-photo-slate: #1d2027;
-  --color-photo-navy: #292c42;
+  --color-photo-frost: #c2d2da;
   --color-photo-light: #d9d5d6;
 
   --color-ink: light-dark(#18212f, #e8ecf2);

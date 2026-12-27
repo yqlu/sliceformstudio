@@ -75,6 +75,6 @@
   "index/iridescence": { "width": 1200, "height": 900, "widths": [800, 1200], "format": "avif" },
   "index/sunflower": { "width": 1607, "height": 1155, "widths": [800, 1280, 1607], "format": "avif" },
   "index/undergrowth": { "width": 3600, "height": 2177, "widths": [1000, 1700, 2400, 3600], "format": "avif" },
-  "index/nebula": { "width": 1920, "height": 2016, "widths": [800, 1280, 1920], "format": "avif" },
+  "index/rampart": { "width": 1200, "height": 900, "widths": [800, 1200], "format": "avif" },
   "tutorial/step10": { "width": 600, "height": 188, "widths": [600] }
 }

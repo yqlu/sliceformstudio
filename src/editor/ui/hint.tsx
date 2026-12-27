@@ -24,9 +24,9 @@ export const NextStep = ({ forMouse = false, needsRoom = false, children }: Next
   </p>
 );
 
-/** For those who got here with the keyboard. Screen readers read out the help of the canvas instead. */
+/** For those who got here with the keyboard, where there is room for it. Screen readers read out the help of the canvas instead. */
 export const KeysLine = ({ children }: HintProps) => (
-  <p aria-hidden className={`${LINE} hidden keyboard-on-canvas:block`}>
+  <p aria-hidden className={`${LINE} hidden roomy:keyboard-on-canvas:block`}>
     <span className={TEXT}>{children}</span>
   </p>
 );

@@ -4,7 +4,12 @@
 
 My name is Yongquan Lu ("YQ" to most people) and I am a software engineer by day and paper artist in my spare time. Sliceform Studio is a system I built with my advisor [Erik Demaine](http://erikdemaine.org) at [CSAIL](http://csail.mit.edu) to simplify the process of creating and designing sliceform paper artwork, an artform where long strips of paper are cut, folded, and slotted together to form geometric configurations. The bulk of this work was developed as part of my undergraduate computer science thesis at MIT.
 
-The source code is available on [Github](http://github.com/yqlu/sliceformstudio).
+For more information about the theory, see:
+
+- our [2015 paper in the Journal of Symmetry](http://erikdemaine.org/papers/Sliceform_Symmetry/)
+- our [Bridges 2015](https://archive.bridgesmathart.org/2015/bridges2015-367.html) and [Bridges 2016](https://archive.bridgesmathart.org/2016/bridges2016-371.html) papers
+
+This app is hosted at [www.sliceformstudio.com](https://www.sliceformstudio.com) and the source code is available on [Github](http://github.com/yqlu/sliceformstudio).
 
 ### Running the app locally
 
@@ -32,9 +37,7 @@ The result is a folder of static files. There is no server-side code.
 
 Copy everything in `dist/` to the public folder of a web server, for example with sftp. The site has to be at the root of a domain.
 
-- **Don't forget `.htaccess`.** Some programs hide it, because its name starts with a dot. It is for Apache servers such as those of NearlyFreeSpeech.NET: it makes `/gallery` lead to `gallery.html`, shows the page for addresses that don't exist, and tells browsers what they can keep.
-- **Copy the folder `_astro` first.** Then nobody gets a new page before its files are there.
-- **The photos aren't in this repository.** Without them, the site works, with empty places where they would be. If you have them, run `npm run photos` before `npm run build`, see "Photos" below.
+Note that the photos aren't in this repository. Without them, the site works, with empty places where they would be. If you have them, run `npm run photos` before `npm run build`, see "Photos" below.
 
 ### Testing
 
@@ -55,10 +58,6 @@ npm run test:e2e -- --project chromium
 ```
 
 `--project firefox` uses the Firefox that is installed on your computer.
-
-### The Theory
-
-For more information about the theory behind the application, please refer to [the 2015 Bridges Proceedings](http://archive.bridgesmathart.org/2015/bridges2015-367.html) or [the paper in the Journal of Symmetry](http://erikdemaine.org/papers/Sliceform_Symmetry/).
 
 ### The code
 
@@ -109,8 +108,6 @@ To add a design:
 3. Add it to `src/site/gallery/designs.ts`. `photo` is the file from the first step, and `crop` is the part of it to show, in px. A design without a file for the app has `diagrams: false`.
 4. Run `npm run photos`, and commit the new `src/site/photos.json`.
 5. Look at it at `/gallery.html#<id>`.
-
-For some designs, the photo by itself is missing or not much larger than in the picture in `photos/gallery-diagrams`, which has the photo and drawings in one. Those photos are cut out of it. If you have a larger one, put it into `photos/gallery` and change `photo` and `crop`.
 
 #### Designs
 

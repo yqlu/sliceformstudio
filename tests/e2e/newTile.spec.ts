@@ -48,6 +48,30 @@ test('the note in an empty palette is in line with its heading', async ({ editor
   expect(await left(editor.palette.getByText('No tiles yet.'))).toBe(heading);
 });
 
+for (const [width, height] of [
+  [1440, 900],
+  [768, 1024],
+  [1024, 420],
+  [375, 667],
+] as const) {
+  test(`the tools stay where they are when the first tiles come, at ${width} × ${height}`, async ({
+    editor,
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await editor.open();
+    const places = () =>
+      Promise.all(
+        ['Adjust lines', 'Crop'].map((name) => editor.palette.getByRole('button', { name }).boundingBox()),
+      );
+    const before = await places();
+    expect(before).not.toContain(null);
+    await editor.button('Octagons and squares').click();
+    await expect(editor.palette.getByRole('listitem')).toHaveCount(2);
+    expect(await places()).toEqual(before);
+  });
+}
+
 test('a typed tile appears number by number and is as exact as it was typed', async ({
   editor,
   page,

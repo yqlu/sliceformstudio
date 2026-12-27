@@ -39,7 +39,8 @@ export function Palette() {
         </Button>
       </header>
       {isEmpty ? (
-        <p className="scrollbar-thin scrollbar-gutter-both row-span-2 self-center overflow-hidden p-3 text-ink-muted column:self-start">
+        // As high as the list, so that the tools below it stay where they are when the first tile comes.
+        <p className="scrollbar-thin scrollbar-gutter-both row-span-2 self-center overflow-hidden p-3 text-ink-muted column:flex-1 column:self-start">
           No tiles yet.
         </p>
       ) : (

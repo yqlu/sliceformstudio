@@ -1,149 +1,136 @@
 ---
 import { buttonStyle } from '../editor/ui/button.tsx';
+import { DESIGNS } from '../site/gallery/designs.ts';
+import { drawingUrl } from '../site/gallery/drawings.ts';
+import About from '../site/home/About.astro';
+import Ending from '../site/home/Ending.astro';
+import Opening from '../site/home/Opening.astro';
+import PaperAndDrawing from '../site/home/PaperAndDrawing.astro';
+import PhotoWindow from '../site/home/PhotoWindow.astro';
 import Layout from '../site/Layout.astro';
-import Photo from '../site/Photo.astro';
-import Picture from '../site/Picture.astro';
 
-const section = 'mx-auto max-w-page px-4 column:px-6';
-const title = 'font-semibold text-section';
-// Across the page, and higher on phones.
-const band = 'aspect-4/3 rounded-popup object-cover column:aspect-5/2';
+const cathedral = DESIGNS.find(({ id }) => id === 'cathedral');
+if (!cathedral) throw new Error('There is no Cathedral in the gallery');
+const STEPS = [
+  {
+    src: '/slfm_files/home/cathedral-tiling.svg',
+    alt: 'Thirteen tiles with twelve sides, joined at their edges, with small gaps between them',
+    title: 'Pick a base tiling',
+    text: 'Select your set of tiles from over fifteen presets.',
+  },
+  {
+    src: '/slfm_files/home/cathedral-motifs.svg',
+    alt: 'The same tiles, each with curved lines that form a flower',
+    title: 'Inscribe patterns',
+    text: 'Generate traditional motifs for each tile, or design your own.',
+  },
+  {
+    src: drawingUrl(cathedral, 'strips'),
+    alt: 'The same lines as red, purple and turquoise strips that go over and under each other',
+    title: 'Trace and color strips',
+    text: 'Automatically convert your tiles to a set of strips and add some color.',
+  },
+];
+
+const section = 'mx-auto max-w-[90rem] px-4 column:px-6';
+const title = 'font-semibold text-chapter tracking-tight';
 // Larger than in the app, where buttons are close together.
 const start = buttonStyle({
   look: 'main',
-  className: 'mt-6 px-5 [--spacing-control:2.75rem] [--text-body:1rem]',
+  className: 'px-5 [--spacing-control:2.75rem] [--text-body:1rem]',
 });
-const inPage = '(width >= 72rem) 69rem, 100vw';
-const inHalf = '(width >= 72rem) 33.5rem, (width >= 48rem) 50vw, 100vw';
 ---
 
-<Layout title={null} description="Design and create your own paper strip sliceforms." address="/">
-  <div class={`${section} grid items-center gap-8 pt-6 column:grid-cols-2 column:gap-12 column:pt-12`}>
-    <div>
-      <h1 class="font-semibold text-site">Sliceform Studio</h1>
-      <p class="mt-4 text-lead">Design and create your own paper strip sliceforms.</p>
-      <a href="/app.html" class={start}>Get started</a>
-    </div>
-    <figure>
-      <Photo
-        name="index/bg-dark"
-        alt="A round sliceform of green and blue paper strips on a dark ground, seen from above"
-        sizes={inHalf}
-        eager
-        class="rounded-popup"
-      />
-    </figure>
-  </div>
+<Layout
+  title={null}
+  description="Design and create your own paper strip sliceforms."
+  address="/"
+  endsWithPhoto
+>
+  <Opening>
+    <h1>Sliceform Studio</h1>
+    <p>Design and create your own paper strip sliceforms.</p>
+    <a href="/app.html" class={start}>Get started</a>
+  </Opening>
 
-  <section class={`${section} mt-16 column:mt-24`}>
-    <h2 class={title}>Use Sliceform Studio to...</h2>
-    <div class="mt-6 grid gap-8 column:grid-cols-2">
-      <figure>
-        <Photo
-          name="index-steps/paper-strips"
-          alt="Long red paper strips, cut from one sheet, with a slit wherever two of them will meet"
-          sizes={inHalf}
-          class="aspect-15/7 rounded-popup object-cover"
-        />
-        <figcaption class="mt-3">generate paper templates and assemble sliceforms,</figcaption>
-      </figure>
-      <figure>
-        <Picture
-          name="home/colored"
-          alt="A drawing of yellow, orange, red and purple strips that go over and under each other and form stars"
-          class="aspect-15/7 rounded-popup border border-line object-cover"
-        />
-        <figcaption class="mt-3">or create designs and export them as images.</figcaption>
-      </figure>
+  <section class="py-chapter">
+    <h2 class={`${section} ${title}`}>Use Sliceform Studio to...</h2>
+    <div class="mt-6 column:mt-10">
+      <PaperAndDrawing />
+    </div>
+    <div class={`${section} mt-4 grid grid-cols-2 gap-4 text-lead column:mt-6 column:gap-6`}>
+      <p class="text-balance">generate paper templates and assemble sliceforms,</p>
+      <p class="text-balance">or create designs and export them as images.</p>
     </div>
   </section>
 
-  <figure class={`${section} mt-16 column:mt-24`}>
-    <Photo
-      name="index/strata"
-      alt="Several round sliceforms, from yellow at the top to dark red at the bottom, that hang below each other and are joined at a few points"
-      sizes={inPage}
-      class={band}
-    />
-  </figure>
+  <PhotoWindow
+    name="index/strata"
+    alt="Several round sliceforms, from yellow at the top to dark red at the bottom, that hang below each other and are joined at a few points"
+    design="strata"
+  />
 
-  <section class={`${section} mt-16 column:mt-24`}>
+  <section class={`${section} py-chapter`}>
     <h2 class={title}>The Workflow</h2>
-    <ol class="mt-6 grid gap-10 column:grid-cols-3 column:gap-8">
-      <li>
-        <Picture
-          name="home/tilings"
-          alt="Six of the tilings that a design can start with, from hexagons to octagons and dodecagons"
-          class="w-full rounded-popup border border-line"
-        />
-        <h3 class="mt-4 font-semibold">Pick a base tiling</h3>
-        <p class="mt-1">Select your set of tiles from over fifteen presets.</p>
-      </li>
-      <li>
-        <Picture
-          name="home/motif"
-          alt="The motifs that a hexagon can have, among them Star, Rosette and Hankin, above a large drawing of the one that is chosen"
-          class="w-full rounded-popup border border-line"
-        />
-        <h3 class="mt-4 font-semibold">Inscribe patterns</h3>
-        <p class="mt-1">Generate traditional motifs for each tile, or design your own.</p>
-      </li>
-      <li>
-        <Picture
-          name="home/strips"
-          alt="The same design as strips, painted in red, purple and blue, one color for each direction"
-          class="w-full rounded-popup border border-line"
-        />
-        <h3 class="mt-4 font-semibold">Trace and color strips</h3>
-        <p class="mt-1">Automatically convert your tiles to a set of strips and add some color.</p>
-      </li>
+    <ol class="mt-6 grid gap-8 min-[36rem]:grid-cols-3 column:mt-10">
+      {
+        STEPS.map(({ src, alt, title: name, text }) => (
+          <li class="grid grid-cols-[2fr_3fr] items-center gap-4 min-[36rem]:block">
+            <img
+              src={src}
+              alt={alt}
+              width="400"
+              height="368"
+              loading="lazy"
+              decoding="async"
+              class="aspect-12/11 w-full object-contain"
+            />
+            <div>
+              <h3 class="font-semibold text-lead min-[36rem]:mt-5">{name}</h3>
+              <p class="mt-1">{text}</p>
+            </div>
+          </li>
+        ))
+      }
     </ol>
   </section>
 
-  <figure class={`${section} mt-16 column:mt-24`}>
-    <Photo
-      name="gallery/iridescence"
-      alt="A closed form of folded paper strips in orange, blue, turquoise and pink, seen from close by"
-      sizes={inPage}
-      class={band}
+  <div class="[--high:calc(100svh-var(--spacing-bar))]">
+    <PhotoWindow
+      name="index/cathedral"
+      alt="Two hands hold a round sliceform of red, purple and turquoise paper strips"
+      design="cathedral"
     />
-  </figure>
+  </div>
 
-  {/* The old page had the same ids, and links to them are out there. */}
-  <section id="contact" class={`${section} mt-16 column:mt-24`}>
-    <div class="prose">
-      <h2>About</h2>
-      <p>
-        Sliceform Studio was developed by Yongquan ‘YQ’ Lu at <a href="https://www.csail.mit.edu/"
-          >MIT CSAIL</a
-        > under the guidance of <a href="http://erikdemaine.org/">Erik Demaine</a>. The theory behind the application
-        is discussed in <a href="http://archive.bridgesmathart.org/2015/bridges2015-367.html"
-          >the 2015 Bridges Proceedings</a
-        > and <a href="http://erikdemaine.org/papers/Sliceform_Symmetry/">the Journal of Symmetry</a>.
-      </p>
-      <p>
-        These sliceform techniques were first developed by artists such as <a
-          href="https://www.youtube.com/watch?v=2TNUxWVgZTs">Chris Palmer and Jeff Rutzky</a
-        >, and have since been popularized by others such as <a
-          href="https://www.flickr.com/photos/melisande-origami/sets/72157613125224450">Christiane Bettens</a
-        >. The concept of the pattern editor is heavily influenced by <a href="https://isohedral.ca/"
-          >Craig Kaplan</a
-        >’s work on <a href="https://archive.bridgesmathart.org/2000/bridges2000-105.html">Taprats</a>.
-      </p>
-    </div>
-  </section>
-
-  <section id="try" class={`${section} mt-16 column:mt-24 grid items-center gap-8 column:grid-cols-2 column:gap-12`}>
-    <Photo
-      name="gallery/planetarium"
-      alt="A round hollow form of red and black paper strips"
-      sizes={inHalf}
-      class="rounded-popup column:order-last"
-    />
-    <div>
-      <h2 class={title}>Try it out.</h2>
-      <p class="mt-3">Sliceform Studio is open source and available free of charge.</p>
+  <div class="mt-(--gap) [--gap:clamp(0.5rem,1vw,1.25rem)]">
+    {/* The old page had the same ids, and links to them are out there. */}
+    <About>
+      <h2 class={title}>About</h2>
+      <div class="prose mt-3">
+        <p>
+          Sliceform Studio was developed by Yongquan ‘YQ’ Lu at <a href="https://www.csail.mit.edu/"
+            >MIT CSAIL</a
+          > under the guidance of <a href="http://erikdemaine.org/">Erik Demaine</a>. The theory behind the application
+          is discussed in <a href="http://archive.bridgesmathart.org/2015/bridges2015-367.html"
+            >the 2015 Bridges Proceedings</a
+          > and <a href="http://erikdemaine.org/papers/Sliceform_Symmetry/">the Journal of Symmetry</a>.
+        </p>
+        <p>
+          These sliceform techniques were first developed by artists such as <a
+            href="https://www.youtube.com/watch?v=2TNUxWVgZTs">Chris Palmer and Jeff Rutzky</a
+          >, and have since been popularized by others such as <a
+            href="https://www.flickr.com/photos/melisande-origami/sets/72157613125224450">Christiane Bettens</a
+          >. The concept of the pattern editor is heavily influenced by <a href="https://isohedral.ca/"
+            >Craig Kaplan</a
+          >’s work on <a href="https://archive.bridgesmathart.org/2000/bridges2000-105.html">Taprats</a>.
+        </p>
+      </div>
+    </About>
+    <Ending>
+      <h2>Try it out.</h2>
+      <p>Sliceform Studio is open source and available free of charge.</p>
       <a href="/app.html" class={start}>Get started</a>
-    </div>
-  </section>
+    </Ending>
+  </div>
 </Layout>

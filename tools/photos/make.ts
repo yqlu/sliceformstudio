@@ -16,6 +16,7 @@ interface SizeInList {
   readonly width: number;
   readonly height: number;
   readonly widths: readonly number[];
+  readonly format?: 'avif' | undefined;
 }
 
 const images = process.argv[2] ?? 'public/images';
@@ -23,11 +24,12 @@ const OUT = 'static/photos';
 const LIST = 'src/site/photos.json';
 
 async function make(
-  { name, file, crop }: Photo,
-  { widths: wanted, maxHeight, isSquare }: PhotoSet,
+  { name, file, crop, turn }: Photo,
+  { widths: wanted, maxHeight, isSquare, format }: PhotoSet,
 ): Promise<readonly [name: string, SizeInList]> {
   // Cameras say in the file which side is up.
-  const photo = sharp(join(images, file)).autoOrient();
+  const upright = sharp(join(images, file)).autoOrient();
+  const photo = turn ? sharp(await upright.png({ compressionLevel: 1 }).toBuffer()).rotate(turn) : upright;
   const part = crop ? photo.extract(crop) : photo;
   const side = Math.max(...wanted);
   const large = isSquare
@@ -39,12 +41,11 @@ async function make(
   const widths = [...wanted.filter((width) => width < 0.9 * info.width), info.width];
   await mkdir(join(OUT, name, '..'), { recursive: true });
   for (const width of widths) {
-    await sharp(data)
-      .resize({ width })
-      .webp({ quality: 80, effort: 6 })
-      .toFile(join(OUT, `${name}-${width}.webp`));
+    const sized = sharp(data).resize({ width });
+    const small = format ? sized.avif({ quality: 55, effort: 5 }) : sized.webp({ quality: 80, effort: 6 });
+    await small.toFile(join(OUT, `${name}-${width}.${format ?? 'webp'}`));
   }
-  return [name, { width: info.width, height: info.height, widths }];
+  return [name, { width: info.width, height: info.height, widths, format }];
 }
 
 if (!existsSync(images)) {
@@ -63,8 +64,8 @@ await sharp(join(images, from))
   .jpeg({ quality: 82, mozjpeg: true })
   .toFile(join(OUT, 'preview.jpg'));
 
-const sizeOf = ({ width, height, widths }: SizeInList) =>
-  `{ "width": ${width}, "height": ${height}, "widths": [${widths.join(', ')}] }`;
+const sizeOf = ({ width, height, widths, format }: SizeInList) =>
+  `{ "width": ${width}, "height": ${height}, "widths": [${widths.join(', ')}]${format ? `, "format": "${format}"` : ''} }`;
 const list = `{\n${made.map(([name, size]) => `  "${name}": ${sizeOf(size)}`).join(',\n')}\n}\n`;
 const isNew = !existsSync(LIST) || readFileSync(LIST, 'utf8') !== list;
 if (isNew) await writeFile(LIST, list);

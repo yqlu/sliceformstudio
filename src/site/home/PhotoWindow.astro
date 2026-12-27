@@ -1,0 +1,87 @@
+---
+import { DESIGNS } from '../gallery/designs.ts';
+import { type PhotoName, photo } from '../photos.ts';
+
+/**
+ * An opening in the page as wide as the window, with a photo behind it that stays where it is while the page moves over it. Not
+ * with background-attachment: fixed, which iPhones and iPads don't know. A photo at a fixed place, cut off by clip-path, looks the
+ * same everywhere. No element around it may have a transform, a filter or containment, or it moves with the page.
+ *
+ * On screens that stand upright, too little of the photo would be left. There it is whole, and moves with the page.
+ *
+ * What is around it can set --high, --from and --across: how high the opening is, and where the photo is in the window.
+ */
+interface Props {
+  name: PhotoName;
+  /** What it shows. */
+  alt: string;
+  /** Of the piece in the gallery. */
+  design: string;
+  /** Which part of the photo stays if not all fits, as in object-position. */
+  position?: string;
+}
+
+const { name, alt, design, position } = Astro.props;
+const piece = DESIGNS.find(({ id }) => id === design);
+if (!piece) throw new Error(`There is no ${design} in the gallery`);
+const file = photo(name);
+const sizes = `(max-aspect-ratio: 1/1) 100vw, max(100vw, ${Math.round((100 * file.width) / file.height)}vh)`;
+---
+
+<figure class="window bg-table" style={{ '--position': position }}>
+  <img {...file} sizes={file.srcset && sizes} alt={alt} loading="lazy" decoding="async" />
+  <figcaption class="absolute bottom-0 left-0 bg-canvas text-caption">
+    <a
+      href={`/gallery.html#${design}`}
+      class="block px-4 py-2 text-accent underline underline-offset-4 hover:text-accent-hover focus-visible:-outline-offset-2 pointer-coarse:py-3"
+    >
+      {piece.title}
+    </a>
+  </figcaption>
+</figure>
+
+<style>
+  .window {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    overflow: clip;
+  }
+  img {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    object-fit: cover;
+    object-position: var(--position, center);
+  }
+  /* The page lies above the photo. */
+  .window::after {
+    position: absolute;
+    box-shadow: inset 0 0.75rem 0.75rem -0.75rem var(--color-sheet-shadow);
+    content: "";
+    inset: 0;
+    pointer-events: none;
+  }
+  @media (min-aspect-ratio: 1/1) {
+    .window {
+      height: var(--high, 70svh);
+      min-height: 15rem;
+      aspect-ratio: auto;
+    }
+  }
+  @media screen and (min-aspect-ratio: 1/1) and (prefers-reduced-motion: no-preference) {
+    .window {
+      clip-path: inset(0);
+    }
+    img {
+      position: fixed;
+      left: var(--from, 0);
+      width: var(--across, 100%);
+      /* Not svh, or it changes its size when a browser hides its address bar. */
+      height: 100lvh;
+    }
+  }
+</style>

@@ -3,10 +3,9 @@ import sharp from 'sharp';
 import { expect, test } from 'vitest';
 import { MODES, nameIn } from '../../src/site/modes.ts';
 import { SCENES as DOCS } from '../../tools/pictures/scenes/docs.ts';
-import { SCENES as HOME } from '../../tools/pictures/scenes/home.ts';
 import { SCENES as TUTORIAL } from '../../tools/pictures/scenes/tutorial.ts';
 
-const SCENES = [DOCS, HOME, TUTORIAL].flat();
+const SCENES = [DOCS, TUTORIAL].flat();
 
 // Otherwise nobody could take it again when the app changes.
 test('each picture and clip of the app has a scene that makes it, in both modes', () => {

@@ -1,0 +1,97 @@
+---
+import { photo } from '../photos.ts';
+
+/**
+ * What is in the slot, in the round opening of a piece that fills the window. What comes before it slides off it like a sheet.
+ *
+ * For that, the section is two screens high, and begins one screen higher than where it is seen: behind the part before it, which
+ * has to be opaque and at least one screen high. Its content is one screen high and sticks to the bottom of the window, so it lies
+ * still until the other part has gone.
+ */
+const file = photo('index/sunflower');
+---
+
+<section id="try" class="ending">
+  <div class="screen text-ink">
+    <img
+      {...file}
+      sizes={file.srcset && '(width < 48rem) max(100vw, 160vh), max(100vw, 160vh, 105rem)'}
+      alt="A spiral of orange and pink paper strips around a round opening"
+      loading="lazy"
+      decoding="async"
+    />
+    <div class="text">
+      <slot />
+    </div>
+  </div>
+</section>
+
+<style>
+  .ending {
+    --screen: max(100svh - var(--spacing-bar), 17rem);
+
+    display: flex;
+    align-items: end;
+    height: calc(2 * var(--screen));
+    margin-top: calc(-1 * var(--screen));
+    /* Links to it lead to where it can be seen. */
+    scroll-margin-top: calc(-1 * var(--screen) - 1rem);
+  }
+  .screen {
+    /* How wide the photo is. The middle of its opening is at 31.1% of that from the left, and 39.3% of it from the top. */
+    --wide: max(100vw, 160svh, 78rem);
+
+    position: sticky;
+    bottom: 0;
+    width: 100%;
+    height: var(--screen);
+    overflow: hidden;
+    overflow: clip;
+    background: var(--color-photo-light);
+    color-scheme: light;
+  }
+  /* A browser thinks that the button can be seen while the other part still covers it. So bring it to where it is seen. */
+  .ending:has(:focus-visible) .screen {
+    position: relative;
+  }
+  img {
+    position: absolute;
+    top: calc(50% - 0.393 * var(--wide));
+    left: min(0px, 50% - 0.311 * var(--wide));
+    width: var(--wide);
+    max-width: none;
+    height: auto;
+  }
+  .text {
+    position: absolute;
+    top: calc(50% + 0.25rem);
+    left: min(50%, 0.311 * var(--wide));
+    width: 17em;
+    translate: -50% -50%;
+    font-size: max(1.0625rem, 0.0101 * var(--wide));
+    line-height: 1.4;
+    text-align: center;
+    text-wrap: balance;
+  }
+  .text :global(h2) {
+    font-weight: 600;
+    font-size: calc(0.0285 * var(--wide));
+    line-height: 1.15;
+  }
+  .text :global(p) {
+    margin-top: 0.5rem;
+  }
+  .text :global(a) {
+    margin-top: 0.75rem;
+  }
+  @media (width >= 48rem) {
+    .screen {
+      --wide: max(100vw, 160svh, 105rem);
+    }
+  }
+  @media print, (prefers-reduced-motion: reduce) {
+    .screen {
+      position: relative;
+    }
+  }
+</style>

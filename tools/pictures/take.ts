@@ -3,7 +3,7 @@
 //
 //   npm run pictures                       all of them, into src/site/pictures
 //   npm run pictures -- docs               those of one page
-//   npm run pictures -- docs/crop home     single ones, by the beginning of their names
+//   npm run pictures -- docs/crop tutorial  single ones, by the beginning of their names
 
 import { mkdir, readdir, stat } from 'node:fs/promises';
 import { dirname } from 'node:path';

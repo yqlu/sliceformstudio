@@ -5,7 +5,7 @@ import { expect, test } from './support/test.ts';
 
 const CANVAS = { light: [255, 255, 255], dark: [20, 24, 31] } as const;
 const TILE = { light: [248, 250, 252], dark: [27, 33, 42] } as const;
-const WITH_PICTURES = ['/', '/tutorial.html', '/docs.html'];
+const WITH_PICTURES = ['/tutorial.html', '/docs.html'];
 
 const button = (page: Page) => page.getByRole('button', { name: 'Appearance' });
 const option = (page: Page, name: string): Locator =>

@@ -13,6 +13,7 @@ The bulk of Sliceform Studio was developed as part of my undergraduate computer 
 - Added ability to edit several patterns of a custom motif together
 - Strips keep their color when tiles or motifs change
 - Moved the generation of strips from typed lengths to a page of its own
+- New home page with large photos of paper sliceforms
 - Large pictures in the gallery lead to the next and the previous one
 - Removed the form for the newsletter
 

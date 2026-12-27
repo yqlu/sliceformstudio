@@ -1,0 +1,133 @@
+---
+import { photo } from '../photos.ts';
+
+/**
+ * The first screen: one piece as large as the window, and next to it, on the free part of its ground, what is in the slot. On
+ * screens that stand upright, the photo is turned, so that the free part is below the piece.
+ *
+ * Everything is measured in widths of the photo (--wide), so that the piece and the text never meet.
+ */
+const [across, upright] = [photo('index/undergrowth'), photo('index/undergrowth-upright')];
+---
+
+<section class="opening">
+  <picture>
+    {/* Sharp enough on phones without the px of the largest file. */}
+    <source
+      media="(max-aspect-ratio: 1/1)"
+      width={upright.width}
+      height={upright.height}
+      srcset={upright.srcset ?? upright.src}
+      sizes="(width < 48rem) 57vh, 86vh"
+    />
+    <img
+      {...across}
+      sizes={across.srcset && 'max(104vw, 136vh, 60rem)'}
+      alt="A round sliceform of green and blue paper strips on crumpled dark paper, seen from above"
+      fetchpriority="high"
+      decoding="async"
+    />
+  </picture>
+  <div class="text text-on-photo">
+    <slot />
+  </div>
+</section>
+
+<style>
+  .opening {
+    --high: max(100svh - var(--spacing-bar), 17rem);
+    /* The middle of the piece is at 43.1% of its width and 49.1% of its height, and its right edge is at 74%. */
+    --wide: max(104vw, 1.36 * var(--high), 60rem);
+
+    position: relative;
+    height: var(--high);
+    overflow: hidden;
+    overflow: clip;
+    background: var(--color-photo-dark);
+    color-scheme: dark;
+  }
+  img {
+    position: absolute;
+    top: calc(50% - 0.368 * var(--wide));
+    right: 0;
+    width: var(--wide);
+    max-width: none;
+    height: auto;
+  }
+  .text {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    width: calc(0.256 * var(--wide));
+    padding-right: 1rem;
+    padding-left: calc(0.026 * var(--wide));
+    inset: 0 0 0 auto;
+  }
+  .text :global(h1) {
+    /* One word in a line */
+    width: min-content;
+    font-weight: 600;
+    font-size: calc(0.046 * var(--wide));
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+  .text :global(p) {
+    margin-top: 0.9em;
+    font-size: max(1.125rem, 0.0138 * var(--wide));
+    line-height: 1.45;
+  }
+  .text :global(a) {
+    margin-top: 1.75rem;
+  }
+  @media (height < 34rem) {
+    .text :global(p) {
+      margin-top: 0.625rem;
+      font-size: 1.0625rem;
+    }
+    .text :global(a) {
+      margin-top: 0.875rem;
+    }
+  }
+  @media screen and (min-aspect-ratio: 1/1) and (prefers-reduced-motion: no-preference) {
+    .opening {
+      clip-path: inset(0);
+    }
+    img {
+      position: fixed;
+      top: calc(var(--spacing-bar) + 0.5 * var(--high) - 0.368 * var(--wide));
+    }
+  }
+
+  @media (max-aspect-ratio: 1/1) {
+    .opening {
+      /* How high the turned photo is: the piece begins right below the bar, and is no wider than the window on most phones. */
+      --long: max(1.133 * var(--high), 136vw);
+    }
+    img {
+      top: auto;
+      right: auto;
+      bottom: 0;
+      left: calc(50% - 0.382 * var(--long));
+      width: calc(0.75 * var(--long));
+    }
+    .text {
+      justify-content: flex-end;
+      width: 100%;
+      padding: 0 clamp(1rem, 5vw, 3rem) clamp(1rem, 4svh, 3rem);
+      inset: auto 0 0;
+    }
+    .text :global(h1) {
+      width: auto;
+      font-size: min(10.5vw, 6rem);
+    }
+    .text :global(p) {
+      margin-top: 0.5rem;
+      font-size: clamp(1.0625rem, 2.6vw, 1.5rem);
+    }
+    .text :global(a) {
+      margin-top: clamp(0.75rem, 2svh, 1.5rem);
+    }
+  }
+</style>

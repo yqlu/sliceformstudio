@@ -55,6 +55,10 @@
   /* Around a large photo, and what is written on a photo or next to it. Photos are the same in both modes, and so is this. */
   --color-lightbox: rgb(8 11 16 / 0.8);
   --color-on-photo: #ffffff;
+  /* The home page is like a sheet with openings above large photos. These are its shadow, and the grounds of two photos. */
+  --color-sheet-shadow: rgb(0 0 0 / 0.45);
+  --color-photo-dark: #14151d;
+  --color-photo-light: #d9d5d6;
 
   --color-ink: light-dark(#18212f, #e8ecf2);
   --color-ink-muted: light-dark(#526074, #a9b4c3);

@@ -1,0 +1,54 @@
+---
+import PhotoWindow from './PhotoWindow.astro';
+
+/** What is in the slot, beside a photo or above it. It lies above the last photo of the page and slides off it, see Ending. */
+---
+
+<div class="about bg-canvas">
+  <section id="contact">
+    <slot />
+  </section>
+  <PhotoWindow
+    name="index/iridescence"
+    alt="A closed form of folded paper strips in orange, blue, turquoise and pink, seen from close by"
+    design="iridescence"
+    position="58%"
+  />
+</div>
+
+<style>
+  .about {
+    position: relative;
+    z-index: 1;
+    min-height: max(100svh - var(--spacing-bar), 17rem);
+    padding-bottom: var(--gap);
+    /* Only below, where it ends. */
+    box-shadow: 0 0.75rem 0.75rem -0.75rem var(--color-sheet-shadow);
+  }
+  section {
+    padding: var(--spacing-chapter) 1rem;
+  }
+  @media (width >= 48rem) {
+    section {
+      padding-inline: 1.5rem;
+    }
+  }
+  @media (width >= 48rem) and (min-aspect-ratio: 1/1) {
+    .about {
+      --high: 100%;
+      --from: 50%;
+      --across: 50%;
+
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      align-items: center;
+    }
+    .about > :global(figure) {
+      align-self: stretch;
+    }
+    section {
+      /* In line with the other parts, which are 90rem wide at most. */
+      padding-inline: max(1.5rem, 100% - 43.5rem) clamp(1.5rem, 5vw, 5rem);
+    }
+  }
+</style>

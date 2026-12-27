@@ -3,6 +3,14 @@ import list from './photos.json';
 
 export type PhotoName = keyof typeof list;
 
+interface PhotoSizes {
+  readonly width: number;
+  readonly height: number;
+  readonly widths: readonly number[];
+  /** Else they are WebP. */
+  readonly format?: string;
+}
+
 interface PhotoFiles {
   readonly width: number;
   readonly height: number;
@@ -13,8 +21,8 @@ interface PhotoFiles {
 
 /** One of the owner's photos. They aren't in git (see "Photos" in the README), and without them it is empty, but as large. */
 export function photo(name: PhotoName): PhotoFiles {
-  const { width, height, widths } = list[name];
-  const file = (px: number) => `/photos/${name}-${px}.webp`;
+  const { width, height, widths, format = 'webp' }: PhotoSizes = list[name];
+  const file = (px: number) => `/photos/${name}-${px}.${format}`;
   if (!widths.every((px) => existsSync(`static${file(px)}`))) {
     const empty = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"/>`;
     return { width, height, src: `data:image/svg+xml,${encodeURIComponent(empty)}` };

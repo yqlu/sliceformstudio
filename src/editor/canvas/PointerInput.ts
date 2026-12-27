@@ -47,6 +47,8 @@ export class PointerInput {
   #isShiftHeld = false;
   /** The mouse or the pen is pressed and moves the view. So nothing is about to happen to what is under it. */
   #isPanning = false;
+  /** Whether a key was the last thing that someone pressed or moved. Shift goes with a click. */
+  #isKeyLast = false;
   /** The tool that was told last where the pointer is. */
   #hovered: CanvasTool | null = null;
   /** The last move that something could be marked for. null if the mouse isn't there any more, or marks have to wait. */
@@ -114,6 +116,11 @@ export class PointerInput {
     this.#hover(null);
   }
 
+  /** The same if a key has changed it. After a click or a drag, the mouse is told what is there now. */
+  lookAwayAfterKey(): void {
+    if (this.#isKeyLast) this.lookAway();
+  }
+
   /** Another tool takes over. What is pressed, moving or marked is about the one before. */
   changeTool(): void {
     this.cancel();
@@ -125,6 +132,7 @@ export class PointerInput {
   }
 
   #downAnywhere(event: PointerEvent): void {
+    this.#isKeyLast = false;
     // The second half of a double click is meant for what the first one was on.
     this.#isClickForCanvas = isRightAfter(this.#lastHere, event);
   }
@@ -143,6 +151,8 @@ export class PointerInput {
     // Whatever is pressed is where the design has it.
     endMotion();
     if (event.pointerType === 'touch') {
+      // A mouse that is still there has nothing to do with what fingers see.
+      if (this.#resting) this.#hover(null);
       this.#touches.add(event.pointerId);
       if (this.#touches.size > 1) {
         this.cancel();
@@ -159,16 +169,13 @@ export class PointerInput {
     // The first click of a double click has closed what was here, and the second one isn't meant for the canvas.
     if (isRightAfter(this.#lastElsewhere, event)) return;
     const from = this.#pointer(event);
-    this.#active = {
-      pointerId: event.pointerId,
-      from,
-      press: this.#options.tool().press(from),
-      drag: null,
-    };
+    const press = this.#options.tool().press(from, isRightAfter(this.#lastClick, event));
+    this.#active = { pointerId: event.pointerId, from, press, drag: null };
   }
 
   #move(event: PointerEvent): void {
     this.#isShiftHeld = event.shiftKey;
+    this.#isKeyLast = false;
     const active = this.#active;
     if (!active) {
       if (event.pointerType === 'touch') return;
@@ -205,6 +212,7 @@ export class PointerInput {
 
   #up(event: PointerEvent): void {
     this.#isShiftHeld = event.shiftKey;
+    this.#isKeyLast = false;
     this.#touches.delete(event.pointerId);
     const active = this.#active;
     if (active?.pointerId === event.pointerId) {
@@ -250,7 +258,10 @@ export class PointerInput {
   #keyDown(event: KeyboardEvent): void {
     this.#noticeShift(event);
     // For browsers, Shift is a key like any other, but here it goes with a click.
-    if (event.key !== 'Shift') delete this.#container.dataset.byMouse;
+    if (event.key !== 'Shift') {
+      this.#isKeyLast = true;
+      delete this.#container.dataset.byMouse;
+    }
     if (this.#active) {
       if (event.key === 'Escape') this.cancel();
       // A shortcut could change what is pressed or being dragged.

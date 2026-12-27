@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { indexDesign } from '../../core/model/designIndex.ts';
 import { whenNeeded } from '../loading/whenNeeded.tsx';
-import { type EditorState, pickedStripOf, shownDesign } from '../store/editorState.ts';
+import { type EditorState, pickedStripOf, selectionOf, shownDesign } from '../store/editorState.ts';
 import { editorStore, useEditor } from '../store/editorStore.ts';
 import { shownStrips } from '../tracing/shownStrips.ts';
 import { GroupDrawing, StrandDefinitions } from './GroupDrawing.tsx';
@@ -22,6 +22,13 @@ const sceneNow = () => sceneOf(shownDesign(editorStore.getState()));
 const looksDifferent = (now: EditorState, before: EditorState): boolean =>
   now.mode.kind === 'strips' &&
   (shownDesign(now) !== shownDesign(before) || pickedStripOf(now) !== pickedStripOf(before));
+
+/** Whether a click on the same tile or edge can do something else now. */
+const hasOtherTiles = (now: EditorState, before: EditorState): boolean =>
+  now.mode.kind === 'tiles' &&
+  (selectionOf(now) !== selectionOf(before) ||
+    now.design.groups !== before.design.groups ||
+    now.design.links !== before.design.links);
 
 /** Whether the mouse can be on another line now, or on a point that wasn't there. */
 const hasOtherLines = (now: EditorState, before: EditorState): boolean =>
@@ -72,6 +79,7 @@ export function Canvas() {
       if (state.mode.kind !== before.mode.kind) input.changeTool();
       else if (looksDifferent(state, before)) input.lookAway();
       else if (hasOtherCropPlace(state, before)) input.lookAway();
+      else if (hasOtherTiles(state, before)) input.lookAwayAfterKey();
       if (state.brush !== before.brush || hasOtherLines(state, before) || hasOtherCrop(state, before))
         input.lookAgain();
     });

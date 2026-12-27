@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { BOTTOM, RIGHT, squares, TOP } from './support/designs.ts';
+import { BOTTOM, LEFT, RIGHT, squares, TOP } from './support/designs.ts';
 import type { EditorPage, Place } from './support/editorPage.ts';
 import { expect, test } from './support/test.ts';
 import { at, detach, RED, shifted } from './support/tileParts.ts';
@@ -211,6 +211,62 @@ test('the keyboard picks edges, moves them, and splits the group', async ({ edit
   await page.keyboard.press('b');
   await page.keyboard.press('Enter');
   await expect.poll(async () => (await sizes(editor)).length).toBe(2);
+});
+
+test('keys change the marks too, while the mouse rests on the next edge', async ({ editor, page }) => {
+  await editor.openText(GRID);
+  const [first, second] = [await right(editor, 1, 2), await right(editor, 2, 0)];
+  await click(editor, first);
+  await page.mouse.move(second.x, second.y);
+  await expect.poll(async () => (await red(editor)).solid).toBe(2);
+  await page.keyboard.press('Escape');
+  await expect(bar(editor)).toBeEmpty();
+  await expect.poll(() => red(editor)).toEqual({ solid: 0, dashed: 0 });
+
+  // What the keyboard picks isn't mixed up with what is under the mouse.
+  await page.keyboard.press('g');
+  await page.keyboard.press('b');
+  await expect.poll(async () => (await red(editor)).solid).toBe(1);
+  await page.keyboard.press('b');
+  await expect.poll(async () => (await red(editor)).solid).toBe(2);
+  // Once the mouse moves, it says again what a click would do.
+  await page.mouse.move(second.x + 1, second.y);
+  await expect.poll(async () => (await red(editor)).solid).not.toBe(2);
+});
+
+test('a double click on the last edge does nothing to a tile that comes to lie under the mouse', async ({
+  editor,
+  page,
+}) => {
+  await editor.openText(squares(5, 5));
+  const { edges } = await editor.tile(0, 12);
+  for (const edge of [LEFT, TOP, BOTTOM]) await click(editor, at(edges, edge));
+  const last = at(edges, RIGHT);
+  await pause(editor);
+  await page.mouse.dblclick(last.x, last.y);
+  await expect.poll(() => sizes(editor)).toEqual([1, 24]);
+  await page.waitForTimeout(200);
+  await expect(bar(editor)).toBeEmpty();
+  await expect(page.locator('aside')).toHaveCount(0);
+  // A click of its own counts again.
+  await pause(editor);
+  await click(editor, last);
+  await expect(bar(editor)).not.toBeEmpty();
+});
+
+test.describe('with a mouse and fingers', () => {
+  test.skip(({ browserName }) => browserName === 'firefox', 'Playwright has no fingers there');
+  test.use({ hasTouch: true });
+
+  test('a finger doesn’t see what the mouse would pick where it rests', async ({ editor, page }) => {
+    await editor.openText(GRID);
+    const [first, second] = [await right(editor, 1, 2), await right(editor, 2, 0)];
+    await page.mouse.move(second.x, second.y);
+    await expect.poll(async () => (await red(editor)).solid).toBe(1);
+    await page.touchscreen.tap(first.x, first.y);
+    await expect(split(editor)).toHaveText('Split into 8 and 8 tiles');
+    await expect.poll(() => red(editor)).toEqual({ solid: 1, dashed: 3 });
+  });
 });
 
 test.describe('with fingers', () => {

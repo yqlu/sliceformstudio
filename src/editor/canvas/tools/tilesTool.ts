@@ -58,7 +58,7 @@ export function tilesTool(store: EditorStore): CanvasTool {
   function clickTile(tile: TileId, isDouble: boolean): void {
     const { select, showPanel } = store.getState();
     const { def, group } = index().tile(tile);
-    [justBroken, hasJustPicked] = [null, false];
+    hasJustPicked = false;
     select({ kind: 'group', group: group.id, tiles: [tile] });
     if (isDouble) showPanel({ kind: 'motif', def: def.id });
   }
@@ -89,17 +89,13 @@ export function tilesTool(store: EditorStore): CanvasTool {
   }
 
   /**
-   * The second half of a double click was meant for what the first one broke, and there can be something else now. If somebody was
-   * quick enough to undo that, it is a click like any other.
+   * The second half of a double click was meant for what the first one broke, and there can be something else now: another edge, or
+   * a tile that has moved there. If somebody was quick enough to undo that, it is a click like any other.
    */
-  function isForBroken(isDouble: boolean): boolean {
-    const broken = isDouble ? justBroken : null;
-    justBroken = null;
-    return broken !== null && !index().partner(broken);
-  }
+  const isForBroken = (isDouble: boolean): boolean =>
+    isDouble && justBroken !== null && !index().partner(justBroken);
 
-  function clickEdge(edge: EdgeRef, isDouble: boolean): void {
-    if (isForBroken(isDouble)) return;
+  function clickEdge(edge: EdgeRef): void {
     hasJustPicked = false;
     const { select, switches, ...state } = store.getState();
     const waiting = waitingEdge(selectionOf(state));
@@ -118,7 +114,7 @@ export function tilesTool(store: EditorStore): CanvasTool {
 
   /** The second half of a double click doesn't let go of it again. */
   function pick(edge: EdgeRef, isDouble: boolean): void {
-    if (isForBroken(isDouble) || (isDouble && hasJustPicked)) return;
+    if (isDouble && hasJustPicked) return;
     const { select, ...state } = store.getState();
     const before = selectionOf(state);
     const next = pickedAfter(index(), before, edge);
@@ -132,13 +128,13 @@ export function tilesTool(store: EditorStore): CanvasTool {
     select(next ?? NOTHING);
   }
 
-  function pressOn(target: CanvasTarget, from: CanvasPointer): Press {
+  function pressOn(target: CanvasTarget, from: CanvasPointer, isAgain: boolean): Press {
     switch (target.kind) {
       case 'tile':
       case 'vertex': {
         const { kind, tile } = target;
         // Whatever comes next is about this group. A second finger can still make it a zoom, and Shift leaves the selected one.
-        if (from.precision === 'fine' && !groupToSelectIn(from)) hold(store, tile);
+        if (from.precision === 'fine' && !groupToSelectIn(from) && !isForBroken(isAgain)) hold(store, tile);
         return {
           click: (isDouble) => clickTile(tile, isDouble),
           drag: () => (kind === 'tile' ? moveByTile : turnByVertex)(store, tile, from),
@@ -148,7 +144,7 @@ export function tilesTool(store: EditorStore): CanvasTool {
         const { edge } = target;
         const isFree = !index().partner(edge);
         return {
-          click: (isDouble) => clickEdge(edge, isDouble),
+          click: () => clickEdge(edge),
           drag: () => (isFree ? joinByEdge(store, edge, from) : moveByTile(store, edge.tile, from)),
         };
       }
@@ -214,6 +210,23 @@ export function tilesTool(store: EditorStore): CanvasTool {
     return tile && index().tile(tile).group.id === selected.group ? 'pointer' : CURSORS.tile;
   }
 
+  function press(from: CanvasPointer, isAgain: boolean): Press {
+    const { target, gap, forSeam, joinTo, isNewJoin } = look(from);
+    const edge = joinTo ?? gap?.edges[0];
+    const tile = edge?.tile ?? (target && tileOf(target));
+    // Right away and for good, so that what someone works on is always in front.
+    if (tile) store.getState().raise(index().tile(tile).group.id);
+    const next: Selection = gap && edge ? { kind: 'gap', edge } : NOTHING;
+    const own = target ? pressOn(target, from, isAgain) : { click: () => store.getState().select(next) };
+    const selected = groupToSelectIn(from);
+    // The second half of a double click doesn't let go of the tile again.
+    if (selected) return { ...own, click: (isDouble) => !isDouble && clickMoreTiles(selected, from) };
+    if (forSeam) return { ...own, click: (isDouble) => pick(forSeam, isDouble) };
+    if (joinTo) return { ...own, click: () => clickEdge(joinTo) };
+    // The second half of a double click was meant for the edge as well, and that is joined already.
+    return isNewJoin ? { ...own, click: (isDouble) => !isDouble && own.click?.(false) } : own;
+  }
+
   return {
     hover: (pointer) => {
       if (!pointer) {
@@ -252,21 +265,16 @@ export function tilesTool(store: EditorStore): CanvasTool {
       highlight(isJoined ? { kind: 'join', edge: target.edge } : target);
       return target ? CURSORS[target.kind] : 'pan';
     },
-    press: (from) => {
-      const { target, gap, forSeam, joinTo, isNewJoin } = look(from);
-      const edge = joinTo ?? gap?.edges[0];
-      const tile = edge?.tile ?? (target && tileOf(target));
-      // Right away and for good, so that what someone works on is always in front.
-      if (tile) store.getState().raise(index().tile(tile).group.id);
-      const next: Selection = gap && edge ? { kind: 'gap', edge } : NOTHING;
-      const press = target ? pressOn(target, from) : { click: () => store.getState().select(next) };
-      const selected = groupToSelectIn(from);
-      // The second half of a double click doesn't let go of the tile again.
-      if (selected) return { ...press, click: (isDouble) => !isDouble && clickMoreTiles(selected, from) };
-      if (forSeam) return { ...press, click: (isDouble) => pick(forSeam, isDouble) };
-      if (joinTo) return { ...press, click: () => clickEdge(joinTo, false) };
-      // The second half of a double click was meant for the edge as well, and that is joined already.
-      return isNewJoin ? { ...press, click: (isDouble) => !isDouble && press.click?.(false) } : press;
+    press: (from, isAgain) => {
+      const { click, ...others } = press(from, isAgain);
+      return {
+        ...others,
+        click: (isDouble) => {
+          const isOver = isForBroken(isDouble);
+          justBroken = null;
+          if (!isOver) click?.(isDouble);
+        },
+      };
     },
   };
 }

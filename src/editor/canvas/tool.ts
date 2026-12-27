@@ -22,8 +22,11 @@ export type Cursor = 'pan' | 'move' | 'pointer' | 'rotate';
 export interface CanvasTool {
   /** The mouse or pen is over the canvas and no button is pressed. null when it leaves. */
   readonly hover: (pointer: CanvasPointer | null) => Cursor;
-  /** A press can become a click or a drag. The canvas pans if the tool doesn't want to drag. */
-  readonly press: (pointer: CanvasPointer) => Press;
+  /**
+   * A press can become a click or a drag. The canvas pans if the tool doesn't want to drag. `isAgain` if it comes right after a
+   * click in the same place, so that it is likely to become a double click.
+   */
+  readonly press: (pointer: CanvasPointer, isAgain: boolean) => Press;
 }
 
 export interface Press {

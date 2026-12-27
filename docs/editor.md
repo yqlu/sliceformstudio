@@ -30,6 +30,7 @@ Other documents go deeper: `strip-drawing.md` for how strips are drawn, `paint-r
 - Dragging by a free edge is about that edge. It selects nothing, and until it is let go, blue edges are only those that it can be joined to.
 - Corners, free edges and joins add a mark of their own.
 - Nothing is marked that nothing happens to.
+- If a key changes something, or a finger comes down, what is marked for a mouse that rests on the canvas goes away until the mouse moves. For example, B then shows only the edges that the keyboard has picked.
 - A finger can't hover and covers what it points at. So what hovering shows has to be found out in another way with fingers, for example by a first touch that selects something and a button for what to do with it.
 
 ### Four kinds of drag, which look different

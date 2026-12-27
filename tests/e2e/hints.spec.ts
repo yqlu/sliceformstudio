@@ -78,6 +78,19 @@ test('the keys for the canvas are shown to those who use the keyboard', async ({
   await expect(keys(/^The arrow keys go to the edges that it fits/)).toBeVisible();
 });
 
+test('the keys are not shown on a canvas that is too low for them', async ({ editor, page }) => {
+  await editor.openText(THREE);
+  await editor.canvas.focus();
+  await page.keyboard.press('g');
+  const keys = page.locator('p[aria-hidden]').getByText(/R turns it/);
+  await expect(keys).toBeVisible();
+  await page.setViewportSize({ width: 667, height: 375 });
+  await expect(keys).toBeHidden();
+  await expect(bar(editor).getByRole('button', { name: 'Turn right' })).toBeVisible();
+  await page.setViewportSize({ width: 375, height: 667 });
+  await expect(keys).toBeVisible();
+});
+
 test('a group is turned with a button too, which says the key', async ({ editor, page }) => {
   await editor.openText(THREE);
   const { middle, vertices } = await editor.tile(0);

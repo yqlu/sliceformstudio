@@ -124,7 +124,7 @@ A click on a joined edge selects it. It only does more if there is nothing to ch
 - Painting is a plan for real paper. A strip is one piece of paper and has one color from end to end.
 - A color that has a name is called by it everywhere, also in the picker while someone only points at it. All others are called by their code.
 - An error message says what to do about it. A message that something wasn't done goes away with the next thing that is.
-- How much room a part has depends on what it is in and not on the window, because a panel can take some of it. So ask the container (`@container`, and `roomy` in `theme.css`). In a low window, everything can still be reached.
+- How much room a part has depends on what it is in and not on the window, because a panel can take some of it. So ask the container (`@container`, and `roomy` in `theme.css`). In a low window, everything can still be reached, and the line with the keys isn't there.
 - Changes in a panel that aren't applied yet: what the canvas shows is what counts. Saving, opening the panel of something else and going to strips apply them. Closing the panel drops them, but offers to bring them back.
 - Work isn't lost without a question. A copy of the design is kept in the browser while someone works.
 

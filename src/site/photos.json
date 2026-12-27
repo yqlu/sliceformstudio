@@ -7,7 +7,7 @@
   "gallery/constellation_i": { "width": 744, "height": 740, "widths": [640, 744] },
   "gallery/constellation_ii": { "width": 765, "height": 740, "widths": [640, 765] },
   "gallery/foliage": { "width": 745, "height": 740, "widths": [640, 745] },
-  "gallery/sunburst": { "width": 756, "height": 740, "widths": [640, 756] },
+  "gallery/sunburst": { "width": 1200, "height": 945, "widths": [640, 1000, 1200] },
   "gallery/festival": { "width": 956, "height": 950, "widths": [640, 956] },
   "gallery/undergrowth": { "width": 1508, "height": 1500, "widths": [640, 1000, 1508] },
   "gallery/estuary": { "width": 1515, "height": 1500, "widths": [640, 1000, 1515] },

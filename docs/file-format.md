@@ -80,7 +80,7 @@ To go from version 1.0 to 1.1:
 
 1. Change the `Design` type. `designSchema` stops compiling until it matches.
 2. Set `FILE_VERSION` to `"1.1"`.
-3. In `openDesign`, turn a file of version 1.0 into one of version 1.1 before `designSchema` reads it: a function `fromVersion1_0` in its own module, from JSON to JSON. Files of the beta that have `links` count as version 1.0, so they go through it too. It runs on files that nobody has checked yet, so it has to look at whatever it touches and leave the rest alone. The schema only ever knows the newest version. The version after that adds a second function, and a file of version 1.0 goes through both.
+3. In `openDesign`, turn a file of version 1.0 into one of version 1.1 before `designSchema` reads it: a function in a module of its own, from JSON to JSON. Files of the beta that have `links` count as version 1.0, so they go through it too. It runs on files that nobody has checked yet, so it has to look at whatever it touches and leave the rest alone. The schema only ever knows the newest version. The version after that adds a second function, and a file of version 1.0 goes through both.
 4. Add `tests/files/version-1.1.slfm` with every field and variant. **Never change `version-1.slfm`,** because it stands for the files that people have. From then on, its test only checks that it opens and gives the right design.
 5. `importSlfm` makes a `Design`, not a file, so it has to fill in what is new. The compiler says where.
 6. Run `npm run designs`, so that the designs of the site don't need that function. If some of them were made in the new app by then, open those and save them again.

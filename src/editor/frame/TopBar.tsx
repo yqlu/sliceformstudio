@@ -23,7 +23,7 @@ import { HOME, PAGES } from './pages.ts';
 
 const Divider = () => <span className="mx-1 hidden h-5 w-px bg-line column:block" />;
 
-/** See "The top bar" in docs/editor.md for what is in it at which width. */
+/** topBar.spec.ts says what is in it at which width, and "The top bar" in docs/editor.md has the rules. */
 export const TopBar = () => (
   <header className="shrink-0 border-line border-b bg-table px-1 column:px-2">
     <Bar />

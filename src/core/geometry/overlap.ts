@@ -3,7 +3,10 @@ import { contains, type Polygon, polygonEdges } from './polygon.ts';
 import type { Point, Space } from './space.ts';
 import { add, cross, direction, dot, type Line, norm, scale, subtract } from './vector.ts';
 
-/** px. A point of one tile that is deeper than this in another one is more than a rounding error. */
+/**
+ * px. A point of one tile that is deeper than this in another one is more than a rounding error. What two exact tiles share is
+ * either less than 0.0002 px wide or more than 0.5 px. An area says less, because a long sliver has a large one.
+ */
 const DEPTH = APART;
 
 /**

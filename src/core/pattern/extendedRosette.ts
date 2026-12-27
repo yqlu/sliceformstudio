@@ -10,7 +10,8 @@ import { rosetteReach } from './rosette.ts';
  * A rosette in a smaller polygon, whose edges face the tile's corners. Strands leave the tile's edges at
  * `angle` and enter the smaller polygon where they cross the bisectors of those corners.
  *
- * Some angles within the slider's range can't be drawn, such as 45 degrees on a square. They give no strands.
+ * Some angles within the slider's range can't be drawn, such as 45 degrees on a square. They give no strands. On a triangle,
+ * strands return to the edge that they start from, as in the legacy app.
  */
 export function extendedRosetteStrands(sides: number, angle: Degrees, depth: number): readonly StrandSpec[] {
   const halfTurn = Math.PI / sides;

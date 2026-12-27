@@ -14,7 +14,7 @@ An editor for paper strip sliceforms: people put tiles with motifs together, see
 | Places, angles and lengths, typed sizes, tolerances | `docs/exact-positions.md` |
 | What the app before the rebuild did, its bugs, and what its files can contain | `docs/legacy-findings.md` |
 
-The rules in there are decisions. If a task needs another rule, say so and ask. If behavior depends on many cases and has no rules yet, write those first, short and without exceptions, and then the code and a test for each.
+The rules in there are decisions. If a task needs another rule, say so and ask. If behavior depends on many cases and has no rules yet, propose those first, short and without exceptions, and then write the code and a test for each. The tests keep them. Only a rule that holds beyond the feature goes into `docs/`.
 
 Before you add a way to click, drag or select, look whether there is one for the same thing already. Then show a prototype that can be clicked, and wait for a yes.
 
@@ -73,12 +73,20 @@ Try a new rule on every design in `tests/corpus`, and look for one that breaks i
 
 ## What to document
 
-For every feature, consider both:
+**For people who use the app,** consider the top entry of `CHANGELOG.md` and the docs (`src/site/docs`) for every feature. The tutorial (`src/site/tutorial`) only if core functionality changes.
 
-- **For people who use the app:** the top entry of `CHANGELOG.md` and the docs (`src/site/docs`). The tutorial (`src/site/tutorial`) only if core functionality changes.
-- **For developers and agents:** the README, `tools/README.md` for scripts, this file and `docs/`.
+**For developers and agents,** a feature normally adds nothing to this file or to `docs/`. They hold decisions that a later change could break without a test noticing. If one of those changes, change the text that is there, and don't add to it. Everything else has a better place:
 
-In both, rather be brief than complete. Leave out:
+| What | Where |
+|---|---|
+| A reason, a unit or a trap in one place of the code | A comment there |
+| What exactly happens in a case | The name of a test |
+| What was tried, measured or decided against | The commit message |
+| How to run a script | `tools/README.md` |
+
+`tests/unit/docs.test.ts` fails if a file gets too long. Then take something out. Never raise a limit without asking.
+
+In all of these, rather be brief than complete. Leave out:
 
 - Changes that are only about looks.
 - What people expect of any software, such as that undo takes back a change, that "Cancel" cancels, or that dark mode follows the system. Test it, but don't explain it.

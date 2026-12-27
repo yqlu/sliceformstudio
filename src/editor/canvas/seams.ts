@@ -37,7 +37,8 @@ export function pickedAfter(index: DesignIndex, selection: Selection, edge: Edge
 
 /**
  * Whether a click that leads from one to the other picks the last edge that the seam still needed. Then there is nothing left to
- * choose. Letting go of an edge never breaks anything.
+ * choose. That is never too early: if a seam has two parts, no smaller number of its edges separates anything. Letting go of an
+ * edge never breaks anything.
  */
 export function isLastEdge(index: DesignIndex, before: Selection, { group, cut }: PickedSeam): boolean {
   const seam = seamOf(index, cut);

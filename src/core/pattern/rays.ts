@@ -131,7 +131,10 @@ function joinRays(first: Ray, second: Ray, rounding: number): Pair | null {
   return { rays, corners: [add(first.from, scale(first.heading, firstLength))], length, angle };
 }
 
-/** Always starts with a pair of the shortest length left, but tries each of those if the rest won't fit. */
+/**
+ * Always starts with a pair of the shortest length left, but tries each of those if the rest won't fit. One that was tried isn't
+ * offered again, as in the legacy app. Otherwise saved designs would get other strands.
+ */
 function choosePairs(candidates: readonly Pair[], needed: number): readonly Pair[] | null {
   if (needed === 0) return [];
   for (const [i, head] of candidates.entries()) {

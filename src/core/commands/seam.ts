@@ -110,7 +110,10 @@ function seamOf(net: Net, ways: readonly Way[], picked: readonly Way[]): Seam | 
 }
 const joinOf = ({ join }: Way): Join => join;
 
-/** The parts of a group without some of its joins, and those of them that really have another part on each side. */
+/**
+ * The parts of a group without some of its joins, and those of them that really have another part on each side. This goes from
+ * tile to tile and not by the net, so it is right in a group that isn't flat, too.
+ */
 function cutAlong(net: Net, ways: readonly Way[]): Pick<Seam, 'parts'> & { readonly cut: ReadonlySet<Way> } {
   const cut = new Set(ways);
   const partOf = new Map<TileId, ReadonlySet<TileId>>();

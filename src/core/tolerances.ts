@@ -116,7 +116,7 @@ export const TOUCHING = 0.01;
 
 /**
  * px², twice the area between two rays. Rays with less between them are one line, so a strand gets no corner there. While a
- * control point is dragged, anything can be between them.
+ * control point is dragged, anything can be between them. The legacy app used the same, and saved designs have to keep their looks.
  */
 export const IN_LINE = 1;
 

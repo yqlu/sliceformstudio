@@ -1,4 +1,6 @@
 import type { TileDefId } from '../../core/brand.ts';
+import type { Seam } from '../../core/commands/seam.ts';
+import type { Gap } from '../../core/gap/gaps.ts';
 import type { Design } from '../../core/model/design.ts';
 import { isRegular, shapeEdges } from '../../core/model/shape.ts';
 import type { Motif, TileDef, TileShape } from '../../core/model/tile.ts';
@@ -41,6 +43,17 @@ export function groupLabel(tiles: number, others: number): string {
   const own = tiles === 1 ? '1 tile' : `Group of ${tiles} tiles`;
   if (others === 0) return own;
   return `${own}, joined to ${others === 1 ? 'another group' : `${others} other groups`}`;
+}
+
+export const gapName = ({ edges }: Gap): string => `Gap with ${edges.length} sides`;
+
+/** What a seam does. `picked` is how many edges someone has picked for it. */
+export function seamLabel(picked: number, seam: Seam | null): string {
+  if (picked === 0) return 'Pick joined edges for the seam to run through';
+  if (!seam) return 'No seam runs through all of these edges';
+  const sizes = seam.parts.map(({ size }) => size);
+  if (sizes.length > 3) return `Splits the group into ${sizes.length} parts`;
+  return `Splits the group into ${sizes.slice(0, -1).join(', ')} and ${sizes.at(-1)} tiles`;
 }
 
 /** For the pencils. */

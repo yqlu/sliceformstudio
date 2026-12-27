@@ -86,13 +86,14 @@ const movedWith =
 
 /**
  * Selects the group that someone has in hand, so that it looks the same until it is let go and after that. An edge that waits
- * for another one goes on waiting while tiles are put in the right place.
+ * for another one goes on waiting while tiles are put in the right place, and a seam goes along with its group.
  */
 export function hold(store: EditorStore, tile: TileId): void {
   const { select, ...state } = store.getState();
   const selection = selectionOf(state);
   const { id: group, tiles } = indexOf(store).tile(tile).group;
-  if (waitingEdge(selection) || (selection.kind === 'group' && selection.group === group)) return;
+  const isAboutGroup = selection.kind === 'group' || selection.kind === 'seam';
+  if (waitingEdge(selection) || (isAboutGroup && selection.group === group)) return;
   // In a larger group, a click says which tile "Edit motif" is about.
   select({ kind: 'group', group, tile: tiles.length === 1 ? tile : undefined });
 }

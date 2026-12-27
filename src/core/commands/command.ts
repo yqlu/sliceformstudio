@@ -36,6 +36,8 @@ export type Command =
   | { readonly kind: 'linkEdges'; readonly link: Join }
   /** A link just goes. A join takes others along, if it takes more to split the group in two. */
   | { readonly kind: 'breakEdge'; readonly edge: EdgeRef }
+  /** Splits a group at all of these joined edges, and at no others. */
+  | { readonly kind: 'breakSeam'; readonly edges: readonly EdgeRef[] }
   /** Joins the edges of each group that lie on each other. Tiles with rounded sizes can have missed some. */
   | { readonly kind: 'joinTouching' }
   | { readonly kind: 'clearCanvas' }
@@ -54,6 +56,8 @@ export type CommandError = {
     | 'alreadyConnected'
     /** The edge to break has no partner. */
     | 'notJoined'
+    /** The tiles on both sides of an edge to break are connected in another way too. */
+    | 'stillConnected'
     /** Fewer than three corners for a crop, or all on one line. */
     | 'noCropArea'
     /** A group would have a crop that is on, and links. A crop is an outline on the flat drawing, and linked edges have none. */

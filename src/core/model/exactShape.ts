@@ -32,7 +32,7 @@ interface Sides {
   readonly lengths: readonly ExactLength[];
 }
 
-const sidesOf = (shape: KnownShape): Sides =>
+export const sidesOf = (shape: KnownShape): Sides =>
   shape.kind === 'exact'
     ? shape
     : {
@@ -40,9 +40,11 @@ const sidesOf = (shape: KnownShape): Sides =>
         lengths: Array.from({ length: shape.sides }, () => UNIT),
       };
 
+export const exactSide = (shape: KnownShape, edge: EdgeIndex): ExactLength =>
+  defined(sidesOf(shape).lengths[edge], 'side');
+
 /** In edge units. */
-export const sideLength = (shape: KnownShape, edge: EdgeIndex): number =>
-  lengthValue(defined(sidesOf(shape).lengths[edge], 'side'));
+export const sideLength = (shape: KnownShape, edge: EdgeIndex): number => lengthValue(exactSide(shape, edge));
 
 /** Whether it can be written down as a regular shape instead. */
 export const isUnitRegular = ({ angles, lengths }: ExactShape): boolean =>

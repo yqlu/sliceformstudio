@@ -4,8 +4,11 @@ import { expect, test } from 'vitest';
 import { colorGroupId, defined, degrees, edgeIndex, type GroupId } from '../../../src/core/brand.ts';
 import type { Command } from '../../../src/core/commands/command.ts';
 import { areEquallyLong } from '../../../src/core/commands/edges.ts';
+import { seamThrough } from '../../../src/core/commands/seam.ts';
 import { cropOf } from '../../../src/core/crop/crop.ts';
 import { cropSpots } from '../../../src/core/crop/cropSpots.ts';
+import { fill, gapsLike } from '../../../src/core/gap/filler.ts';
+import { gapsIn } from '../../../src/core/gap/gaps.ts';
 import { compose, rotation, translation } from '../../../src/core/geometry/space.ts';
 import type { Design, EdgeRef } from '../../../src/core/model/design.ts';
 import { allTiles, type DesignIndex, edgeOf, indexDesign } from '../../../src/core/model/designIndex.ts';
@@ -22,6 +25,7 @@ import { settleColors } from '../../../src/core/trace/settleColors.ts';
 import { traceDesign } from '../../../src/core/trace/traceDesign.ts';
 import { createEditorStore } from '../../../src/editor/store/createEditorStore.ts';
 import { idSource, openExact } from '../../support/compare.ts';
+import { withGaps } from '../../support/gaps.ts';
 import { BLUE, RED, shownStrips } from '../../support/paint.ts';
 import { expectSameAfterSaving } from '../../support/savedFile.ts';
 import { stripsByPlace } from '../../support/surfaces.ts';
@@ -38,10 +42,16 @@ const STARTS = [
   'old/cylinder_v02',
   'old/labyrinth_two_groups',
 ];
-const designs = new Map(STARTS.map((name) => [name, settleColors(openExact(name))]));
+/** Tiles don't often come to lie around a gap by chance. */
+const WITH_GAPS = ['starter/girih', 'starter/812filler', 'old/decagons_infer_v02'];
+const designs = new Map([
+  ...STARTS.map((name) => [name, settleColors(openExact(name))] as const),
+  ...WITH_GAPS.map((name) => [`${name} with gaps`, settleColors(withGaps(openExact(name), 4))] as const),
+]);
 
 const KINDS = [
   ...['add', 'join', 'join', 'link', 'link', 'break', 'break', 'unlink', 'copy', 'delete', 'move'],
+  ...['fill', 'fill', 'seam', 'seam'],
   ...['crop', 'cropSwitch', 'infer', 'motif', 'paint', 'paint', 'undo', 'undo', 'redo', 'reopen'],
 ] as const;
 interface Edit {
@@ -55,7 +65,10 @@ const edit: fc.Arbitrary<Edit> = fc.record({
 const pick = <T>(items: readonly T[], n = 0): T | undefined => items[n % Math.max(1, items.length)];
 
 /** The command for an edit. null if there is nothing that it could be done to. */
-function commandFor(design: Design, { kind, n: [p = 0, q = 0, r = 0, s = 0, t = 0] }: Edit): Command | null {
+function commandFor(
+  design: Design,
+  { kind, n: [p = 0, q = 0, r = 0, s = 0, t = 0] }: Edit,
+): Command | readonly Command[] | null {
   const index = indexDesign(design);
   const group = pick(design.groups, p);
   const def = pick(design.palette, p);
@@ -96,6 +109,22 @@ function commandFor(design: Design, { kind, n: [p = 0, q = 0, r = 0, s = 0, t = 
         p,
       );
       return edge ? { kind: 'breakEdge', edge } : null;
+    }
+    case 'fill': {
+      const gap = pick(
+        design.groups.flatMap(({ id }) => gapsIn(index, id)),
+        p,
+      );
+      if (!gap) return null;
+      const others = q % 2 ? gapsLike(index, gap).filter((other) => other !== gap) : [];
+      // A number that no other filler gets, because two of them can be made in a row.
+      return fill(index, [gap, ...others], () => `filler ${p} ${q} ${design.palette.length}`).commands;
+    }
+    case 'seam': {
+      const joins = group ? index.joins(group.id) : [];
+      const picked = [q, r, s].slice(0, 1 + (t % 3)).flatMap((k) => pick(joins, k)?.a ?? []);
+      const seam = seamThrough(index, picked);
+      return seam && { kind: 'breakSeam', edges: seam.joins.map(({ a }) => a) };
     }
     case 'unlink': {
       const link = pick(design.links, p);
@@ -158,6 +187,8 @@ function namedBy(index: DesignIndex, command: Command): ReadonlySet<GroupId> {
       const partner = defined(index.partner(command.edge), 'partner').edge;
       return new Set(at(command.edge, partner));
     }
+    case 'breakSeam':
+      return new Set(at(...command.edges));
     case 'deleteGroup':
     case 'setCrop':
       return new Set([command.group]);
@@ -211,7 +242,7 @@ test('nothing breaks, an edit changes only what it is about, and undo and files 
   const count = (counts: Map<string, number>, name: string) => counts.set(name, (counts.get(name) ?? 0) + 1);
   await fc.assert(
     fc.property(
-      fc.constantFrom(...STARTS),
+      fc.constantFrom(...designs.keys()),
       fc.array(edit, { minLength: 8, maxLength: 16 }),
       (name, edits) => {
         const store = createEditorStore(idSource('new'));
@@ -243,10 +274,12 @@ test('nothing breaks, an edit changes only what it is about, and undo and files 
             count(done, next.kind);
             continue;
           }
-          const command = commandFor(before, next);
-          if (!command) continue;
+          const made = commandFor(before, next);
+          if (!made) continue;
+          const commands = 'kind' in made ? [made] : made;
+          const command = defined(commands.at(-1), 'command');
           const seen = looks(before);
-          const result = now().run(command);
+          const result = now().run(commands);
           const outcome = `${next.kind} ${result.ok ? 'done' : result.error.kind}`;
           count(done, outcome);
           const { design } = now();
@@ -311,7 +344,10 @@ test('nothing breaks, an edit changes only what it is about, and undo and files 
   ]) {
     expect(timesWith(...pair), pair.join(' and ')).toBeGreaterThan(20);
   }
-  for (const outcome of ['undo', 'reopen', 'link croppedAndLinked', 'crop croppedAndLinked', 'copy done']) {
+  for (const outcome of [
+    ...['undo', 'reopen', 'link croppedAndLinked', 'crop croppedAndLinked', 'copy done'],
+    ...['fill done', 'seam done'],
+  ]) {
     expect(done.get(outcome) ?? 0, outcome).toBeGreaterThan(2);
   }
 }, 30_000);

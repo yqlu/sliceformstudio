@@ -37,7 +37,11 @@ function keysFor({ kind }: Selection): string {
     case 'join':
       return 'G selects a group. The arrow keys move the view.';
     case 'group':
-      return 'The arrow keys move it, R turns it, E picks one of its edges, and G goes to the next group.';
+      return 'The arrow keys move it, R turns it, E picks one of its edges, B breaks it along a seam, and G goes to the next group.';
+    case 'gap':
+      return 'Enter fills it, Shift and Enter all gaps of this shape, and F goes to the next gap.';
+    case 'seam':
+      return 'The arrow keys move the last edge, B picks another one, Backspace lets go of it, and Enter breaks the seam.';
     case 'edge':
       return 'The arrow keys go to the edges that it fits, and E goes to the next edge of the group.';
     default:

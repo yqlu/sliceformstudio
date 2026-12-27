@@ -3,14 +3,16 @@ import { memo, type ReactNode } from 'react';
 import { assertNever, type GroupId, type TileDefId, type TileId } from '../../core/brand.ts';
 import { joinsBrokenAt } from '../../core/commands/breakEdge.ts';
 import { hasEdge } from '../../core/commands/edges.ts';
+import { gapsLike } from '../../core/gap/filler.ts';
+import { type Gap, gapAt } from '../../core/gap/gaps.ts';
 import { placeLine } from '../../core/geometry/segment.ts';
 import { apply, compose, invert } from '../../core/geometry/space.ts';
 import { type Line, midpoint } from '../../core/geometry/vector.ts';
 import type { EdgeRef, Join } from '../../core/model/design.ts';
-import { type DesignIndex, edgeInGroup } from '../../core/model/designIndex.ts';
+import { type DesignIndex, edgeInGroup, edgeKey } from '../../core/model/designIndex.ts';
 import { shapeVertices } from '../../core/model/shape.ts';
 import { isDrawn, type TileDef } from '../../core/model/tile.ts';
-import { segmentsPath } from '../drawing/paths.ts';
+import { dotsPath, polygonPath, segmentsPath } from '../drawing/paths.ts';
 import { selectionOf, shownDesign } from '../store/editorState.ts';
 import { editorStore, useEditor } from '../store/editorStore.ts';
 import { NOTHING, type Selection } from '../store/mode.ts';
@@ -19,6 +21,7 @@ import { type Highlight, useHighlight } from './highlights.ts';
 import { joinableEdges, type PickedEdge } from './joinable.ts';
 import { useMotion } from './motion.ts';
 import { sceneOf } from './scene.ts';
+import { seamOf } from './seams.ts';
 
 const SELECTED_AREA = 'fill-accent/16';
 /** Inferred tiles are yellow and stay it. On white, so much yellow would hide the strands if it didn't leave them dark. */
@@ -37,6 +40,12 @@ const line = cva('[stroke-linecap:round]', {
       picked: 'stroke-accent stroke-[calc(var(--edge-width)+var(--screen-px)*6)]',
       joinable: 'stroke-accent/75 stroke-[calc(var(--edge-width)+var(--screen-px)*4)]',
       break: 'stroke-edge-break stroke-[calc(var(--edge-width)+var(--screen-px)*5)]',
+      /** What a click would add to a seam. */
+      wouldBreak:
+        'stroke-edge-break stroke-[calc(var(--edge-width)+var(--screen-px)*3)] [stroke-dasharray:calc(var(--screen-px)*2)_calc(var(--screen-px)*9)]',
+      /** Around the gaps that the same tile fills. */
+      alike:
+        'stroke-accent stroke-[calc(var(--edge-width)+var(--screen-px))] [stroke-dasharray:calc(var(--screen-px)*5)_calc(var(--screen-px)*6)]',
       /** From one of two linked edges to the other. */
       link: 'stroke-edge-break stroke-(length:--edge-width) [stroke-dasharray:calc(var(--screen-px)*4)]',
     },
@@ -95,6 +104,8 @@ function isAboutGroup(highlight: Highlight, { group, index }: MarkProps): boolea
     case 'edge':
     case 'join':
       return isIn(highlight.edge.tile);
+    case 'gap':
+    case 'seam':
     case 'joinTo':
     case 'joinable':
     case 'paint':
@@ -129,7 +140,10 @@ function groupsWith(marked: Selection | Highlight, index: DesignIndex): readonly
       return [...ofTile(marked.edge.tile), ...(partner ? ofTile(partner.tile) : [])];
     }
     case 'joinTo':
+    case 'gap':
       return ofTile(marked.edge.tile);
+    case 'seam':
+      return 'group' in marked ? [marked.group] : ofTile(marked.edge.tile);
     case 'edge':
     case 'paletteEdge':
     case 'tileDef':
@@ -180,6 +194,10 @@ function SelectionMark({ selection, isJoining, ...place }: SelectionMarkProps) {
       return <JoinableMarks picked={selection} {...place} />;
     case 'join':
       return <JoinMark edge={selection.edge} {...place} />;
+    case 'gap':
+      return <SelectedGapMark edge={selection.edge} {...place} />;
+    case 'seam':
+      return <SeamMark picked={selection.picked} {...place} />;
     default:
       return assertNever(selection);
   }
@@ -197,6 +215,10 @@ function HighlightMark({ highlight, ...place }: MarkProps & { readonly highlight
       return <JoinMark edge={highlight.edge} {...place} />;
     case 'joinTo':
       return <EdgeMark edge={highlight.edge} look="picked" {...place} />;
+    case 'gap':
+      return <GapUnderPointer edge={highlight.edge} {...place} />;
+    case 'seam':
+      return <NextSeamMark edge={highlight.edge} picked={highlight.picked} {...place} />;
     case 'joinable': {
       const { picked, to } = highlight;
       const { index, group } = place;
@@ -342,6 +364,96 @@ const JoinMark = memo(function JoinMark({ edge, ...place }: MarkProps & { readon
   if (joins.length === 0) return null;
   return (
     <path d={segmentsPath(joins.map(({ a }) => edgeInGroup(index, a)))} className={line({ look: 'break' })} />
+  );
+});
+
+interface GapMarkProps extends MarkProps {
+  readonly edge: EdgeRef;
+}
+
+/** In front of all tiles around it. */
+const isGapHere = (gap: Gap, { group, layer, index }: MarkProps): boolean =>
+  gap.group === group && Math.max(...gap.edges.map(({ tile }) => layerOfTile(index, tile))) === layer;
+
+/** Dark, as the outline of a group under the pointer. */
+function GapUnderPointer({ edge, ...place }: GapMarkProps) {
+  const gap = gapAt(place.index, edge);
+  if (!gap || !isGapHere(gap, place)) return null;
+  return <path d={polygonPath(gap.corners)} className={`fill-ink/6 ${line({ look: 'group' })}`} />;
+}
+
+/** The selected one, and dashed those that can be filled along with it. */
+const SelectedGapMark = memo(function SelectedGapMark({ edge, ...place }: GapMarkProps) {
+  const gap = gapAt(place.index, edge);
+  if (!gap) return null;
+  const others = gapsLike(place.index, gap).filter((other) => other !== gap && isGapHere(other, place));
+  return (
+    <>
+      {others.length > 0 && (
+        <path
+          d={others.map(({ corners }) => polygonPath(corners)).join('')}
+          className={line({ look: 'alike' })}
+        />
+      )}
+      {isGapHere(gap, place) && (
+        <path d={polygonPath(gap.corners)} className={`${SELECTED_AREA} ${line({ look: 'selected' })}`} />
+      )}
+    </>
+  );
+});
+
+interface SeamMarkProps extends MarkProps {
+  readonly picked: readonly EdgeRef[];
+}
+
+const joinsHere = (joins: readonly Join[], { index, layer }: MarkProps): readonly Line<'group'>[] =>
+  joins.filter((join) => layerOfJoin(index, join) === layer).map(({ a }) => edgeInGroup(index, a));
+
+/** The dot of an edge that is picked. */
+function PickedDots({ picked, ...place }: SeamMarkProps) {
+  const joins = picked.flatMap((edge): readonly Join[] => {
+    const partner = place.index.partner(edge);
+    return partner ? [{ a: edge, b: partner.edge }] : [];
+  });
+  const dots = dotsPath(joinsHere(joins, place).map(midpoint));
+  return (
+    <g className="[stroke-linecap:round]">
+      <path d={dots} className="stroke-[calc(var(--edge-width)+var(--screen-px)*12)] stroke-edge-break" />
+      <path d={dots} className="stroke-[calc(var(--edge-width)+var(--screen-px)*6)] stroke-canvas" />
+    </g>
+  );
+}
+
+/** All that "Break" breaks. If there is no such seam, only the dots. */
+const SeamMark = memo(function SeamMark({ picked, ...place }: SeamMarkProps) {
+  const seam = seamOf(place.index, picked);
+  return (
+    <>
+      <path d={segmentsPath(joinsHere(seam?.joins ?? [], place))} className={line({ look: 'break' })} />
+      <PickedDots picked={picked} {...place} />
+    </>
+  );
+});
+
+/** What a click on an edge adds to the seam. */
+const NextSeamMark = memo(function NextSeamMark({
+  edge,
+  picked,
+  ...place
+}: SeamMarkProps & { readonly edge: EdgeRef }) {
+  const { index, group } = place;
+  const now = useEditor((state) => {
+    const selection = selectionOf(state);
+    return selection.kind === 'seam' && selection.group === group ? selection.picked : null;
+  });
+  if (!index.hasTile(edge.tile) || index.tile(edge.tile).group.id !== group) return null;
+  const broken = new Set(now ? seamOf(index, now)?.joins.map(({ a }) => edgeKey(a)) : []);
+  const added = (seamOf(index, picked)?.joins ?? []).filter(({ a }) => !broken.has(edgeKey(a)));
+  return (
+    <>
+      <path d={segmentsPath(joinsHere(added, place))} className={line({ look: 'wouldBreak' })} />
+      <PickedDots picked={[edge]} {...place} />
+    </>
   );
 });
 

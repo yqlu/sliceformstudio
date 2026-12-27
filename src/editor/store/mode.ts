@@ -1,5 +1,6 @@
 import { assertNever, type EdgeIndex, type GroupId, type TileDefId, type TileId } from '../../core/brand.ts';
 import { defHasEdge, hasEdge } from '../../core/commands/edges.ts';
+import { gapAt } from '../../core/gap/gaps.ts';
 import type { Point } from '../../core/geometry/space.ts';
 import type { Design, EdgeRef, Group } from '../../core/model/design.ts';
 import { indexDesign } from '../../core/model/designIndex.ts';
@@ -25,6 +26,15 @@ export type Selection =
     }
   /** A joined edge that someone touched. A finger has to touch it twice to break the join. */
   | { readonly kind: 'join'; readonly edge: EdgeRef }
+  /** An area that a group encloses, by one of the edges around it. */
+  | { readonly kind: 'gap'; readonly edge: EdgeRef }
+  /** Someone picks where to split a group. */
+  | {
+      readonly kind: 'seam';
+      readonly group: GroupId;
+      /** Joined edges that the seam has to run through, in the order in which they were picked. */
+      readonly picked: readonly EdgeRef[];
+    }
   | { readonly kind: 'paletteEdge'; readonly def: TileDefId; readonly edge: EdgeIndex };
 
 /** What the canvas is used for. Each mode has its own state here and its own tool in canvas/tools. */
@@ -155,6 +165,14 @@ function pointsAtSomething(selection: Selection, design: Design): boolean {
     }
     case 'join':
       return index.partner(selection.edge) !== undefined;
+    case 'gap':
+      return gapAt(index, selection.edge) !== null;
+    case 'seam': {
+      const { group, picked } = selection;
+      const isJoined = (edge: EdgeRef) => index.partner(edge)?.isLink === false;
+      const isIn = ({ tile }: EdgeRef) => index.tile(tile).group.id === group;
+      return index.hasGroup(group) && picked.every((edge) => isJoined(edge) && isIn(edge));
+    }
     case 'paletteEdge':
       return defHasEdge(index, selection.def, selection.edge);
     default:

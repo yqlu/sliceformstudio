@@ -1,9 +1,13 @@
-import { Copy, Pencil, RotateCw, SquarePlus, Trash2, Unlink, X } from 'lucide-react';
+import { Copy, Pencil, RotateCw, Slice, SquarePlus, Trash2, Unlink, X } from 'lucide-react';
 import { assertNever } from '../../core/brand.ts';
 import { cropOf } from '../../core/crop/crop.ts';
+import { gapsLike } from '../../core/gap/filler.ts';
+import { gapAt } from '../../core/gap/gaps.ts';
 import type { DesignIndex } from '../../core/model/designIndex.ts';
 import type { TileDef } from '../../core/model/tile.ts';
 import { ActionButton } from '../actions/ActionButton.tsx';
+import { fillAlike, fillGap } from '../actions/gaps.ts';
+import { beginSeam, breakPicked } from '../actions/seams.ts';
 import {
   addToCanvas,
   breakSelection,
@@ -14,10 +18,11 @@ import {
 } from '../actions/tiles.ts';
 import { isKeptApartByCrop, joinableEdges, type PickedEdge } from '../canvas/joinable.ts';
 import { sceneOf } from '../canvas/scene.ts';
+import { seamOf } from '../canvas/seams.ts';
 import { selectionOf } from '../store/editorState.ts';
 import { editorStore, useEditor } from '../store/editorStore.ts';
 import type { Selection } from '../store/mode.ts';
-import { editMotifLabel, groupLabel, tileNameIn } from '../text/names.ts';
+import { editMotifLabel, gapName, groupLabel, seamLabel, tileNameIn } from '../text/names.ts';
 import { Button } from '../ui/button.tsx';
 import { IconButton } from '../ui/icon-button.tsx';
 
@@ -70,6 +75,12 @@ function labelFor(selection: Selection, index: DesignIndex, linking: boolean): s
       return nextStep(selection);
     case 'join':
       return 'Joined edges';
+    case 'gap': {
+      const gap = gapAt(index, selection.edge);
+      return gap && gapName(gap);
+    }
+    case 'seam':
+      return seamLabel(selection.picked.length, seamOf(index, selection.picked));
     default:
       return assertNever(selection);
   }
@@ -100,6 +111,9 @@ function Buttons({ selection, index }: ButtonsProps) {
         <>
           {selection.tile && <EditMotif def={index.tile(selection.tile).def} index={index} />}
           <ActionButton action={turnRight} icon={RotateCw} side="top" />
+          {index.joins(selection.group).length > 0 && (
+            <ActionButton action={beginSeam} icon={Slice} side="top" />
+          )}
           <CopyAndDelete />
           <Cancel />
         </>
@@ -110,6 +124,36 @@ function Buttons({ selection, index }: ButtonsProps) {
           <Button look="quiet" onClick={breakSelection.run}>
             <Unlink className="size-icon" aria-hidden />
             {breakSelection.label}
+          </Button>
+          {index.partner(selection.edge)?.isLink === false && (
+            <ActionButton action={beginSeam} icon={Slice} side="top" />
+          )}
+          <Cancel />
+        </>
+      );
+    case 'gap': {
+      const gap = gapAt(index, selection.edge);
+      const alike = gap ? gapsLike(index, gap).length : 0;
+      return (
+        <>
+          <Button look="quiet" onClick={fillGap.run}>
+            {alike > 1 ? 'Fill' : fillGap.label}
+          </Button>
+          {alike > 1 && (
+            <Button look="quiet" onClick={fillAlike.run}>
+              Fill all {alike}
+            </Button>
+          )}
+          <Cancel />
+        </>
+      );
+    }
+    case 'seam':
+      return (
+        <>
+          <Button look="quiet" disabled={!seamOf(index, selection.picked)} onClick={breakPicked.run}>
+            <Unlink className="size-icon" aria-hidden />
+            {breakPicked.label}
           </Button>
           <Cancel />
         </>

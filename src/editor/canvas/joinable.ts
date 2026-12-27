@@ -32,6 +32,8 @@ export function waitingEdge(selection: Selection): PickedEdge | null {
     case 'tileDef':
     case 'group':
     case 'join':
+    case 'gap':
+    case 'seam':
       return null;
     default:
       return assertNever(selection);

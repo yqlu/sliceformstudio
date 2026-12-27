@@ -10,6 +10,8 @@ export interface CanvasPointer {
   readonly precision: Precision;
   /** How large a px of the screen is on the canvas. */
   readonly screenPx: number;
+  /** Whether Shift is held, also if that began after the last move. */
+  readonly withShift: boolean;
   readonly event: PointerEvent;
 }
 

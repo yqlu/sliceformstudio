@@ -16,6 +16,10 @@ export type Highlight =
   | { readonly kind: 'join'; readonly edge: EdgeRef }
   /** A click joins the waiting edge to this one. */
   | { readonly kind: 'joinTo'; readonly edge: EdgeRef }
+  /** A click selects this gap, by one of the edges around it. */
+  | { readonly kind: 'gap'; readonly edge: EdgeRef }
+  /** A click picks this joined edge for the seam, or lets go of it, and then these are picked. */
+  | { readonly kind: 'seam'; readonly edge: EdgeRef; readonly picked: readonly EdgeRef[] }
   /** While someone drags by an edge: that edge, what it can be joined to, and what it would be joined to right now. */
   | { readonly kind: 'joinable'; readonly picked: PickedEdge; readonly to: EdgeRef | null }
   /**

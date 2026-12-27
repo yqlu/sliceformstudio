@@ -20,6 +20,8 @@ export function commandMessage(error: CommandError): string {
       return 'These tiles are already in the same group. Pick an edge of another group.';
     case 'notJoined':
       return 'This edge isn’t joined to anything, so there is nothing to break.';
+    case 'stillConnected':
+      return 'These edges don’t split the group. Pick more of them.';
     case 'noCropArea':
       return 'A crop needs three non-collinear points.';
     case 'croppedAndLinked':

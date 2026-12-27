@@ -2,7 +2,7 @@ import { assertNever, ok } from '../brand.ts';
 import type { Design } from '../model/design.ts';
 import { sameData } from '../model/sameData.ts';
 import { settleColors, withHiddenApart } from '../trace/settleColors.ts';
-import { breakEdge } from './breakEdge.ts';
+import { breakEdge, breakSeam } from './breakEdge.ts';
 import type { Command, CropChange, Outcome } from './command.ts';
 import { bringToFront, clearCanvas, copyGroup, deleteGroup, placeTile, transformGroup } from './groups.ts';
 import { joinEdges } from './joinEdges.ts';
@@ -98,6 +98,8 @@ function change(design: Design, command: Command, newId: () => string): Outcome 
       return linkEdges(design, command.link);
     case 'breakEdge':
       return breakEdge(design, command.edge, newId);
+    case 'breakSeam':
+      return breakSeam(design, command.edges, newId);
     case 'joinTouching':
       return ok(joinTouching(design));
     case 'setCrop':

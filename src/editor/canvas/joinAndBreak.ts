@@ -1,6 +1,7 @@
-import type { TileId } from '../../core/brand.ts';
+import type { GroupId, TileId } from '../../core/brand.ts';
 import type { Command } from '../../core/commands/command.ts';
 import { executeAll } from '../../core/commands/execute.ts';
+import type { Seam } from '../../core/commands/seam.ts';
 import { sortedBy } from '../../core/geometry/numeric.ts';
 import { placeLine } from '../../core/geometry/segment.ts';
 import { type Affine, compose, invert, type Point } from '../../core/geometry/space.ts';
@@ -43,18 +44,24 @@ export function joinEdges(
   return true;
 }
 
-/** The smaller part is in front, because that is most often the one that someone wants to have. */
 export function breakEdge(store: EditorStore, edge: EdgeRef): void {
+  const command = { kind: 'breakEdge', edge } as const;
+  const index = indexDesign(shownDesign(store.getState()));
+  // Nothing moves if a link goes.
+  if (index.partner(edge)?.isLink) store.getState().run(command, () => NOTHING);
+  else split(store, index.tile(edge.tile).group.id, command);
+}
+
+/** Breaks all of the seam at once. */
+export const breakSeam = (store: EditorStore, group: GroupId, { joins }: Seam): void =>
+  split(store, group, { kind: 'breakSeam', edges: joins.map(({ a }) => a) });
+
+/** The smallest part is in front, because that is most often the one that someone wants to have. */
+function split(store: EditorStore, group: GroupId, command: Command): void {
   const { design, run, raise } = store.getState();
   const before = indexDesign(shownDesign(store.getState()));
-  if (before.partner(edge)?.isLink) {
-    // Nothing moves.
-    run({ kind: 'breakEdge', edge }, () => NOTHING);
-    return;
-  }
-  const { group } = before.tile(edge.tile);
-  const others = new Set(design.groups.map(({ id }) => id).filter((id) => id !== group.id));
-  const broken = run({ kind: 'breakEdge', edge }, () => NOTHING);
+  const others = new Set(design.groups.map(({ id }) => id).filter((id) => id !== group));
+  const broken = run(command, () => NOTHING);
   if (!broken.ok) return;
   const parts = broken.value.groups.filter(({ id }) => !others.has(id));
   const [smallest] = sortedBy(parts, ({ tiles }) => tiles.length);

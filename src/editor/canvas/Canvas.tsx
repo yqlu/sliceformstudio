@@ -165,7 +165,7 @@ function Groups() {
 }
 
 const TILES_HELP =
-  'G selects the next group, the arrow keys move it, and R turns it. E picks one of its edges. Then the arrow keys go to the edges that it fits, and Enter joins the two.';
+  'G selects the next group, the arrow keys move it, and R turns it. E picks one of its edges. Then the arrow keys go to the edges that it fits, and Enter joins the two. F selects the next gap between tiles, and Enter fills it. B begins a seam in the selected group, the arrow keys move it, and Enter breaks it.';
 const CROPPING_HELP =
   'G goes to a place for a corner of the crop, and the arrow keys to the places around it. Enter crops as far as there, and Backspace takes a corner away.';
 

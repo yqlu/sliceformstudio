@@ -10,6 +10,7 @@ import {
   tileId,
 } from '../../src/core/brand.ts';
 import type { Command } from '../../src/core/commands/command.ts';
+import { seamThrough } from '../../src/core/commands/seam.ts';
 import { cropSpots } from '../../src/core/crop/cropSpots.ts';
 import { type Affine, compose, identity, rotation, translation } from '../../src/core/geometry/space.ts';
 import type { Design, EdgeRef } from '../../src/core/model/design.ts';
@@ -85,6 +86,7 @@ export const COMMAND_KINDS = [
   'joinEdges',
   'linkEdges',
   'breakEdge',
+  'breakSeam',
   'joinTouching',
   'clearCanvas',
   'setCrop',
@@ -161,6 +163,12 @@ export function commandFrom(design: Design, { kind, n, flag, by }: Choice): Comm
       return { kind, link: { a: real(edges, q, noEdge), b: real(edges, r, noEdge) } };
     case 'breakEdge':
       return { kind, edge: real(flag ? edges : joined, p, noEdge) };
+    case 'breakSeam': {
+      const picked = [p, q].map((k) => real(flag ? edges : joined, k, noEdge));
+      const areJoined = picked.every((edge) => index.hasTile(edge.tile) && index.partner(edge));
+      const seam = areJoined && r % 4 > 0 ? seamThrough(index, picked) : null;
+      return { kind, edges: seam?.joins.map(({ a, b }, i) => (i % 2 ? a : b)) ?? picked };
+    }
     case 'joinTouching':
     case 'clearCanvas':
       return { kind };

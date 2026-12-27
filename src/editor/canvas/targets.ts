@@ -1,7 +1,8 @@
 import { type EdgeIndex, edgeIndex, type TileId } from '../../core/brand.ts';
-import { contains, polygonArea } from '../../core/geometry/polygon.ts';
+import { type Gap, gapsIn } from '../../core/gap/gaps.ts';
+import { contains, type Polygon, polygonArea, polygonEdges } from '../../core/geometry/polygon.ts';
 import { distanceToSegment, nearestOn, placeLine } from '../../core/geometry/segment.ts';
-import { apply, invert, type Point } from '../../core/geometry/space.ts';
+import { apply, invert, type Point, type Space } from '../../core/geometry/space.ts';
 import { distance } from '../../core/geometry/vector.ts';
 import type { EdgeRef } from '../../core/model/design.ts';
 import { edgeOf } from '../../core/model/designIndex.ts';
@@ -44,8 +45,9 @@ export function reachAt(zoom: number, precision: Precision): Reach {
 }
 
 /** From within a tile. */
-function reachInside(shape: TileShape, reach: Reach): Reach {
-  const { depth } = sizeOf(shape);
+const reachInside = (shape: TileShape, reach: Reach): Reach => reachAtDepth(sizeOf(shape), reach);
+
+function reachAtDepth({ depth }: TileSize, reach: Reach): Reach {
   return {
     vertex: Math.min(reach.vertex, PART_INSIDE.vertex * depth),
     edge: Math.min(reach.edge, PART_INSIDE.edge * depth),
@@ -60,15 +62,35 @@ interface TileSize {
 const sizes = new WeakMap<TileShape, TileSize>();
 
 function sizeOf(shape: TileShape): TileSize {
-  let size = sizes.get(shape);
-  if (!size) {
-    const sides = shapeEdges(shape).map(([from, to]) => distance(from, to));
-    const around = sides.reduce((sum, side) => sum + side, 0);
-    size = { shortestSide: Math.min(...sides), depth: (2 * polygonArea(shapeVertices(shape))) / around };
-    sizes.set(shape, size);
-  }
+  const size = sizes.get(shape) ?? measure(shapeVertices(shape));
+  sizes.set(shape, size);
   return size;
 }
+
+function measure<S extends Space>(corners: Polygon<S>): TileSize {
+  const sides = polygonEdges(corners).map(([from, to]) => distance(from, to));
+  const around = sides.reduce((sum, side) => sum + side, 0);
+  return { shortestSide: Math.min(...sides), depth: (2 * polygonArea(corners)) / around };
+}
+
+/** The gap under a point, unless a tile lies there. */
+export function gapUnder({ index, tiles }: Scene, at: Point<'canvas'>): Gap | null {
+  const isOnTile = tiles.some(
+    (tile) =>
+      distance(tile.middle, at) <= tile.radius &&
+      contains(shapeVertices(tile.placed.def.shape), inTile(tile, at)),
+  );
+  if (isOnTile) return null;
+  for (const { id, toCanvas } of index.design.groups.toReversed()) {
+    const point = apply(invert(toCanvas), at);
+    const gap = gapsIn(index, id).find(({ corners }) => contains(corners, point));
+    if (gap) return gap;
+  }
+  return null;
+}
+
+/** From within a gap, as within a tile. So the rest is always the gap itself, however small it is. */
+export const reachInGap = ({ corners }: Gap, reach: Reach): Reach => reachAtDepth(measure(corners), reach);
 
 /**
  * The nearest vertex within reach, or else the nearest edge, or else the tile under the point. What lies under

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { indexDesign } from '../../core/model/designIndex.ts';
 import { whenNeeded } from '../loading/whenNeeded.tsx';
 import { type EditorState, pickedStripOf, selectionOf, shownDesign } from '../store/editorState.ts';
@@ -11,6 +11,7 @@ import { whenJoinReacts } from './justJoined.ts';
 import { play, useMotion } from './motion.ts';
 import { offerJoins } from './offerJoins.ts';
 import { PointerInput } from './PointerInput.ts';
+import { whenIdle } from './paper/whenIdle.ts';
 import { boundsOf, sceneOf } from './scene.ts';
 import { canvasTools } from './tools/canvasTools.ts';
 import { currentViewport, setCurrentViewport, Viewport } from './Viewport.ts';
@@ -142,20 +143,50 @@ const StripsMessages = whenNeeded(
   async () => (await import('./strips/StripsMessages.tsx')).StripsMessages,
   notWithoutCode,
 );
+const loadPaper = () => import('./paper/PaperCanvas.tsx');
 const PaperCanvas = whenNeeded(
-  async () => (await import('./paper/PaperCanvas.tsx')).PaperCanvas,
+  async () => (await loadPaper()).PaperCanvas,
   () => editorStore.getState().setMode('strips'),
   null,
   false,
 );
+/** Whoever looks at strips is one click away from 3D. So it is loaded and prepared then, but never for those who stay in Tiles. */
 function Paper() {
+  const mode = useMode();
   const isThere = usePaperThere();
-  return (useMode() === 'paper' || isThere) && <PaperCanvas />;
+  const [isLoaded, setLoaded] = useState(false);
+  useEffect(() => {
+    if (mode !== 'strips' || isLoaded) return;
+    const load = async () => {
+      const hasStrips = (shownStrips()?.view().strips.length ?? 0) > 0;
+      if (hasStrips) await loadPaper().then(() => setLoaded(true));
+    };
+    // Nobody has asked for it. If it doesn't arrive, a click on 3D tries again and says so.
+    return whenIdle([() => void load().catch(() => {})]);
+  }, [mode, isLoaded]);
+  return (mode === 'paper' || isLoaded || isThere) && <PaperCanvas />;
 }
 const useMode = () => useEditor(({ mode }) => mode.kind);
+
+/**
+ * In 3D, what was there before stays behind the paper: until that is there, and so that going back takes no time. A design that
+ * opens in 3D has nothing before.
+ */
+function useDrawn(): 'tiles' | 'strips' | null {
+  const mode = useMode();
+  const opened = useEditor((state) => state.opened);
+  const [last, setLast] = useState({ opened, drawn: SHOWN_IN[mode] });
+  if (mode === 'paper') return last.opened === opened ? last.drawn : null;
+  const drawn = SHOWN_IN[mode];
+  if (last.opened !== opened || last.drawn !== drawn) setLast({ opened, drawn });
+  return drawn;
+}
+
 function Drawing() {
   const mode = useMode();
-  if (SHOWN_IN[mode] === 'strips') return <StripsDrawing />;
+  const drawn = useDrawn();
+  if (drawn === null) return null;
+  if (drawn === 'strips') return <StripsDrawing />;
   return (
     <>
       <Groups />

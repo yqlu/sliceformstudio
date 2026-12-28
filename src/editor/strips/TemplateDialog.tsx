@@ -7,7 +7,7 @@ import { mmOnPaper } from '../../core/trace/paper.ts';
 import { shownDesign } from '../store/editorState.ts';
 import { editorStore, useEditor } from '../store/editorStore.ts';
 import { savedMessage } from '../text/messages.ts';
-import { type StripView, stripViewOf } from '../tracing/stripView.ts';
+import { type StripView, stripsOf } from '../tracing/stripView.ts';
 import { colorName } from '../tracing/swatches.ts';
 import { ADVICE_FOR_DESIGN } from './template/problems.ts';
 import { shownMm } from './template/sizes.ts';
@@ -24,8 +24,8 @@ const change = (settings: Partial<StripSettings>) =>
 
 /** The sheet with all strips of one color, or of those without one. */
 export function TemplateDialog({ color }: { readonly color: HexColor | null }) {
-  const view = stripViewOf(useEditor(shownDesign));
-  const strips = stripsOf(view, color);
+  const view = stripsOf(useEditor(shownDesign));
+  const strips = stripsIn(view, color);
   return (
     <TemplateSheet
       title={`Cutting template: ${color ? colorName(color) : 'strips that aren’t painted'}`}
@@ -58,7 +58,7 @@ function FinishedPiece({ view: { design, traced } }: { readonly view: StripView 
   );
 }
 
-const stripsOf = ({ colors }: StripView, color: HexColor | null) =>
+const stripsIn = ({ colors }: StripView, color: HexColor | null) =>
   colors.find((one) => one.color === color)?.strips.map(({ strip }) => strip) ?? [];
 
 function noteOnLoops(loops: number): string | undefined {

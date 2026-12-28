@@ -131,6 +131,9 @@ export class ColorList {
    */
   async isReadyToDrag(): Promise<void> {
     await expect(this.page.locator('[data-dnd-dragging]')).toHaveCount(0);
+    await this.nextFrames();
+  }
+  private async nextFrames(): Promise<void> {
     await this.page.evaluate(
       () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
     );
@@ -164,6 +167,8 @@ export class ColorList {
       const [top, bottom] = [view.y + height / 2, view.y + view.height - height / 2];
       const y = Math.min(Math.max(box.y + (place + 0.5) * height, top), bottom);
       await this.page.mouse.move(box.x + 80, y, { steps: 4 });
+      // The list follows a frame later, and later still while 3D is prepared.
+      await this.nextFrames();
       const at = await rows.evaluate((list) =>
         [...list.children]
           .filter(({ clientHeight }) => clientHeight > 0)

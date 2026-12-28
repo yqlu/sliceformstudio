@@ -1,7 +1,7 @@
 import type { HexColor } from '../../../core/brand.ts';
 import { EDGE_UNIT } from '../../../core/geometry/numeric.ts';
-import { type Lamp, PaperLight, type Rgb } from '../../../core/paper/paperLight.ts';
-import { type PaperBox, PaperModel } from '../../../core/paper/paperModel.ts';
+import type { Lamp, Rgb } from '../../../core/paper/paperLight.ts';
+import type { PaperBox, PaperMesh } from '../../../core/paper/paperModel.ts';
 import { type PaperStrip, paperHeight, paperOf } from '../../../core/paper/paperStrips.ts';
 import { liftFor } from '../../../core/paper/shape.ts';
 import type { ShownPaper } from '../../tracing/shownPaper.ts';
@@ -11,6 +11,9 @@ import type { Viewport } from '../Viewport.ts';
 import { PaperCamera } from './PaperCamera.ts';
 import { PaperRenderer } from './PaperRenderer.ts';
 import { shineOf, TABLES } from './table.ts';
+import type { Delivery, Lifted, Order } from './worker.ts';
+// Its code is a part of this file, so that it can start without a connection too.
+import PaperWorker from './worker.ts?worker&inline';
 
 /**
  * Straight behind the design as the camera first sees it, and about as high. So its gleam on the table is around the design, and what is
@@ -20,10 +23,10 @@ const LAMP: Lamp = { around: Math.PI / 2, up: 0.95, share: 0.45 };
 /** px of the design. That is 0.15 mm if a piece is cut with the usual settings, like strong paper. */
 const THICKNESS = 0.42;
 
-/** ms after the last step of a slider that the graphics card can follow by itself, until the paper or its light is made anew */
+/** ms after the last step of a slider that the graphics card can follow by itself, until the paper is made anew */
 const PAUSE = 120;
-/** ms. The light keeps the page busy for some tenths of a second, so what was there without it is drawn before. */
-const NEXT_FRAME = 30;
+/** ms. If a browser gives a graphics card back that it has taken away, it does so much sooner. */
+const GIVEN_BACK = 5000;
 
 const linear = (c: number): number => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 const rgbOf = (hex: string): Rgb => {
@@ -56,6 +59,19 @@ interface KeyedStrip extends PaperStrip {
   readonly key: StripKey;
 }
 
+/** Paper that the worker was asked for */
+interface Asked {
+  readonly id: number;
+  readonly view: StripView;
+  readonly paper: readonly KeyedStrip[];
+}
+
+/** The same once it is there */
+interface Laid extends Asked {
+  readonly mesh: PaperMesh;
+  readonly free: Float32Array;
+}
+
 /** Whether a design makes the same paper as before. Its colors and the height only change the light. */
 const isSamePaper = (one: StripView, other: StripView): boolean =>
   one.traced === other.traced && one.design.groups === other.design.groups;
@@ -83,24 +99,29 @@ export class PaperStage implements ShownPaper {
   readonly #resizing: ResizeObserver;
   readonly #listening = new AbortController();
   readonly #pointers = new Map<number, { x: number; y: number }>();
+  readonly #worker: Worker;
+  /** The last design that it was told of */
   #view: StripView | null = null;
-  /** The strips that can be seen, and the design that they are of */
+  #asked: Asked | null = null;
+  /** The one that can be seen */
   #paper: readonly KeyedStrip[] | null = null;
   #seen: StripView | null = null;
-  #light: PaperLight | null = null;
+  /** New paper for one that can be seen. It waits for its light, or that would go off and on. */
+  #waiting: Laid | null = null;
   #timer = 0;
-  #lightTimer = 0;
+  /** Runs while the graphics card is gone */
+  #lost = 0;
   /** Of the paper, in px of the design */
   #height = 1;
+  #isMeshNow = false;
+  #ids = 0;
   #hasLight = false;
-  /** What is left to do for the light */
-  readonly #missing = { light: false, aloft: false };
   #lit = 0;
   /** The light for lifted strips: which one is wanted, which one the graphics card has, one that waits for that to be out of sight, and how much of it can be seen */
   #aloft = {
     wanted: '',
     there: '',
-    next: null as { readonly key: string; readonly light: Float32Array } | null,
+    next: null as Extract<Delivery, { readonly kind: 'aloft' }> | null,
     risen: 0,
   };
   #shade = 0;
@@ -113,6 +134,8 @@ export class PaperStage implements ShownPaper {
   #accent: Rgb = [0, 0, 1];
   /** The colors of the last frame */
   #seenColors = '';
+  /** The colors that the worker has for the light */
+  #litColors = '';
   #lifted: ReadonlySet<StripKey> = new Set();
   /** Whether strips take time to get to their height */
   #isGliding = true;
@@ -123,62 +146,67 @@ export class PaperStage implements ShownPaper {
   #isShown = false;
   #frame = 0;
 
-  constructor(canvas: HTMLCanvasElement) {
+  /** Throws if the browser can't show 3D. Calls `onBroken` if that is so later, for example because the graphics card is gone. */
+  constructor(canvas: HTMLCanvasElement, onBroken: () => void) {
     this.#canvas = canvas;
     this.#renderer = new PaperRenderer(canvas);
+    // Not before, because nobody would end it if that throws.
+    this.#worker = new PaperWorker();
+    this.#worker.onerror = onBroken;
     this.#renderer.setAside(rgbOf(UNPAINTED));
     this.#resizing = new ResizeObserver(() => this.#resize());
     this.#resizing.observe(canvas);
-    this.#listen();
+    this.#worker.onmessage = ({ data }: MessageEvent<Delivery>) => this.#receive(data);
+    this.#listen(onBroken);
     this.#resize();
   }
 
   destroy(): void {
+    this.#worker.terminate();
     clearTimeout(this.#timer);
-    clearTimeout(this.#lightTimer);
+    clearTimeout(this.#lost);
     cancelAnimationFrame(this.#frame);
     this.#resizing.disconnect();
     this.#listening.abort();
     this.#renderer.destroy();
   }
 
-  /** Makes only what is missing: with other colors, that is the light, and with another strip width nothing. */
-  #take(view: StripView): void {
-    const colorsBefore = this.#colorsOf(this.#paper ?? []);
+  /**
+   * Has the paper of a design made in the background, unless it is there already. Only what is missing: with other colors, that is
+   * the light, and with another strip width nothing.
+   */
+  prepare(view: StripView): void {
+    const asked = this.#asked;
     this.#view = view;
     const height = paperHeight(view.design.settings);
     const isNewHeight = height !== this.#height;
     this.#height = height;
     if (isNewHeight) this.#fitHeight();
-    if (!this.#seen || !this.#paper || !isSamePaper(this.#seen, view)) {
+    if (!asked || !isSamePaper(asked.view, view)) {
       clearTimeout(this.#timer);
       if (this.#isVisible && this.#seen && isOnlyLonger(this.#seen, view)) {
         this.#fitLength();
         this.#timer = window.setTimeout(() => this.#build(view), PAUSE);
       } else this.#build(view);
-    } else if (isNewHeight || String(colorsBefore) !== String(this.#colorsOf(this.#paper))) this.#relight();
-    this.#findAloft();
+    } else if (isNewHeight || String(this.#colorsOf(asked.paper)) !== this.#litColors) this.#relight();
+    this.#orderAloft();
   }
 
-  /** Puts paper on the table, in the place of what was there. Its light comes later. */
   #build(view: StripView): void {
+    clearTimeout(this.#timer);
     const paper = paperOf(view.design, view.traced).map((strip) => ({ ...strip, key: stripKey(strip.ref) }));
-    const model = new PaperModel(paper, THICKNESS, view.design.settings.extension * EDGE_UNIT);
-    this.#light = new PaperLight(model);
-    this.#light.glance(LAMP, this.#table);
-    const before = new Map(this.#paper?.map(({ key }, i) => [key, i]));
-    const kept = (values: Float64Array) =>
-      Float64Array.from(paper, ({ key }) => values[before.get(key) ?? -1] ?? 0);
-    [this.#lifts, this.#asides] = [kept(this.#lifts), kept(this.#asides)];
-    [this.#paper, this.#seen, this.#box] = [paper, view, model.mesh.box];
-    [this.#hasLight, this.#lit] = [false, 0];
-    this.#renderer.setMesh(model.mesh, this.#light.free);
-    Object.assign(this.#aloft, { wanted: '', there: '', risen: 0, next: null });
-    this.#fitHeight();
-    this.#fitLength();
-    this.#missing.light = true;
-    this.#shineSoon(NEXT_FRAME);
-    this.#findAloft();
+    this.#asked = { id: ++this.#ids, view, paper };
+    this.#isMeshNow = false;
+    this.#order({
+      kind: 'build',
+      id: this.#asked.id,
+      strips: paper,
+      thickness: THICKNESS,
+      extension: view.design.settings.extension * EDGE_UNIT,
+      lamp: LAMP,
+      ...this.#shining(paper),
+    });
+    this.#orderAloft();
   }
 
   /** The same for longer ends, compared with the paper that can be seen. */
@@ -197,11 +225,12 @@ export class PaperStage implements ShownPaper {
     this.#wake();
   }
 
+  /** At once if it was prepared, and else as soon as the paper is there. The light can come later. */
   show(view: StripView, flat: Viewport | null): void {
     this.#isShown = true;
     this.#flat = flat;
-    this.#take(view);
-    if (!this.#isVisible) this.#appear();
+    this.prepare(view);
+    if (this.#isMeshNow) this.#appear();
   }
 
   /** It is still there, so that coming back takes no time. */
@@ -212,12 +241,19 @@ export class PaperStage implements ShownPaper {
     this.#wake();
   }
 
+  /** Whether nothing moves and nothing is on its way, so that there is time for something else. */
+  get isResting(): boolean {
+    const { wanted, there } = this.#aloft;
+    const isStill = this.#frame === 0 && !this.#renderer.isLoading;
+    return this.#isMeshNow && this.#hasLight && isStill && (!wanted || wanted === there);
+  }
+
   get #isVisible(): boolean {
     return this.#isShown && this.#paper !== null && this.#canvas.style.visibility === '';
   }
 
   #appear(): void {
-    this.#lift(true);
+    if (!this.#isVisible) this.#lift(true);
     this.#canvas.style.visibility = '';
     if (!hasFlown) {
       hasFlown = true;
@@ -227,65 +263,87 @@ export class PaperStage implements ShownPaper {
     this.#drawNow();
   }
 
-  /** Once a slider rests. Until then, light from a moment ago is better than none. */
+  #order(order: Order): void {
+    this.#worker.postMessage(order);
+  }
   #relight(): void {
-    this.#missing.light = true;
+    const paper = this.#asked?.paper;
+    if (!paper) return;
+    this.#order({ kind: 'light', id: ++this.#ids, ...this.#shining(paper) });
     // If nothing is lifted, nobody makes that one anew.
-    if (this.#aloft.wanted) this.#missing.aloft = true;
-    else this.#aloft.there = '';
-    this.#shineSoon(PAUSE);
+    if (!this.#aloft.wanted) this.#aloft.there = '';
+  }
+  #shining(
+    paper: readonly KeyedStrip[],
+  ): Pick<Extract<Order, { kind: 'light' }>, 'colors' | 'table' | 'height'> {
+    const colors = this.#colorsOf(paper);
+    this.#litColors = String(colors);
+    return { colors: colors.map(tame), table: this.#table, height: this.#height };
   }
 
-  /** Lifted strips have other light, and leave more to the others. Another one is only made for others, or if it isn't there any more. */
-  #findAloft(): void {
-    const paper = this.#paper ?? [];
+  /** Lifted strips have other light, and leave more to the others. It comes a bit later, because nothing waits for it. */
+  #orderAloft(): void {
+    if (!this.#asked) return;
+    const { id, paper } = this.#asked;
     const strips = paper.flatMap(({ key }, i) => (this.#lifted.has(key) ? [i] : []));
     const isSome = strips.length > 0 && strips.length < paper.length;
+    // The numbers are those of this paper.
     const paint = this.#paintOf(paper);
-    const unpainted = strips.filter((i) => !paint[i]);
-    const key = isSome ? `${strips}, ${unpainted} in ${this.#accent}` : '';
+    const unpainted = { strips: strips.filter((i) => !paint[i]), color: this.#accent };
+    const key = isSome ? `${id}: ${strips}, ${unpainted.strips} in ${unpainted.color}` : '';
     if (key === this.#aloft.wanted) return;
     this.#aloft.wanted = key;
-    this.#missing.aloft = isSome && key !== this.#aloft.there;
-    if (this.#missing.aloft) this.#shineSoon(NEXT_FRAME);
+    const lifted: Lifted | null = isSome ? { key, strips, others: GRAY, unpainted } : null;
+    this.#order({ kind: 'lift', lifted, isThere: key === this.#aloft.there });
   }
 
-  #shineSoon(pause: number): void {
-    clearTimeout(this.#lightTimer);
-    this.#lightTimer = window.setTimeout(() => this.#shine(), pause);
-  }
-
-  /** One part at a time, so that a frame is drawn in between: the light in the paper, and then that for lifted strips. */
-  #shine(): void {
-    const [light, paper, missing] = [this.#light, this.#paper, this.#missing];
-    if (!light || !paper) return;
-    const colors = this.#colorsOf(paper).map(tame);
-    const shine = { height: this.#height, lamp: LAMP, colors, table: this.#table };
-    if (missing.light) {
-      missing.light = false;
-      light.glance(LAMP, this.#table);
-      light.shine(shine);
-      this.#renderer.setLight(light.light, light.free);
-      this.#hasLight = true;
-    } else if (missing.aloft) {
-      missing.aloft = false;
-      const paint = this.#paintOf(paper);
-      const isUp = (i: number) => this.#lifted.has(paper[i]?.key ?? '');
-      // Those without paint have a color only while they are lifted.
-      const shown = colors.map((color, i) => (isUp(i) && !paint[i] ? this.#accent : color));
-      const up = new Set(paper.flatMap((_, i) => (isUp(i) ? [i] : [])));
-      const aloft = light.shineAloft({ ...shine, colors: shown }, up, GRAY);
-      this.#aloft.next = { key: this.#aloft.wanted, light: aloft };
+  #receive(delivery: Delivery): void {
+    // For something that nobody wants any more
+    if (!this.#asked || delivery.id < this.#asked.id) return;
+    if (delivery.kind === 'paper') {
+      const next = { ...this.#asked, mesh: delivery.mesh, free: delivery.free };
+      if (this.#isVisible) this.#waiting = next;
+      else this.#lay(next);
+      return;
     }
-    if (missing.light || missing.aloft) this.#shineSoon(NEXT_FRAME);
+    if (delivery.kind === 'aloft') {
+      this.#aloft.next = delivery;
+      this.#wake();
+      return;
+    }
+    const waiting = this.#waiting;
+    if (waiting) this.#lay(waiting);
+    // Light for colors or a height from a moment ago is better than none for as long as a slider moves.
+    this.#renderer.setLight(delivery.light, delivery.free);
+    this.#hasLight = true;
+    // Nobody has seen it without.
+    if (waiting || !this.#isShown) this.#lit = 1;
     this.#wake();
+  }
+
+  /** Puts paper on the table, in the place of what was there. */
+  #lay({ view, paper, mesh, free }: Laid): void {
+    const before = new Map(this.#paper?.map(({ key }, i) => [key, i]));
+    const kept = (values: Float64Array) =>
+      Float64Array.from(paper, ({ key }) => values[before.get(key) ?? -1] ?? 0);
+    [this.#lifts, this.#asides] = [kept(this.#lifts), kept(this.#asides)];
+    [this.#paper, this.#seen, this.#box, this.#waiting] = [paper, view, mesh.box, null];
+    [this.#isMeshNow, this.#hasLight, this.#lit] = [true, false, 0];
+    if (!this.#isVisible) this.#shade = 0;
+    this.#renderer.setMesh(mesh, free);
+    Object.assign(this.#aloft, { there: '', risen: 0 });
+    this.#fitHeight();
+    this.#fitLength();
+    // Also if nobody sees it yet, because then it is on the graphics card already.
+    if (this.#isShown) this.#appear();
+    else this.#wake();
   }
 
   /** These stand out of the others until the next call. */
   lift(strips: readonly StripKey[]): void {
     this.#lifted = new Set(strips);
     this.#isGliding = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-    this.#findAloft();
+    this.#orderAloft();
     this.#wake();
   }
 
@@ -304,8 +362,8 @@ export class PaperStage implements ShownPaper {
     this.#table = shineOf(table);
     this.#renderer.setTable(table, canvas, () => this.#wake());
     this.#pictured = this.#renderer.hasPictures ? 1 : 0;
-    if (this.#paper) this.#relight();
-    this.#findAloft();
+    if (this.#asked) this.#relight();
+    this.#orderAloft();
     this.#wake();
   }
 
@@ -334,19 +392,21 @@ export class PaperStage implements ShownPaper {
   #colors(): readonly Rgb[] {
     const all = this.#paper ?? [];
     const colorful = this.#colorful();
-    return this.#paintOf(all).map((paint, i) => {
-      if (paint) return rgbOf(paint);
-      return colorful.has(all[i]?.key ?? '') ? this.#accent : rgbOf(UNPAINTED);
+    const { strips = [], as } = this.#pointedOut ?? {};
+    const paint = this.#paintOf(all);
+    return all.map(({ key }, i) => {
+      const shown = as !== undefined && strips.includes(key) ? as : paint[i];
+      if (shown) return rgbOf(shown);
+      return colorful.has(key) ? this.#accent : rgbOf(UNPAINTED);
     });
   }
-  /** What they are for each other's light */
+  /** What they are for each other's light. A color that someone only tries out isn't worth new light. */
   #colorsOf(all: readonly KeyedStrip[]): readonly Rgb[] {
     return this.#paintOf(all).map((paint) => rgbOf(paint ?? UNPAINTED));
   }
   #paintOf(all: readonly KeyedStrip[]): readonly (HexColor | null)[] {
     const colors = new Map(this.#view?.strips.map(({ key, color }) => [key, color]));
-    const { strips = [], as } = this.#pointedOut ?? {};
-    return all.map(({ key }) => (as !== undefined && strips.includes(key) ? as : (colors.get(key) ?? null)));
+    return all.map(({ key }) => colors.get(key) ?? null);
   }
 
   /** Moves everything a bit toward where it should be. Returns whether something isn't there yet. */
@@ -422,7 +482,8 @@ export class PaperStage implements ShownPaper {
   }
 
   #wake(): void {
-    if (this.#frame) return;
+    // Without a graphics card, Strips would be slow for as long as this is drawn where nobody sees it.
+    if (this.#frame || (!this.#isShown && this.#renderer.isSlow)) return;
     this.#frame = requestAnimationFrame((now) => this.#draw(now));
   }
 
@@ -448,7 +509,7 @@ export class PaperStage implements ShownPaper {
     if (this.#paper) this.#drawNow();
   }
 
-  #listen(): void {
+  #listen(onBroken: () => void): void {
     const canvas = this.#canvas;
     const { signal } = this.#listening;
     // The flat view behind it would move, too.
@@ -465,8 +526,16 @@ export class PaperStage implements ShownPaper {
     canvas.addEventListener('contextmenu', (event) => event.preventDefault(), { signal });
     // A browser can take the graphics card away and give it back, for example when a computer has slept. The shade was only there.
     canvas.addEventListener(
+      'webglcontextlost',
+      () => {
+        this.#lost = window.setTimeout(onBroken, GIVEN_BACK);
+      },
+      { signal },
+    );
+    canvas.addEventListener(
       'webglcontextrestored',
       () => {
+        clearTimeout(this.#lost);
         this.#renderer.finishShadows();
         this.#wake();
       },

@@ -3,7 +3,7 @@ import { shownDesign } from '../store/editorState.ts';
 import { editorStore } from '../store/editorStore.ts';
 import type { PaperPick } from '../store/paperPick.ts';
 import { sameTiles } from '../store/sameTiles.ts';
-import { type StripKey, type StripView, stripKey, stripViewOf } from './stripView.ts';
+import { type StripKey, type StripView, stripKey, stripsOf } from './stripView.ts';
 
 const NONE: readonly StripKey[] = [];
 
@@ -24,7 +24,7 @@ export function liftColor(color: HexColor | null): void {
 /** The same for a single strip, which stays lifted if `canLower` is false. */
 export function liftStrip(key: StripKey, canLower = true): void {
   const state = editorStore.getState();
-  const view = stripViewOf(shownDesign(state));
+  const view = stripsOf(shownDesign(state));
   const { paperPick, setPaperPick } = state;
   const isLifted = paperPick?.kind === 'strip' && liftedIn(view, paperPick).includes(key);
   const ref = view.strips.find((strip) => strip.key === key)?.ref;

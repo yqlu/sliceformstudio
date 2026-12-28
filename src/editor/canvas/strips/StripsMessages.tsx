@@ -2,21 +2,29 @@ import { shownDesign } from '../../store/editorState.ts';
 import { editorStore, useEditor } from '../../store/editorStore.ts';
 import { allConflicts } from '../../tracing/conflicts.ts';
 import { cropSwitch } from '../../tracing/crops.ts';
-import { type StripView, stripViewOf } from '../../tracing/stripView.ts';
+import { type StripView, stripsOf, stripViewOf } from '../../tracing/stripView.ts';
 import { Button } from '../../ui/button.tsx';
+
+const STRIPS_HELP =
+  'G goes to the next strip, and Shift and G to the previous one. Enter paints it in the color that is marked in the list, Backspace takes its color off, and Escape lets go of it.';
+const PAPER_HELP =
+  'To lift strips out of the model, select a color or a strip in the list. Escape puts them back.';
 
 /** Why there are no strips, and what screen readers say about the drawing and its keys. */
 export function StripsMessages() {
-  const view = stripViewOf(useEditor(shownDesign));
+  const isPaper = useEditor(({ mode }) => mode.kind === 'paper');
+  const design = useEditor(shownDesign);
+  const view = isPaper ? stripsOf(design) : stripViewOf(design);
   const isEmpty = view.strips.length === 0;
   return (
     <>
       <div className="sr-only">
         <p id="canvas-summary">{summaryOf(view)}</p>
         <p id="canvas-help">
-          {!isEmpty &&
-            'G goes to the next strip, and Shift and G to the previous one. Enter paints it in the color that is marked in the list, Backspace takes its color off, and Escape lets go of it. '}
-          The arrow keys move the view.
+          {!isEmpty && (isPaper ? PAPER_HELP : STRIPS_HELP)}{' '}
+          {isPaper
+            ? 'The arrow keys rotate the model, and plus and minus zoom.'
+            : 'The arrow keys move the view.'}
         </p>
       </div>
       {isEmpty && (

@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { ColorList } from './support/colorList.ts';
 import type { EditorPage, Place } from './support/editorPage.ts';
 import {
@@ -169,9 +170,12 @@ test.describe('to look at it from all sides', () => {
     expectSame(await paperPicture(editor), fitted);
   });
 
-  test('the line at the bottom says how', async ({ editor }) => {
+  test('the line at the bottom says how, and a screen reader hears of the keys', async ({ editor }) => {
     await openPaper(editor, 'festival_colored');
     await expect(editor.page.getByText('Drag to rotate, right-drag to pan, scroll to zoom.')).toBeVisible();
+    await expect(editor.canvas).toHaveAccessibleDescription(/The arrow keys rotate the model/);
+    // Those are only there for the flat strips.
+    await expect(editor.canvas).not.toHaveAccessibleDescription(/Enter paints|G goes/);
   });
 });
 
@@ -366,12 +370,71 @@ test.describe('if 3D isn’t possible', () => {
       });
     });
     await openStrips(editor, 'festival_colored');
+    // While it is only prepared, nobody has to know.
+    await page.waitForTimeout(1500);
+    await expect(page.getByText('can’t show 3D')).toHaveCount(0);
     await switchTo(page, '3D');
     await expect(editor.notice).toContainText(
       'This browser can’t show 3D right now. Check that hardware acceleration is on.',
     );
     await isIn(editor, 'Strips');
     await expect(paperOn(editor)).toHaveCount(0);
+    expect(page.workers()).toEqual([]);
+    editor.complaints.length = 0;
+  });
+
+  test('because the browser had none for a while, the next click tries again', async ({ editor, page }) => {
+    await page.addInitScript(() => {
+      const own = HTMLCanvasElement.prototype.getContext;
+      Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {
+        value(this: HTMLCanvasElement, kind: string, ...rest: unknown[]) {
+          const isGone = kind.startsWith('webgl') && !Reflect.get(window, 'isBack');
+          return isGone ? null : Reflect.apply(own, this, [kind, ...rest]);
+        },
+      });
+    });
+    const bringBack = () => page.evaluate(() => Object.assign(window, { isBack: true }).isBack);
+    await openStrips(editor, 'festival_colored');
+    await switchTo(page, '3D');
+    await expect(editor.notice).toContainText('can’t show 3D');
+    await bringBack();
+    await switchTo(page, '3D');
+    await waitForPaper(editor);
+    await isIn(editor, '3D');
+    editor.complaints.length = 0;
+  });
+
+  test('because its worker breaks, it says so, and the next click tries again', async ({ editor, page }) => {
+    await page.addInitScript(() => {
+      const Own = window.Worker;
+      window.Worker = class extends Own {
+        constructor(...all: ConstructorParameters<typeof Worker>) {
+          const broken = URL.createObjectURL(new Blob(['throw new Error("broken")']));
+          super(Reflect.get(window, 'isBack') ? all[0] : broken, all[1]);
+        }
+      };
+    });
+    await openPaper(editor, 'festival_colored').catch(() => {});
+    await expect(editor.notice).toContainText('can’t show 3D');
+    await isIn(editor, 'Strips');
+    await page.evaluate(() => Object.assign(window, { isBack: true }).isBack);
+    await switchTo(page, '3D');
+    await waitForPaper(editor);
+    expect(spotIn(await paperPicture(editor), RED).share).toBeGreaterThan(0.005);
+    editor.complaints.length = 0;
+  });
+
+  test('because the graphics card is taken away for good, it says so', async ({ editor, page }) => {
+    await openPaper(editor, 'festival_colored');
+    await paperOn(editor).evaluate((canvas) => {
+      if (!(canvas instanceof HTMLCanvasElement)) throw new Error('No canvas');
+      canvas.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();
+    });
+    await expect(editor.notice).toContainText('can’t show 3D', { timeout: 10_000 });
+    await isIn(editor, 'Strips');
+    await switchTo(page, '3D');
+    await waitForPaper(editor);
+    expect(spotIn(await paperPicture(editor), RED).share).toBeGreaterThan(0.005);
     editor.complaints.length = 0;
   });
 
@@ -410,15 +473,129 @@ test('after the computer has slept, the paper is there again', async ({ editor }
   editor.complaints.length = 0;
 });
 
-test('whoever stays in Tiles and Strips loads nothing for 3D', async ({ editor, page }) => {
+test('whoever stays in Tiles loads nothing for 3D, and it is there soon after someone goes to Strips', async ({
+  editor,
+  page,
+}) => {
   const loaded: string[] = [];
   page.on('request', (request) => loaded.push(request.url()));
-  const isForPaper = (url: string) => /PaperCanvas|three/i.test(url);
+  const forPaper = () => loaded.filter((url) => /PaperCanvas|three/i.test(url));
   const allElse = arrivalOf(page, 'StripsColumn', 'AdjustColumn', 'CropColumn', 'LoadedMenu', 'MotifPanel');
-  await openStrips(editor, 'festival_colored');
+  await editor.open('festival_colored');
   await allElse();
-  expect(loaded.filter(isForPaper)).toEqual([]);
-  await switchTo(page, '3D');
-  await waitForPaper(editor);
-  expect(loaded.filter(isForPaper).length).toBeGreaterThan(0);
+  expect(forPaper()).toEqual([]);
+  await switchTo(page, 'Strips');
+  await expect.poll(() => forPaper().length).toBeGreaterThan(0);
+});
+
+test.describe('what is worked out beside the page', () => {
+  /** What has come from the worker, in order. */
+  async function watchWork(page: Page) {
+    await page.addInitScript(() => {
+      const work: string[] = [];
+      Object.assign(window, { work });
+      const Own = window.Worker;
+      window.Worker = class extends Own {
+        constructor(...all: ConstructorParameters<typeof Worker>) {
+          super(...all);
+          this.addEventListener('message', ({ data }) => data.kind && work.push(data.kind));
+        }
+      };
+    });
+    return () =>
+      page.evaluate(() => {
+        const work: unknown = Reflect.get(window, 'work');
+        return Array.isArray(work) ? work.splice(0).map(String) : [];
+      });
+  }
+
+  test('is ready when someone comes from Strips, and is never done twice', async ({ editor, page }) => {
+    const newWork = await watchWork(page);
+    await openStrips(editor, 'festival_colored');
+    const all: string[] = [];
+    await expect.poll(async () => all.push(...(await newWork())) && all).toEqual(['paper', 'light']);
+    for (const mode of ['3D', 'Strips', '3D', 'Tiles', '3D'] as const) {
+      await switchTo(page, mode);
+      if (mode === '3D') await paperPicture(editor);
+    }
+    expect(await newWork()).toEqual([]);
+  });
+
+  for (const [card, isDrawn] of [
+    ['a graphics card', true],
+    ['the processor', false],
+  ] as const) {
+    test(`is ${isDrawn ? '' : 'not '}drawn ahead of time by ${card}`, async ({ editor, page }) => {
+      await page.addInitScript(
+        (name) => {
+          const own = WebGL2RenderingContext.prototype.getParameter;
+          // The names of the renderer, as every browser has them and as Chromium and Safari have them.
+          const NAMES = [0x1f01, 0x9246];
+          WebGL2RenderingContext.prototype.getParameter = function (asked) {
+            return NAMES.includes(asked) ? name : own.call(this, asked);
+          };
+        },
+        isDrawn ? 'Some card' : 'ANGLE (Google, Vulkan (SwiftShader Device))',
+      );
+      const newWork = await watchWork(page);
+      await openStrips(editor, 'festival_colored');
+      const all: string[] = [];
+      await expect.poll(async () => all.push(...(await newWork())) && all).toEqual(['paper', 'light']);
+      if (isDrawn) await expect.poll(async () => (await paperNow(editor)).drawn).toBeGreaterThan(0);
+      else {
+        await page.waitForTimeout(600);
+        expect((await paperNow(editor)).drawn).toBe(0);
+      }
+      await switchTo(page, '3D');
+      await waitForPaper(editor);
+      expect(spotIn(await paperPicture(editor), RED).share).toBeGreaterThan(0.005);
+    });
+  }
+
+  test('is only the light for another color, and only that of lifted strips once', async ({
+    editor,
+    page,
+  }) => {
+    const newWork = await watchWork(page);
+    const list = new ColorList(editor);
+    await openPaper(editor, 'festival_colored');
+    await paperPicture(editor);
+    expect(await newWork()).toEqual(['paper', 'light']);
+    await list.takeOffAll.click();
+    await paperPicture(editor);
+    expect(await newWork()).toEqual(['light']);
+    await editor.button('Undo').click();
+    await paperPicture(editor);
+    await newWork();
+
+    const lift = async () => {
+      await list.brush('Red').click();
+      await paperPicture(editor);
+    };
+    await lift();
+    expect(await newWork()).toEqual(['aloft']);
+    await lift();
+    await lift();
+    expect(await newWork()).toEqual([]);
+  });
+
+  test('starts anew when the tiles have changed', async ({ editor, page }) => {
+    const newWork = await watchWork(page);
+    await openPaper(editor, 'festival_colored');
+    await paperPicture(editor);
+    await switchTo(page, 'Tiles');
+    await newWork();
+    await editor.canvas.focus();
+    await page.keyboard.press('n');
+    await page.keyboard.press('Control+z');
+    // Nothing for as long as nobody goes back.
+    await page.waitForTimeout(600);
+    expect(await newWork()).toEqual([]);
+    const { middle } = await editor.tile(0);
+    await page.mouse.click(middle.x, middle.y);
+    await page.keyboard.press('ArrowRight');
+    await switchTo(page, '3D');
+    await paperPicture(editor);
+    expect(await newWork()).toEqual(['paper', 'light']);
+  });
 });

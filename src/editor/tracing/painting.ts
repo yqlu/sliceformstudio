@@ -5,12 +5,12 @@ import { type PaintPlace, paintStrip } from '../../core/trace/paint.ts';
 import type { EditorStore } from '../store/createEditorStore.ts';
 import type { StepName } from '../store/editorState.ts';
 import { editorStore } from '../store/editorStore.ts';
-import { type ShownStrip, stripViewOf } from './stripView.ts';
+import { type ShownStrip, stripsOf } from './stripView.ts';
 
 /** One undo step, or none if the strip is there already. */
 export function paint({ ref }: Pick<ShownStrip, 'ref'>, place: PaintPlace): void {
   const { design, run } = editorStore.getState();
-  run({ kind: 'setColors', colors: paintStrip(design.colors, stripViewOf(design).traced, ref, place) });
+  run({ kind: 'setColors', colors: paintStrip(design.colors, stripsOf(design).traced, ref, place) });
 }
 
 /** One undo step. Also for strips that a crop hides. */

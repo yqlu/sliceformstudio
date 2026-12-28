@@ -1,5 +1,6 @@
-import { memo, useLayoutEffect } from 'react';
+import { memo, useLayoutEffect, useRef } from 'react';
 import type { HexColor } from '../../../core/brand.ts';
+import type { Design } from '../../../core/model/design.ts';
 import { matrix } from '../../drawing/paths.ts';
 import { shownDesign } from '../../store/editorState.ts';
 import { editorStore, useEditor } from '../../store/editorStore.ts';
@@ -16,7 +17,13 @@ const viewNow = () => stripViewOf(shownDesign(editorStore.getState()));
 
 /** All strips, where the canvas has their tiles otherwise. */
 export function StripsDrawing() {
-  const { design, surfaces } = stripViewOf(useEditor(shownDesign));
+  // Behind the paper in 3D, nobody sees it. So it doesn't follow what changes there until somebody comes back.
+  const last = useRef<Design | null>(null);
+  const shown = useEditor((state) => (state.mode.kind === 'paper' && last.current) || shownDesign(state));
+  useLayoutEffect(() => {
+    last.current = shown;
+  }, [shown]);
+  const { design, surfaces } = stripViewOf(shown);
   useLayoutEffect(() => {
     setShownStrips({
       view: viewNow,

@@ -179,7 +179,12 @@ const LAMP_SPREAD = 0.17;
 /** Directions for each frame, so that no frame takes long while something moves. */
 const PER_FRAME = 20;
 
+/** What browsers and systems call it if there is no graphics card, and the processor draws */
+const PROCESSOR = /swiftshader|llvmpipe|softpipe|basic render|software/i;
+
 export class PaperRenderer {
+  /** One picture can take seconds then, and all of the browser waits for it. */
+  readonly isSlow: boolean;
   readonly #webgl: WebGLRenderer;
   readonly #scene = new Scene();
   readonly #shadowScene = new Scene();
@@ -257,6 +262,11 @@ export class PaperRenderer {
       powerPreference: 'high-performance',
     });
     this.#webgl.autoClear = false;
+    const gl = this.#webgl.getContext();
+    const name = String(gl.getParameter(gl.RENDERER));
+    // Chromium and Safari only say it there, and Firefox complains if somebody asks there.
+    const info = name.startsWith('WebKit') ? gl.getExtension('WEBGL_debug_renderer_info') : null;
+    this.isSlow = PROCESSOR.test(info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : name);
     const material = (
       vertexShader: string,
       fragmentShader: string,

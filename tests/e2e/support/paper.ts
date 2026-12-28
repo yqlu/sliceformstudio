@@ -33,12 +33,39 @@ export async function openPaper(editor: EditorPage, name: string): Promise<void>
 }
 
 /**
- * The picture of the table comes from the site, and the graphics card works out the shade before anything of it can be seen. So 3D can
- * stand still and not be done. This listens to what the page loads and draws.
+ * The light on the paper comes from a worker, the picture of the table from the site, and the graphics card works out the shade before
+ * anything of it can be seen. So 3D can stand still and not be done. This listens to what the page orders and draws.
  */
 async function watchPaper(page: Page): Promise<void> {
   await page.addInitScript(() => {
-    const missing = { pictures: 0 };
+    const missing = { light: 0, aloft: false, pictures: 0 };
+    let lifted = '';
+    const Own = window.Worker;
+    window.Worker = class extends Own {
+      constructor(...all: ConstructorParameters<typeof Worker>) {
+        super(...all);
+        this.addEventListener('message', ({ data }) => {
+          if (data.kind === 'light' && data.id >= missing.light) missing.light = 0;
+          if (data.kind === 'aloft' && data.key === lifted) missing.aloft = false;
+        });
+      }
+      override postMessage(order: {
+        kind?: string;
+        id?: number;
+        lifted?: { key: string };
+        isThere?: boolean;
+      }) {
+        if (order.kind === 'lift') {
+          lifted = order.lifted?.key ?? '';
+          missing.aloft = lifted !== '' && !order.isThere;
+        } else if (order.kind === 'build' || order.kind === 'light') {
+          missing.light = order.id ?? 0;
+          if (order.kind === 'build') lifted = '';
+          missing.aloft = lifted !== '';
+        }
+        super.postMessage(order);
+      }
+    };
     const load = window.fetch;
     window.fetch = async (...all) => {
       const answer = load(...all);
@@ -67,7 +94,8 @@ async function watchPaper(page: Page): Promise<void> {
         },
       });
     }
-    Object.assign(window, { paperNow: () => ({ isLit: missing.pictures === 0, drawn }) });
+    const isLit = () => missing.light === 0 && !missing.aloft && missing.pictures === 0;
+    Object.assign(window, { paperNow: () => ({ isLit: isLit(), drawn }) });
   });
 }
 interface PaperNow {

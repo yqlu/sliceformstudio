@@ -1,7 +1,7 @@
 // What is gray, blue and lifted in 3D. In Strips, the same list is about the color to paint with.
 import { ColorList } from './support/colorList.ts';
 import type { EditorPage } from './support/editorPage.ts';
-import { openPaper, paperPicture, type Spot, spotIn, test } from './support/paper.ts';
+import { changeIn, openPaper, paperPicture, type Spot, spotIn, test } from './support/paper.ts';
 import { switchTo } from './support/strips.ts';
 import { expect } from './support/test.ts';
 
@@ -146,6 +146,28 @@ test('a lifted color stays up when it is changed to another one', async ({ edito
   await list.pencil('Red').click();
   await list.choose('Green');
   await expect(list.brush('Green')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('the light of a new color is that of the design, and not of what was tried out before', async ({
+  editor,
+  page,
+}) => {
+  const list = new ColorList(editor);
+  await openPaper(editor, 'festival_colored');
+  await list.pencil('Red').click();
+  // As a person does it: the canvas shows the color before the click.
+  await list.swatch('Cyan').hover();
+  const cyan = 187;
+  // The picker has a bit of it, too.
+  await expect.poll(async () => (await spotOf(editor, cyan)).share).toBeGreaterThan(0.03);
+  await list.choose('Cyan');
+  await list.moveAway();
+  const chosen = await paperPicture(editor);
+  // All of the light is made anew for that.
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await paperPicture(editor);
+  await page.emulateMedia({ colorScheme: 'light' });
+  expect(changeIn(chosen, await paperPicture(editor))).toBeLessThan(0.001);
 });
 
 /** How many heights the strips of a color have until it is lifted. The graphics card gets them in the texture with their colors. */

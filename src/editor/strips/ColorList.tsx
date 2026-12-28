@@ -5,7 +5,7 @@ import { useHighlight } from '../canvas/highlights.ts';
 import { editorStore, useEditor } from '../store/editorStore.ts';
 import { paint, unpaintAll } from '../tracing/painting.ts';
 import { liftedIn, liftStrip } from '../tracing/paperPick.ts';
-import { type StripKey, type StripView, stripViewOf } from '../tracing/stripView.ts';
+import { type StripKey, type StripView, stripsOf } from '../tracing/stripView.ts';
 import { announce } from '../ui/announcements.tsx';
 import { Button } from '../ui/button.tsx';
 import { Popover } from '../ui/popover.tsx';
@@ -193,7 +193,7 @@ function unpaint(strip: StripKey, button: HTMLElement): void {
   const next = row?.nextElementSibling ?? row?.previousElementSibling;
   if (next) next.querySelector<HTMLElement>('button:last-child')?.focus();
   else focusOnBrush(button.closest('ul'));
-  const shown = stripViewOf(editorStore.getState().design).strips.find(({ key }) => key === strip);
+  const shown = stripsOf(editorStore.getState().design).strips.find(({ key }) => key === strip);
   if (!shown) return;
   paint(shown, { color: null });
   announce(unpaintedMessage(stripName(shown.number)));

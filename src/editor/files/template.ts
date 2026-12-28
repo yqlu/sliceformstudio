@@ -30,7 +30,7 @@ export function galleryUrl(name: string): string | null {
 
 export function openTemplate(name: string, mode: ModeKind = 'tiles'): Promise<void> {
   // At the same time as the design. Whoever shows it says so if this doesn't arrive.
-  if (mode !== 'tiles') void import('../canvas/strips/StripsDrawing.tsx').catch(() => null);
+  if (mode === 'strips') void import('../canvas/strips/StripsDrawing.tsx').catch(() => null);
   if (mode === 'paper') void import('../canvas/paper/PaperCanvas.tsx').catch(() => null);
   return openFromSite(name, galleryUrl(name), async (design) => {
     const open = () => editorStore.getState().open(design, name, { template: name, mode });

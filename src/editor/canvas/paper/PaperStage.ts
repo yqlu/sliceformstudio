@@ -3,12 +3,20 @@ import { EDGE_UNIT } from '../../../core/geometry/numeric.ts';
 import type { Lamp, Rgb } from '../../../core/paper/paperLight.ts';
 import type { PaperBox, PaperMesh } from '../../../core/paper/paperModel.ts';
 import { type PaperStrip, paperHeight, paperOf } from '../../../core/paper/paperStrips.ts';
-import { liftFor } from '../../../core/paper/shape.ts';
-import type { ShownPaper } from '../../tracing/shownPaper.ts';
+import { liftFor, slitFor } from '../../../core/paper/shape.ts';
+import { solidOf } from '../../../core/paper/solid.ts';
+import type {
+  PictureShows,
+  PictureSize,
+  PictureWatch,
+  ShownPaper,
+  ShownSolid,
+} from '../../tracing/shownPaper.ts';
 import { type StripKey, type StripView, stripKey } from '../../tracing/stripView.ts';
-import { UNPAINTED } from '../../tracing/swatches.ts';
+import { colorName, UNPAINTED } from '../../tracing/swatches.ts';
 import type { Viewport } from '../Viewport.ts';
-import { PaperCamera } from './PaperCamera.ts';
+import type { FinePart, FinePicture } from './FinePicture.ts';
+import { PaperCamera, shapedAs } from './PaperCamera.ts';
 import { PaperRenderer } from './PaperRenderer.ts';
 import { shineOf, TABLES } from './table.ts';
 import type { Delivery, Lifted, Order } from './worker.ts';
@@ -27,6 +35,9 @@ const THICKNESS = 0.42;
 const PAUSE = 120;
 /** ms. If a browser gives a graphics card back that it has taken away, it does so much sooner. */
 const GIVEN_BACK = 5000;
+
+/** px. Larger pictures are drawn in parts, because a graphics card can't have any size at once. */
+const PART = 1600;
 
 const linear = (c: number): number => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 const rgbOf = (hex: string): Rgb => {
@@ -80,6 +91,13 @@ const isSamePaper = (one: StripView, other: StripView): boolean =>
 function isOnlyLonger({ design: one }: StripView, { design: other }: StripView): boolean {
   const isSame = one.palette === other.palette && one.groups === other.groups && one.links === other.links;
   return isSame && one.settings.extension > 0 && other.settings.extension > 0;
+}
+
+/** A canvas that is too large for a browser stays empty. Whoever wants the picture should know before it is drawn. */
+function canHold(context: CanvasRenderingContext2D): boolean {
+  const [x, y] = [context.canvas.width - 1, context.canvas.height - 1];
+  context.fillRect(x, y, 1, 1);
+  return context.getImageData(x, y, 1, 1).data[3] === 255;
 }
 
 /** Strips that something beside the canvas is about, and a color that someone tries out for them. */
@@ -136,6 +154,7 @@ export class PaperStage implements ShownPaper {
   #seenColors = '';
   /** The colors that the worker has for the light */
   #litColors = '';
+  #onIndirect: (light: Float32Array<ArrayBuffer>) => void = () => {};
   #lifted: ReadonlySet<StripKey> = new Set();
   /** Whether strips take time to get to their height */
   #isGliding = true;
@@ -306,6 +325,10 @@ export class PaperStage implements ShownPaper {
       else this.#lay(next);
       return;
     }
+    if (delivery.kind === 'indirect') {
+      this.#onIndirect(delivery.light);
+      return;
+    }
     if (delivery.kind === 'aloft') {
       this.#aloft.next = delivery;
       this.#wake();
@@ -381,11 +404,138 @@ export class PaperStage implements ShownPaper {
     this.#wake();
   }
 
+  pictureSize(shows: PictureShows): { readonly width: number; readonly height: number } {
+    return this.#camera.pictureWindow(shows, Math.max(0, ...this.#lifts));
+  }
+
+  async preview(shows: PictureShows, size: PictureSize): Promise<Blob | null> {
+    await this.#rest(2000);
+    return this.#compose(shows, size, ({ view, lens, width, height }) => {
+      this.#renderer.setCamera(view, lens);
+      return this.#renderer.pixels(width, height);
+    });
+  }
+
+  async picture(
+    shows: PictureShows,
+    size: PictureSize,
+    { signal, onProgress }: PictureWatch,
+  ): Promise<Blob | null> {
+    if (this.#renderer.isSlow) return this.preview(shows, size);
+    // The picture of the table can be on its way for longer than the light.
+    await this.#rest(10_000);
+    let fine: FinePicture | null = null;
+    try {
+      fine = await this.#fine();
+      const own = fine;
+      let [passes, count] = [0, 0];
+      const px = size.width * size.height;
+      return await this.#compose(shows, size, async (part) => {
+        passes ||= await own.passesFor(part, px, signal);
+        const share = (part.width * part.height) / px / passes;
+        return own.pixels(part, passes, signal, () => {
+          count += share;
+          onProgress(Math.min(1, count));
+        });
+      });
+    } catch {
+      return null;
+    } finally {
+      fine?.destroy();
+    }
+  }
+
+  /** Puts a picture together from its parts. `draw` gives px from the lowest row up. null if the browser can't do it, or if `draw` throws. */
+  async #compose(
+    shows: PictureShows,
+    size: PictureSize,
+    draw: (part: FinePart) => Uint8Array | Promise<Uint8Array>,
+  ): Promise<Blob | null> {
+    const all = shapedAs(size, this.#camera.pictureWindow(shows, Math.max(0, ...this.#lifts)));
+    const { width, height } = size;
+    const picture = document.createElement('canvas');
+    [picture.width, picture.height] = [width, height];
+    const context = picture.getContext('2d');
+    try {
+      if (!context || !canHold(context)) return null;
+      for (let top = 0; top < height; top += PART) {
+        for (let from = 0; from < width; from += PART) {
+          const own = { width: Math.min(PART, width - from), height: Math.min(PART, height - top) };
+          const camera = this.#camera.pictureMatrices(shows, {
+            left: all.left + (from / width) * all.width,
+            top: all.top + (top / height) * all.height,
+            width: (own.width / width) * all.width,
+            height: (own.height / height) * all.height,
+          });
+          const values = await draw({ ...camera, ...own, offset: [from, height - top - own.height] });
+          const part = context.createImageData(own.width, own.height);
+          const row = own.width * 4;
+          for (let y = 0; y < own.height; y++) {
+            part.data.set(values.subarray((own.height - 1 - y) * row, (own.height - y) * row), y * row);
+          }
+          context.putImageData(part, from, top);
+        }
+      }
+      return await new Promise<Blob | null>((resolve) => picture.toBlob(resolve, 'image/png'));
+    } catch {
+      return null;
+    } finally {
+      this.#wake();
+    }
+  }
+
+  async #fine(): Promise<FinePicture> {
+    const indirect = await new Promise<Float32Array<ArrayBuffer>>((resolve) => {
+      this.#onIndirect = resolve;
+      this.#order({ kind: 'indirect' });
+    });
+    const [corners, indices]: [number[], number[]] = [[], []];
+    for (const { solid } of this.solids()) {
+      const first = corners.length / 3;
+      for (const corner of solid.corners) corners.push(...corner);
+      // All faces have four corners.
+      for (const [a = 0, b = 0, c = 0, d = 0] of solid.faces)
+        indices.push(...[a, b, c, a, c, d].map((corner) => first + corner));
+    }
+    return this.#renderer.fine(indirect, {
+      casters: { corners: Float32Array.from(corners), indices: Uint32Array.from(indices) },
+      box: this.#box ?? { left: 0, right: 1, bottom: 0, top: 1 },
+      top: this.#height + Math.max(0, ...this.#lifts),
+      thickness: THICKNESS,
+    });
+  }
+
+  solids(): readonly ShownSolid[] {
+    const all = this.#paper ?? [];
+    const shown = new Map(this.#view?.strips.map((strip) => [strip.key, strip]));
+    const colorful = this.#colorful();
+    const shape = { thickness: THICKNESS, slit: slitFor(all, THICKNESS), height: this.#height };
+    const up = this.#liftNow();
+    return all.map((strip) => {
+      const { number = 0, color = null } = shown.get(strip.key) ?? {};
+      const isGray = colorful.size > 0 && !colorful.has(strip.key);
+      return {
+        name: `${colorName(color)} ${number}`,
+        material: isGray
+          ? { name: 'Gray', color: GRAY }
+          : color === null && colorful.size > 0
+            ? { name: 'Highlight', color: this.#accent }
+            : { name: colorName(color), color: tame(rgbOf(color ?? UNPAINTED)) },
+        solid: solidOf(strip, { ...shape, lift: this.#lifted.has(strip.key) ? up : 0 }),
+      };
+    });
+  }
+
   /** How far lifted strips are above the table in the end. If all are, nothing would be left to lift them out of. */
   #liftNow(): number {
     const box = this.#box;
     const isAll = this.#lifted.size === this.#paper?.length;
     return isAll || !box ? 0 : liftFor(this.#height, box.right - box.left);
+  }
+
+  /** Until light, table and strips are where they should be, but not for longer than this, in ms */
+  async #rest(most: number): Promise<void> {
+    for (let i = 0; i < most / 50 && !this.isResting; i++) await new Promise((next) => setTimeout(next, 50));
   }
 
   /** What the strips look like, without the gray of those that nothing is about */

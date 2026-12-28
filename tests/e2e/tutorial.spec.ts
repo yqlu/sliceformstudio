@@ -180,15 +180,15 @@ test('all steps of the tutorial work as it says', async ({ editor, page }) => {
   });
 
   await test.step('8: export image', async () => {
-    expect(says[7]).toEqual(['Download picture']);
-    const dialog = page.getByRole('dialog', { name: 'Download picture' });
+    expect(says[7]).toEqual(['Export image']);
+    const dialog = page.getByRole('dialog', { name: 'Export image' });
     for (const [format, file] of [
       [/^Medium PNG/, 'Octagons and squares.png'],
       [/^SVG/, 'Octagons and squares.svg'],
     ] as const) {
-      await editor.button('Download picture').click();
+      await editor.button('Export image').click();
       await dialog.getByRole('radio', { name: format }).click();
-      const save = () => dialog.getByRole('button', { name: 'Download', exact: true }).click();
+      const save = () => dialog.getByRole('button', { name: 'Export', exact: true }).click();
       expect((await downloadBy(page, save)).name).toBe(file);
       await expect(dialog).toHaveCount(0);
     }

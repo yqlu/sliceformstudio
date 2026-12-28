@@ -2,7 +2,7 @@ import * as fc from 'fast-check';
 import { Vector3 } from 'three';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { apply, compose, type Point, point, scaling, translation } from '../../../src/core/geometry/space.ts';
-import { PaperCamera } from '../../../src/editor/canvas/paper/PaperCamera.ts';
+import { PaperCamera, type Part, shapedAs } from '../../../src/editor/canvas/paper/PaperCamera.ts';
 
 /** px of the design, with y up, and the height of the paper. */
 const BOX = { left: -200, right: 400, bottom: -150, top: 250 };
@@ -227,6 +227,71 @@ test('what is under the pointer stays there while someone zooms, and moves with 
       expect(inWindow(camera, place).y).toBeCloseTo(y - 20, 4);
     }),
   );
+});
+
+describe('a picture', () => {
+  /** Where a place is in the window that a picture shows, in px from its upper left corner. */
+  const inPicture = (camera: PaperCamera, shows: 'all' | 'view', part: Part, place: Vector3) => {
+    const { view, lens } = camera.pictureMatrices(shows, part);
+    const seen = place.clone().applyMatrix4(view).applyMatrix4(lens);
+    return { x: part.left + ((seen.x + 1) / 2) * part.width, y: part.top + ((1 - seen.y) / 2) * part.height };
+  };
+  const moved = () => {
+    const camera = cameraIn();
+    camera.turnBy(-130, 40);
+    camera.zoomBy(4, 200, 100);
+    return camera;
+  };
+
+  test('of what is in view shows what is on the screen', () => {
+    const camera = moved();
+    const part = camera.pictureWindow('view', 0);
+    expect(part).toEqual({ left: 0, top: 0, ...WINDOW });
+    expect(camera.pictureMatrices('view', part)).toEqual(camera.matrices);
+  });
+
+  test('of the whole design has all of it and some room, also what is lifted, wherever the camera is', () => {
+    const camera = moved();
+    const lift = 45;
+    const part = camera.pictureWindow('all', lift);
+    const places = corners().map(({ x, y, z }) =>
+      inPicture(camera, 'all', part, new Vector3(x, y, z > 0 ? HEIGHT + lift : 0)),
+    );
+    const free = [
+      Math.min(...places.map(({ x }) => x)) - part.left,
+      Math.min(...places.map(({ y }) => y)) - part.top,
+      part.left + part.width - Math.max(...places.map(({ x }) => x)),
+      part.top + part.height - Math.max(...places.map(({ y }) => y)),
+    ];
+    for (const side of free) {
+      expect(side / Math.max(part.width, part.height)).toBeGreaterThan(0.03);
+      expect(side / Math.max(part.width, part.height)).toBeLessThan(0.06);
+    }
+  });
+
+  test('isn’t squashed if the window has another shape by now, and still has all of it', () => {
+    const [size, window] = [
+      { width: 800, height: 490 },
+      { left: 10, top: 20, width: 600, height: 1100 },
+    ];
+    const part = shapedAs(size, window);
+    expect(part.width / part.height).toBeCloseTo(size.width / size.height, 9);
+    expect(part.height).toBe(window.height);
+    expect(part.left + part.width / 2).toBeCloseTo(window.left + window.width / 2, 9);
+    expect(shapedAs({ width: 300, height: 550 }, window)).toEqual(window);
+  });
+
+  test('can be put together from parts', () => {
+    const camera = moved();
+    const whole = camera.pictureWindow('all', 0);
+    const [width, height] = [whole.width / 2, whole.height / 3];
+    const part = { left: whole.left + width, top: whole.top + 2 * height, width, height };
+    for (const place of corners()) {
+      const [there, here] = [inPicture(camera, 'all', whole, place), inPicture(camera, 'all', part, place)];
+      expect(here.x).toBeCloseTo(there.x, 6);
+      expect(here.y).toBeCloseTo(there.y, 6);
+    }
+  });
 });
 
 const widthIn = (camera: PaperCamera): number => {

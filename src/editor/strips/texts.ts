@@ -17,6 +17,12 @@ export function pieceName({
   return isLinked ? 'Laid flat' : 'Finished piece';
 }
 
+/** What the button and its dialog are called. In 3D, there is no room on the button for all of it. */
+export const EXPORT = {
+  strips: { button: 'Export image', title: 'Export image' },
+  paper: { button: 'Export', title: 'Export image or model' },
+};
+
 export const stripName = (number: number): string => `Strip ${number}`;
 
 /** `total` counts the strips of that color, with the one that is or would be there. */

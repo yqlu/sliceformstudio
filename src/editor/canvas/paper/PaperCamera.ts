@@ -1,6 +1,30 @@
 import { Matrix4, Quaternion, Vector3 } from 'three';
 import type { Affine } from '../../../core/geometry/space.ts';
 import type { PaperBox } from '../../../core/paper/paperModel.ts';
+import type { PictureShows, PictureSize } from '../../tracing/shownPaper.ts';
+
+/** A part of what the camera sees, in px on the page */
+export interface Part {
+  readonly left: number;
+  readonly top: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+/**
+ * With more room on two sides, so that a picture of this size shows it without squashing it. It has the same proportions already,
+ * unless the window has changed since someone saw the size of the picture.
+ */
+export function shapedAs(size: PictureSize, { left, top, width, height }: Part): Part {
+  const scale = Math.max(width / size.width, height / size.height);
+  const [across, down] = [size.width * scale, size.height * scale];
+  return { left: left - (across - width) / 2, top: top - (down - height) / 2, width: across, height: down };
+}
+
+interface Matrices {
+  readonly view: Matrix4;
+  readonly lens: Matrix4;
+}
 
 /** How the design lies in front of the camera: turned, and where the middle of its turns is. In px of the design. */
 interface Pose {
@@ -19,6 +43,8 @@ const FREE = 0.07;
 const FARTHER = 1.2;
 /** px at the bottom that the bars and the hint need */
 const BARS = 76;
+/** What a picture of the whole design leaves free around it, as a part of its longer side: enough for most of its shade. */
+const PICTURE_MARGIN = 0.05;
 /** ms */
 const FLIGHT = 800;
 
@@ -137,15 +163,57 @@ export class PaperCamera {
     this.#pose = { q, pivot: place, at: place.clone().sub(pivot).applyQuaternion(q).add(at) };
   }
 
-  get matrices(): { readonly view: Matrix4; readonly lens: Matrix4 } {
-    const { q, at, pivot } = this.#pose;
-    const { width, height } = this.#size;
+  get matrices(): Matrices {
+    return this.#matricesFor(this.#pose, { left: 0, top: 0, ...this.#size });
+  }
+
+  /** What a picture shows, in px of the window. `highest` is how far strips are raised. */
+  pictureWindow(shows: PictureShows, highest: number): Part {
+    if (shows === 'view') return { left: 0, top: 0, ...this.#size };
+    const { q, at, pivot } = this.#pictured(shows);
+    const [xs, ys]: [number[], number[]] = [[], []];
+    const { left, right, bottom, top } = this.#box;
+    for (const x of [left, right]) {
+      for (const y of [bottom, top]) {
+        for (const z of [0, this.#height + highest]) {
+          const place = new Vector3(x, y, z).sub(pivot).applyQuaternion(q).add(at);
+          xs.push(this.#size.width / 2 + (this.#focal * place.x) / -place.z);
+          ys.push(this.#size.height / 2 - (this.#focal * place.y) / -place.z);
+        }
+      }
+    }
+    const [from, to] = [
+      { x: Math.min(...xs), y: Math.min(...ys) },
+      { x: Math.max(...xs), y: Math.max(...ys) },
+    ];
+    const margin = PICTURE_MARGIN * Math.max(to.x - from.x, to.y - from.y);
+    return {
+      ...{ left: from.x - margin, top: from.y - margin },
+      ...{ width: to.x - from.x + 2 * margin, height: to.y - from.y + 2 * margin },
+    };
+  }
+
+  /** For a part of that window */
+  pictureMatrices(shows: PictureShows, part: Part): Matrices {
+    return this.#matricesFor(this.#pictured(shows), part);
+  }
+
+  /** The whole design is seen from the same side, but in the middle, and from where all of it is in view. */
+  #pictured(shows: PictureShows): Pose {
+    if (shows === 'view') return this.#pose;
+    const { q } = this.#pose;
+    const pivot = this.#middle();
+    return { q, pivot, at: new Vector3(0, 0, -this.#far(q, pivot)) };
+  }
+
+  #matricesFor({ q, at, pivot }: Pose, part: Part): Matrices {
+    const middle = { x: this.#size.width / 2, y: this.#size.height / 2 };
     return {
       view: new Matrix4()
         .makeTranslation(at)
         .multiply(new Matrix4().makeRotationFromQuaternion(q))
         .multiply(new Matrix4().makeTranslation(pivot.clone().negate())),
-      lens: lensOf(this.#focal, { width, height }, -at.z * 0.02, -at.z * 40),
+      lens: lensOf(this.#focal, middle, part, -at.z * 0.02, -at.z * 40),
     };
   }
 
@@ -201,16 +269,17 @@ export class PaperCamera {
   }
 }
 
-/** `near` and `far` are in the unit of the design. */
+/** What the camera sees, in a window that shows this part of it. `near` and `far` are in its own unit. */
 function lensOf(
   focal: number,
-  { width, height }: { readonly width: number; readonly height: number },
+  middle: { readonly x: number; readonly y: number },
+  { left, top, width, height }: Part,
   near: number,
   far: number,
 ): Matrix4 {
   return new Matrix4().set(
-    ...([(2 * focal) / width, 0, 0, 0] as const),
-    ...([0, (2 * focal) / height, 0, 0] as const),
+    ...([(2 * focal) / width, 0, 1 - (2 * (middle.x - left)) / width, 0] as const),
+    ...([0, (2 * focal) / height, (2 * (middle.y - top)) / height - 1, 0] as const),
     ...([0, 0, -(far + near) / (far - near), (-2 * far * near) / (far - near)] as const),
     ...([0, 0, -1, 0] as const),
   );

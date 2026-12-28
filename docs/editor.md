@@ -19,7 +19,7 @@ The rules that hold everywhere in the editor, and where its code is. The rules w
 1. New, Open, Save, undo, redo, Tiles, Strips and 3D, the name of the design and the ⋮ menu are always in sight, and each takes one click.
 2. What else there is depends only on the width of the window. Each step adds something, and what isn't there yet is in the ⋮ menu.
 3. The name of the design has room and never moves. `topBar.spec.ts` measures that, so run it if you add something to the bar.
-4. "Save" is about the design that someone works on. "Download" is about what is made of it: pictures and cutting templates.
+4. "Save" is about the design that someone works on. "Export" is about pictures and models of it, and "Download" about cutting templates.
 
 ### What covers what
 

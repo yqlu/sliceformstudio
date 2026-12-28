@@ -19,11 +19,9 @@ export function StripsColumn() {
       {isPaper ? (
         <PaperSettings settings={view.design.settings} />
       ) : (
-        <>
-          <StripSettings settings={view.design.settings} />
-          <DownloadPicture view={view} />
-        </>
+        <StripSettings settings={view.design.settings} />
       )}
+      <DownloadPicture view={view} />
     </section>
   );
 }

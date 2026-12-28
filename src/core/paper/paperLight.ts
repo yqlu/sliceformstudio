@@ -9,7 +9,7 @@ const LAMP_RAYS = 5;
 const LAMP_WIDTH = (24 / 180) * Math.PI;
 const LAMP_HEIGHT = 0.16;
 /** Light that shines through the paper from its other side. */
-const THROUGH = 0.16;
+export const THROUGH = 0.16;
 /** Of the light on it, paper gives back at most this part, on both sides together. If it was more than all, light would grow with each bounce. */
 export const GIVES = 0.92;
 /** Where the light on the table is worked out, in heights of the paper from a wall: what its foot sees most, and its upper edge */
@@ -51,6 +51,11 @@ export class PaperLight {
   readonly light: Float32Array<ArrayBuffer>;
   /** The same as if nothing was around it, for as long as the right one isn’t there */
   readonly free: Float32Array<ArrayBuffer>;
+  /**
+   * The part of the light that was worked out last which doesn't come from the sky or the lamp, but from other paper and the table.
+   * It changes slowly from place to place, so a picture only has to look for the rest again in each of its px.
+   */
+  readonly indirect: Float32Array<ArrayBuffer>;
   readonly #box: PaperBox;
   readonly #stripCount: number;
   readonly #columns: number;
@@ -70,6 +75,7 @@ export class PaperLight {
     const count = mesh.strip.length;
     this.light = new Float32Array(count * 3);
     this.free = new Float32Array(count);
+    this.indirect = new Float32Array(count * 3);
     [this.#box, this.#stripCount] = [mesh.box, mesh.stripCount];
     this.#columns = columns.count;
     this.#columnStrip = columns.strip;
@@ -232,6 +238,8 @@ export class PaperLight {
     const [sky, sun] = [1 - lamp.share, lamp.share / Math.tan(lamp.up)];
     const first = new Float32Array(columns * ROWS * 3);
     const wallShare = new Float32Array(columns * RAYS * ROWS);
+    /** From the sky and the lamp */
+    const direct = new Float32Array(columns * ROWS);
     /** How much of what each place sees is the table, and how much of what the table beside it sees is paper */
     const [tableShare, hidden] = [new Float32Array(columns * ROWS), new Float32Array(columns)];
     /** What the table gets beside one wall, for each direction from there: close to it, and farther away */
@@ -382,6 +390,7 @@ export class PaperLight {
             fromLamp += ((lampFacing[j] ?? 0) * Math.max(0, free)) / LAMP_RAYS;
           }
           if (isBelow) fromSky = Math.max(0, fromSky - (over.sky[row] ?? 0));
+          direct[c * ROWS + row] = sky * fromSky + sun * fromLamp;
           for (let channel = 0; channel < 3; channel++) {
             first[i + channel] =
               (first[i + channel] ?? 0) +
@@ -443,6 +452,8 @@ export class PaperLight {
         for (let i = 0; i < 3; i++) {
           target[v * 3 + i] =
             gain * ((light[v * 3 + i] ?? 0) + THROUGH * (light[((c ^ 1) * ROWS + row) * 3 + i] ?? 0));
+          const straight = (direct[v] ?? 0) + THROUGH * (direct[(c ^ 1) * ROWS + row] ?? 0);
+          this.indirect[v * 3 + i] = Math.max(0, (target[v * 3 + i] ?? 0) - gain * straight);
         }
       }
     }
@@ -450,8 +461,11 @@ export class PaperLight {
       const [column, row] = [this.#capColumn[cap] ?? 0, this.#capRow[cap] ?? 0];
       for (let k = 0; k < 4; k++) {
         const v = columns * ROWS + cap * 4 + k;
-        for (let i = 0; i < 3; i++)
-          target[v * 3 + i] = row < 0 ? 1 : (target[(column * ROWS + row) * 3 + i] ?? 0);
+        for (let i = 0; i < 3; i++) {
+          const from = (column * ROWS + row) * 3 + i;
+          target[v * 3 + i] = row < 0 ? 1 : (target[from] ?? 0);
+          this.indirect[v * 3 + i] = row < 0 ? 0 : (this.indirect[from] ?? 0);
+        }
       }
     }
   }
@@ -459,9 +473,9 @@ export class PaperLight {
 
 /** How much brighter the sky is on the side of the lamp, for lifted strips. In the paper, walls beside walls show their folds. In the
  * open, all that are turned away from the lamp would look the same. */
-const SKEW = 0.6;
+export const SKEW = 0.6;
 /** Lifted strips are what somebody looks at. So they get a bit more light than they would. */
-const GAIN = 1.25;
+export const GAIN = 1.25;
 /** How far away, in heights of the lift, strips above still keep off light that counts */
 const OVER = 2;
 

@@ -170,12 +170,12 @@ async function zoomIn(editor: EditorPage): Promise<void> {
   }).toPass();
 }
 
-const dialogOf = ({ page }: EditorPage) => page.getByRole('dialog', { name: 'Download picture' });
+const dialogOf = ({ page }: EditorPage) => page.getByRole('dialog', { name: 'Export image' });
 async function openDialog(editor: EditorPage): Promise<Locator> {
-  await editor.button('Download picture').click();
+  await editor.button('Export image').click();
   return dialogOf(editor);
 }
-const saveIn = (dialog: Locator) => dialog.getByRole('button', { name: 'Download', exact: true });
+const saveIn = (dialog: Locator) => dialog.getByRole('button', { name: 'Export', exact: true });
 
 async function save(editor: EditorPage, format: string, part = 'The whole design') {
   const dialog = await openDialog(editor);
@@ -278,7 +278,7 @@ test.describe('pictures of strips', () => {
     await expect(dialog).toContainText('.svg');
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
-    await expect(editor.button('Download picture')).toBeFocused();
+    await expect(editor.button('Export image')).toBeFocused();
 
     await openDialog(editor);
     await expect(dialog.getByRole('radio', { name: 'What is in view' })).toBeChecked();
@@ -295,7 +295,7 @@ test.describe('pictures of strips', () => {
     await expect(name).toHaveValue('-Tom- & Ünal 星');
     await name.fill(' ');
     await name.press('Enter');
-    await expect(dialog).toContainText('Type a name for the picture.');
+    await expect(dialog).toContainText('Type a name for the file.');
     await expect(name).toBeFocused();
     await dialog.getByRole('radio', { name: /^SVG/ }).click();
     // The ending is there already, but someone may type it anyway.
@@ -309,12 +309,12 @@ test.describe('pictures of strips', () => {
 
   test('without strips there is nothing to save', async ({ editor, page }) => {
     await openStrips(editor, 'festival');
-    await expect(editor.button('Download picture')).toBeEnabled();
+    await expect(editor.button('Export image')).toBeEnabled();
     await switchTo(page, 'Tiles');
     await editor.canvas.focus();
     await page.keyboard.press('n');
     await switchTo(page, 'Strips');
-    await expect(editor.button('Download picture')).toBeDisabled();
+    await expect(editor.button('Export image')).toBeDisabled();
   });
 });
 
@@ -351,8 +351,10 @@ test.describe('while a picture is being drawn', () => {
   test.beforeEach(({ page }) =>
     page.addInitScript(() => {
       const { toBlob } = HTMLCanvasElement.prototype;
+      // The test can be quicker than the page.
+      const signal = new Promise((resolve) => window.addEventListener('go on', resolve, { once: true }));
       HTMLCanvasElement.prototype.toBlob = function (...options) {
-        window.addEventListener('go on', () => toBlob.apply(this, options), { once: true });
+        void signal.then(() => toBlob.apply(this, options));
       };
     }),
   );

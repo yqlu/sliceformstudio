@@ -27,24 +27,10 @@ import {
 } from 'three';
 import type { Lamp, Rgb } from '../../../core/paper/paperLight.ts';
 import type { PaperBox, PaperMesh } from '../../../core/paper/paperModel.ts';
+import { FinePicture, type FineScene } from './FinePicture.ts';
+import { LAMP_SPREAD, OUTPUT, PAPER, PLACED, STRIP, TABLE_VERTEX } from './shaders.ts';
 import { colorOf, type Table, tableFragment } from './table.ts';
 import { loadTable, type TablePictures } from './tablePictures.ts';
-
-/** Two texels for each strip: its color and how far it is lifted, then how gray it is. */
-const STRIP = `
-uniform highp sampler2D strips;
-vec4 stripAt(float id, int part) {
-  int i = int(id + 0.5) * 2 + part;
-  return texelFetch(strips, ivec2(i % 256, i / 256), 0);
-}`;
-
-const PLACED = `
-uniform float high;
-uniform float longer;
-in vec2 tip;
-vec3 placed(vec3 p, float lift) {
-  return vec3(p.xy + tip * longer, p.z * high + lift);
-}`;
 
 const PAPER_VERTEX = `
 precision highp float;
@@ -72,54 +58,17 @@ void main() {
   vStrip = strip;
 }`;
 
-const OUTPUT = `
-vec3 shown(vec3 c) {
-  c = clamp(c, 0.0, 1.0);
-  return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
-}
-float hash(vec2 p) {
-  vec3 q = fract(vec3(p.xyx) * 0.1031);
-  q += dot(q, q.yzx + 33.33);
-  return fract((q.x + q.y) * q.z);
-}
-float noise(vec2 p) {
-  vec2 i = floor(p), f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
-}`;
-
 const PAPER_FRAGMENT = `
 precision highp float;
 in vec3 vLight, vColor;
 in vec2 vPaper;
 in float vEdge, vAside;
 flat in float vStrip;
-uniform float core;
-uniform vec3 aside;
 out vec4 result;
 ${OUTPUT}
+${PAPER}
 void main() {
-  // The fibers show from close by only.
-  vec2 at = vPaper + vStrip * 17.0;
-  float size = fwidth(at.x) + fwidth(at.y);
-  float grain = (noise(at * vec2(2.2, 5.0)) + noise(at * vec2(6.0, 9.0)) - 1.0) * 0.09 * (1.0 - smoothstep(0.1, 0.7, size));
-  vec3 paper = mix(vColor, vec3(0.72), core * vEdge);
-  vec3 c = paper * vLight * (1.0 + grain * (1.0 - vEdge));
-  c = mix(c, aside * dot(vLight, vec3(0.3333)) * 1.25, vAside);
-  result = vec4(shown(c), 1.0);
-}`;
-
-const TABLE_VERTEX = `
-precision highp float;
-in vec3 position;
-uniform mat4 view, lens;
-uniform float level, wide;
-uniform vec4 around;
-out vec2 vAt;
-void main() {
-  vec2 middle = (around.xy + around.zw) * 0.5;
-  vAt = middle + position.xy * wide;
-  gl_Position = lens * view * vec4(vAt, level, 1.0);
+  result = vec4(shown(paper(vColor, vLight, vPaper + vStrip * 17.0, vEdge, vAside)), 1.0);
 }`;
 
 /** The table as light from one direction sees it: each part of a wall is where its shadow falls. */
@@ -175,7 +124,6 @@ void main() { result = vec4(texture(map, vUv).rgb * share, 1.0); }`;
 
 const SKY_SAMPLES = 96;
 const LAMP_SAMPLES = 64;
-const LAMP_SPREAD = 0.17;
 /** Directions for each frame, so that no frame takes long while something moves. */
 const PER_FRAME = 20;
 
@@ -247,6 +195,7 @@ export class PaperRenderer {
   #roundRim = 1;
   #done = 0;
   #isStale = false;
+  #bounce: WebGLRenderTarget | null = null;
   #lamp: Lamp = { around: 2, up: 0.9, share: 0.4 };
   #look = new Float32Array(0);
   readonly #loading = new AbortController();
@@ -459,7 +408,7 @@ export class PaperRenderer {
       pictures?.picture.dispose();
       pictures?.bumps.dispose();
     }
-    for (const target of [this.#shadow, this.#front, this.#back]) target.dispose();
+    for (const target of [this.#shadow, this.#front, this.#back, this.#bounce]) target?.dispose();
     this.#uniforms.strips.value?.dispose();
     this.#mesh.geometry.dispose();
     this.#webgl.dispose();
@@ -494,13 +443,10 @@ export class PaperRenderer {
     for (const end = Math.min(all, this.#done + samples); this.#done < end; this.#done++) {
       const isSky = this.#done < SKY_SAMPLES;
       const i = isSky ? this.#done : this.#done - SKY_SAMPLES;
-      // Evenly spread on a disk, which is just how much light counts that comes from above and less from the side
       const n = isSky ? SKY_SAMPLES : LAMP_SAMPLES;
       const [radius, turn] = [Math.sqrt((i + 0.5) / n), i * 2.399963];
-      if (isSky) {
-        const steep = Math.sqrt(1 - radius * radius);
-        this.#uniforms.slope.value.set((radius * Math.cos(turn)) / steep, (radius * Math.sin(turn)) / steep);
-      } else {
+      if (isSky) this.#uniforms.slope.value.set(...skySlope(i, n));
+      else {
         const [a, u] = [
           around + (radius * Math.cos(turn) * LAMP_SPREAD) / Math.cos(up),
           up + radius * Math.sin(turn) * LAMP_SPREAD,
@@ -555,8 +501,61 @@ export class PaperRenderer {
 
   render(): void {
     this.#light(PER_FRAME);
+    this.#drawInto(null);
+  }
+
+  /** The same, as px from the lowest row up. For parts of a picture, which can be larger than the canvas. */
+  pixels(width: number, height: number): Uint8Array {
+    if (!this.isSettled) this.finishShadows();
+    const target = new WebGLRenderTarget(width, height, { samples: 4 });
+    this.#drawInto(target);
+    const values = new Uint8Array(width * height * 4);
+    this.#webgl.readRenderTargetPixels(target, 0, 0, width, height, values);
+    target.dispose();
+    return values;
+  }
+
+  /** For a picture that may take seconds. `indirect` is that of PaperLight. Whoever asks for it also destroys it. */
+  fine(
+    indirect: Float32Array<ArrayBuffer>,
+    scene: Pick<FineScene, 'casters' | 'box' | 'top' | 'thickness'>,
+  ): FinePicture {
+    if (!this.isSettled) this.finishShadows();
+    this.#mesh.geometry.setAttribute('indirect', new BufferAttribute(indirect, 3));
+    return new FinePicture({
+      ...scene,
+      ...{ webgl: this.#webgl, camera: this.#camera, uniforms: this.#uniforms, lamp: this.#lamp },
+      ...{ geometry: this.#mesh.geometry, table: this.#tableMesh.geometry, bounce: this.#givenToTable() },
+    });
+  }
+
+  /** The light that the table has from the paper alone, for the same place as its shade */
+  #givenToTable(): Texture {
     const renderer = this.#webgl;
-    renderer.setRenderTarget(null);
+    this.#bounce ??= this.#back.clone();
+    const target = this.#bounce;
+    target.setSize(this.#shadow.width, this.#shadow.height);
+    renderer.setRenderTarget(target);
+    renderer.setClearColor(0x000000, 1);
+    renderer.clear();
+    this.#uniforms.gives.value = 1;
+    const samples = 256;
+    for (let i = 0; i < samples; i++) {
+      this.#uniforms.slope.value.set(...skySlope(i, samples));
+      renderer.setRenderTarget(this.#shadow);
+      renderer.clear();
+      renderer.render(this.#shadowScene, this.#camera);
+      renderer.setRenderTarget(target);
+      this.#copyUniforms.map.value = this.#shadow.texture;
+      this.#copyUniforms.share.value = 1 / samples;
+      renderer.render(this.#copyScene, this.#camera);
+    }
+    return target.texture;
+  }
+
+  #drawInto(target: WebGLRenderTarget | null): void {
+    const renderer = this.#webgl;
+    renderer.setRenderTarget(target);
     const { x, y, z } = this.#uniforms.backdrop.value;
     renderer.setClearColor(0x000000, 1);
     const shown = (c: number) => (c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055);
@@ -564,4 +563,11 @@ export class PaperRenderer {
     renderer.clear();
     renderer.render(this.#scene, this.#camera);
   }
+}
+
+/** One of `n` directions to the sky. Evenly spread on a disk, which is just how much light counts that comes from above and less from the side. */
+function skySlope(i: number, n: number): readonly [number, number] {
+  const [radius, turn] = [Math.sqrt((i + 0.5) / n), i * 2.399963];
+  const steep = Math.sqrt(1 - radius * radius);
+  return [(radius * Math.cos(turn)) / steep, (radius * Math.sin(turn)) / steep];
 }

@@ -110,3 +110,15 @@ test('strips of new paper aren’t lifted because others with these numbers were
   vi.runAllTimers();
   expect(kinds()).toEqual(['paper 2', 'light 2']);
 });
+
+test('a picture gets the indirect light of what can be seen, once that is worked out', () => {
+  order(buildOf(1), { kind: 'indirect' });
+  vi.runAllTimers();
+  expect(kinds()).toEqual(['paper 1', 'light 1', 'indirect 1']);
+  order(lift('a', 0), { kind: 'indirect' });
+  vi.runAllTimers();
+  expect(kinds().slice(3)).toEqual(['aloft 1', 'indirect 1']);
+  const [plain, lifted] = delivered.flatMap((one) => (one.kind === 'indirect' ? [one.light] : []));
+  expect(lifted).toHaveLength(plain?.length ?? 0);
+  expect(lifted).not.toEqual(plain);
+});

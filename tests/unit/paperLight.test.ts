@@ -215,6 +215,25 @@ describe('the light once a strip is lifted', () => {
   });
 });
 
+// A picture works out what comes straight from the sky and the lamp by itself, and adds this.
+test('the indirect part is all that depends on the colors of paper and table', () => {
+  const strips = [wallAt(0), wallAt(12), wallAt(24)];
+  const directIn = (color: Rgb, isLifted: boolean): number[] => {
+    const light = new PaperLight(modelOf(strips));
+    const shine: Shine = { height: HEIGHT, lamp: LAMP, colors: strips.map(() => color), table: color };
+    light.shine(shine);
+    const all = isLifted ? light.shineAloft(shine, new Set([1]), color) : light.light;
+    return [...all].map((value, i) => value - (light.indirect[i] ?? Number.NaN));
+  };
+  for (const isLifted of [false, true]) {
+    const [bright, dark] = [directIn(WHITE, isLifted), directIn(BLACK, isLifted)];
+    expect(Math.max(...bright.map((value, i) => Math.abs(value - (dark[i] ?? Number.NaN))))).toBeLessThan(
+      1e-5,
+    );
+    expect(Math.max(...dark)).toBeGreaterThan(0.5);
+  }
+});
+
 test('no paper is black, glaring or without light, whatever the design is and whatever is lifted', async () => {
   const expectSound = (all: Float32Array) => {
     let [least, most] = [Infinity, -Infinity];

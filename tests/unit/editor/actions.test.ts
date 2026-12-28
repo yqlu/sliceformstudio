@@ -135,7 +135,10 @@ describe('while 3D is shown', () => {
   afterEach(() => setShownPaper(null));
 
   test('the keys of the view are for its camera', () => {
-    const paper = { zoomBy: vi.fn(), fit: vi.fn(), turnBy: vi.fn() };
+    const paper = {
+      ...{ zoomBy: vi.fn(), fit: vi.fn(), turnBy: vi.fn() },
+      ...{ pictureSize: vi.fn(), preview: vi.fn(), picture: vi.fn(), solids: vi.fn() },
+    };
     setShownPaper(paper);
     for (const action of [zoomIn, zoomOut, zoomToFit]) action.run();
     expect(paper.zoomBy.mock.calls.map(([factor]) => factor > 1)).toEqual([true, false]);

@@ -21,11 +21,11 @@ async function choose({ page }: EditorPage, name: Choice): Promise<void> {
 }
 async function saved(editor: EditorPage, format: RegExp): Promise<Buffer> {
   const { page } = editor;
-  await editor.button('Download picture').click();
-  const dialog = page.getByRole('dialog', { name: 'Download picture' });
+  await editor.button('Export image').click();
+  const dialog = page.getByRole('dialog', { name: 'Export image' });
   await dialog.getByRole('radio', { name: format }).click();
   const { bytes } = await pictureBy(page, () =>
-    dialog.getByRole('button', { name: 'Download', exact: true }).click(),
+    dialog.getByRole('button', { name: 'Export', exact: true }).click(),
   );
   return bytes;
 }

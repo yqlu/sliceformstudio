@@ -21,7 +21,9 @@ export type Order =
       readonly lifted: Lifted | null;
       /** Its light is still there from before. */
       readonly isThere: boolean;
-    };
+    }
+  /** For a picture: the indirect part of the light that can be seen now. See PaperLight. */
+  | { readonly kind: 'indirect' };
 
 export interface Lifted {
   /** Names it in deliveries */
@@ -52,14 +54,15 @@ export type Delivery =
       readonly id: number;
       readonly key: string;
       readonly light: Float32Array<ArrayBuffer>;
-    };
+    }
+  | { readonly kind: 'indirect'; readonly id: number; readonly light: Float32Array<ArrayBuffer> };
 
 let light: PaperLight | null = null;
 let build: Extract<Order, { readonly kind: 'build' }> | null = null;
 let shining: (Shining & { readonly id: number }) | null = null;
 let lifted: Lifted | null = null;
 /** What is left to do. A new order takes the place of what hasn't begun. */
-const missing = { paper: false, light: false, aloft: false };
+const missing = { paper: false, light: false, aloft: false, indirect: false };
 
 const send = (delivery: Delivery, buffers: readonly ArrayBuffer[]): void =>
   self.postMessage(delivery, { transfer: [...buffers] });
@@ -89,13 +92,21 @@ function work(): void {
   } else if (light && missing.aloft) {
     missing.aloft = false;
     if (!lifted) return;
-    const { key, others, unpainted } = lifted;
-    const up = new Set(lifted.strips);
-    const shown = colors.map((color, i) => (unpainted.strips.includes(i) ? unpainted.color : color));
-    const aloft = light.shineAloft({ height, lamp, colors: shown, table }, up, others);
-    send({ kind: 'aloft', id, key, light: aloft }, [aloft.buffer]);
+    const aloft = shineAloft(light, { height, lamp, colors, table }, lifted);
+    send({ kind: 'aloft', id, key: lifted.key, light: aloft }, [aloft.buffer]);
+  } else if (light && missing.indirect) {
+    missing.indirect = false;
+    if (lifted) shineAloft(light, { height, lamp, colors, table }, lifted);
+    else light.shine({ height, lamp, colors, table });
+    const indirect = light.indirect.slice();
+    send({ kind: 'indirect', id, light: indirect }, [indirect.buffer]);
   }
-  if (missing.light || missing.aloft) schedule(true);
+  if (missing.light || missing.aloft || missing.indirect) schedule(true);
+}
+
+function shineAloft(on: PaperLight, shine: Shine, { strips, others, unpainted }: Lifted) {
+  const colors = shine.colors.map((color, i) => (unpainted.strips.includes(i) ? unpainted.color : color));
+  return on.shineAloft({ ...shine, colors }, new Set(strips), others);
 }
 
 /** ms. While a slider moves, the light in the paper follows it, and that for lifted strips only comes once it rests. */
@@ -108,7 +119,8 @@ function schedule(isAfterLight = false): void {
 }
 
 self.onmessage = ({ data }: MessageEvent<Order>) => {
-  if (data.kind === 'lift') {
+  if (data.kind === 'indirect') missing.indirect = true;
+  else if (data.kind === 'lift') {
     lifted = data.lifted;
     missing.aloft = lifted !== null && !data.isThere;
   } else {

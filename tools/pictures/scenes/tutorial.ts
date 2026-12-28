@@ -141,7 +141,7 @@ export const SCENES: readonly Scene[] = [
     window: STRIPS,
     before: async (editor) => {
       await toColors(editor);
-      await editor.button('Download picture').click();
+      await editor.button('Export image').click();
     },
     part: dialogOf,
   },

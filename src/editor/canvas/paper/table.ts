@@ -43,7 +43,7 @@ export function shineOf(table: Table): Rgb {
 }
 
 /** What a place on the table looks like: its color, and which way it faces. Needs noise(). */
-const SURFACE = `
+export const SURFACE = `
 uniform sampler2D picture, bumps;
 uniform vec3 plain;
 uniform float brightness, pictured;
@@ -61,7 +61,7 @@ vec3 surface(vec2 p, float size, out vec3 facing) {
 }`;
 
 /** The room and a sheen of the lamp in it. It is so rough that nothing else is left of what it reflects. */
-const SHEEN = `
+export const SHEEN = `
 uniform float spread;
 const float ROUGH = 0.36;
 /** The part of the light that it reflects. Seen from the side, that is more. */

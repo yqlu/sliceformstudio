@@ -1,6 +1,35 @@
 import { useStore } from 'zustand/react';
 import { createStore } from 'zustand/vanilla';
 
+/** All of the design, or what is on the screen. In 3D, both are seen from where the camera is. */
+export type PictureShows = 'all' | 'view';
+
+/** px */
+export interface PictureSize {
+  readonly width: number;
+  readonly height: number;
+}
+
+/** A strip as it stands or floats in 3D right now, with the color that it has there */
+export interface ShownSolid {
+  readonly name: string;
+  /** Its color is how much of the light it gives back, from 0 to 1. */
+  readonly material: { readonly name: string; readonly color: readonly [number, number, number] };
+  /** In px of the design. x goes to the right, y to the top, and z up from the table. */
+  readonly solid: {
+    readonly corners: readonly (readonly [number, number, number])[];
+    readonly faces: readonly (readonly number[])[];
+  };
+}
+
+/** For whoever waits for a picture */
+export interface PictureWatch {
+  /** Once this is aborted, it isn't drawn any further, and is null. */
+  readonly signal: AbortSignal;
+  /** From 0 to 1 */
+  readonly onProgress: (share: number) => void;
+}
+
 /** The camera of the 3D view. */
 export interface ShownPaper {
   readonly zoomBy: (factor: number) => void;
@@ -8,6 +37,14 @@ export interface ShownPaper {
   readonly fit: () => void;
   /** px on the screen, as if someone dragged it that far. */
   readonly turnBy: (x: number, y: number) => void;
+  /** In any unit. For the proportions of a picture. */
+  readonly pictureSize: (shows: PictureShows) => PictureSize;
+  /** A PNG that looks like the canvas. null if it is more than the browser can do. */
+  readonly preview: (shows: PictureShows, size: PictureSize) => Promise<Blob | null>;
+  /** The same with softer edges and shade, and with the paper reflected in the table. That can take seconds. */
+  readonly picture: (shows: PictureShows, size: PictureSize, watch: PictureWatch) => Promise<Blob | null>;
+  /** All strips, wherever the camera is */
+  readonly solids: () => readonly ShownSolid[];
 }
 
 interface State {

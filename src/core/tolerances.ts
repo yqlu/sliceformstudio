@@ -114,6 +114,12 @@ export const LEAST_BEHIND_SLIT = 4;
  */
 export const TOUCHING = 0.01;
 
+/** px. As paper, a strip has one bend or slit where the places of two parts are nearer to each other than this. Real ones never are. */
+export const SAME_NODE = 0.05;
+
+/** px. Bends and slits of paper share their corners if they are nearer to each other than this, or a face between them would have no area. */
+export const SAME_CORNER = 0.01;
+
 /**
  * px², twice the area between two rays. Rays with less between them are one line, so a strand gets no corner there. While a
  * control point is dragged, anything can be between them. The legacy app used the same, and saved designs have to keep their looks.

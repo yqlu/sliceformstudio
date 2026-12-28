@@ -1,4 +1,4 @@
-import type { LaunchOptions, Locator } from '@playwright/test';
+import type { LaunchOptions, Locator, Page } from '@playwright/test';
 import type { EditorPage, Place } from './editorPage.ts';
 import { type Picture, readPicture, shareOf } from './pictures.ts';
 import { colorsOf } from './strips.ts';
@@ -12,6 +12,10 @@ export const test = base.extend<object, { launchOptions: LaunchOptions }>({
     async ({ browserName }, use) => use(browserName === 'chromium' ? { args: ['--enable-gpu'] } : {}),
     { scope: 'worker' },
   ],
+  page: async ({ page }, use) => {
+    await watchPaper(page);
+    await use(page);
+  },
 });
 
 /** The strips in 3D. */
@@ -28,6 +32,56 @@ export async function openPaper(editor: EditorPage, name: string): Promise<void>
   await editor.page.getByRole('status').waitFor({ state: 'detached' });
 }
 
+/**
+ * The picture of the table comes from the site, and the graphics card works out the shade before anything of it can be seen. So 3D can
+ * stand still and not be done. This listens to what the page loads and draws.
+ */
+async function watchPaper(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const missing = { pictures: 0 };
+    const load = window.fetch;
+    window.fetch = async (...all) => {
+      const answer = load(...all);
+      if (!String(all[0]).includes('.avif')) return answer;
+      missing.pictures++;
+      // If it is there, it still has to be unpacked.
+      const isDone = () => missing.pictures--;
+      answer.then((there) => (there.ok ? undefined : isDone()), isDone);
+      return answer;
+    };
+    const unpack = window.createImageBitmap;
+    Object.assign(window, {
+      createImageBitmap: async (...all: Parameters<typeof createImageBitmap>) => {
+        const px = await unpack(...all);
+        missing.pictures--;
+        return px;
+      },
+    });
+    let drawn = 0;
+    for (const name of ['drawElements', 'drawArrays'] as const) {
+      const own = WebGL2RenderingContext.prototype[name];
+      Object.defineProperty(WebGL2RenderingContext.prototype, name, {
+        value(this: WebGL2RenderingContext, ...all: unknown[]) {
+          drawn++;
+          Reflect.apply(own, this, all);
+        },
+      });
+    }
+    Object.assign(window, { paperNow: () => ({ isLit: missing.pictures === 0, drawn }) });
+  });
+}
+interface PaperNow {
+  readonly isLit: boolean;
+  /** How often something was drawn since the page was opened. */
+  readonly drawn: number;
+}
+export const paperNow = ({ page }: EditorPage): Promise<PaperNow> =>
+  page.evaluate(() => {
+    const ask: unknown = Reflect.get(window, 'paperNow');
+    if (typeof ask !== 'function') throw new Error('Take `test` from here');
+    return ask();
+  });
+
 const shot = (editor: EditorPage): Promise<Buffer> =>
   // Without the bars and texts that lie on it.
   paperOn(editor).screenshot({
@@ -36,12 +90,12 @@ const shot = (editor: EditorPage): Promise<Buffer> =>
 
 /** What 3D shows, once it stands still. */
 export async function paperPicture(editor: EditorPage): Promise<Picture> {
-  let last = await shot(editor);
+  let [before, last] = [await paperNow(editor), await shot(editor)];
   await expect(async () => {
-    const next = await shot(editor);
-    const isSame = next.equals(last);
-    last = next;
-    expect(isSame).toBe(true);
+    const [now, next] = [await paperNow(editor), await shot(editor)];
+    const isDone = before.isLit && now.isLit && before.drawn === now.drawn && next.equals(last);
+    [before, last] = [now, next];
+    expect(isDone).toBe(true);
   }).toPass({ intervals: [50], timeout: 15_000 });
   return readPicture(last);
 }

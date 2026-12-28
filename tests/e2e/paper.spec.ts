@@ -1,16 +1,17 @@
 import { ColorList } from './support/colorList.ts';
-import type { EditorPage } from './support/editorPage.ts';
+import type { EditorPage, Place } from './support/editorPage.ts';
 import {
   changeIn,
   middleOf,
   openPaper,
+  paperNow,
   paperOn,
   paperPicture,
   spotIn,
   test,
   waitForPaper,
 } from './support/paper.ts';
-import { type Picture, readPicture } from './support/pictures.ts';
+import { difference, type Picture, readPicture, shareOf } from './support/pictures.ts';
 import { arrivalOf, leaveOut } from './support/scripts.ts';
 import { chooseBrush, colorOf, colorsOf, openStrips, stripsOf, switchTo } from './support/strips.ts';
 import { expect } from './support/test.ts';
@@ -174,6 +175,97 @@ test.describe('to look at it from all sides', () => {
   });
 });
 
+test.describe('light and shade', () => {
+  const lightness = ({ at }: Picture, x: number, y: number) =>
+    at(x, y).reduce((sum, part) => sum + part, 0) / 3;
+
+  test('the paper has its shade on the table, and all of it follows the appearance', async ({
+    editor,
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: 'light' });
+    await openPaper(editor, 'festival_colored');
+    const light = await paperPicture(editor);
+    // Near a corner of the canvas there is only the table.
+    expect(lightness(light, 20, 20)).toBeGreaterThan(200);
+    // Darker than the table, and with far less color than all paper of this design.
+    const table = lightness(light, 20, 20);
+    const isShade = (color: readonly number[]) =>
+      Math.max(...color) - Math.min(...color) < 60 && Math.max(...color) < table - 15;
+    expect(shareOf(light, isShade)).toBeGreaterThan(0.02);
+
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await expect.poll(async () => lightness(await paperPicture(editor), 20, 20)).toBeLessThan(60);
+    expect(spotIn(await paperPicture(editor), RED).share).toBeGreaterThan(0.005);
+  });
+
+  test('the table is marble, and iron in dark mode, or plain if its pictures can’t be loaded', async ({
+    editor,
+    page,
+  }) => {
+    const both = async () => {
+      await page.emulateMedia({ colorScheme: 'light' });
+      await openPaper(editor, 'festival_colored');
+      const light = await paperPicture(editor);
+      await page.emulateMedia({ colorScheme: 'dark' });
+      await expect.poll(async () => lightness(await paperPicture(editor), 20, 20)).toBeLessThan(60);
+      return { light, dark: await paperPicture(editor) };
+    };
+    const there = await both();
+    await page.route('**/*.avif', (route) => route.abort());
+    const plain = await both();
+    for (const mode of ['light', 'dark'] as const) {
+      // Both are calm. So this counts px that differ by a bit, all over the table.
+      const isOther = (color: readonly number[], { x, y }: Place) =>
+        color.some((part, i) => Math.abs(part - (plain[mode].at(x, y)[i] ?? 0)) > 1);
+      expect(shareOf(there[mode], isOther)).toBeGreaterThan(0.2);
+      // The paper looks the same on it.
+      expect(spotIn(plain[mode], RED).share / spotIn(there[mode], RED).share).toBeCloseTo(1, 1);
+    }
+    // The browser complains about pictures that don't arrive.
+    editor.complaints.length = 0;
+  });
+
+  test.describe('in a high contrast mode', () => {
+    test.skip(
+      ({ browserName }) => browserName !== 'chromium',
+      'Only Chromium can pretend to be in that mode',
+    );
+    test.use({ forcedColors: 'active', colorScheme: 'dark' });
+
+    test('are as they always are, because they are the picture and not the app', async ({ editor, page }) => {
+      await openPaper(editor, 'festival_colored');
+      const forced = await paperPicture(editor);
+      await page.emulateMedia({ forcedColors: 'none' });
+      await page.reload();
+      await waitForPaper(editor);
+      expectSame(await paperPicture(editor), forced);
+    });
+  });
+
+  test('nothing is drawn while nobody does anything', async ({ editor, page }) => {
+    const drawn = async () => (await paperNow(editor)).drawn;
+    const expectRest = async () => {
+      await paperPicture(editor);
+      const before = await drawn();
+      await page.waitForTimeout(600);
+      expect(await drawn()).toBe(before);
+    };
+    await openPaper(editor, 'festival_colored');
+    await expectRest();
+    expect(await drawn()).toBeGreaterThan(0);
+    // The heights of lifted paper once never got to where they should be, because of rounding.
+    await new ColorList(editor).brush('Red').click();
+    await expectRest();
+    // Nor in another mode, where the canvas is hidden.
+    await switchTo(page, 'Strips');
+    await expect(paperOn(editor)).toBeHidden();
+    const before = await drawn();
+    await page.waitForTimeout(600);
+    expect(await drawn()).toBe(before);
+  });
+});
+
 test.describe('the settings beside it', () => {
   const slider = (editor: EditorPage, name: string) => colorsOf(editor).getByRole('slider', { name });
   const field = (editor: EditorPage, name: string) => colorsOf(editor).getByRole('textbox', { name });
@@ -229,9 +321,14 @@ test.describe('the settings beside it', () => {
     await expect(field(editor, 'Extension')).toHaveValue('80');
     await page.clock.runFor(60);
     const stretched = await paperPicture(editor);
-    expectMoved(stretched, before);
     await page.clock.runFor(500);
-    expect(changeIn(await paperPicture(editor), stretched)).toBeLessThan(0.01);
+    // Then only the light and shade of the ends are new.
+    const [atOnce, later] = [
+      difference(stretched, before),
+      difference(await paperPicture(editor), stretched),
+    ];
+    expect(atOnce).toBeGreaterThan(0.01);
+    expect(later).toBeLessThan(atOnce / 2.5);
   });
 });
 

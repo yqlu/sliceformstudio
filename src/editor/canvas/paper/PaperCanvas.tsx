@@ -25,7 +25,7 @@ export function PaperCanvas() {
 }
 
 const CANVAS =
-  'absolute inset-0 size-full cursor-grab touch-none bg-canvas text-strip-pointed active:cursor-grabbing';
+  'absolute inset-0 size-full cursor-grab touch-none bg-canvas text-strip-pointed forced-color-adjust-none active:cursor-grabbing';
 
 /** `view` is null while it can’t be seen. */
 function Stage({ view }: { readonly view: StripView | null }) {

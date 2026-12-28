@@ -59,7 +59,7 @@ test('a click lifts a color, another one lifts that instead, and a second one or
   const list = new ColorList(editor);
   await openPaper(editor, 'festival_colored');
   await list.moveAway();
-  const [red, yellow] = [await spotOf(editor, HUES.Red), await spotOf(editor, HUES.Yellow)];
+  const [red, purple] = [await spotOf(editor, HUES.Red), await spotOf(editor, HUES.Purple)];
 
   await list.brush('Red').click();
   await expect(list.brush('Red')).toHaveAttribute('aria-pressed', 'true');
@@ -68,19 +68,19 @@ test('a click lifts a color, another one lifts that instead, and a second one or
   expect((await spotOf(editor, HUES.Red)).y).toBeLessThan(red.y - LIFTED);
 
   // What is pointed at has its color too, but stays where it is.
-  await list.brush('Yellow').hover();
-  expect(await colorful(editor)).toEqual(['Red', 'Yellow']);
-  await list.brush('Yellow').click();
+  await list.brush('Purple').hover();
+  expect(await colorful(editor)).toEqual(['Red', 'Purple']);
+  await list.brush('Purple').click();
   await list.moveAway();
-  expect(await colorful(editor)).toEqual(['Yellow']);
-  expect((await spotOf(editor, HUES.Yellow)).y).toBeLessThan(yellow.y - LIFTED);
+  expect(await colorful(editor)).toEqual(['Purple']);
+  expect((await spotOf(editor, HUES.Purple)).y).toBeLessThan(purple.y - LIFTED);
   await expect(list.brush('Red')).toHaveAttribute('aria-pressed', 'false');
 
-  await list.brush('Yellow').click();
-  await expect(list.brush('Yellow')).toHaveAttribute('aria-pressed', 'false');
+  await list.brush('Purple').click();
+  await expect(list.brush('Purple')).toHaveAttribute('aria-pressed', 'false');
   await list.moveAway();
   expect(await colorful(editor)).toEqual(ALL);
-  expect(Math.abs((await spotOf(editor, HUES.Yellow)).y - yellow.y)).toBeLessThan(1);
+  expect(Math.abs((await spotOf(editor, HUES.Purple)).y - purple.y)).toBeLessThan(1);
 
   await list.brush('Red').click();
   await page.keyboard.press('Escape');

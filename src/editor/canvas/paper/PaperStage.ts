@@ -1,7 +1,9 @@
+import type { HexColor } from '../../../core/brand.ts';
 import { EDGE_UNIT } from '../../../core/geometry/numeric.ts';
 import { type Lamp, PaperLight, type Rgb } from '../../../core/paper/paperLight.ts';
 import { type PaperBox, PaperModel } from '../../../core/paper/paperModel.ts';
 import { type PaperStrip, paperHeight, paperOf } from '../../../core/paper/paperStrips.ts';
+import { liftFor } from '../../../core/paper/shape.ts';
 import type { ShownPaper } from '../../tracing/shownPaper.ts';
 import { type StripKey, type StripView, stripKey } from '../../tracing/stripView.ts';
 import { UNPAINTED } from '../../tracing/swatches.ts';
@@ -28,6 +30,12 @@ const rgbIn = (style: string): Rgb => {
   );
   return [red, green, blue];
 };
+/** Paper never gives back all of the light. */
+const tame = ([red, green, blue]: Rgb): Rgb => [
+  Math.min(0.88, red),
+  Math.min(0.88, green),
+  Math.min(0.88, blue),
+];
 
 /** As strip view and its list call it */
 interface KeyedStrip extends PaperStrip {
@@ -42,6 +50,12 @@ const isSamePaper = (one: StripView, other: StripView): boolean =>
 function isOnlyLonger({ design: one }: StripView, { design: other }: StripView): boolean {
   const isSame = one.palette === other.palette && one.groups === other.groups && one.links === other.links;
   return isSame && one.settings.extension > 0 && other.settings.extension > 0;
+}
+
+/** Strips that something beside the canvas is about, and a color that someone tries out for them. */
+export interface PointedOut {
+  readonly strips: readonly StripKey[];
+  readonly as?: HexColor | null;
 }
 
 /** Once is enough to see that this is the design from the flat view. After that, it would only keep people waiting. */
@@ -66,6 +80,15 @@ export class PaperStage implements ShownPaper {
   #box: PaperBox | null = null;
   #flat: Viewport | null = null;
   #table: Rgb = [1, 1, 1];
+  /** A blue of the app, for strips without paint while something is about them: next to others of the same gray, nobody would see them. */
+  #accent: Rgb = [0, 0, 1];
+  #lifted: ReadonlySet<StripKey> = new Set();
+  /** Whether strips take time to get to their height */
+  #isGliding = true;
+  #pointedOut: PointedOut | null = null;
+  /** Not Float32Array: a height that is rounded never gets to where it should be, and the canvas is drawn forever. */
+  #lifts = new Float64Array(0);
+  #asides = new Float64Array(0);
   #isShown = false;
   #frame = 0;
 
@@ -73,6 +96,9 @@ export class PaperStage implements ShownPaper {
     this.#canvas = canvas;
     this.#renderer = new PaperRenderer(canvas);
     this.#renderer.setCore(0.08);
+    // Strips that something isn't about look like paper without paint. In dark mode, too: the darker gray of the flat view gets even
+    // darker in the light here, and can hardly be told from the table.
+    this.#renderer.setAside(rgbOf(UNPAINTED));
     this.#resizing = new ResizeObserver(() => this.#resize());
     this.#resizing.observe(canvas);
     this.#listen();
@@ -87,7 +113,7 @@ export class PaperStage implements ShownPaper {
     this.#renderer.destroy();
   }
 
-  /** Makes only what is missing. With other colors, a new height or another strip width, no paper has to be made. */
+  /** Makes only what is missing. With other colors, a new height or another strip width, that is nothing. */
   #take(view: StripView): void {
     this.#view = view;
     const height = paperHeight(view.design.settings);
@@ -101,7 +127,7 @@ export class PaperStage implements ShownPaper {
         this.#timer = window.setTimeout(() => this.#build(view), PAUSE);
       } else this.#build(view);
     }
-    this.#paint();
+    this.#wake();
   }
 
   /** Puts paper on the table, in the place of what was there. */
@@ -110,11 +136,15 @@ export class PaperStage implements ShownPaper {
     const model = new PaperModel(paper, THICKNESS, view.design.settings.extension * EDGE_UNIT);
     this.#light = new PaperLight(model);
     this.#light.glance(LAMP, this.#table);
+    const before = new Map(this.#paper?.map(({ key }, i) => [key, i]));
+    const kept = (values: Float64Array) =>
+      Float64Array.from(paper, ({ key }) => values[before.get(key) ?? -1] ?? 0);
+    [this.#lifts, this.#asides] = [kept(this.#lifts), kept(this.#asides)];
     [this.#paper, this.#seen, this.#box] = [paper, view, model.mesh.box];
     this.#renderer.setMesh(model.mesh, this.#light.free);
     this.#fitHeight();
     this.#fitLength();
-    this.#paint();
+    this.#wake();
   }
 
   /** The same for longer ends, compared with the paper that can be seen. */
@@ -144,6 +174,7 @@ export class PaperStage implements ShownPaper {
     this.#isShown = false;
     this.#canvas.style.visibility = 'hidden';
     this.#pointers.clear();
+    this.#wake();
   }
 
   get #isVisible(): boolean {
@@ -151,6 +182,7 @@ export class PaperStage implements ShownPaper {
   }
 
   #appear(): void {
+    this.#lift(true);
     this.#canvas.style.visibility = '';
     if (!hasFlown) {
       hasFlown = true;
@@ -160,9 +192,24 @@ export class PaperStage implements ShownPaper {
     this.#drawNow();
   }
 
+  /** These stand out of the others until the next call. */
+  lift(strips: readonly StripKey[]): void {
+    this.#lifted = new Set(strips);
+    this.#isGliding = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.#wake();
+  }
+
+  /** All others are gray for now, but nothing moves. */
+  pointOut(pointedOut: PointedOut | null): void {
+    this.#pointedOut = pointedOut;
+    this.#wake();
+  }
+
   /** After the mode has changed between light and dark, too. */
   readColors(): void {
-    this.#table = rgbIn(getComputedStyle(this.#canvas).backgroundColor);
+    const { backgroundColor, color } = getComputedStyle(this.#canvas);
+    this.#accent = tame(rgbIn(color));
+    this.#table = rgbIn(backgroundColor);
     this.#renderer.setTable(this.#table);
     if (this.#light) {
       // Paper beside a white table is brighter than beside a dark one.
@@ -186,12 +233,60 @@ export class PaperStage implements ShownPaper {
     this.#wake();
   }
 
-  #paint(): void {
-    const colors = new Map(this.#view?.strips.map(({ key, color }) => [key, color]));
-    this.#paper?.forEach(({ key }, i) => {
-      this.#renderer.setStrip(i, rgbOf(colors.get(key) ?? UNPAINTED));
+  /** How far lifted strips are above the table in the end. If all are, nothing would be left to lift them out of. */
+  #liftNow(): number {
+    const box = this.#box;
+    const isAll = this.#lifted.size === this.#paper?.length;
+    return isAll || !box ? 0 : liftFor(this.#height, box.right - box.left);
+  }
+
+  /** What the strips look like, without the gray of those that nothing is about */
+  #colors(): readonly Rgb[] {
+    const all = this.#paper ?? [];
+    const colorful = this.#colorful();
+    return this.#paintOf(all).map((paint, i) => {
+      if (paint) return rgbOf(paint);
+      return colorful.has(all[i]?.key ?? '') ? this.#accent : rgbOf(UNPAINTED);
     });
-    this.#wake();
+  }
+  #paintOf(all: readonly KeyedStrip[]): readonly (HexColor | null)[] {
+    const colors = new Map(this.#view?.strips.map(({ key, color }) => [key, color]));
+    const { strips = [], as } = this.#pointedOut ?? {};
+    return all.map(({ key }) => (as !== undefined && strips.includes(key) ? as : (colors.get(key) ?? null)));
+  }
+
+  /** Moves everything a bit toward where it should be. Returns whether something isn't there yet. */
+  #lift(isAtOnce: boolean): boolean {
+    const all = this.#paper ?? [];
+    const lifted = this.#lifted;
+    const height = this.#height;
+    const up = this.#liftNow();
+    const colorful = this.#colorful();
+    const others = colorful.size === 0 ? 0 : 1;
+    const colors = this.#colors();
+    let isMoving = false;
+    const close = (from: number, to: number, end: number) =>
+      isAtOnce || Math.abs(to - from) < end ? to : from + (to - from) * 0.2;
+    all.forEach(({ key }, i) => {
+      const [lift, aside] = [this.#lifts[i] ?? 0, this.#asides[i] ?? 0];
+      const target = lifted.has(key) ? up : 0;
+      const [nextLift, nextAside] = [
+        this.#isGliding ? close(lift, target, height * 0.004) : target,
+        close(aside, colorful.has(key) ? 0 : others, 0.01),
+      ];
+      if (nextLift !== lift || nextAside !== aside) isMoving = true;
+      this.#lifts[i] = nextLift;
+      this.#asides[i] = nextAside;
+      this.#renderer.setStrip(i, colors[i] ?? [1, 1, 1], nextLift, nextAside);
+    });
+    return isMoving;
+  }
+
+  /** Which strips keep their colors while all others are gray. None if all do. What is lifted does, unless a part of it is pointed out. */
+  #colorful(): ReadonlySet<StripKey> {
+    const pointed = this.#pointedOut?.strips ?? [];
+    const isWithin = pointed.length > 0 && pointed.every((key) => this.#lifted.has(key));
+    return isWithin ? new Set(pointed) : new Set([...this.#lifted, ...pointed]);
   }
 
   /** Before the browser paints, so that nobody sees an empty canvas. */
@@ -209,10 +304,12 @@ export class PaperStage implements ShownPaper {
     this.#frame = 0;
     if (!this.#paper) return;
     const isFlying = this.#camera.step(now);
+    // Nobody has to see how it gets there while it is hidden.
+    const isLifting = this.#lift(!this.#isVisible);
     const { view, lens } = this.#camera.matrices;
     this.#renderer.setCamera(view, lens);
     this.#renderer.render();
-    if (isFlying) this.#wake();
+    if (isFlying || isLifting) this.#wake();
   }
 
   #resize(): void {

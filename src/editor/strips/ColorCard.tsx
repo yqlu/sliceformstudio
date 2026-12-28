@@ -3,6 +3,7 @@ import { Fragment, memo, useEffect, useRef } from 'react';
 import type { HexColor } from '../../core/brand.ts';
 import type { StripSettings } from '../../core/model/design.ts';
 import { editorStore } from '../store/editorStore.ts';
+import { liftColor } from '../tracing/paperPick.ts';
 import type { ColorOfStrips, StripKey } from '../tracing/stripView.ts';
 import { colorName } from '../tracing/swatches.ts';
 import { IconButton } from '../ui/icon-button.tsx';
@@ -13,7 +14,11 @@ import { SwatchBox } from './SwatchBox.tsx';
 import { stripCount } from './texts.ts';
 
 interface ColorCardProps extends ColorOfStrips {
-  readonly isBrush: boolean;
+  readonly isPaper: boolean;
+  /** The brush, or what is lifted in 3D. */
+  readonly isPressed: boolean;
+  /** The strip of this color that is lifted by itself in 3D. */
+  readonly liftedStrip: StripKey | null;
   /** The strip of this color that the pointer or the keyboard is on, on the canvas. */
   readonly underPointer: StripKey | null;
   readonly isOpen: boolean;
@@ -26,18 +31,20 @@ interface ColorCardProps extends ColorOfStrips {
   readonly onUnpaint: (strip: StripKey, button: HTMLElement) => void;
 }
 
-/** A color, which can be the brush, and the strips that have it. */
+/** A color, which can be the brush or lifted in 3D, and the strips that have it. */
 export const ColorCard = memo(function ColorCard(props: ColorCardProps) {
-  const { color, strips, isBrush, underPointer, isOpen, isChanging, drag } = props;
+  const { color, strips, isPaper, isPressed, liftedStrip, underPointer, isOpen, isChanging, drag } = props;
   const { settings, onToggle, onChange, onUnpaint } = props;
   const name = colorName(color);
   const count = stripCount(strips.length, color === null ? 'no strips' : 'no strips yet');
   const { setBrush, showDialog } = editorStore.getState();
   const header = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (isBrush) header.current?.scrollIntoView({ block: 'nearest' });
-  }, [isBrush]);
+    if (isPressed) header.current?.scrollIntoView({ block: 'nearest' });
+  }, [isPressed]);
   const isLit = drag?.isLit ?? false;
+  const isEmptyPaper = isPaper && strips.length === 0;
+  const marked = underPointer ?? liftedStrip;
   return (
     <li data-color={color ?? ''} className="border-line border-b">
       <div
@@ -48,12 +55,17 @@ export const ColorCard = memo(function ColorCard(props: ColorCardProps) {
       >
         <button
           type="button"
-          aria-pressed={isBrush}
+          aria-pressed={isPressed}
+          // Not disabled, or the list would not hear that the mouse is here.
+          aria-disabled={isEmptyPaper || undefined}
           aria-label={`${name}, ${count}`}
-          onClick={() => setBrush(color)}
-          className="absolute inset-0 -outline-offset-2 transition-colors hover:bg-hover aria-pressed:bg-accent-soft"
+          onClick={() => {
+            if (!isPaper) setBrush(color);
+            else if (!isEmptyPaper) liftColor(color);
+          }}
+          className={`absolute inset-0 -outline-offset-2 transition-colors aria-pressed:bg-accent-soft ${isEmptyPaper ? 'cursor-default' : 'hover:bg-hover'}`}
         />
-        {((underPointer !== null && !isOpen) || isLit) && <Mark />}
+        {((marked !== null && !isOpen) || isLit) && <Mark />}
         <span className="pointer-events-none relative flex h-control min-w-0 basis-full items-center gap-2 pl-3 max-column:flex-1 max-column:basis-0">
           <SwatchBox color={color} />
           <span className="truncate font-medium">{name}</span>
@@ -112,6 +124,7 @@ export const ColorCard = memo(function ColorCard(props: ColorCardProps) {
                 number={strip.number}
                 length={lengthOf(strip, settings)}
                 isUnderPointer={underPointer === strip.key}
+                isPressed={isPaper ? liftedStrip === strip.key : null}
                 isLifted={drag?.lifted === strip.key}
                 onUnpaint={color === null ? null : onUnpaint}
               />

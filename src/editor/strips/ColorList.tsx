@@ -1,9 +1,10 @@
 import { Eraser, Plus } from 'lucide-react';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { type KeyboardEvent, useCallback, useMemo, useRef, useState } from 'react';
 import type { HexColor } from '../../core/brand.ts';
 import { useHighlight } from '../canvas/highlights.ts';
 import { editorStore, useEditor } from '../store/editorStore.ts';
 import { paint, unpaintAll } from '../tracing/painting.ts';
+import { liftedIn, liftStrip } from '../tracing/paperPick.ts';
 import { type StripKey, type StripView, stripViewOf } from '../tracing/stripView.ts';
 import { announce } from '../ui/announcements.tsx';
 import { Button } from '../ui/button.tsx';
@@ -20,12 +21,14 @@ import { stripName, unpaintedMessage } from './texts.ts';
 
 /**
  * The colors of the design, and their strips in the order in which they are cut. The one that is pressed is the brush. "Not
- * painted" is one of them, and takes colors off.
+ * painted" is one of them, and takes colors off. In 3D, nobody paints, and the one that is pressed is lifted.
  */
 export function ColorList({ view }: { readonly view: StripView }) {
   const { design } = view;
+  const isPaper = useEditor(({ mode }) => mode.kind === 'paper');
   const brush = useEditor((state) => state.brush);
-  const cards = useMemo(() => listedColors(view, brush), [view, brush]);
+  const pick = useEditor((state) => state.paperPick);
+  const cards = useMemo(() => (isPaper ? view.colors : listedColors(view, brush)), [isPaper, view, brush]);
   const list = useRef<HTMLUListElement>(null);
   const otherColor = useRef<HTMLButtonElement>(null);
   const openPicker = useRef<ColorPickerHandle>(null);
@@ -34,6 +37,8 @@ export function ColorList({ view }: { readonly view: StripView }) {
   const { drag, ...onDrag } = useDragging({ list, cards, opened, pointAt });
   const { picking, trial, ...picker } = usePicking((from, to) => {
     if (opened.has(from)) setOpened(new Set([...opened, to]));
+    if (pick?.kind === 'color' && pick.color === from)
+      editorStore.getState().setPaperPick({ kind: 'color', color: to });
   });
 
   const shown = useMemo((): PointedOut | null => {
@@ -49,6 +54,10 @@ export function ColorList({ view }: { readonly view: StripView }) {
   }, [drag, trial, cards, pointed]);
   usePointOut(shown);
   const underPointer = useHighlight((now) => (now?.kind === 'paint' ? now.strip : null));
+  const liftedStrip = useMemo(
+    () => (isPaper && pick?.kind === 'strip' ? (liftedIn(view, pick)[0] ?? null) : null),
+    [isPaper, view, pick],
+  );
 
   const toggle = useCallback(
     (color: HexColor | null) =>
@@ -71,7 +80,12 @@ export function ColorList({ view }: { readonly view: StripView }) {
           )
         }
       >
-        <ul ref={list} data-dragging={(drag && drag.by !== 'keyboard') || undefined} {...handlers}>
+        <ul
+          ref={list}
+          data-dragging={(drag && drag.by !== 'keyboard') || undefined}
+          {...handlers}
+          onKeyDown={drag ? undefined : goAlongRows}
+        >
           {cards.map((card) => {
             const { color, strips } = card;
             const isOpen = opened.has(color) && strips.length > 0;
@@ -80,7 +94,13 @@ export function ColorList({ view }: { readonly view: StripView }) {
                 key={color}
                 color={color}
                 strips={strips}
-                isBrush={color === brush}
+                isPaper={isPaper}
+                isPressed={
+                  isPaper
+                    ? pick?.kind === 'color' && pick.color === color && strips.length > 0
+                    : color === brush
+                }
+                liftedStrip={strips.some(({ key }) => key === liftedStrip) ? liftedStrip : null}
                 underPointer={strips.some(({ key }) => key === underPointer) ? underPointer : null}
                 isOpen={isOpen}
                 isChanging={picking?.isOnCard === true && picker.color === color}
@@ -95,18 +115,23 @@ export function ColorList({ view }: { readonly view: StripView }) {
         </ul>
       </RowDrags>
       <p id={ROW_HELP} hidden>
-        Enter shows the strip on the canvas. The space bar picks it up, to move it to another place or color.
+        {isPaper ? 'Enter lifts the strip, or puts it back.' : 'Enter shows the strip on the canvas.'} The
+        space bar picks it up, to move it to another place or color.
       </p>
-      <div className="flex flex-col items-start border-line border-b p-1 max-column:flex-row">
-        <Button
-          ref={otherColor}
-          look="quiet"
-          aria-expanded={picking !== null && !picking.isOnCard}
-          onClick={({ currentTarget }) => picker.toggle(null, currentTarget)}
-        >
-          <Plus className="size-icon" aria-hidden />
-          Other color
-        </Button>
+      <div
+        className={`flex flex-col items-start border-line border-b p-1 max-column:flex-row ${isPaper && view.colors.length < 2 ? 'hidden' : ''}`}
+      >
+        {!isPaper && (
+          <Button
+            ref={otherColor}
+            look="quiet"
+            aria-expanded={picking !== null && !picking.isOnCard}
+            onClick={({ currentTarget }) => picker.toggle(null, currentTarget)}
+          >
+            <Plus className="size-icon" aria-hidden />
+            Other color
+          </Button>
+        )}
         {view.colors.length > 1 && (
           <Button
             look="quiet"
@@ -144,9 +169,23 @@ export function ColorList({ view }: { readonly view: StripView }) {
 const without = <T,>(all: ReadonlySet<T>, one: T): ReadonlySet<T> =>
   new Set([...all].filter((other) => other !== one));
 
-/** Its card never goes away. */
+/** In 3D, the arrow keys lift one strip after the other, for hands that are busy with paper. */
+function goAlongRows(event: KeyboardEvent<HTMLElement>): void {
+  const step = { ArrowUp: -1, ArrowDown: 1 }[event.key];
+  const row = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-row]') : null;
+  if (!step || !row || editorStore.getState().mode.kind !== 'paper') return;
+  const rows = [...event.currentTarget.querySelectorAll<HTMLElement>('[data-row]')];
+  const next = rows[rows.indexOf(row) + step];
+  const strip = next?.dataset.row;
+  if (!next || !strip) return;
+  event.preventDefault();
+  next.querySelector('button')?.focus();
+  liftStrip(strip, false);
+}
+
+/** Its card never goes away. In 3D there may be none, but always a card. */
 const focusOnBrush = (list: HTMLElement | null): void =>
-  list?.querySelector<HTMLElement>('[aria-pressed=true]')?.focus();
+  (list?.querySelector<HTMLElement>('[aria-pressed=true]') ?? list?.querySelector('button'))?.focus();
 
 /** The keyboard goes on to the next strip, because the row of this one goes away. */
 function unpaint(strip: StripKey, button: HTMLElement): void {

@@ -105,7 +105,8 @@ export class ColorList {
   }
   /** Where the mouse is on nothing. */
   async moveAway(): Promise<void> {
-    await this.page.mouse.move(1420, 880);
+    const { width, height } = this.page.viewportSize() ?? { width: 1440, height: 900 };
+    await this.page.mouse.move(width - 20, height - 20);
   }
   /** Chooses a color in the open picker and closes it. */
   async choose(color: string): Promise<void> {

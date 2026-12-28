@@ -90,6 +90,7 @@ describe('in each mode', () => {
     'Take this corner away',
     'Let go of the place',
   ];
+  const IN_3D = ['Put lifted strips back'];
   const IN_TOOLS = ['Done'];
   const ON_LINES = [
     'Go to the next line',
@@ -108,7 +109,7 @@ describe('in each mode', () => {
     ACTIONS.filter((action) => existsIn(mode, action)).map(({ label }) => label);
 
   test('all actions but those for strips and tools exist while tiles are placed', () => {
-    const elsewhere = [...ON_STRIPS, ...IN_CROP, ...ON_LINES, ...IN_TOOLS];
+    const elsewhere = [...ON_STRIPS, ...IN_3D, ...IN_CROP, ...ON_LINES, ...IN_TOOLS];
     const others = ACTIONS.map(({ label }) => label).filter((label) => !elsewhere.includes(label));
     expect(labelsIn('tiles')).toEqual(others);
   });
@@ -118,7 +119,8 @@ describe('in each mode', () => {
   });
 
   test('nothing that changes anything on the canvas exists in 3D, and nothing about a zoom in percent', () => {
-    expect(labelsIn('paper').sort()).toEqual(EVERYWHERE.filter((label) => label !== 'Zoom to 100%').sort());
+    const everywhere = EVERYWHERE.filter((label) => label !== 'Zoom to 100%');
+    expect(labelsIn('paper').sort()).toEqual([...everywhere, ...IN_3D].sort());
   });
 
   test.each([

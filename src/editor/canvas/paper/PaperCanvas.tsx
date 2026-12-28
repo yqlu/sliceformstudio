@@ -1,9 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { onAppearance } from '../../drawing/appearance.ts';
 import { shownDesign } from '../../store/editorState.ts';
 import { editorStore, useEditor } from '../../store/editorStore.ts';
+import { liftedIn } from '../../tracing/paperPick.ts';
 import { setPaperThere, setShownPaper } from '../../tracing/shownPaper.ts';
 import { type StripView, stripViewOf } from '../../tracing/stripView.ts';
+import { useHighlight } from '../highlights.ts';
 import { currentViewport } from '../Viewport.ts';
 import { PaperStage } from './PaperStage.ts';
 
@@ -22,12 +24,16 @@ export function PaperCanvas() {
   return <Stage key={last} view={view && view.strips.length > 0 ? view : null} />;
 }
 
-const CANVAS = 'absolute inset-0 size-full cursor-grab touch-none bg-canvas active:cursor-grabbing';
+const CANVAS =
+  'absolute inset-0 size-full cursor-grab touch-none bg-canvas text-strip-pointed active:cursor-grabbing';
 
 /** `view` is null while it can’t be seen. */
 function Stage({ view }: { readonly view: StripView | null }) {
   const frame = useRef<HTMLDivElement>(null);
   const stage = useRef<PaperStage | null>(null);
+  const pointed = useHighlight((now) => (now?.kind === 'strips' ? now : null));
+  const pick = useEditor((state) => state.paperPick);
+  const lifted = useMemo(() => view && liftedIn(view, pick), [view, pick]);
   const isShown = view !== null;
 
   useLayoutEffect(() => {
@@ -56,6 +62,13 @@ function Stage({ view }: { readonly view: StripView | null }) {
       stage.current = null;
     };
   }, []);
+  // Before it is shown, so that it already looks like this then.
+  useLayoutEffect(() => {
+    if (lifted) stage.current?.lift(lifted);
+  }, [lifted]);
+  useLayoutEffect(() => {
+    stage.current?.pointOut(isShown ? pointed : null);
+  }, [isShown, pointed]);
   useLayoutEffect(() => {
     if (view) stage.current?.show(view, currentViewport());
     else stage.current?.hide();

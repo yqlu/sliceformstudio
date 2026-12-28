@@ -92,6 +92,11 @@
   --color-dark-strip-line: light-dark(#000000, #d8dee8);
   /* While something is about others. */
   --color-strip-aside: light-dark(#dcdcdc, #465265);
+  /*
+   * In 3D, strips without paint while something is about them. The others are a light gray in both modes there, so this is the
+   * accent of light mode in both.
+   */
+  --color-strip-pointed: #1d5fd1;
   /* Where two strips can't be put together. */
   --color-conflict: light-dark(#d92d20, #ff6b5e);
   /*

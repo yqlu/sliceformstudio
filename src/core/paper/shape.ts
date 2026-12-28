@@ -6,6 +6,9 @@ const ROOM = 1.05;
 
 export const at = <T>(all: ArrayLike<T>, i: number): T => all[i] as T;
 
+/** How far strips are lifted out of the others, which are `across` px wide: so far that there is room between them. */
+export const liftFor = (height: number, across: number): number => height * 1.5 + 0.02 * across;
+
 /** The parts of a strip that are in one piece on the canvas */
 export function runsOf(strip: PaperStrip): readonly PaperStrip[] {
   const starts = strip.nodes.flatMap(({ jumps }, i) => (i === 0 || jumps ? [i] : []));

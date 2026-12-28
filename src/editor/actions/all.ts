@@ -6,6 +6,7 @@ import { FILLING } from './gaps.ts';
 import { redo, undo } from './history.ts';
 import { JOINING } from './joining.ts';
 import { LINES } from './lines.ts';
+import { putBack } from './paper.ts';
 import { SEAMS } from './seams.ts';
 import { STRIPS } from './strips.ts';
 import { clearCanvas, copySelection, deleteSelection, MOVING, selectNothing } from './tiles.ts';
@@ -39,6 +40,7 @@ export const ACTIONS: readonly Action[] = [
   ...MOVING,
   ...PANNING,
   ...STRIPS,
+  putBack,
   // After all that Escape lets go of in a tool.
   leaveTool,
 ];

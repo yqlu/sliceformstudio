@@ -9,6 +9,7 @@ import { currentViewport } from '../canvas/Viewport.ts';
 import { boxAround } from '../drawing/box.ts';
 import { shownDesign } from '../store/editorState.ts';
 import { editorStore } from '../store/editorStore.ts';
+import { liftStrip } from '../tracing/paperPick.ts';
 import { type ShownStrip, type StripKey, stripViewOf } from '../tracing/stripView.ts';
 import { IconButton } from '../ui/icon-button.tsx';
 import { useRowDrag } from './rowDrag.tsx';
@@ -25,6 +26,8 @@ interface StripRowProps {
   readonly length: number;
   /** On the canvas. */
   readonly isUnderPointer: boolean;
+  /** Whether it is lifted in 3D. null in Strips, where a click selects nothing. */
+  readonly isPressed: boolean | null;
   /** It is on its way to another place, so it leaves no room here. */
   readonly isLifted: boolean;
   /** null if it has no color that could be taken off. */
@@ -33,20 +36,21 @@ interface StripRowProps {
 
 /** A strip in the list of its color. */
 export const StripRow = memo(function StripRow(props: StripRowProps) {
-  const { strip, number, length, isUnderPointer, isLifted, onUnpaint } = props;
+  const { strip, number, length, isUnderPointer, isPressed, isLifted, onUnpaint } = props;
   const handle = useRowDrag(strip);
   return (
     <li
       data-row={strip}
       // Not hidden, because it would lose the keyboard then, and screen readers would keep the arrow keys for themselves.
-      className={`relative flex items-center hover:bg-hover ${isLifted ? 'h-0 overflow-hidden' : 'h-control'}`}
+      className={`relative flex items-center ${isPressed ? 'bg-accent-soft' : 'hover:bg-hover'} ${isLifted ? 'h-0 overflow-hidden' : 'h-control'}`}
     >
       {isUnderPointer && <Mark />}
       <button
         {...handle}
         type="button"
         aria-describedby={ROW_HELP}
-        onClick={() => bringIntoView(strip)}
+        aria-pressed={isPressed ?? undefined}
+        onClick={() => (isPressed === null ? bringIntoView(strip) : liftStrip(strip))}
         className="flex h-full min-w-0 flex-1 cursor-grab items-center pr-2 pl-10 text-left -outline-offset-2"
       >
         <RowText number={number} length={length} />

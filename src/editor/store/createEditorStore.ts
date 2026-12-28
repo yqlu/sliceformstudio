@@ -115,6 +115,7 @@ export function createEditorStore(newId: () => string): EditorStore {
       mode: startOf('tiles', EMPTY_DESIGN),
       adjusting: NO_RELATIONS,
       brush: FIRST_BRUSH,
+      paperPick: null,
       draft: null,
       preview: null,
       dialog: null,
@@ -202,6 +203,7 @@ export function createEditorStore(newId: () => string): EditorStore {
           mode: startOf(mode, design),
           adjusting: NO_RELATIONS,
           brush: firstBrushFor(design),
+          paperPick: null,
           draft: null,
           preview: null,
           past: [],
@@ -248,6 +250,7 @@ export function createEditorStore(newId: () => string): EditorStore {
         })),
       aimCrop: (place) => set(({ mode }) => (mode.kind === 'crop' ? { mode: { ...mode, ...place } } : {})),
       setBrush: (brush) => set({ brush }),
+      setPaperPick: (paperPick) => set({ paperPick }),
       select: (selection) =>
         set(({ mode, design, notice }) => ({
           mode: withSelection(mode, selection, design),

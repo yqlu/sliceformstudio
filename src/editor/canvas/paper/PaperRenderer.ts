@@ -11,25 +11,26 @@ import {
   RGBAFormat,
   Scene,
   Camera as SceneCamera,
+  Vector3,
   WebGLRenderer,
 } from 'three';
 import type { Rgb } from '../../../core/paper/paperLight.ts';
 import type { PaperMesh } from '../../../core/paper/paperModel.ts';
 
-/** The color of each strip */
+/** Two texels for each strip: its color and how far it is lifted, then how gray it is. */
 const STRIP = `
 uniform highp sampler2D strips;
-vec3 colorAt(float id) {
-  int i = int(id + 0.5);
-  return texelFetch(strips, ivec2(i % 256, i / 256), 0).rgb;
+vec4 stripAt(float id, int part) {
+  int i = int(id + 0.5) * 2 + part;
+  return texelFetch(strips, ivec2(i % 256, i / 256), 0);
 }`;
 
 const PLACED = `
 uniform float high;
 uniform float longer;
 in vec2 tip;
-vec3 placed(vec3 p) {
-  return vec3(p.xy + tip * longer, p.z * high);
+vec3 placed(vec3 p, float lift) {
+  return vec3(p.xy + tip * longer, p.z * high + lift);
 }`;
 
 const PAPER_VERTEX = `
@@ -41,14 +42,18 @@ ${STRIP}
 ${PLACED}
 out vec3 vColor;
 out vec2 vPaper;
-out float vLight, vEdge;
+out float vLight, vEdge, vAside;
 flat out float vStrip;
 void main() {
-  gl_Position = lens * view * vec4(placed(position), 1.0);
+  vec4 look = stripAt(strip, 0);
+  vec4 more = stripAt(strip, 1);
+  vec3 p = placed(position, look.a);
+  gl_Position = lens * view * vec4(p, 1.0);
   vLight = free;
-  vColor = colorAt(strip);
+  vColor = look.rgb;
   vPaper = vec2(along, position.z * high);
   vEdge = edge;
+  vAside = more.r;
   vStrip = strip;
 }`;
 
@@ -72,9 +77,10 @@ const PAPER_FRAGMENT = `
 precision highp float;
 in vec3 vColor;
 in vec2 vPaper;
-in float vLight, vEdge;
+in float vLight, vEdge, vAside;
 flat in float vStrip;
 uniform float core;
+uniform vec3 aside;
 out vec4 result;
 ${OUTPUT}
 void main() {
@@ -84,6 +90,7 @@ void main() {
   float grain = (noise(at * vec2(2.2, 5.0)) + noise(at * vec2(6.0, 9.0)) - 1.0) * 0.09 * (1.0 - smoothstep(0.1, 0.7, size));
   vec3 paper = mix(vColor, vec3(0.72), core * vEdge);
   vec3 c = paper * vLight * (1.0 + grain * (1.0 - vEdge));
+  c = mix(c, aside * vLight * 1.25, vAside);
   result = vec4(shown(c), 1.0);
 }`;
 
@@ -97,7 +104,10 @@ export class PaperRenderer {
       strips: { value: null as DataTexture | null },
       high: { value: 1 },
     },
-    core: { value: 0.35 },
+    ...{
+      core: { value: 0.35 },
+      aside: { value: new Vector3(1, 1, 1) },
+    },
     longer: { value: 0 },
   };
   readonly #mesh: Mesh<BufferGeometry, RawShaderMaterial>;
@@ -136,7 +146,7 @@ export class PaperRenderer {
     geometry.setIndex(new BufferAttribute(mesh.indices, 1));
     this.#mesh.geometry.dispose();
     this.#mesh.geometry = geometry;
-    const rows = Math.ceil(mesh.stripCount / 256) || 1;
+    const rows = Math.ceil((mesh.stripCount * 2) / 256) || 1;
     this.#look = new Float32Array(256 * rows * 4);
     this.#uniforms.strips.value?.dispose();
     const texture = new DataTexture(this.#look, 256, rows, RGBAFormat, FloatType);
@@ -164,12 +174,17 @@ export class PaperRenderer {
     this.#table = color;
   }
 
+  /** What strips look like that it isn’t about right now */
+  setAside(color: Rgb): void {
+    this.#uniforms.aside.value.set(...color);
+  }
+
   setCore(core: number): void {
     this.#uniforms.core.value = core;
   }
 
-  setStrip(id: number, color: Rgb): void {
-    this.#look.set([...color, 1], id * 4);
+  setStrip(id: number, color: Rgb, lift: number, aside: number): void {
+    this.#look.set([...color, lift, aside, 0, 0, 0], id * 8);
     const texture = this.#uniforms.strips.value;
     if (texture) texture.needsUpdate = true;
   }

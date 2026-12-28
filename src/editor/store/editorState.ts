@@ -13,6 +13,7 @@ import {
   NOTHING,
   type Selection,
 } from './mode.ts';
+import type { PaperPick } from './paperPick.ts';
 import { sameTiles } from './sameTiles.ts';
 
 /**
@@ -108,6 +109,8 @@ export interface SessionState {
   readonly adjusting: Adjusting;
   /** The color that a click on a strip gives it. null takes its color off. */
   readonly brush: HexColor | null;
+  /** What 3D is about. It and the brush have nothing to do with each other, and both are still there after another mode. */
+  readonly paperPick: PaperPick | null;
   readonly draft: Draft | null;
   /** Shown instead of the design while there is a draft, but without its colors. null if that changes nothing. */
   readonly preview: Design | null;
@@ -172,6 +175,7 @@ export interface EditorActions {
   /** Where the tool for crops goes. */
   readonly aimCrop: (place: Partial<CropPlace>) => void;
   readonly setBrush: (color: HexColor | null) => void;
+  readonly setPaperPick: (pick: PaperPick | null) => void;
   readonly select: (selection: Selection) => void;
   readonly showDialog: (dialog: Dialog | null) => void;
   /** One that is about tiles brings them back. */

@@ -50,7 +50,7 @@ function whyEmpty({ design, hasFailed }: StripView): string {
   if (hasFailed) {
     return 'The motifs on this pattern can’t be traced into strips. Please file a bug report on GitHub.';
   }
-  if (cropSwitch(design)?.isOn) return 'There are no visible strips due to the crop. Turn off the crop.';
+  if (cropSwitch(design)?.isOn) return 'There are no visible strips due to the crop. Turn it off in Tiles.';
   return design.groups.length > 0
     ? 'None of these tiles has a motif, so there are no strips. Add motifs with the pencil in the list of tiles.'
     : 'There are no strips yet. Put tiles on the canvas first.';

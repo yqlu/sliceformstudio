@@ -2,7 +2,6 @@ import { shownDesign } from '../store/editorState.ts';
 import { useEditor } from '../store/editorStore.ts';
 import { stripViewOf } from '../tracing/stripView.ts';
 import { ColorList } from './ColorList.tsx';
-import { CropRow } from './CropRow.tsx';
 import { DownloadPicture } from './DownloadPicture.tsx';
 import { StripSettings } from './StripSettings.tsx';
 
@@ -15,7 +14,6 @@ export function StripsColumn() {
       className="scrollbar-thin flex h-2/5 shrink-0 flex-col overflow-y-auto border-line border-t bg-table column:h-auto column:w-palette column:border-t-0 column:border-r"
     >
       <ColorList view={view} />
-      <CropRow design={view.design} count={view.strips.length} />
       <StripSettings settings={view.design.settings} />
       <DownloadPicture view={view} />
     </section>

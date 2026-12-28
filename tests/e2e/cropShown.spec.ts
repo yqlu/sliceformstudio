@@ -85,9 +85,6 @@ test('without a crop, there is nothing to say', async ({ editor }) => {
   await editor.openText(savedText(design([SQUARE], place(SQUARE, 0, 0))));
   await expect(editor.button('Crop')).toBeVisible();
   await expect(change(editor)).toBeHidden();
-  await switchTo(editor.page, 'Strips');
-  await expect(editor.page.getByRole('region', { name: 'Colors' })).toBeVisible();
-  await expect(cropSwitch(editor)).toBeHidden();
 });
 
 test('"Change crop" opens the tool', async ({ editor, page }) => {
@@ -96,22 +93,14 @@ test('"Change crop" opens the tool', async ({ editor, page }) => {
   await expect(page.getByRole('region', { name: 'Crop', exact: true })).toBeVisible();
 });
 
-test('strips are shown with and without the crop, and counted both ways', async ({ editor, page }) => {
+test('Strips follows the switch, which is only in Tiles', async ({ editor, page }) => {
   await openStrips(editor, 'festival');
-  const help = (text: string) => page.getByText(text, { exact: true });
-  await expect(help('50 strips. Without the crop there are 78.')).toBeVisible();
-  expect(await stripsOf(editor)).toHaveLength(50);
-  await cropSwitch(editor).click();
-  await expect(help('78 strips. With the crop there are 50.')).toBeVisible();
-  expect(await stripsOf(editor)).toHaveLength(78);
-  // With the keyboard.
-  await cropSwitch(editor).focus();
-  await page.keyboard.press('Space');
-  await expect(help('50 strips. Without the crop there are 78.')).toBeVisible();
-  // Tiles show the same.
-  await cropSwitch(editor).click();
+  await expect.poll(async () => (await stripsOf(editor)).length).toBe(50);
+  await expect(cropSwitch(editor)).toBeHidden();
   await switchTo(page, 'Tiles');
-  await expect(cropSwitch(editor)).not.toBeChecked();
+  await cropSwitch(editor).click();
+  await switchTo(page, 'Strips');
+  await expect.poll(async () => (await stripsOf(editor)).length).toBe(78);
 });
 
 test.describe('on a phone', () => {

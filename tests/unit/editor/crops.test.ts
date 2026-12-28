@@ -10,7 +10,7 @@ import { settleColors } from '../../../src/core/trace/settleColors.ts';
 import { traceDesign } from '../../../src/core/trace/traceDesign.ts';
 import { changeCrop, switchCrops } from '../../../src/editor/actions/crop.ts';
 import { editorStore } from '../../../src/editor/store/editorStore.ts';
-import { countStrips, cropSwitch, pieceWith, switchedCrops } from '../../../src/editor/tracing/crops.ts';
+import { cropSwitch, pieceWith, switchedCrops } from '../../../src/editor/tracing/crops.ts';
 import { stripViewOf } from '../../../src/editor/tracing/stripView.ts';
 import { groupAt, mustRun } from '../../support/commands.ts';
 import { idSource, openExact } from '../../support/compare.ts';
@@ -145,16 +145,6 @@ test('a break says that it turned the crop off, until the next change', () => {
   expect(now().notice).toBeNull();
   for (let step = 0; step < 2; step++) now().undo();
   expect(now().design).toEqual(design);
-});
-
-test('strips are counted with and without crops', () => {
-  const count = (design: Design, isOn: boolean) =>
-    countStrips(design, new Map(switchedCrops(design, isOn).map(({ group, crop }) => [group, crop])));
-  expect(count(festival, false)).toBe(78);
-  const off = all(festival, ...switchedCrops(festival, false));
-  expect(count(off, true)).toBe(50);
-  expect(count(twoCrops, false)).toBe(156);
-  expect(countStrips(twoCrops, new Map([[groupAt(twoCrops, 1), null]]))).toBe(128);
 });
 
 test('the tool counts the strips of a group and measures it, whatever other groups there are', () => {

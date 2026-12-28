@@ -19,7 +19,7 @@ import {
 import { design, place, SQUARE } from './support/designs.ts';
 import type { EditorPage, Place } from './support/editorPage.ts';
 import { downloadBy } from './support/files.ts';
-import { switchTo } from './support/strips.ts';
+import { stripsOf, switchTo } from './support/strips.ts';
 import { expect, test } from './support/test.ts';
 import { at, colorAt, detach, drawnOn, far, shifted } from './support/tileParts.ts';
 
@@ -280,7 +280,7 @@ test.describe('when tiles of Festival come and go', () => {
   }
   /** That and any other change of tiles has turned the crop off. */
   const turnOn = (page: Page) => page.getByRole('checkbox', { name: 'Crop' }).click();
-  const stripsHelp = (page: Page) => page.getByText(/^\d+ strips\. Without the crop there are \d+\.$/);
+  const countIn = async (editor: EditorPage) => (await stripsOf(editor)).length;
 
   test('the square stays, with an empty corner that a click takes away', async ({ editor, page }) => {
     await editor.open('festival');
@@ -301,7 +301,7 @@ test.describe('when tiles of Festival come and go', () => {
       ),
     ).toBe(true);
     await switchTo(page, 'Strips');
-    await expect(stripsHelp(page)).toHaveText(/^49 strips/);
+    await expect.poll(() => countIn(editor)).toBe(49);
 
     await switchTo(page, 'Tiles');
     await editor.button('Change crop').click();
@@ -319,7 +319,7 @@ test.describe('when tiles of Festival come and go', () => {
     ).toBe(true);
     await expect(numberOf(page, 'Strips')).toHaveText(/^40 of /);
     await switchTo(page, 'Strips');
-    await expect(stripsHelp(page)).toHaveText(/^40 strips/);
+    await expect.poll(() => countIn(editor)).toBe(40);
   });
 
   test('all strips are as before once a detached tile is back', async ({ editor, page }) => {
@@ -550,7 +550,11 @@ test('if a crop leaves no strips, Strips says that it is the crop', async ({ edi
   await expect(numberOf(page, 'Strips')).toHaveText(/^0 of /);
   await expect(numberOf(page, 'Finished piece')).toHaveText('–');
   await switchTo(page, 'Strips');
-  await expect(page.getByText('There are no visible strips due to the crop.')).toBeVisible();
+  await expect(page.getByText('due to the crop. Turn it off in Tiles.')).toBeVisible();
+  await switchTo(page, 'Tiles');
+  await page.getByRole('checkbox', { name: 'Crop' }).click();
+  await switchTo(page, 'Strips');
+  await expect.poll(async () => (await stripsOf(editor)).length).toBeGreaterThan(0);
 });
 
 test.describe('with a finger', () => {

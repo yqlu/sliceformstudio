@@ -17,6 +17,7 @@ import { exactSingle } from './exactGroups.ts';
 /**
  * Whether tiles of two groups would overlap if the moving edge came to lie against the fixed one. Never for measured groups:
  * their rounding errors add up over the tiles, and with them, tiles that belong together can reach several px into each other.
+ * With a tolerance of 5 px, some pieces of real tilings still couldn't go back to their place.
  *
  * Someone who picks an edge asks this for every other edge that is as long, so all that can be is worked out only once.
  */

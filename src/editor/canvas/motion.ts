@@ -16,7 +16,10 @@ export type GroupPath = (progress: number) => Affine<'group', 'canvas'>;
 
 /** Groups on their way to where the design already has them. */
 export interface Motion {
-  /** What the canvas draws until they have arrived. */
+  /**
+   * What the canvas draws until they have arrived. When tiles come together, that is the design from before, so marks have to
+   * wait. When something breaks or turns, it is the new one, and what is selected moves along.
+   */
   readonly drawn: Design;
   readonly paths: ReadonlyMap<GroupId, GroupPath>;
 }

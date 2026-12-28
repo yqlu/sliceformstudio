@@ -28,9 +28,6 @@ The rules above have a price, and this is no bug: when several pieces are joined
 
 A design has only the paint that can be seen, plus what a crop hides. Nothing else is remembered, so what is on the screen is the whole truth, and undo is the only way back to a color that lost.
 
-- `executeAll` in `src/core/commands/execute.ts` ends every edit with `settleColors` in `src/core/trace/settleColors.ts`, and `openDesign` does the same with a file. So no command has to know the rules: `copyGroup` copies paint, and `executeAll` passes it on with `moveColors`, which compares what each painted tile had before the edit with what it has after it.
-- `recolorStrips` in `src/core/trace/recolor.ts` finds the color of each strip, which is rule 2.
-- With a crop, `withHiddenApart` puts what is hidden into groups of its own before an edit, so that rule 8 can tell afterwards what could be seen.
-- A look without the crop must not cost paint. So `switchCrops` in `src/editor/actions/crop.ts` goes back with undo if nothing else has changed.
+`executeAll` in `src/core/commands/execute.ts` ends every edit with `settleColors`, and `openDesign` does the same with a file. So no command has to know the rules.
 
 `tests/unit/paintRules.test.ts` has a test for each rule, and `paintProperties.test.ts` edits real designs at random.

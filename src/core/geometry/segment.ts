@@ -49,6 +49,9 @@ export const placeLine = <A extends Space, B extends Space>(
   [from, to]: Line<NoInfer<A>>,
 ): Line<B> => [apply(place, from), apply(place, to)];
 
-/** Whether two edges are in the same place, within a pixel, with their tiles on opposite sides. */
+/**
+ * Whether two edges are in the same place, within a pixel along both axes, with their tiles on opposite sides. Measured along the
+ * edge and across it, `old/irregular_v02` would get other joins.
+ */
 export const lieOnEachOther = <S extends Space>(a: Line<S>, b: Line<S>): boolean =>
   samePlace(a[0], b[1], APART) && samePlace(a[1], b[0], APART);

@@ -56,9 +56,7 @@ The order of strips is the one in which they are drawn, and has no meaning. The 
 
 ## What follows
 
-- As long as nothing has met, strips look as if each was drawn alone.
 - In a gap, a strip only shows if it borders that gap, crosses one of the strips around it, or has a loose end there.
-- There is no hole in a gap that has closed. Two strips never share a place in it, unless one of them comes from outside.
 - The drawing changes smoothly with the width. It doesn't depend on the widths before. In gaps, it doesn't depend on the order of the strips either.
 - Next to a gap that closed early, a strip looks narrower than elsewhere. Its borders over the next crossings are slightly slanted, because its two sides stopped at different widths. This is the price for the first principle.
 
@@ -69,43 +67,11 @@ Each of these looks simpler than the rules above, and each went wrong. So don't 
 - **Every piece drawn alone, and cut by what lies on top of it.** The app from 2017 did that. Around a gap, each strip passes over the next one and the last one over the first, so no order is right for all of them. Once a gap had closed, the strips cut each other away there and opened it again.
 - **Dividing a gap by lines from the point where it closed.** The gap stayed closed, but the drawing jumped from one width to the next, and a strip that was wide enough went on into the gap behind.
 - **Treating loose ends like gaps, so that they meet halfway with a straight cut.** The owner of the project decided against it: one simply lies on top of the other. Which one can be arbitrary, as long as it isn't contradictory.
-- **Letting the weave decide at the last crossing of a loose end, and the order of the strips everywhere else.** That is the circle of A, B and C above. With 30 px and an extension of 0.8, 1,173 pairs of ends in 78 designs lay on each other both ways round. The three layers left 58, all of them small bits next to a crossing.
-
-## Closing width
-
-The **closing width of a gap** is the strip width, as on the slider, at which nothing white is left of it. The **closing width of a design** is the smallest one of all its gaps. `closingWidths` in `outline.ts` gives them all. Loose ends that lie in a gap don't count.
-
-Strips can meet in a narrow part of a gap long before all of it has closed. In Festival, that happens from 1.8 px on, while the first gap closes at 12.6 px. So the closing width isn't where the first principle begins to matter.
-
-## Where the code is
-
-All of it is in `src/core/trace`.
-
-| File | What it does |
-| --- | --- |
-| `legs.ts` | Cuts middle lines at crossings, and tells which parts are loose ends. |
-| `meetings.ts` | Finds where middle lines cross, touch or lie on each other. |
-| `gaps.ts` | Finds the gaps in each plane. Each has rings of strip sides. |
-| `nonPlanar.ts` | Tells where strips jump at links, and which groups lie in one plane. |
-| `wavefront.ts` | Principle 1: lets the borders of one gap move inwards, and remembers where and at which width they have stopped. |
-| `outliner.ts` | Principle 2 and the rule for everything else: draws the borders of each piece, and cuts out what is on top. |
-| `layers.ts` | Tells in which layer each part of a strip is. |
-| `bends.ts` | Finds the corners of a border where the strip bends. |
-| `areas.ts` | Compares outlines, cuts them out of each other, and removes what nobody can see from them. |
-| `outline.ts` | Uses these for a design. Everything that doesn't depend on the width is kept while the slider moves. |
-
-Between gaps, a lower strip ends at the border of the upper one because both have the same corners. Where one of the four sides is open, that isn't always so. There the upper strip is cut out of the lower one with the clipping library.
-
-Half a strip is 0.1 px wider than the settings say, so that strips touch those that they pass under. `closingWidths` takes that into account.
+- **Letting the weave decide at the last crossing of a loose end, and the order of the strips everywhere else.** That is the circle of A, B and C above.
 
 ## Special places
 
-- **Bends that touch.** Where a strip has a bend right on another strip and doesn't cross it, the two have met at a width of 0. In gaps, neither goes past that place.
-- **More than two strips that cross in one place.** None is on top. In gaps, they stop each other there, and loose ends lie on each other in their order.
-- **Tiles that overlap.** Strips can lie across each other there without a crossing. That is no corner of a gap, so what is around it is drawn like the open area.
-- **Strips on the same line.** Only the last one of them shows.
-- **Links.** Linked groups are traced together. Where the linked edges touch, their groups lie in one plane, and strips are drawn as if they were joined. Where they are apart, a strip jumps and has a loose end on both sides, and the groups don't change each other's strips, even if they lie on each other on the canvas.
-- **Sharp bends.** On the outer side, they are cut off like the clipping library does it, at 10 times half the width of the strip.
+Bends that touch another strip, tiles that overlap, strips on the same line, three strips through one point, and links have rules of their own. They are in the names of the tests in `traceWideStrips.test.ts` and `traceLooseEnds.test.ts`, and in the comments in `src/core/trace`. `outline.ts` is where to begin reading.
 
 ## What isn't covered
 
@@ -115,6 +81,6 @@ Half a strip is 0.1 px wider than the settings say, so that strips touch those t
 
 ## When you change something here
 
-Look at widths up to 30 px and at extensions of 0, 0.3 and 0.8, and at both together, in many designs. Move the slider slowly too: nothing may jump, and what has closed may not open again. Many mistakes are too small to see: `jumpsOf` and `reachOf` in `tests/support/drawnStrips.ts` find sudden changes and spikes, and `wrongPaper` in `traceWideStrips.test.ts` finds paper that is missing or too much. Also try motif sliders at both ends, and edges that lie on each other without being joined. Good ones to start with are Festival, Lucky 7 (cropped), `starter/57` (pentagons and heptagons, where loose ends contradicted each other) and `starter/girih`.
+Look at widths up to 30 px and at extensions of 0, 0.3 and 0.8, and at both together, in many designs. Move the slider slowly too: nothing may jump, and what has closed may not open again. Many mistakes are too small to see: `jumpsOf` and `reachOf` in `tests/support/drawnStrips.ts` find sudden changes and spikes, and `wrongPaper` in `traceWideStrips.test.ts` finds paper that is missing or too much. Also try motif sliders at both ends, and edges that lie on each other without being joined. Good ones to start with are Festival, Lucky 7 (cropped), `starter/57` and `starter/girih`.
 
-`tests/unit/traceClosedGaps.test.ts` checks the principles as properties, `traceLooseEnds.test.ts` the rule for everything else, and `traceWideStrips.test.ts` has designs that came out wrong once, all up to a width of 30 px. The recordings of the legacy app are compared with pieces drawn alone in `tests/support/oneByOne.ts`, because that is how it draws them.
+`traceClosedGaps.test.ts` checks the principles as properties, `traceLooseEnds.test.ts` the rule for everything else, and `traceWideStrips.test.ts` has designs that came out wrong once.

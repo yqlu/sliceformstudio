@@ -117,7 +117,10 @@ function partForTiles(selection: Selection, index: DesignIndex): Part {
   };
 }
 
-/** Pointing at it shows where the tiles would come off. */
+/**
+ * Pointing at it shows where the tiles would come off. It listens to `onPointerOver`, because React tells of `onPointerEnter`
+ * before the canvas has heard that the mouse is gone, and the canvas would then take the mark away.
+ */
 function Detach({ group, tiles = [] }: SelectedGroup) {
   const show = () => highlight({ kind: 'detach', group, tiles });
   const hide = () => endHighlight('detach');

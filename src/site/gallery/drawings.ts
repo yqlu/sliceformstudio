@@ -32,7 +32,7 @@ export async function draw(design: Design, drawing: Drawing, mode: Mode): Promis
     return canvasPicture(index, partOf(boxOfTiles(index), file), mode);
   }
   const view = stripViewOf(content);
-  return stripPicture(view, partOf(view.box, file), { title: design.title, pageMode: mode });
+  return stripPicture(view, partOf(view.box, file), { title: design.title, mode });
 }
 
 /** How a design comes about. */
@@ -43,8 +43,7 @@ type Step = (typeof STEPS)[number];
 export async function drawStep(design: Design, step: Step, mode: Mode): Promise<string> {
   const content = await designIn(`gallery/${fileOf(design)}`);
   const part = partOf(boxOfTiles(new DesignIndex(content)), design.id);
-  if (step === 'strips')
-    return stripPicture(stripViewOf(content), part, { title: design.title, pageMode: mode });
+  if (step === 'strips') return stripPicture(stripViewOf(content), part, { title: design.title, mode });
   const palette = content.palette.map((def) => ({ ...def, motif: { kind: 'none' } as const }));
   return canvasPicture(new DesignIndex(step === 'motifs' ? content : { ...content, palette }), part, mode);
 }

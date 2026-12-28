@@ -11,12 +11,23 @@ import { colorAt } from './support/tileParts.ts';
 type Choice = 'Same as system' | 'Light' | 'Dark';
 
 const CANVAS = { light: 'rgb(255, 255, 255)', dark: 'rgb(20, 24, 31)' };
+const [WHITE, DARK] = [[255, 255, 255] as const, [20, 24, 31] as const];
 const TILE = { light: [248, 250, 252], dark: [27, 33, 42] } as const;
 
 const option = (page: Page, name: Choice): Locator => page.getByRole('menuitemradio', { name, exact: true });
 async function choose({ page }: EditorPage, name: Choice): Promise<void> {
   if (!(await option(page, name).isVisible())) await page.getByLabel('More options').click();
   await option(page, name).click();
+}
+async function saved(editor: EditorPage, format: RegExp): Promise<Buffer> {
+  const { page } = editor;
+  await editor.button('Download picture').click();
+  const dialog = page.getByRole('dialog', { name: 'Download picture' });
+  await dialog.getByRole('radio', { name: format }).click();
+  const { bytes } = await pictureBy(page, () =>
+    dialog.getByRole('button', { name: 'Download', exact: true }).click(),
+  );
+  return bytes;
 }
 const expectCanvas = ({ canvas }: EditorPage, mode: keyof typeof CANVAS) =>
   expect(canvas).toHaveCSS('background-color', CANVAS[mode]);
@@ -252,24 +263,27 @@ test.describe('strips in dark mode', () => {
     await expectOutlines(editor, [YELLOW_IN_BLACK, 'rgb(70, 82, 101) in none']);
   });
 
-  test('are downloaded as in light mode, on white', async ({ editor, page }) => {
-    const saved = async (format: RegExp) => {
-      await editor.button('Download picture').click();
-      const dialog = page.getByRole('dialog', { name: 'Download picture' });
-      await dialog.getByRole('radio', { name: format }).click();
-      const { bytes } = await pictureBy(page, () =>
-        dialog.getByRole('button', { name: 'Download', exact: true }).click(),
-      );
-      return bytes;
-    };
+  test('are downloaded as the canvas shows them, and as an SVG without anything behind them', async ({
+    editor,
+    page,
+  }) => {
     await page.emulateMedia({ colorScheme: 'light' });
-    await editor.open('festival_colored');
+    // It has strips that are as dark as the canvas.
+    await editor.open('cathedral_colored');
     await switchTo(page, 'Strips');
-    const inLight = [await saved(/^SVG/), await saved(/^Small PNG/)];
-    await choose(editor, 'Dark');
-    await page.keyboard.press('Escape');
-    expect(await saved(/^SVG/)).toEqual(inLight[0]);
-    expect(await saved(/^Small PNG/)).toEqual(inLight[1]);
+    for (const mode of ['Light', 'Dark'] as const) {
+      await choose(editor, mode);
+      await page.keyboard.press('Escape');
+      const png = await readPicture(await saved(editor, /^Small PNG/));
+      const [ground, other] = mode === 'Light' ? [WHITE, DARK] : [DARK, WHITE];
+      // Not right at the edge, which can lie within a px.
+      expect(png.at(3, 3)).toEqual(ground);
+      expect(shareWith(png, ground)).toBeGreaterThan(0.2);
+      expect(shareWith(png, other)).toBeLessThan(0.01);
+      const svg = (await saved(editor, /^SVG/)).toString('utf8');
+      expect(svg).not.toContain('<rect');
+      expect(svg.includes(' stroke="#d8dee8"')).toBe(mode === 'Dark');
+    }
   });
 });
 
@@ -316,6 +330,13 @@ test.describe('in a browser that doesn’t know light-dark()', () => {
     await page.getByLabel('More options').click();
     await expect(page.getByRole('menuitem', { name: 'Clear the canvas' })).toBeVisible();
     await expect(option(page, 'Dark')).toHaveCount(0);
+  });
+
+  test('so have pictures of strips', async ({ editor, page }) => {
+    await editor.open('cathedral_colored');
+    await switchTo(page, 'Strips');
+    expect((await readPicture(await saved(editor, /^Small PNG/))).at(3, 3)).toEqual(WHITE);
+    expect((await saved(editor, /^SVG/)).toString('utf8')).not.toContain('#d8dee8');
   });
 
   test('so have the pages and their pictures', async ({ page }) => {

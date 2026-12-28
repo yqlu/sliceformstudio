@@ -90,9 +90,8 @@ describe('the drawings of', () => {
       [await draw(cathedral, 'strips', 'light'), await draw(cathedral, 'strips', 'dark')],
       [await drawStep(cathedral, 'strips', 'light'), await drawStep(cathedral, 'strips', 'dark')],
     ] as const) {
-      expect(light).toContain('stroke="var(--dark-strip-line)"');
-      expect(dark).toBe(light.replace('--dark-strip-line:#000000', '--dark-strip-line:#d8dee8'));
-      expect(dark).not.toBe(light);
+      expect(dark).toContain(' stroke="#d8dee8"');
+      expect(light).toBe(dark.replaceAll(' stroke="#d8dee8"', ''));
     }
   });
 

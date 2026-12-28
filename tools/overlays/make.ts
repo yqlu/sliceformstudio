@@ -106,7 +106,7 @@ async function makeGrids({ id, photo, design: name }: Overlay): Promise<void> {
 
   const view = stripViewOf(await designIn(`gallery/${name}`));
   const part = defined(wholeDesign(view) ?? undefined, 'strips');
-  const drawing = stripPicture(view, part, { title: id });
+  const drawing = stripPicture(view, part, { title: id, hasGround: true });
   const withGrid = drawing.replace(
     '</svg>',
     `${grid({ left: part.left, top: part.top, ...sizeOf(part) }).replace('<svg ', `<svg x="${part.left}" y="${part.top}" `)}</svg>`,

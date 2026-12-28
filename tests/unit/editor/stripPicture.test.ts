@@ -25,6 +25,7 @@ const DESIGNS = ['gallery/festival_colored', 'starter/hexagons', 'old/labyrinth_
 const whole = (design: Design): Box => defined(wholeDesign(stripViewOf(design)), 'part');
 const pictureOf = (design: Design, title = 'test'): string =>
   stripPicture(stripViewOf(design), whole(design), { title });
+const BOTH = DESIGNS.flatMap((name) => [[name, 'light'] as const, [name, 'dark'] as const]);
 const count = (text: string, part: RegExp) => [...text.matchAll(part)].length;
 
 /** Where the corners of a strip are on the canvas, piece by piece. */
@@ -109,17 +110,17 @@ describe('the picture', () => {
     expect(await sharp(Buffer.from(large)).metadata()).toMatchObject({ width: 1200, height: 900 });
   });
 
-  test.each(DESIGNS)('of %s shows each strip in its color, on white', async (name) => {
+  test.each(BOTH)('of %s shows each strip in its color, on the canvas of %s mode', async (name, mode) => {
     const design = openExact(name);
     const { left, top } = whole(design);
-    const { data, info } = await sharp(Buffer.from(pictureOf(design)))
-      .raw()
-      .toBuffer({ resolveWithObject: true });
+    const picture = stripPicture(stripViewOf(design), whole(design), { title: '', mode, hasGround: true });
+    const { data, info } = await sharp(Buffer.from(picture)).raw().toBuffer({ resolveWithObject: true });
     const colorAt = ({ x, y }: Point<'canvas'>) => {
       const at = (Math.floor(y - top) * info.width + Math.floor(x - left)) * info.channels;
       return `#${data.toString('hex', at, at + 3).toUpperCase()}`;
     };
-    expect(colorAt({ x: left + 0.5, y: top + 0.5 })).toBe('#FFFFFF');
+    // Not right at the edge, which can lie within a px.
+    expect(colorAt({ x: left + 3, y: top + 3 })).toBe(themeColor('canvas', mode).toUpperCase());
     const view = stripViewOf(design);
     let seen = 0;
     for (const strip of view.strips) {
@@ -149,22 +150,27 @@ describe('the picture', () => {
     expect(pictureOf(without)).not.toContain('stroke');
   });
 
-  test('on a page has no ground, and only dark strips have a line that is light in dark mode', () => {
+  test('has nothing behind the strips unless it is told otherwise', async () => {
+    const { data } = await sharp(Buffer.from(pictureOf(openExact('starter/hexagons'))))
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    expect([...data.subarray(0, 4)]).toEqual([0, 0, 0, 0]);
+  });
+
+  test('has a light line around dark strips in dark mode, and says it so that any program knows it', () => {
     const text = corpusText('gallery/festival_colored').replaceAll(/#F44336/gi, '#1A237E');
     const design = openExactText(text);
     const view = stripViewOf(design);
-    const [onPage, inDark] = (['light', 'dark'] as const).map((pageMode) =>
-      stripPicture(view, whole(design), { title: '', pageMode }),
+    const [light, dark] = (['light', 'dark'] as const).map((mode) =>
+      stripPicture(view, whole(design), { title: '', mode }),
     ) as [string, string];
-    const own = [...onPage.matchAll(/fill="(.+?)" stroke="(.+?)"/g)].map(([, ...colors]) => colors.join());
+    const own = [...dark.matchAll(/fill="(.+?)" stroke="(.+?)"/g)].map(([, ...colors]) => colors.join());
     expect(own).toHaveLength(view.strips.filter(({ color }) => color === hexColor('#1A237E')).length);
-    expect(new Set(own)).toEqual(new Set(['#1A237E,var(--dark-strip-line)']));
-    expect(onPage).not.toContain('<rect');
-    expect(onPage).toContain('--dark-strip-line:#000000');
-    expect(inDark).toBe(onPage.replace('--dark-strip-line:#000000', '--dark-strip-line:#d8dee8'));
-    expect(onPage).not.toMatch(/@media|light-dark/);
-    // One that is saved has no colors that depend on where it is.
-    expect(pictureOf(design)).not.toContain('var(');
+    const line = themeColor('dark-strip-line', 'dark');
+    expect(new Set(own)).toEqual(new Set([`#1A237E,${line}`]));
+    expect(light).toBe(dark.replaceAll(` stroke="${line}"`, ''));
+    // Many programs don't know variables, and none knows where the file was made.
+    for (const picture of [light, dark]) expect(picture).not.toMatch(/var\(|--|<style|@media|light-dark/);
   });
 
   test('can have any title', async () => {

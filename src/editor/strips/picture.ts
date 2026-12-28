@@ -2,7 +2,7 @@ import { roundTo } from '../../core/geometry/numeric.ts';
 import { type Affine, apply, invert } from '../../core/geometry/space.ts';
 import type { Box } from '../drawing/box.ts';
 import type { Mode } from '../drawing/colorModes.ts';
-import { colorStyle } from '../drawing/fileColors.ts';
+import { fileColor } from '../drawing/fileColors.ts';
 import { matrix } from '../drawing/paths.ts';
 import { stripLine } from '../tracing/stripLine.ts';
 import type { StripView } from '../tracing/stripView.ts';
@@ -56,18 +56,17 @@ interface PictureOptions {
   readonly title: string;
   /** How large it is when nobody says otherwise. As large as on the canvas at 1:1, if left out. */
   readonly size?: Size;
-  /**
-   * For a page of the site in this mode. It has its own ground, so nothing is behind the strips, and in dark mode, dark ones get a
-   * line that can be seen.
-   */
-  readonly pageMode?: Mode;
+  /** In dark mode, dark strips have a line that can be seen, as on the canvas. Light, if left out. */
+  readonly mode?: Mode;
+  /** Whether the canvas is behind them, in its color for that mode. Otherwise there is nothing. */
+  readonly hasGround?: boolean;
 }
 
-/** Strips as on the canvas, on white unless told otherwise, as an SVG file that any program can read. */
+/** Strips as on the canvas, as an SVG file that any program can read. Many don't know the variables of CSS. */
 export function stripPicture(
   { design, surfaces }: StripView,
   part: Box,
-  { title, size = sizeOf(part), pageMode }: PictureOptions,
+  { title, size = sizeOf(part), mode = 'light', hasGround = false }: PictureOptions,
 ): string {
   const [left, top] = [short(part.left), short(part.top)];
   const [width, height] = [short(sizeOf(part).width), short(sizeOf(part).height)];
@@ -75,7 +74,9 @@ export function stripPicture(
   const { outline } = design.settings;
   const line = outline ? ' stroke="#000000" stroke-width="0.5"' : '';
   const ownLine = (fill: string): string =>
-    pageMode && outline && stripLine(fill) === 'dark-strip-line' ? ' stroke="var(--dark-strip-line)"' : '';
+    mode === 'dark' && outline && stripLine(fill) === 'dark-strip-line'
+      ? ` stroke="${fileColor('dark-strip-line', mode)}"`
+      : '';
   const groups = surfaces.map(({ toCanvas, strips }) => {
     const paths = strips.map(
       ({ color, drawn }) =>
@@ -83,9 +84,9 @@ export function stripPicture(
     );
     return `<g transform="${matrix(toCanvas)}"${line}>\n${paths.join('\n')}\n</g>`;
   });
-  const ground = pageMode
-    ? `${colorStyle(['dark-strip-line'], pageMode)}\n`
-    : `<rect x="${left}" y="${top}" width="${width}" height="${height}" fill="#ffffff"/>\n`;
+  const ground = hasGround
+    ? `<rect x="${left}" y="${top}" width="${width}" height="${height}" fill="${fileColor('canvas', mode)}"/>\n`
+    : '';
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${short(size.width)}" height="${short(size.height)}" viewBox="${left} ${top} ${width} ${height}">
 <title>${asXml(title)}</title>
 ${ground}${groups.join('\n')}

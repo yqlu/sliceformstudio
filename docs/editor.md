@@ -12,7 +12,7 @@ The rules that hold everywhere in the editor, and where its code is. The rules w
 - **Red** is where a click or a button would break something, and what is wrong. A tile is never red.
 - **Yellow** tiles are inferred. They have no motif that all copies share, so they shouldn't look like those that have one. Selected, they turn a stronger yellow and not blue.
 - A motif looks the same everywhere: in the palette, on the canvas, in the panel, in previews and in every tool. Edges of tiles stand out and lie in front, and strands are lighter.
-- Strips are paper, so they have exactly the color that someone picked, in light and in dark mode. Only the outline of dark ones differs. Downloaded pictures and cutting templates don't depend on the mode at all.
+- Strips are paper, so they have exactly the color that someone picked, in light and in dark mode. Only the outline of dark ones differs. A downloaded picture looks like the canvas, in either mode, and an SVG has no background. Cutting templates don't depend on the mode at all.
 
 ### The top bar
 

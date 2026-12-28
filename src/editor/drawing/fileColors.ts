@@ -16,6 +16,9 @@ export const FILE_COLORS = {
 } as const;
 type FileColor = keyof typeof FILE_COLORS;
 
+export const fileColor = (name: FileColor, mode: Mode): string =>
+  FILE_COLORS[name][MODES.indexOf(mode)] ?? '';
+
 /** For the beginning of an SVG file. Everything in it can then have fill="var(--tile)" and so on. */
 export function colorStyle(names: readonly FileColor[], mode: Mode): string {
   const colors = names.map((name) => `--${name}:${FILE_COLORS[name][MODES.indexOf(mode)]}`);

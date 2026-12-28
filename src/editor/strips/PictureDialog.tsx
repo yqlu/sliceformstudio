@@ -1,5 +1,7 @@
 import { type FormEvent, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { currentViewport } from '../canvas/Viewport.ts';
+import { fileColor } from '../drawing/fileColors.ts';
+import { shownMode } from '../drawing/shownMode.ts';
 import { download } from '../files/download.ts';
 import { fileNameFrom } from '../files/fileName.ts';
 import { UNTITLED } from '../store/createEditorStore.ts';
@@ -49,14 +51,18 @@ export function PictureDialog() {
   const form = useId();
   const { shows, format } = choices;
   const ending = format === 'svg' ? '.svg' : '.png';
+  // Like the canvas, also in dark mode. An SVG is mostly for something that has a ground of its own.
+  const mode = shownMode();
+  const hasGround = format !== 'svg';
   const canvasSize = currentViewport()?.size;
   const part = useMemo(
     () => (shows === 'view' && canvasSize ? partInView(view, canvasSize) : wholeDesign(strips)),
     [shows, canvasSize, view, strips],
   );
   const preview = useMemo(
-    () => part && stripPicture(strips, part, { title, size: sizeWith(PNG_SIZES.small, part) }),
-    [strips, part, title],
+    () =>
+      part && stripPicture(strips, part, { title, size: sizeWith(PNG_SIZES.small, part), mode, hasGround }),
+    [strips, part, title, mode, hasGround],
   );
   // The button for this is off as long as there are no strips.
   if (!part || !preview) return null;
@@ -81,8 +87,12 @@ export function PictureDialog() {
     await nextPaint();
     const size = format === 'svg' ? null : sizeWith(PNG_SIZES[format], part);
     const picture = size
-      ? await pngOf(stripPicture(strips, part, { title, size }), size)
-      : stripPicture(strips, part, { title });
+      ? await pngOf(
+          stripPicture(strips, part, { title, size, mode, hasGround }),
+          size,
+          fileColor('canvas', mode),
+        )
+      : stripPicture(strips, part, { title, mode });
     // Whoever has closed the dialog in the meantime doesn't want it any more.
     if (editorStore.getState().dialog !== dialog) return;
     if (picture === null) {
@@ -158,7 +168,11 @@ export function PictureDialog() {
                 const { width, height } = sizeWith(PNG_SIZES[value], part);
                 return { value, label: `${label} PNG, ${width} × ${height} px` };
               }),
-              { value: 'svg', label: 'SVG', help: 'For drawing programs, sharp at every size' },
+              {
+                value: 'svg',
+                label: 'SVG',
+                help: 'For drawing programs: sharp at every size, without a background',
+              },
             ]}
           />
         </div>

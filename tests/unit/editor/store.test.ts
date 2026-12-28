@@ -763,6 +763,21 @@ describe('another mode', () => {
     expect(now().mode.kind).toBe('tiles');
   });
 
+  test('goes from 3D to the flat strips for what can only be seen on those', () => {
+    const { now } = editor(GIRIH);
+    now().run({ kind: 'setSettings', settings: { thickness: 9 } });
+    now().run({ kind: 'setSettings', settings: { outline: !GIRIH.settings.outline } });
+    now().run({ kind: 'setSettings', settings: { extension: 0.5 } });
+    now().setMode('paper');
+    now().undo();
+    expect(now().mode.kind).toBe('paper');
+    for (const step of ['undo', 'undo', 'redo', 'redo'] as const) {
+      now().setMode('paper');
+      now()[step]();
+      expect(now().mode.kind).toBe('strips');
+    }
+  });
+
   test('begins with tiles for each design, unless it is asked for', () => {
     const { now } = editor();
     now().setMode('strips');

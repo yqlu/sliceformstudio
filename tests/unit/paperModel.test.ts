@@ -99,6 +99,34 @@ describe('a strip that lies along x', () => {
   });
 });
 
+test('longer ends are the same paper, with its tips stretched', () => {
+  // The graphics card does that while someone moves the slider.
+  const cut = (tip: number) =>
+    strip([
+      [-tip, 0],
+      [0, 0, 'over'],
+      [60, 0, 'under'],
+      [60 + tip * 0.6, tip * 0.8],
+    ]);
+  const [short, long] = [modelOf([cut(10)], 10).mesh, modelOf([cut(16)], 16).mesh];
+  const boxOf = (at: (v: number) => readonly [number, number]) => {
+    const all = Array.from({ length: short.along.length }, (_, v) => at(v));
+    const [xs, ys] = [all.map(([x]) => x), all.map(([, y]) => y)];
+    return [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  };
+  const stretched = boxOf((v) => {
+    const [x = Number.NaN, y = Number.NaN] = short.positions.subarray(3 * v, 3 * v + 2);
+    const [tipX = Number.NaN, tipY = Number.NaN] = short.tips.subarray(2 * v, 2 * v + 2);
+    return [x + tipX * (16 / 10 - 1), y + tipY * (16 / 10 - 1)];
+  });
+  const { left, right, bottom } = long.box;
+  const [least = 0, most = 0, lowest = 0] = stretched;
+  // The box goes by the middle of the paper.
+  expect(least).toBeCloseTo(left, 4);
+  expect(Math.abs(most - right)).toBeLessThan(THICKNESS);
+  expect(Math.abs(lowest - bottom)).toBeLessThan(THICKNESS);
+});
+
 test('a bend has no gap and no paper that is thicker', () => {
   const { mesh, columns } = modelOf([
     strip([

@@ -43,11 +43,14 @@ export class PaperCamera {
     if (this.#isFitted && !this.#flight) this.#pose = this.#fitted();
   }
 
-  /** `height` is that of the paper, which goes up from the table at 0. */
-  setBox(box: PaperBox, height: number): void {
+  /**
+   * `height` is that of the paper, which goes up from the table at 0. While somebody looks at it, the camera has to stand still, or
+   * a slider for the height would seem to move the table.
+   */
+  setBox(box: PaperBox, height: number, isStill: boolean): void {
     this.#box = box;
     this.#height = height;
-    if (this.#isFitted && !this.#flight) this.#pose = this.#fitted();
+    if (this.#isFitted && !this.#flight && !isStill) this.#pose = this.#fitted();
   }
 
   /** Exactly as the flat view shows the design, seen from above. */

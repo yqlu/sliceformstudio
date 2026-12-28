@@ -24,19 +24,27 @@ vec3 colorAt(float id) {
   return texelFetch(strips, ivec2(i % 256, i / 256), 0).rgb;
 }`;
 
+const PLACED = `
+uniform float high;
+uniform float longer;
+in vec2 tip;
+vec3 placed(vec3 p) {
+  return vec3(p.xy + tip * longer, p.z * high);
+}`;
+
 const PAPER_VERTEX = `
 precision highp float;
 in vec3 position;
 in float strip, along, edge, free;
 uniform mat4 view, lens;
 ${STRIP}
-uniform float high;
+${PLACED}
 out vec3 vColor;
 out vec2 vPaper;
 out float vLight, vEdge;
 flat out float vStrip;
 void main() {
-  gl_Position = lens * view * vec4(position.xy, position.z * high, 1.0);
+  gl_Position = lens * view * vec4(placed(position), 1.0);
   vLight = free;
   vColor = colorAt(strip);
   vPaper = vec2(along, position.z * high);
@@ -90,6 +98,7 @@ export class PaperRenderer {
       high: { value: 1 },
     },
     core: { value: 0.35 },
+    longer: { value: 0 },
   };
   readonly #mesh: Mesh<BufferGeometry, RawShaderMaterial>;
   #table: Rgb = [1, 1, 1];
@@ -121,6 +130,7 @@ export class PaperRenderer {
     add('position', mesh.positions, 3);
     add('strip', mesh.strip, 1);
     add('along', mesh.along, 1);
+    add('tip', mesh.tips, 2);
     add('edge', mesh.edge, 1);
     add('free', free, 1);
     geometry.setIndex(new BufferAttribute(mesh.indices, 1));
@@ -143,6 +153,11 @@ export class PaperRenderer {
 
   setHeight(height: number): void {
     this.#uniforms.high.value = height;
+  }
+
+  /** How much longer extended ends are than in the mesh, as a part of their length there. The rest of the paper stays as it is. */
+  setLonger(longer: number): void {
+    this.#uniforms.longer.value = longer;
   }
 
   setTable(color: Rgb): void {

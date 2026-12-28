@@ -4,6 +4,7 @@ import type { Command, Outcome } from '../../core/commands/command.ts';
 import { executeAll } from '../../core/commands/execute.ts';
 import { identity } from '../../core/geometry/space.ts';
 import { type Design, EMPTY_DESIGN } from '../../core/model/design.ts';
+import { sameData } from '../../core/model/sameData.ts';
 import { withHiddenApart } from '../../core/trace/settleColors.ts';
 import { commandMessage, cropMessage, ONLY_STRIPS_CHANGED } from '../text/messages.ts';
 import { NO_RELATIONS, withOwnChoices } from './adjusting.ts';
@@ -90,6 +91,8 @@ export function createEditorStore(newId: () => string): EditorStore {
       const { design: before, draft } = get();
       const next = withDesign(design);
       const here = SHOWN_IN[next.mode.kind];
+      if (next.mode.kind === 'paper' && isOnlyFlat(before, design))
+        return { ...next, mode: startOf('strips', design) };
       const there = here === 'tiles' ? 'strips' : 'tiles';
       if (!looksSame[here](before, design) || looksSame[there](before, design)) return next;
       if (!draft?.unsaved) return { ...next, mode: startOf(there, design), panel: null };
@@ -272,6 +275,14 @@ const looksSame = {
   tiles: sameTiles,
   strips: sameStrips,
 };
+
+/** Whether two states only differ in the strip width or the outlines, which 3D doesn't show. */
+function isOnlyFlat(a: Design, b: Design): boolean {
+  const { thickness, outline } = a.settings;
+  const isOther = !sameData(a.settings, b.settings);
+  const isRest = sameData(a.settings, { ...b.settings, thickness, outline });
+  return isOther && isRest && sameStrips(a, { ...b, settings: a.settings });
+}
 
 const nextNotice = (before: Notice | null, notice: Omit<Notice, 'id'>): Notice => ({
   ...notice,

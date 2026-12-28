@@ -13,6 +13,9 @@ const LAMP: Lamp = { around: 2.2, up: 0.95, share: 0.45 };
 /** px of the design. That is 0.15 mm if a piece is cut with the usual settings, like strong paper. */
 const THICKNESS = 0.42;
 
+/** ms after the last step of a slider that the graphics card can follow by itself, until the paper is made anew */
+const PAUSE = 120;
+
 const linear = (c: number): number => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 const rgbOf = (hex: string): Rgb => {
   const channel = (i: number) => linear(Number.parseInt(hex.slice(i, i + 2), 16) / 255);
@@ -35,6 +38,12 @@ interface KeyedStrip extends PaperStrip {
 const isSamePaper = (one: StripView, other: StripView): boolean =>
   one.traced === other.traced && one.design.groups === other.design.groups;
 
+/** Whether only the ends of the strips are longer or shorter. From 0 or to 0, they aren't there on one side. */
+function isOnlyLonger({ design: one }: StripView, { design: other }: StripView): boolean {
+  const isSame = one.palette === other.palette && one.groups === other.groups && one.links === other.links;
+  return isSame && one.settings.extension > 0 && other.settings.extension > 0;
+}
+
 /** Once is enough to see that this is the design from the flat view. After that, it would only keep people waiting. */
 let hasFlown = false;
 
@@ -51,6 +60,7 @@ export class PaperStage implements ShownPaper {
   #paper: readonly KeyedStrip[] | null = null;
   #seen: StripView | null = null;
   #light: PaperLight | null = null;
+  #timer = 0;
   /** Of the paper, in px of the design */
   #height = 1;
   #box: PaperBox | null = null;
@@ -70,6 +80,7 @@ export class PaperStage implements ShownPaper {
   }
 
   destroy(): void {
+    clearTimeout(this.#timer);
     cancelAnimationFrame(this.#frame);
     this.#resizing.disconnect();
     this.#listening.abort();
@@ -83,7 +94,13 @@ export class PaperStage implements ShownPaper {
     const isNewHeight = height !== this.#height;
     this.#height = height;
     if (isNewHeight) this.#fitHeight();
-    if (!this.#seen || !isSamePaper(this.#seen, view)) this.#build(view);
+    if (!this.#seen || !this.#paper || !isSamePaper(this.#seen, view)) {
+      clearTimeout(this.#timer);
+      if (this.#isVisible && this.#seen && isOnlyLonger(this.#seen, view)) {
+        this.#fitLength();
+        this.#timer = window.setTimeout(() => this.#build(view), PAUSE);
+      } else this.#build(view);
+    }
     this.#paint();
   }
 
@@ -96,12 +113,22 @@ export class PaperStage implements ShownPaper {
     [this.#paper, this.#seen, this.#box] = [paper, view, model.mesh.box];
     this.#renderer.setMesh(model.mesh, this.#light.free);
     this.#fitHeight();
+    this.#fitLength();
+    this.#paint();
   }
 
+  /** The same for longer ends, compared with the paper that can be seen. */
+  #fitLength(): void {
+    const [seen, wanted] = [this.#seen, this.#view].map((view) => view?.design.settings.extension ?? 0);
+    this.#renderer.setLonger(seen && wanted ? wanted / seen - 1 : 0);
+    this.#wake();
+  }
+
+  /** The graphics card makes all of it higher or lower at once. */
   #fitHeight(): void {
     if (!this.#box) return;
     this.#renderer.setHeight(this.#height);
-    this.#camera.setBox(this.#box, this.#height);
+    this.#camera.setBox(this.#box, this.#height, this.#isVisible);
     this.#wake();
   }
 

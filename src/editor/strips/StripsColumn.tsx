@@ -3,9 +3,9 @@ import { useEditor } from '../store/editorStore.ts';
 import { stripViewOf } from '../tracing/stripView.ts';
 import { ColorList } from './ColorList.tsx';
 import { DownloadPicture } from './DownloadPicture.tsx';
-import { StripSettings } from './StripSettings.tsx';
+import { PaperSettings, StripSettings } from './StripSettings.tsx';
 
-/** What the palette is for tiles: the colors to paint with, and how strips look. */
+/** What the palette is for tiles: the colors to paint with, and how strips look. In 3D, how the paper is cut. */
 export function StripsColumn() {
   const isPaper = useEditor(({ mode }) => mode.kind === 'paper');
   const view = stripViewOf(useEditor(shownDesign));
@@ -15,8 +15,14 @@ export function StripsColumn() {
       className="scrollbar-thin flex h-2/5 shrink-0 flex-col overflow-y-auto border-line border-t bg-table column:h-auto column:w-palette column:border-t-0 column:border-r"
     >
       <ColorList view={view} />
-      <StripSettings settings={view.design.settings} />
-      {!isPaper && <DownloadPicture view={view} />}
+      {isPaper ? (
+        <PaperSettings settings={view.design.settings} />
+      ) : (
+        <>
+          <StripSettings settings={view.design.settings} />
+          <DownloadPicture view={view} />
+        </>
+      )}
     </section>
   );
 }

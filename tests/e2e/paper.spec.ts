@@ -1,3 +1,4 @@
+import { ColorList } from './support/colorList.ts';
 import type { EditorPage } from './support/editorPage.ts';
 import {
   changeIn,
@@ -170,6 +171,67 @@ test.describe('to look at it from all sides', () => {
   test('the line at the bottom says how', async ({ editor }) => {
     await openPaper(editor, 'festival_colored');
     await expect(editor.page.getByText('Drag to rotate, right-drag to pan, scroll to zoom.')).toBeVisible();
+  });
+});
+
+test.describe('the settings beside it', () => {
+  const slider = (editor: EditorPage, name: string) => colorsOf(editor).getByRole('slider', { name });
+  const field = (editor: EditorPage, name: string) => colorsOf(editor).getByRole('textbox', { name });
+
+  test('are those that can be seen there', async ({ editor, page }) => {
+    await openPaper(editor, 'festival_colored');
+    await expect(slider(editor, 'Strip height')).toBeVisible();
+    await expect(slider(editor, 'Extension')).toBeVisible();
+    await expect(colorsOf(editor).getByRole('slider')).toHaveCount(2);
+    await expect(colorsOf(editor).getByRole('checkbox', { name: 'Outlines' })).toBeHidden();
+    await switchTo(page, 'Strips');
+    await expect(slider(editor, 'Strip width')).toBeVisible();
+    await expect(slider(editor, 'Extension')).toBeVisible();
+    await expect(slider(editor, 'Strip height')).toBeHidden();
+    await expect(colorsOf(editor).getByRole('checkbox', { name: 'Outlines' })).toBeVisible();
+  });
+
+  test('the paper follows the one for its height, which is one undo step', async ({ editor, page }) => {
+    await openPaper(editor, 'festival_colored');
+    const before = await paperPicture(editor);
+    const height = await field(editor, 'Strip height').inputValue();
+    const track = await slider(editor, 'Strip height').locator('..').boundingBox();
+    if (!track) throw new Error('There is no slider');
+    const middle = { x: track.x + track.width / 2, y: track.y + track.height / 2 };
+    await editor.drag(
+      middle,
+      { x: middle.x + 50, y: middle.y },
+      { meanwhile: async () => expectMoved(await paperPicture(editor), before) },
+    );
+    const higher = await field(editor, 'Strip height').inputValue();
+    expect(Number(higher)).toBeGreaterThan(Number(height));
+
+    // It is the one that the cutting templates have.
+    await new ColorList(editor).scissors('Red').click();
+    const sheet = page.getByRole('dialog');
+    await expect(sheet.getByRole('textbox', { name: 'Strip height' })).toHaveValue(higher);
+    await page.keyboard.press('Escape');
+    await expect(sheet).toBeHidden();
+
+    await editor.button('Undo').click();
+    await expect(field(editor, 'Strip height')).toHaveValue(height);
+    await expect(editor.button('Undo')).toBeDisabled();
+    expectSame(await paperPicture(editor), before);
+  });
+
+  test('longer ends look the same at once as when the paper is made anew', async ({ editor, page }) => {
+    await page.clock.install();
+    await openPaper(editor, 'festival_colored');
+    const before = await paperPicture(editor);
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
+    await slider(editor, 'Extension').focus();
+    await page.keyboard.press('End');
+    await expect(field(editor, 'Extension')).toHaveValue('80');
+    await page.clock.runFor(60);
+    const stretched = await paperPicture(editor);
+    expectMoved(stretched, before);
+    await page.clock.runFor(500);
+    expect(changeIn(await paperPicture(editor), stretched)).toBeLessThan(0.01);
   });
 });
 

@@ -19,7 +19,7 @@ afterEach(() => vi.unstubAllGlobals());
 function cameraIn({ width, height } = WINDOW, box = BOX): PaperCamera {
   const camera = new PaperCamera();
   camera.setSize(width, height);
-  camera.setBox(box, HEIGHT);
+  camera.setBox(box, HEIGHT, false);
   return camera;
 }
 /** Where a place is in the window, in px from its middle, with y down. */
@@ -98,6 +98,16 @@ describe('all of a design is in view', () => {
     camera.setSize(500, 700);
     expect(camera.matrices.view).toEqual(view);
   });
+});
+
+test('while someone looks at it, higher paper doesn’t move the table', () => {
+  const camera = cameraIn();
+  const { view } = camera.matrices;
+  camera.setBox(BOX, 3 * HEIGHT, true);
+  expect(camera.matrices.view).toEqual(view);
+  // Until all of it shall be in view again.
+  camera.flyToFit();
+  expect(camera.matrices.view).not.toEqual(view);
 });
 
 test('it starts exactly as the flat view shows the design', () => {

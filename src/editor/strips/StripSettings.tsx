@@ -2,11 +2,12 @@ import { EDGE_UNIT } from '../../core/geometry/numeric.ts';
 import type { StripSettings as Settings } from '../../core/model/design.ts';
 import type { ParameterRange } from '../../core/model/parameterRange.ts';
 import { SETTING_RANGES } from '../../core/model/settings.ts';
-import { mmOnPaper } from '../../core/trace/paper.ts';
+import { fromMm, mmOnPaper } from '../../core/trace/paper.ts';
 import { editorStore } from '../store/editorStore.ts';
 import { Checkbox } from '../ui/checkbox.tsx';
 import { LABEL } from '../ui/field.ts';
 import { LiveSlider } from './LiveSlider.tsx';
+import { rangeInMm, shownMm } from './template/sizes.ts';
 
 /** Without what the rounding of a computer adds: 0.29 * 100 is 28.999999999999996. */
 const toPercent = (part: number): number => Math.round(part * 100);
@@ -25,7 +26,7 @@ function change(settings: Partial<Settings>, step?: string): void {
 
 /** How strips are drawn, and how far they reach beyond their last crossing. */
 export function StripSettings({ settings }: { readonly settings: Settings }) {
-  const { thickness, extension, outline } = settings;
+  const { thickness, outline } = settings;
   return (
     <div className="flex flex-col gap-4 p-3">
       <LiveSlider
@@ -41,17 +42,35 @@ export function StripSettings({ settings }: { readonly settings: Settings }) {
         <Checkbox label="Outlines" isOn={outline} onChange={(isOn) => change({ outline: isOn })} />
         <span className={LABEL}>Outlines</span>
       </label>
-      <LiveSlider
-        label="Extension"
-        unit="%"
-        value={toPercent(extension)}
-        range={EXTENSION}
-        onChange={(next) => change({ extension: next / 100 }, 'extension')}
-        help={extensionHelp(settings)}
-      />
+      <ExtensionSlider settings={settings} />
     </div>
   );
 }
+
+/** What can be seen in 3D. Strip width and outlines are only about the flat drawing. */
+export const PaperSettings = ({ settings }: { readonly settings: Settings }) => (
+  <div className="flex flex-col gap-4 p-3">
+    <LiveSlider
+      label="Strip height"
+      unit="mm"
+      value={shownMm(settings.stripHeight)}
+      range={rangeInMm('stripHeight')}
+      onChange={(mm) => change({ stripHeight: fromMm(mm) }, 'strip height')}
+    />
+    <ExtensionSlider settings={settings} />
+  </div>
+);
+
+const ExtensionSlider = ({ settings }: { readonly settings: Settings }) => (
+  <LiveSlider
+    label="Extension"
+    unit="%"
+    value={toPercent(settings.extension)}
+    range={EXTENSION}
+    onChange={(next) => change({ extension: next / 100 }, 'extension')}
+    help={extensionHelp(settings)}
+  />
+);
 
 function extensionHelp({ extension, widthFactor }: Settings): string {
   if (extension === 0)

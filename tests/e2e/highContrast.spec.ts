@@ -1,5 +1,5 @@
 import type { Locator } from '@playwright/test';
-import { APPEARANCE_KEY } from '../../src/editor/frame/appearance.ts';
+import { APPEARANCE_KEY } from '../../src/editor/drawing/appearance.ts';
 import { corpusText } from '../support/recordings.ts';
 import { MotifPanel } from './support/motifPanel.ts';
 import { expect, test } from './support/test.ts';

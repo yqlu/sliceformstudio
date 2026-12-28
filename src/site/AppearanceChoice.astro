@@ -1,6 +1,6 @@
 ---
 import { Check, SunMoon } from 'lucide-react';
-import { APPEARANCES } from '../editor/frame/appearance.ts';
+import { APPEARANCES } from '../editor/drawing/appearance.ts';
 import { buttonStyle } from '../editor/ui/button.tsx';
 
 /**
@@ -47,7 +47,7 @@ import { buttonStyle } from '../editor/ui/button.tsx';
 </div>
 
 <script>
-  import { APPEARANCES, appearanceNow, chooseAppearance, onAppearance } from '../editor/frame/appearance.ts';
+  import { APPEARANCES, appearanceNow, chooseAppearance, onAppearance } from '../editor/drawing/appearance.ts';
 
   const radios = document.querySelectorAll<HTMLInputElement>('[name="appearance"]');
   const show = () => {

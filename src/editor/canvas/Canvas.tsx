@@ -3,6 +3,8 @@ import { indexDesign } from '../../core/model/designIndex.ts';
 import { whenNeeded } from '../loading/whenNeeded.tsx';
 import { type EditorState, pickedStripOf, selectionOf, shownDesign } from '../store/editorState.ts';
 import { editorStore, useEditor } from '../store/editorStore.ts';
+import { SHOWN_IN } from '../store/mode.ts';
+import { usePaperThere } from '../tracing/shownPaper.ts';
 import { shownStrips } from '../tracing/shownStrips.ts';
 import { GroupDrawing, StrandDefinitions } from './GroupDrawing.tsx';
 import { whenJoinReacts } from './justJoined.ts';
@@ -117,6 +119,7 @@ export function Canvas() {
           </g>
         </svg>
       </div>
+      <Paper />
       <Texts />
     </section>
   );
@@ -139,10 +142,20 @@ const StripsMessages = whenNeeded(
   async () => (await import('./strips/StripsMessages.tsx')).StripsMessages,
   notWithoutCode,
 );
+const PaperCanvas = whenNeeded(
+  async () => (await import('./paper/PaperCanvas.tsx')).PaperCanvas,
+  () => editorStore.getState().setMode('strips'),
+  null,
+  false,
+);
+function Paper() {
+  const isThere = usePaperThere();
+  return (useMode() === 'paper' || isThere) && <PaperCanvas />;
+}
 const useMode = () => useEditor(({ mode }) => mode.kind);
 function Drawing() {
   const mode = useMode();
-  if (mode === 'strips') return <StripsDrawing />;
+  if (SHOWN_IN[mode] === 'strips') return <StripsDrawing />;
   return (
     <>
       <Groups />
@@ -152,7 +165,7 @@ function Drawing() {
 }
 function Texts() {
   const mode = useMode();
-  if (mode === 'strips') return <StripsMessages />;
+  if (SHOWN_IN[mode] === 'strips') return <StripsMessages />;
   return mode === 'adjust' ? <AdjustTexts /> : <Summary />;
 }
 

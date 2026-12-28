@@ -13,7 +13,7 @@ export interface StripOnScreen {
 export const UNPAINTED = 'rgb(220, 220, 220)';
 export const RED = 'rgb(244, 67, 54)';
 
-export const switchTo = (page: Page, mode: 'Tiles' | 'Strips'): Promise<void> =>
+export const switchTo = (page: Page, mode: 'Tiles' | 'Strips' | '3D'): Promise<void> =>
   page
     .getByRole('group', { name: 'Canvas content' })
     .getByRole('button', { name: mode, exact: true })

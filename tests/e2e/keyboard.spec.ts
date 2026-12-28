@@ -21,7 +21,7 @@ test('the keyboard reaches everything, and shows where it is', async ({ editor, 
     reached.push(focused.name);
   }
   // A button that can't do anything now is left out.
-  expect(reached.slice(0, 15)).toEqual([
+  expect(reached.slice(0, 16)).toEqual([
     'Sliceform Studio',
     'New',
     'Open',
@@ -31,6 +31,7 @@ test('the keyboard reaches everything, and shows where it is', async ({ editor, 
     'Redo',
     'Tiles',
     'Strips',
+    '3D',
     'Name of the design',
     'Gallery',
     'Tutorial',

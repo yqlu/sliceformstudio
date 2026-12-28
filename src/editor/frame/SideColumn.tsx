@@ -12,10 +12,13 @@ const Empty = () => (
 const columnWhenNeeded = (load: () => Promise<ComponentType>): ComponentType =>
   whenNeeded(load, () => editorStore.getState().setMode('tiles'), <Empty />);
 
+const Strips = columnWhenNeeded(async () => (await import('../strips/StripsColumn.tsx')).StripsColumn);
+
 /** What there is to work with in each mode: tiles, colors for strips, or what a tool needs. */
 const COLUMNS: Readonly<Record<ModeKind, ComponentType>> = {
   tiles: Palette,
-  strips: columnWhenNeeded(async () => (await import('../strips/StripsColumn.tsx')).StripsColumn),
+  strips: Strips,
+  paper: Strips,
   adjust: columnWhenNeeded(async () => (await import('../adjust/AdjustColumn.tsx')).AdjustColumn),
   crop: columnWhenNeeded(async () => (await import('../crop/CropColumn.tsx')).CropColumn),
 };

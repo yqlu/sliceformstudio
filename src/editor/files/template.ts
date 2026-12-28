@@ -11,10 +11,14 @@ import { replaceDesign } from './replaceDesign.ts';
 export const templateIn = (search: string): string | null =>
   new URLSearchParams(search).get('template') || null;
 
-/** Whether it asks for strips too, as in app.html?template=girih_ii&strips=true. */
-export function isForStrips(search: string): boolean {
+/**
+ * What it asks to see of it: strips, as in app.html?template=girih_ii&strips=true, or strips in 3D, with strips=3d. Before there
+ * was 3D, everything but "false" meant strips.
+ */
+export function modeIn(search: string): ModeKind {
   const asked = new URLSearchParams(search).get('strips');
-  return Boolean(asked) && asked !== 'false';
+  if (!asked || asked === 'false') return 'tiles';
+  return asked.toLowerCase() === '3d' ? 'paper' : 'strips';
 }
 
 /** null for names that no file in the gallery can have, so that the address never leads anywhere else. */
@@ -26,7 +30,8 @@ export function galleryUrl(name: string): string | null {
 
 export function openTemplate(name: string, mode: ModeKind = 'tiles'): Promise<void> {
   // At the same time as the design. Whoever shows it says so if this doesn't arrive.
-  if (mode === 'strips') void import('../canvas/strips/StripsDrawing.tsx').catch(() => null);
+  if (mode !== 'tiles') void import('../canvas/strips/StripsDrawing.tsx').catch(() => null);
+  if (mode === 'paper') void import('../canvas/paper/PaperCanvas.tsx').catch(() => null);
   return openFromSite(name, galleryUrl(name), async (design) => {
     const open = () => editorStore.getState().open(design, name, { template: name, mode });
     // While it was on its way, someone can have begun something else.

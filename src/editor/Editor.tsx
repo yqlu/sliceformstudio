@@ -6,7 +6,7 @@ import { Canvas } from './canvas/Canvas.tsx';
 import { DropTarget } from './files/DropTarget.tsx';
 import { keeper } from './files/keepWork.ts';
 import { loadWriter } from './files/saveFile.ts';
-import { isForStrips, openTemplate, templateIn } from './files/template.ts';
+import { modeIn, openTemplate, templateIn } from './files/template.ts';
 import { CanvasBars } from './frame/CanvasBars.tsx';
 import { Dialogs } from './frame/Dialogs.tsx';
 import { EmptyCanvas } from './frame/EmptyCanvas.tsx';
@@ -22,7 +22,7 @@ import { TooltipProvider } from './ui/tooltip.tsx';
 
 // Before anything is on the screen, so that nobody is asked to start a design that is already on its way.
 const template = templateIn(location.search);
-if (template !== null) void openTemplate(template, isForStrips(location.search) ? 'strips' : 'tiles');
+if (template !== null) void openTemplate(template, modeIn(location.search));
 
 export default function Editor() {
   useEffect(() => listenToKeyboard(ACTIONS, editorStore), []);

@@ -751,6 +751,18 @@ describe('another mode', () => {
     expect(now().mode.kind).toBe('strips');
   });
 
+  test('stays in 3D for what can be seen on strips, and is left for tiles', () => {
+    const { now } = editor(GIRIH);
+    now().run({ kind: 'addTileDef', def: SQUARE });
+    now().run({ kind: 'setSettings', settings: { stripHeight: 50 } });
+    now().setMode('paper');
+    expect(now().mode).toEqual({ kind: 'paper' });
+    now().undo();
+    expect(now().mode.kind).toBe('paper');
+    now().undo();
+    expect(now().mode.kind).toBe('tiles');
+  });
+
   test('begins with tiles for each design, unless it is asked for', () => {
     const { now } = editor();
     now().setMode('strips');

@@ -49,7 +49,17 @@ for (const [pointer, isTouch] of [
         expect(await name.boundingBox(), `the name at ${width} px`).toEqual(before.get(width));
         const isCut = await name.evaluate((field) => field.scrollWidth > field.clientWidth);
         if (width >= 768) expect(isCut, `whether it is cut off at ${width} px`).toBe(false);
-        for (const shown of ['New', 'Open', 'Save', 'Undo', 'Redo', 'Tiles', 'Strips', 'More options']) {
+        for (const shown of [
+          'New',
+          'Open',
+          'Save',
+          'Undo',
+          'Redo',
+          'Tiles',
+          'Strips',
+          '3D',
+          'More options',
+        ]) {
           await expect(editor.button(shown), `${shown} at ${width} px`).toBeInViewport({ ratio: 1 });
         }
         const status = page.getByRole('banner').getByText(/^Saved/);
@@ -85,12 +95,12 @@ for (const [pointer, isTouch] of [
 test('each step adds something, and the menu has the rest', async ({ editor, page }) => {
   await editor.open('girih_ii');
   const start = ['Sliceform Studio', 'New', 'Open', 'Save'];
-  const middle = ['Undo', 'Redo', 'Tiles', 'Strips'];
+  const middle = ['Undo', 'Redo', 'Tiles', 'Strips', '3D'];
   const pages = ['Gallery', 'Tutorial', 'Docs'];
   const narrow = [...start, ...middle, 'More options'];
   const medium = [...start, 'More ways to save', ...middle, 'More options'];
   const steps: readonly (readonly [number, readonly string[], readonly string[]])[] = [
-    [767, [...start, 'Undo', 'Redo', 'More options', 'Tiles', 'Strips'], ['Save as', ...pages]],
+    [767, [...start, 'Undo', 'Redo', 'More options', 'Tiles', 'Strips', '3D'], ['Save as', ...pages]],
     [768, narrow, ['Save as', ...pages]],
     [1023, narrow, ['Save as', ...pages]],
     [1024, medium, pages],

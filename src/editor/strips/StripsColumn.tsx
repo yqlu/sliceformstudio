@@ -7,6 +7,7 @@ import { StripSettings } from './StripSettings.tsx';
 
 /** What the palette is for tiles: the colors to paint with, and how strips look. */
 export function StripsColumn() {
+  const isPaper = useEditor(({ mode }) => mode.kind === 'paper');
   const view = stripViewOf(useEditor(shownDesign));
   return (
     <section
@@ -15,7 +16,7 @@ export function StripsColumn() {
     >
       <ColorList view={view} />
       <StripSettings settings={view.design.settings} />
-      <DownloadPicture view={view} />
+      {!isPaper && <DownloadPicture view={view} />}
     </section>
   );
 }

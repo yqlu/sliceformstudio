@@ -5,11 +5,12 @@ import { type ModeKind, SHOWN_IN } from '../store/mode.ts';
 const MODES: readonly { readonly kind: ModeKind; readonly label: string }[] = [
   { kind: 'tiles', label: 'Tiles' },
   { kind: 'strips', label: 'Strips' },
+  { kind: 'paper', label: '3D' },
 ];
 
-/** The same design as tiles, or as the strips of paper that it is made of. A click also leaves a tool. */
+/** The same design as tiles, as the strips of paper that it is made of, or as that paper in 3D. A click also leaves a tool. */
 export function ModeSwitch({ className = '' }: { readonly className?: string }) {
-  const shown = useEditor(({ mode }) => SHOWN_IN[mode.kind]);
+  const shown = useEditor(({ mode }) => (mode.kind === 'paper' ? mode.kind : SHOWN_IN[mode.kind]));
   const isDisabled = useEditor(isAtStart);
   return (
     <fieldset

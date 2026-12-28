@@ -10,6 +10,8 @@ import { Tooltip } from '../ui/tooltip.tsx';
 export function ZoomBar() {
   const isShown = !useEditor(isAtStart);
   const percent = `${Math.round(useEditor(({ view }) => view.a) * 100)}%`;
+  // In 3D, what is near is larger than what is far away.
+  const hasPercent = useEditor(({ mode }) => mode.kind !== 'paper');
   if (!isShown) return null;
   return (
     <fieldset
@@ -17,16 +19,18 @@ export function ZoomBar() {
       className="pointer-events-auto flex rounded-control border border-line bg-popup"
     >
       <ActionButton action={zoomOut} icon={Minus} side="top" />
-      <Tooltip text={zoomToActualSize.label} keys={keysLabel(zoomToActualSize)} side="top">
-        <Button
-          look="quiet"
-          className="w-14 tabular-nums"
-          aria-label={`${percent}. ${zoomToActualSize.label}`}
-          onClick={zoomToActualSize.run}
-        >
-          {percent}
-        </Button>
-      </Tooltip>
+      {hasPercent && (
+        <Tooltip text={zoomToActualSize.label} keys={keysLabel(zoomToActualSize)} side="top">
+          <Button
+            look="quiet"
+            className="w-14 tabular-nums"
+            aria-label={`${percent}. ${zoomToActualSize.label}`}
+            onClick={zoomToActualSize.run}
+          >
+            {percent}
+          </Button>
+        </Tooltip>
+      )}
       <ActionButton action={zoomIn} icon={Plus} side="top" />
       <ActionButton action={zoomToFit} icon={Maximize} side="top" />
     </fieldset>

@@ -43,6 +43,8 @@ export type EditorMode =
       /** The one that the keyboard went to. The mouse and fingers need no such step. */
       readonly picked: StripRef | null;
     }
+  /** Looking at the strips as paper, in 3D. Nothing on the canvas can be changed. */
+  | { readonly kind: 'paper' }
   /** Making lines of the motifs fit each other. */
   | (LinePick & { readonly kind: 'adjust' })
   /** Choosing what is kept of a group. */
@@ -76,6 +78,7 @@ export const NO_LINES: LinePick = { picked: [], open: null, at: null };
 export const SHOWN_IN = {
   tiles: 'tiles',
   strips: 'strips',
+  paper: 'strips',
   adjust: 'tiles',
   crop: 'tiles',
 } as const satisfies Readonly<Record<ModeKind, ModeKind>>;
@@ -91,6 +94,7 @@ export function keepSelection(selection: Selection, design: Design): Selection {
 export function afterChange(mode: EditorMode, before: Design, after: Design): EditorMode {
   switch (mode.kind) {
     case 'tiles':
+    case 'paper':
       return mode;
     case 'strips':
       return mode.picked && !hasSameStrips(before, after) ? { ...mode, picked: null } : mode;
@@ -126,6 +130,8 @@ export function startOf(kind: ModeKind, design: Design, selection: Selection = N
       return { kind, selection: NOTHING };
     case 'strips':
       return { kind, picked: null };
+    case 'paper':
+      return { kind };
     case 'adjust':
       return design.groups.length > 0 ? { kind, ...NO_LINES } : startOf('tiles', design);
     case 'crop': {

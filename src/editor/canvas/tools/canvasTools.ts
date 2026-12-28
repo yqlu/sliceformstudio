@@ -10,6 +10,8 @@ import { tilesTool } from './tilesTool.ts';
 export const canvasTools = (store: EditorStore): Readonly<Record<ModeKind, CanvasTool>> => ({
   tiles: tilesTool(store),
   strips: stripsTool(store),
+  // The 3D view lies on the canvas and has the pointer for itself.
+  paper: { hover: () => 'pan', press: () => ({}) },
   adjust: adjustTool(store),
   crop: cropTool(store),
 });

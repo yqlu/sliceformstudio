@@ -1,8 +1,10 @@
-import { describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import { existsIn } from '../../../src/editor/actions/action.ts';
 import { ACTIONS } from '../../../src/editor/actions/all.ts';
 import { keysLabel, matches } from '../../../src/editor/actions/keys.ts';
+import { PANNING, zoomIn, zoomOut, zoomToFit } from '../../../src/editor/actions/view.ts';
 import type { ModeKind } from '../../../src/editor/store/mode.ts';
+import { setShownPaper } from '../../../src/editor/tracing/shownPaper.ts';
 
 const NONE = { ctrlKey: false, metaKey: false, shiftKey: false, altKey: false };
 const press = (key: string, held: Partial<typeof NONE> = {}, code = '') => ({ key, code, ...NONE, ...held });
@@ -115,10 +117,29 @@ describe('in each mode', () => {
     expect(labelsIn('strips').sort()).toEqual([...EVERYWHERE, ...ON_STRIPS].sort());
   });
 
+  test('nothing that changes anything on the canvas exists in 3D, and nothing about a zoom in percent', () => {
+    expect(labelsIn('paper').sort()).toEqual(EVERYWHERE.filter((label) => label !== 'Zoom to 100%').sort());
+  });
+
   test.each([
     ['adjust', ON_LINES],
     ['crop', IN_CROP],
   ] as const)('nothing that moves tiles exists in the tool "%s"', (tool, own) => {
     expect(labelsIn(tool).sort()).toEqual([...EVERYWHERE, ...IN_TOOLS, ...own].sort());
+  });
+});
+
+describe('while 3D is shown', () => {
+  afterEach(() => setShownPaper(null));
+
+  test('the keys of the view are for its camera', () => {
+    const paper = { zoomBy: vi.fn(), fit: vi.fn(), turnBy: vi.fn() };
+    setShownPaper(paper);
+    for (const action of [zoomIn, zoomOut, zoomToFit]) action.run();
+    expect(paper.zoomBy.mock.calls.map(([factor]) => factor > 1)).toEqual([true, false]);
+    expect(paper.fit).toHaveBeenCalledOnce();
+    // To look at it from further right, it has to turn to the left.
+    PANNING.find(({ label }) => label === 'Look further right')?.run();
+    expect(paper.turnBy.mock.lastCall?.[0]).toBeLessThan(0);
   });
 });

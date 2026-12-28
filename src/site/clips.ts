@@ -1,4 +1,4 @@
-import { onAppearance } from '../editor/frame/appearance.ts';
+import { onAppearance } from '../editor/drawing/appearance.ts';
 
 // Each clip is on the page twice, for light and for dark mode, and style sheets show the one that fits.
 

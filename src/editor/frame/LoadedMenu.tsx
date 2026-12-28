@@ -5,9 +5,15 @@ import { isPossible } from '../actions/action.ts';
 import { saveAs } from '../actions/files.ts';
 import { keysLabel } from '../actions/keys.ts';
 import { clearCanvas } from '../actions/tiles.ts';
+import {
+  APPEARANCES,
+  appearanceNow,
+  canBeDark,
+  chooseAppearance,
+  onAppearance,
+} from '../drawing/appearance.ts';
 import { editorStore, useEditor } from '../store/editorStore.ts';
 import { Menu, MenuChoice, MenuItem, MenuLink, MenuSection, MenuSwitch } from '../ui/menu.tsx';
-import { APPEARANCES, appearanceNow, canBeDark, chooseAppearance, onAppearance } from './appearance.ts';
 import { PAGES, TYPED_STRIPS } from './pages.ts';
 
 /** What the menus in the top bar are about. */

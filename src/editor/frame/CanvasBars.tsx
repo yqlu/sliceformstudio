@@ -5,6 +5,7 @@ import { CanvasHints } from './CanvasHints.tsx';
 import { CropBar } from './CropBar.tsx';
 import { CropHints } from './CropHints.tsx';
 import { LinkingBar } from './LinkingBar.tsx';
+import { PaperHints } from './PaperHints.tsx';
 import { SelectionBar } from './SelectionBar.tsx';
 import { ZoomBar } from './ZoomBar.tsx';
 
@@ -47,6 +48,8 @@ function BarsOfMode() {
       return <TilesBars />;
     case 'strips':
       return <StripsBars />;
+    case 'paper':
+      return <PaperHints />;
     case 'adjust':
       return <AdjustBars />;
     case 'crop':

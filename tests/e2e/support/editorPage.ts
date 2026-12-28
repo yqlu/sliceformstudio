@@ -43,6 +43,8 @@ export class EditorPage {
     this.palette = page.getByRole('region', { name: 'Tiles' });
     this.notice = page.getByRole('region', { name: 'Notifications' });
     const complain = (text: string) => {
+      // Chromium means its own screenshots, on a computer whose graphics card it doesn't use.
+      if (text.includes('GPU stall due to ReadPixels')) return;
       // Chromium says the first, and Firefox the second.
       const isMissingFile = /^(Failed to load resource|(Error: )?Loading module from .* was blocked)/.test(
         text,

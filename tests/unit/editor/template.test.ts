@@ -3,7 +3,7 @@ import { defined } from '../../../src/core/brand.ts';
 import { EMPTY_DESIGN } from '../../../src/core/model/design.ts';
 import { keeper } from '../../../src/editor/files/keepWork.ts';
 import { keptDesigns } from '../../../src/editor/files/keptDesigns.ts';
-import { galleryUrl, isForStrips, openTemplate, templateIn } from '../../../src/editor/files/template.ts';
+import { galleryUrl, modeIn, openTemplate, templateIn } from '../../../src/editor/files/template.ts';
 import { editorStore } from '../../../src/editor/store/editorStore.ts';
 import { FakeStorage, fakeBrowser } from '../../support/fakeBrowser.ts';
 import { galleryText } from '../../support/largeDesign.ts';
@@ -130,11 +130,13 @@ describe('opening a design from the gallery', () => {
 });
 
 test.each([
-  ['?template=festival&strips=true', true],
-  ['?strips=1', true],
-  ['?template=festival&strips=false', false],
-  ['?template=festival&strips=', false],
-  ['?template=festival', false],
-])('%s asks for strips: %s', (search, isAsked) => {
-  expect(isForStrips(search)).toBe(isAsked);
+  ['?template=festival&strips=true', 'strips'],
+  ['?strips=1', 'strips'],
+  ['?template=festival&strips=false', 'tiles'],
+  ['?template=festival&strips=', 'tiles'],
+  ['?template=festival', 'tiles'],
+  ['?template=festival&strips=3d', 'paper'],
+  ['?template=festival&strips=3D', 'paper'],
+])('%s asks for the mode "%s"', (search, mode) => {
+  expect(modeIn(search)).toBe(mode);
 });

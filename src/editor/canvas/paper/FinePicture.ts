@@ -231,6 +231,10 @@ export interface FineScene {
   readonly top: number;
   readonly thickness: number;
   readonly lamp: Lamp;
+  /** How large the lamp is, in radians from its middle, if it isn't the one of the canvas */
+  readonly lampSpread?: number;
+  /** How far below the paper the table is, see PaperRenderer.setHeight */
+  readonly below?: number;
 }
 
 /** A part of a picture, and what the camera sees there */
@@ -454,6 +458,7 @@ export class FinePicture {
   /** Points of sky, lamp and stone for one pass. Each of them is spread evenly by itself, and they have nothing to do with each other. */
   #aim(i: number, passes: number, seen: readonly Vector3[]): void {
     const { up, around } = this.#scene.lamp;
+    const spread = this.#scene.lampSpread ?? LAMP_SPREAD;
     const own = this.#own;
     // All directions above the table are equally likely.
     const z = (i + 0.5) / passes;
@@ -462,8 +467,8 @@ export class FinePicture {
     const radius = Math.sqrt((i * 0.8191725134 + 0.5) % 1);
     const turn = 2 * Math.PI * ((i * 0.6710436067 + 0.5) % 1);
     const [a, u] = [
-      around + (radius * Math.cos(turn) * LAMP_SPREAD) / Math.cos(up),
-      up + radius * Math.sin(turn) * LAMP_SPREAD,
+      around + (radius * Math.cos(turn) * spread) / Math.cos(up),
+      up + radius * Math.sin(turn) * spread,
     ];
     own.lampAt.value.set(Math.cos(u) * Math.cos(a), Math.cos(u) * Math.sin(a), Math.sin(u));
     // As steep as the grains of a stone this rough are
@@ -524,8 +529,8 @@ export class FinePicture {
 
   /** Corners around all that a camera sees of paper and table, as far as the paper can throw shade there */
   #seenBy(view: Matrix4, lens: Matrix4, eye: Vector3): readonly Vector3[] {
-    const { box, top } = this.#scene;
-    const reach = 40 * top;
+    const { box, top, below = 0 } = this.#scene;
+    const reach = 40 * top + 4 * below;
     const wide = {
       left: box.left - reach,
       right: box.right + reach,
@@ -538,7 +543,7 @@ export class FinePicture {
       for (const y of [-1, 1]) {
         const along = new Vector4(x, y, 0.5, 1).applyMatrix4(back);
         const ray = new Vector3(along.x, along.y, along.z).divideScalar(along.w).sub(eye).normalize();
-        for (const z of [0, top]) {
+        for (const z of [-below, top]) {
           const far = (z - eye.z) / ray.z;
           const isThere = far > 0 && far < 1e6;
           const place = eye.clone().addScaledVector(ray, isThere ? far : 1e6);
@@ -555,7 +560,7 @@ export class FinePicture {
         bottom: within(Math.min(...ys), wide.bottom, wide.top),
         top: within(Math.max(...ys), wide.bottom, wide.top),
       },
-      0,
+      -below,
       top,
     );
   }

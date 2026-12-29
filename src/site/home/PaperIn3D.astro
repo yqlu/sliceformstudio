@@ -1,56 +1,88 @@
 ---
 import { photo } from '../photos.ts';
-import drawing from './royalty-strips.svg?url';
 
 /**
- * A photo of paper, and at its right the drawing of the same strips, exactly where those of paper are. People can move the line
- * between the two. Without a script it is in the middle.
+ * Cathedral in 3D, and at its right a photo of the paper, seen by the same camera. People can move the line between the two. Without a
+ * script it is in the middle.
  *
- * royalty-strips.svg has the strips of the design as someone sees them who stands where the camera was. So it only fits the whole
- * of royalty.jpg. Its pattern goes on beyond the design in the gallery. `npm run overlays` makes such drawings.
+ * tools/overlays/render.ts draws it. It only fits the whole of cathedral.jpg.
  */
-const file = photo('index/royalty');
+const paper = photo('index/cathedral');
+const files = import.meta.glob<string>('./cathedral-3d-*.avif', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+});
+const WIDTHS = [800, 1280, 1920, 2880];
+const file = (width: number) => {
+  const name = `./cathedral-3d-${width}.avif`;
+  // This stops the build.
+  if (!files[name]) throw new Error(`There is no ${name}. Make it with: node tools/overlays/render.ts`);
+  return files[name];
+};
+/** As wide as the photo is shown, see --wide. */
+const sizes = '(max-aspect-ratio: 1/1) 134vw, 100vw';
 ---
 
 <div class="pair" data-pair>
   <img
-    {...file}
-    sizes={file.srcset && 'max(100vw, 28rem)'}
-    alt="Folded red, purple and blue paper strips, seen from close by, with stars between them"
+    {...paper}
+    sizes={paper.srcset && sizes}
+    alt="Two hands hold a round sliceform of red, purple and turquoise paper strips"
     loading="lazy"
     decoding="async"
     class="bg-table"
   />
   <img
-    src={drawing}
-    width="1600"
-    height="1032"
-    alt="A drawing of the same strips, lying flat"
+    src={file(2880)}
+    srcset={WIDTHS.map((width) => `${file(width)} ${width}w`).join(', ')}
+    sizes={sizes}
+    width="2880"
+    height="2160"
+    alt="The same sliceform, drawn in 3D from its design"
     loading="lazy"
     decoding="async"
-    class="drawing"
+    class="drawn"
   />
-  <input type="range" min="0" max="100" step="any" value="50" aria-label="How much of the picture is paper" />
+  <input type="range" min="0" max="100" step="any" value="50" aria-label="How much of the picture is in 3D" />
 </div>
 
 <style>
   .pair {
     --knob: 3rem;
     --line: calc(var(--knob) / 2 + (100% - var(--knob)) * var(--share, 0.5));
+    /* All of the piece, as large as the window allows */
+    --high: clamp(16rem, 100svh - var(--spacing-bar), 75vw);
 
     position: relative;
-    height: clamp(18rem, 82svh, 64.5vw);
+    height: var(--high);
     overflow: hidden;
+    container-type: inline-size;
+  }
+  /* The hands at the sides can be cut off there, but not the piece. */
+  @media (max-aspect-ratio: 1/1) {
+    .pair {
+      --high: min(100vw, 100svh - var(--spacing-bar));
+    }
   }
   img {
+    --wide: max(100cqw, var(--high) * 4 / 3);
+    --tall: calc(var(--wide) * 3 / 4);
+
     position: absolute;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    inset: 0;
+    /* The middle of the piece is at 50.5% of the photo from the left and at 55.5% from the top. That is in the middle here, too. */
+    top: clamp(var(--high) - var(--tall), var(--high) / 2 - 0.555 * var(--tall), 0px);
+    left: clamp(100cqw - var(--wide), 50cqw - 0.505 * var(--wide), 0px);
+    width: var(--wide);
+    max-width: none;
+    height: var(--tall);
   }
-  .drawing {
-    clip-path: inset(0 0 0 var(--line));
+  .drawn {
+    /* From the left edge of the window to the line. The picture can be wider than the window. */
+    --cut: clamp(100cqw - var(--wide), 50cqw - 0.505 * var(--wide), 0px);
+    --at: calc(var(--knob) / 2 + (100cqw - var(--knob)) * var(--share, 0.5) - var(--cut));
+
+    clip-path: inset(0 calc(100% - var(--at)) 0 0);
   }
   .pair::after {
     position: absolute;

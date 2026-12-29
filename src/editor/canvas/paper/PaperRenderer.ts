@@ -81,7 +81,7 @@ in float free;
 uniform float lit, risen;
 uniform vec4 next;
 uniform vec2 slope, nudge;
-uniform float tallest;
+uniform float tallest, below;
 uniform vec3 aside;
 ${STRIP}
 ${PLACED}
@@ -89,10 +89,11 @@ out vec3 vGiven;
 void main() {
   vec4 look = stripAt(strip, 0);
   vec3 p = placed(position, look.a);
-  float z = p.z;
+  float z = p.z + below;
   // Paper high above the table would need far more samples for a soft shadow. So it casts one as if it was lower.
   float most = high * 2.5;
-  z = z < high ? z : high + most * (1.0 - exp(-(z - high) / most));
+  float upper = high + below;
+  z = z < upper ? z : upper + most * (1.0 - exp(-(z - upper) / most));
   vec2 at = p.xy - slope * z;
   vec2 uv = (at - next.xy) / (next.zw - next.xy);
   // As gray as the paper itself, or the table would still have the colors of strips that have lost them.
@@ -146,6 +147,7 @@ export class PaperRenderer {
       level: { value: -1 },
       wide: { value: 1 },
       tallest: { value: 1 },
+      below: { value: 0 },
     },
     ...{
       core: { value: 0.08 },
@@ -311,10 +313,12 @@ export class PaperRenderer {
     this.restartShadows();
   }
 
-  setHeight(height: number, lamp: Lamp): void {
+  /** `below` is how far below the paper the table is, for a picture of a piece that somebody holds up. */
+  setHeight(height: number, lamp: Lamp, below = 0): void {
     this.#uniforms.high.value = height;
     // A bit lower, or the feet of the paper would flicker with it.
-    this.#uniforms.level.value = -height * 0.006;
+    this.#uniforms.level.value = -height * 0.006 - below;
+    this.#uniforms.below.value = below;
     this.#lamp = lamp;
     this.#uniforms.toLamp.value.set(Math.cos(lamp.around), Math.sin(lamp.around));
     this.#uniforms.lampUp.value = lamp.up;
@@ -438,7 +442,7 @@ export class PaperRenderer {
     }
     let highest = 0;
     for (let i = 3; i < this.#look.length; i += 8) highest = Math.max(highest, this.#look[i] ?? 0);
-    this.#uniforms.tallest.value = this.#uniforms.high.value + highest + 1;
+    this.#uniforms.tallest.value = this.#uniforms.high.value + this.#uniforms.below.value + highest + 1;
     const { around, up, share } = this.#lamp;
     for (const end = Math.min(all, this.#done + samples); this.#done < end; this.#done++) {
       const isSky = this.#done < SKY_SAMPLES;
@@ -518,7 +522,7 @@ export class PaperRenderer {
   /** For a picture that may take seconds. `indirect` is that of PaperLight. Whoever asks for it also destroys it. */
   fine(
     indirect: Float32Array<ArrayBuffer>,
-    scene: Pick<FineScene, 'casters' | 'box' | 'top' | 'thickness'>,
+    scene: Pick<FineScene, 'casters' | 'box' | 'top' | 'thickness' | 'lampSpread' | 'below'>,
   ): FinePicture {
     if (!this.isSettled) this.finishShadows();
     this.#mesh.geometry.setAttribute('indirect', new BufferAttribute(indirect, 3));

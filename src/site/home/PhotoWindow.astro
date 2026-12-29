@@ -19,13 +19,17 @@ interface Props {
   alt: string;
   /** Of the piece in the gallery. */
   design: string;
-  /** Where its name begins, from 0 to 1 of the photo. */
-  name: { readonly left: number; readonly top: number };
+  /** Where its name begins, from 0 to 1 of the photo, and if not all of the photo fits into the window. */
+  name: { readonly left: number; readonly top: number; readonly leftInWindow?: number };
   /** Which part of the photo stays if not all of it fits: 0 is the left one, and 1 the right one. */
   stays?: number;
+  /** What is in the middle of the window if not all of it fits, from 0 to 1 from the top of the photo. */
+  middle?: number;
+  /** Its ground is dark, so the name has to be bright. */
+  isDark?: boolean;
 }
 
-const { photo, alt, design, name, stays = 0.5 } = Astro.props;
+const { photo, alt, design, name, stays = 0.5, middle = 0.5, isDark } = Astro.props;
 const piece = DESIGNS.find(({ id }) => id === design);
 if (!piece) throw new Error(`There is no ${design} in the gallery`);
 const { title, year } = piece;
@@ -36,12 +40,12 @@ const sizes = `(max-aspect-ratio: 1/1) 100vw, max(100vw, ${Math.round(100 * rati
 
 <figure
   class="window bg-table"
-  style={{ '--ratio': ratio, '--stays': stays, '--left': name.left, '--top': name.top }}
+  style={{ '--ratio': ratio, '--stays': stays, '--middle': middle, '--left': name.left, '--left-in-window': name.leftInWindow ?? name.left, '--top': name.top }}
 >
   <div class="photo">
     <img {...file} sizes={file.srcset && sizes} alt={alt} loading="lazy" decoding="async" />
     {/* The link has the same name. */}
-    <p class="name text-ink" aria-hidden="true"><span class="title">{title}</span>{year}</p>
+    <p class:list={['name', isDark ? 'text-on-photo' : 'text-ink']} aria-hidden="true"><span class="title">{title}</span>{year}</p>
   </div>
   <a href={`/gallery.html#${design}`} aria-label={`${title} (${year})`}></a>
 </figure>
@@ -118,19 +122,24 @@ const sizes = `(max-aspect-ratio: 1/1) 100vw, max(100vw, ${Math.round(100 * rati
       --wide: max(var(--across, 100vw), 100lvh * var(--ratio));
       /* What is cut off at its left. */
       --cut: calc((var(--wide) - var(--across, 100vw)) * var(--stays));
+      --up: clamp(
+        100lvh - var(--wide) / var(--ratio),
+        50lvh - var(--middle) * var(--wide) / var(--ratio),
+        0px
+      );
 
       position: fixed;
       right: auto;
       bottom: auto;
-      top: calc(50lvh - 0.5 * var(--wide) / var(--ratio));
+      top: var(--up);
       left: calc(var(--from, 0px) - var(--cut));
       width: var(--wide);
       height: calc(var(--wide) / var(--ratio));
     }
     /* Never where the photo is cut off, or below the bar. */
     .name {
-      top: max(100% * var(--top), 50% - 50lvh + var(--spacing-bar) + 5vh);
-      left: max(100% * var(--left), var(--cut) + 1.5rem);
+      top: max(100% * var(--top), var(--spacing-bar) + 5vh - var(--up));
+      left: max(100% * var(--left-in-window), var(--cut) + 1.5rem);
     }
   }
 </style>

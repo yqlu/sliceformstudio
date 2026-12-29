@@ -21,7 +21,9 @@ The photos aren't in this repository. If you have them, put them into `photos`, 
 1. Add it to `tools/overlays/list.ts` without `places`, and run the script. It makes a photo and a drawing, each with a grid.
 2. Find four places in both by eye, such as the middles of stars. Put them into `places`, and run it again.
 
-If it finds only few edges, the design is probably turned, so its lines lie on strips of another color. The home page only changes if you copy the drawing to `src/site/home/royalty-strips.svg`.
+If it finds only few edges, the design is probably turned, so its lines lie on strips of another color.
+
+`node tools/overlays/render.ts` draws Cathedral in 3D as the camera of its photo saw the paper, for the home page. Run it again when paper or marble look different in the app. It needs a graphics card, and has the camera and the colors of the paper from the photo in it.
 
 ## Designs in a new file format
 

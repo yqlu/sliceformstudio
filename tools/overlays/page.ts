@@ -54,7 +54,7 @@ const round = (value: number): number => Math.round(value * 10000) / 10000;
 
 /**
  * A page that needs no other file, with a line between paper and drawing that people can move. It works like that on the home
- * page, see src/site/home/PaperAndDrawing.astro, but fills the window. Instead of the drawing, it can show the lines of the
+ * page, see src/site/home/PaperIn3D.astro, but fills the window. Instead of the drawing, it can show the lines of the
  * design on the paper, which says best how well they fit.
  */
 export const pageWith = ({

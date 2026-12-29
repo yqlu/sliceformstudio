@@ -173,7 +173,7 @@ for (const mode of MODES) {
         if (/^\/slfm_files\/.*\.svg$/.test(pathname)) asked.add(pathname);
       });
       for (const [address, name, count] of [
-        ['/', /^Thirteen tiles with twelve sides/, 3],
+        ['/', /^Large round tiles with sixteen sides/, 3],
         // It has loaded the ones next to it too.
         ['/gallery.html#festival', 'The tiles of Festival, with the lines on them', 6],
         ['/docs.html', 'Hexagons, each with a motif', 3],

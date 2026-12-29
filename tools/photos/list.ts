@@ -33,8 +33,8 @@ export const PHOTO_SETS: readonly PhotoSet[] = [
   // The home page shows all of them, and the gallery only the parts that the old one had.
   {
     photos: [
-      { name: 'index/royalty', file: 'gallery/royalty.jpg' },
       { name: 'index/strata', file: 'gallery/strata.jpg' },
+      { name: 'index/fireworks', file: 'gallery/fireworks.jpg' },
       { name: 'index/cathedral', file: 'gallery/cathedral.jpg' },
       { name: 'index/iridescence', file: 'gallery/iridescence.jpg' },
       { name: 'index/sunflower', file: 'gallery/sunflowerx.jpg' },

@@ -5,26 +5,26 @@ import Drawing from '../site/Drawing.astro';
 import About from '../site/home/About.astro';
 import Ending from '../site/home/Ending.astro';
 import Opening from '../site/home/Opening.astro';
-import PaperAndDrawing from '../site/home/PaperAndDrawing.astro';
+import PaperIn3D from '../site/home/PaperIn3D.astro';
 import PhotoWindow from '../site/home/PhotoWindow.astro';
 import Layout from '../site/Layout.astro';
 
 const STEPS = [
   {
     step: 'tiling',
-    alt: 'Thirteen tiles with twelve sides, joined at their edges, and a dashed line around the part that will be used',
+    alt: 'Large round tiles with sixteen sides and octagons between them, joined at their edges, and a dashed line around the part that will be used',
     title: 'Pick a base tiling',
     text: 'Select your set of tiles from over fifteen presets.',
   },
   {
     step: 'motifs',
-    alt: 'The same tiles, with curved lines that form a flower in each, up to the dashed line',
+    alt: 'The same tiles, with rays in the large ones and stars in the octagons, up to the dashed line',
     title: 'Inscribe patterns',
     text: 'Generate traditional motifs for each tile, or design your own.',
   },
   {
     step: 'strips',
-    alt: 'What was inside the dashed line, as red, purple and turquoise strips that go over and under each other',
+    alt: 'What was inside the dashed line, as red, orange and yellow strips that go over and under each other',
     title: 'Trace and color strips',
     text: 'Automatically convert your tiles to a set of strips and add some color.',
   },
@@ -55,11 +55,11 @@ const start = buttonStyle({
   <section class="py-chapter">
     <h2 class={`${section} ${title}`}>Use Sliceform Studio to...</h2>
     <div class="mt-6 column:mt-10">
-      <PaperAndDrawing />
+      <PaperIn3D />
     </div>
     <div class={`${section} mt-4 grid grid-cols-2 gap-4 text-lead column:mt-6 column:gap-6`}>
-      <p class="text-balance">generate paper templates and assemble sliceforms,</p>
-      <p class="text-balance">or create designs and export them as images.</p>
+      <p class="text-balance">create designs and export them as images,</p>
+      <p class="text-balance">or generate paper templates and assemble sliceforms.</p>
     </div>
   </section>
 
@@ -76,13 +76,16 @@ const start = buttonStyle({
       {
         STEPS.map(({ step, alt, title: name, text }) => (
           <li class="grid grid-cols-[2fr_3fr] items-center gap-4 min-[36rem]:block">
-            <Drawing
-              src={(mode: Mode) => `/slfm_files/home/cathedral-${nameIn(mode, step)}.svg`}
-              alt={alt}
-              width={400}
-              height={368}
-              class="aspect-12/11 w-full object-contain"
-            />
+            {/* The tiles around the part that is used fade out, so that there is more room for that. */}
+            <div class="step relative aspect-12/11 overflow-hidden">
+              <Drawing
+                src={(mode: Mode) => `/slfm_files/home/fireworks-${nameIn(mode, step)}.svg`}
+                alt={alt}
+                width={400}
+                height={368}
+                class="absolute -inset-[15%] h-[130%] w-[130%] max-w-none object-contain"
+              />
+            </div>
             <div>
               <h3 class="font-semibold text-lead min-[36rem]:mt-5">{name}</h3>
               <p class="mt-1 text-balance">{text}</p>
@@ -95,10 +98,12 @@ const start = buttonStyle({
 
   <div class="[--high:calc(100svh-var(--spacing-bar))]">
     <PhotoWindow
-      photo="index/cathedral"
-      alt="Two hands hold a round sliceform of red, purple and turquoise paper strips"
-      design="cathedral"
-      name={{ left: 0.06, top: 0.15 }}
+      photo="index/fireworks"
+      alt="A square sliceform of thin red, orange and yellow paper strips on a black ground, between two hands"
+      design="fireworks"
+      name={{ left: 0.04, top: 0.05, leftInWindow: 0.76 }}
+      middle={0.44}
+      isDark
     />
   </div>
 
@@ -133,3 +138,12 @@ const start = buttonStyle({
     </Ending>
   </div>
 </Layout>
+
+<style>
+  .step {
+    mask-image:
+      linear-gradient(to right, transparent, black 9%, black 91%, transparent),
+      linear-gradient(to bottom, transparent, black 6%, black 94%, transparent);
+    mask-composite: intersect;
+  }
+</style>

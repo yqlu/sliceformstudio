@@ -15,7 +15,9 @@ const boxOf = async (part: Locator) => {
   return box;
 };
 /** Pieces whose names are on their photos. */
-const PIECES = ['Strata (2016)', 'Cathedral (2017)', 'Iridescence (2011)'];
+const PIECES = ['Strata (2016)', 'Fireworks (2016)', 'Iridescence (2011)'];
+const PAPER = 'Two hands hold a round sliceform of red, purple and turquoise paper strips';
+const IN_3D = 'The same sliceform, drawn in 3D from its design';
 const FIRST_PHOTO = 'A sliceform of colored paper strips, seen from above';
 const photoOf = (page: Page, name: string) =>
   page.getByRole('figure').filter({ has: page.getByRole('link', { name, exact: true }) });
@@ -168,9 +170,9 @@ for (const [width, height] of SIZES) {
 
 test('a photo with a name leads to its piece in the gallery', async ({ page }) => {
   await page.goto('/');
-  await photoOf(page, 'Cathedral (2017)').click();
-  await expect(page).toHaveURL(/\/gallery\.html#cathedral$/);
-  await expect(page.getByRole('dialog')).toHaveAccessibleName('Cathedral (2017)');
+  await photoOf(page, 'Fireworks (2016)').click();
+  await expect(page).toHaveURL(/\/gallery\.html#fireworks$/);
+  await expect(page.getByRole('dialog')).toHaveAccessibleName('Fireworks (2016)');
 });
 
 test('the workflow shows the same part in all steps', async ({ page }) => {
@@ -183,20 +185,36 @@ test('the workflow shows the same part in all steps', async ({ page }) => {
   }
 });
 
-test('the line between paper and drawing can be moved with keys and with a mouse', async ({ page }) => {
+for (const [width, height] of SIZES) {
+  test(`3D lies exactly on the photo of the paper, and fills its part of the page at ${width} × ${height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    const [paper, drawn] = [await boxOf(page.getByAltText(PAPER)), await boxOf(page.getByAltText(IN_3D))];
+    expect(drawn).toEqual(paper);
+    expect(paper.width / paper.height).toBeCloseTo(4 / 3, 2);
+    const part = await boxOf(page.locator('[data-pair]'));
+    // Browsers round the edges of large pictures.
+    expect(paper.x).toBeLessThanOrEqual(part.x + 0.5);
+    expect(paper.y).toBeLessThanOrEqual(part.y + 0.5);
+    expect(paper.x + paper.width).toBeGreaterThanOrEqual(part.x + part.width - 0.5);
+    expect(paper.y + paper.height).toBeGreaterThanOrEqual(part.y + part.height - 0.5);
+  });
+}
+
+test('the line between 3D and paper can be moved with keys and with a mouse', async ({ page }) => {
   await page.goto('/');
-  const line = page.getByRole('slider', { name: 'How much of the picture is paper' });
-  const drawing = page.getByAltText('A drawing of the same strips, lying flat');
+  const line = page.getByRole('slider', { name: 'How much of the picture is in 3D' });
   await line.scrollIntoViewIfNeeded();
-  /** Of the width, where the drawing begins. */
+  /** Of the width, where 3D ends. It is at the left. */
   const share = () =>
-    drawing.evaluate((element) => {
-      const probe = document.elementsFromPoint;
+    page.getByAltText(IN_3D).evaluate((element) => {
       const { left, width, top, height } = element.getBoundingClientRect();
-      const y = top + height / 4;
-      for (let x = 0; x < width; x += 2)
-        if (probe.call(document, left + x, y)[0] === element) return x / width;
-      return 1;
+      const y = Math.max(top, 48) + height / 4;
+      let x = 0;
+      while (x < width && document.elementsFromPoint(left + x, y)[0] === element) x += 2;
+      return x / width;
     });
   await expect.poll(share).toBeCloseTo(0.5, 1);
   await line.focus();
@@ -253,13 +271,13 @@ test('what a browser looks for at the end of the page isn’t covered', async ({
 test.describe('without a script', () => {
   test.use({ javaScriptEnabled: false });
 
-  test('half of the strips are paper, and nothing says that this can be changed', async ({
+  test('half of the piece is paper, and nothing says that this can be changed', async ({
     page,
     browserName,
   }) => {
     test.skip(browserName === 'firefox', 'Style sheets there don’t hear that scripts are off');
     await page.goto('/');
-    await expect(page.getByAltText(/^Folded red, purple and blue/)).toBeVisible();
+    await expect(page.getByAltText(PAPER)).toBeVisible();
     await expect(page.getByRole('slider')).toBeHidden();
   });
 });

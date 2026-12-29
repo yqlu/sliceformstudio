@@ -37,7 +37,12 @@ export function ColorList({ view }: { readonly view: StripView }) {
   });
 
   const shown = useMemo((): PointedOut | null => {
-    if (drag) return { kind: 'strips', strips: [drag.strip], ...(drag.to ? { as: drag.to.color } : {}) };
+    if (drag)
+      return {
+        kind: 'strips',
+        strips: [drag.strip],
+        ...(drag.to ? { as: drag.to.color } : {}),
+      };
     if (trial) return { kind: 'strips', ...trial };
     const strips = stripsPointedAt(cards, pointed);
     return strips.length > 0 ? { kind: 'strips', strips } : null;
@@ -112,7 +117,7 @@ export function ColorList({ view }: { readonly view: StripView }) {
             }}
           >
             <Eraser className="size-icon" aria-hidden />
-            Take off all colors
+            Remove all colors
           </Button>
         )}
       </div>

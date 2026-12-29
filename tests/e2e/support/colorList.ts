@@ -33,7 +33,7 @@ export class ColorList {
     this.picker = this.page.getByRole('group', { name: /^(New color|Color to paint with)$/ });
     this.field = this.picker.getByRole('textbox', { name: 'Code or name' });
     this.otherColor = this.region.getByRole('button', { name: 'Other color' });
-    this.takeOffAll = this.region.getByRole('button', { name: 'Take off all colors' });
+    this.takeOffAll = this.region.getByRole('button', { name: 'Remove all colors' });
   }
 
   /** `color` is its name in the list. */

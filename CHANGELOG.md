@@ -2,10 +2,10 @@
 
 - Rebuilt the app and the website from scratch
 - Added undo and redo
-- Added support for touch, small screens and the keyboard
 - Added dark mode support
+- Added support for touch, small screens and the keyboard
 - Saves your designs in the browser while you work
-- Adds support for representing exact tile lengths and angles to avoid rounding error in large tilings
+- Added support for representing exact tile lengths and angles to avoid rounding error in large tilings
 - Added ability to define a new tile from the gaps between tiles
 - Redesigned tile splitting mechanism - you can now specify multiple edges to split along at once, or detach multiple tiles at once.
 - Edges are only highlighted for joining if no tiles would overlap. 'Let tiles overlap' in the menu turns that off

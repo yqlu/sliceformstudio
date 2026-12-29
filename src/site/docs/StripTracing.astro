@@ -90,7 +90,7 @@ import Matching from './Matching.astro';
   neutral grey. You can also drag strip labels to
   another color (equivalent to clicking on that strip to paint it another color), or drag to reorder strips within the same
   color (no difference aesthetically, but this affects the order in the cutting template). With
-  the <ButtonIcon icon={Pencil} name="Change" /> button beside a color, you give all of its strips another one. “Take off all
+  the <ButtonIcon icon={Pencil} name="Change" /> button beside a color, you give all of its strips another one. “Remove all
   colors” below the list starts over.
 </p>
 
@@ -99,9 +99,7 @@ import Matching from './Matching.astro';
   The settings below the list of colors allow you to specify various parameters about the display of your design.
 </p>
 <p>
-  The “Strip width” slider controls the width of each strip. This is only about the display, because in the real thing the
-  paper stands on its edge. Wide strips grow until they meet in the gaps between them, and where they have met, neither goes
-  any further. The loose ends around the design always have the full width, so there strips can lie on top of each other.
+  The “Strip width” slider controls the width of the rendered strip. This only affects the 2D rendering of the interlaced strips, not the paper laser cutting templates.
 </p>
 <p>
   The “Outlines” switch is purely aesthetic and does exactly as it says.

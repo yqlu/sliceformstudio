@@ -36,7 +36,7 @@ export async function openPaper(editor: EditorPage, name: string): Promise<void>
  * The light on the paper comes from a worker, the picture of the table from the site, and the graphics card works out the shade before
  * anything of it can be seen. So 3D can stand still and not be done. This listens to what the page orders and draws.
  */
-async function watchPaper(page: Page): Promise<void> {
+export async function watchPaper(page: Page): Promise<void> {
   await page.addInitScript(() => {
     const missing = { light: 0, aloft: false, pictures: 0 };
     let lifted = '';

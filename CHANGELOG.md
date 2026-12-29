@@ -10,6 +10,7 @@
 - Redesigned tile splitting mechanism - you can now specify multiple edges to split along at once, or detach multiple tiles at once.
 - Edges are only highlighted for joining if no tiles would overlap. 'Let tiles overlap' in the menu turns that off
 - Changed the format of `.slfm` files. Files in the older format can still be opened.
+- Added a 3D view of the paper model. Click on a color or a strip to lift it out and see where it goes when you put the model together. This can be exported as a PNG or OBJ.
 
 ### Bug fixes
 

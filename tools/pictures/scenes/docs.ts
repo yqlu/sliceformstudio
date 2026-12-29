@@ -28,6 +28,9 @@ import {
 /** About as wide as text is on the page, so that hardly anything gets smaller. The palette is still beside the canvas. */
 const WINDOW = { width: 780, height: 560 };
 
+/** Wider, so that a design in 3D is still large beside the list of its colors */
+const PAPER = { width: 960, height: 720 };
+
 /** Where the strips are going to be, which nothing in the drawing of them says. */
 let strips: Box;
 
@@ -408,6 +411,36 @@ export const SCENES: readonly Scene[] = [
       await moveAway(editor);
     },
     part: dialog,
+  },
+  {
+    name: 'docs/paper',
+    open: { gallery: 'hibiscus_colored' },
+    window: PAPER,
+    is3D: true,
+    before: (editor) => switchTo(editor.page, '3D'),
+    part: belowBar,
+  },
+  {
+    name: 'docs/paper-lifted',
+    open: { gallery: 'hibiscus_colored' },
+    window: PAPER,
+    is3D: true,
+    before: async (editor) => {
+      await switchTo(editor.page, '3D');
+      const list = new ColorList(editor);
+      await list.caret('Pink').click();
+      await list.row(4).click();
+      // This strip goes from the left to the right. Closer, but the line at the bottom doesn't lie on the design.
+      const { middle } = await editor.canvasBox();
+      await editor.drag(middle, shifted(middle, { x: 18 }));
+      await editor.page.mouse.wheel(0, -90);
+      await editor.page.mouse.move(middle.x, middle.y);
+      await editor.page.mouse.down({ button: 'right' });
+      await editor.page.mouse.move(middle.x, middle.y - 14);
+      await editor.page.mouse.up({ button: 'right' });
+      await moveAway(editor);
+    },
+    part: belowBar,
   },
 ];
 

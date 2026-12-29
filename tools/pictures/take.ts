@@ -8,13 +8,14 @@
 
 import { mkdir, readdir, stat } from 'node:fs/promises';
 import { dirname } from 'node:path';
-import { type Browser, chromium } from '@playwright/test';
+import { chromium } from '@playwright/test';
 import { dev } from 'astro';
 import sharp from 'sharp';
 import { DOUBLE_CLICK } from '../../src/editor/canvas/PointerInput.ts';
 import { MODES, type Mode, nameIn } from '../../src/editor/drawing/colorModes.ts';
 import { PREVIEW_SIZE } from '../../src/site/previews.ts';
 import { EditorPage } from '../../tests/e2e/support/editorPage.ts';
+import { paperPicture, watchPaper } from '../../tests/e2e/support/paper.ts';
 import { film } from './film.ts';
 import { Hand, nextPicture, showMouse, snapByPictures, waitForPictures } from './hand.ts';
 import { type Box, boxOf, type Scene } from './scene.ts';
@@ -39,7 +40,8 @@ interface Taking {
   readonly name: string;
 }
 
-async function play({ scene, mode, name }: Taking, browser: Browser, baseURL: string): Promise<string> {
+async function play({ scene, mode, name }: Taking, baseURL: string): Promise<string> {
+  const browser = scene.is3D ? browserFor3D : flatBrowser;
   const context = await browser.newContext({
     baseURL,
     viewport: scene.window ?? { width: 1280, height: 800 },
@@ -57,11 +59,13 @@ async function play({ scene, mode, name }: Taking, browser: Browser, baseURL: st
     await context.addInitScript(snapByPictures);
   }
   const page = await context.newPage();
+  if (scene.is3D) await watchPaper(page);
   const isSettled = watch(page);
   const editor = new EditorPage(page);
   await open(editor, scene);
   await isSettled();
   await scene.before?.(editor);
+  if (scene.is3D) await paperPicture(editor);
   await isSettled();
   const part = await wholePx(scene, editor);
   const file = `${scene.isPreview ? 'static' : OUT}/${name}`;
@@ -135,11 +139,12 @@ const server = await dev({
   // In a git worktree, the packages are outside of the project.
   vite: { server: { fs: { strict: false } } },
 });
-const browser = await chromium.launch();
+const flatBrowser = await chromium.launch();
+const browserFor3D = await chromium.launch({ args: ['--enable-gpu'] });
 try {
   const url = `http://localhost:${server.address.port}/`;
   // The first time, the server is still getting things ready and loads the page again when it is done.
-  const page = await browser.newPage();
+  const page = await flatBrowser.newPage();
   await page.goto(`${url}app.html`, { waitUntil: 'networkidle' });
   await page.close();
   let total = 0;
@@ -150,7 +155,7 @@ try {
     const next = waiting.shift();
     if (!next) return;
     try {
-      const file = await play(next, browser, url);
+      const file = await play(next, url);
       const { size } = await stat(file);
       total += size;
       console.log(`${file}  ${Math.round(size / 1000)} kB`);
@@ -168,6 +173,6 @@ try {
     process.exitCode = 1;
   }
 } finally {
-  await browser.close();
+  await Promise.all([flatBrowser.close(), browserFor3D.close()]);
   await server.stop();
 }

@@ -195,13 +195,25 @@ import Step from '../site/tutorial/Step.astro';
           where two intersecting strips can be slotted together, while the red lines represent creases where the strip
           should be folded.
         </p>
-        <Photo
-          slot="pictures"
-          name="tutorial/step10"
-          alt="Four strips of a cutting template, with a blue outline, short black slits from both sides, and red lines across"
-          sizes="(width >= 38rem) 37.5rem, 100vw"
-          class="mx-auto max-w-150"
-        />
+        <p>
+          To see how the strips fit together, select “3D” at the top of the page and drag to rotate the model.
+        </p>
+        <p>
+          Click on the number of strips below “Red”, and then on the first strip. It is lifted out of the model, so you
+          can see which blue strips it goes over and under. Press <kbd>↓</kbd> to go on with the next one.
+        </p>
+        <Fragment slot="pictures">
+          <Photo
+            name="tutorial/step10"
+            alt="Four strips of a cutting template, with a blue outline, short black slits from both sides, and red lines across"
+            sizes="(width >= 38rem) 37.5rem, 100vw"
+            class="mx-auto max-w-150"
+          />
+          <Clip
+            name="tutorial/assembly"
+            alt="The model in 3D is rotated. The list of the red strips opens, and a click on the first one lifts it out of the model, while all others turn grey. Then the second and the third are lifted instead."
+          />
+        </Fragment>
       </Step>
     </div>
 

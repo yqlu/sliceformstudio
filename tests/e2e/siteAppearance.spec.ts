@@ -148,10 +148,11 @@ for (const mode of MODES) {
         const asked = new Set<string>();
         page.on('request', (request) => {
           const { pathname } = new URL(request.url());
-          if (/^\/_astro\/.*\.(avif|webm)$/.test(pathname)) asked.add(pathname);
+          // Blender looks the same in both modes.
+          if (/^\/_astro\/(?!blender\.).*\.(avif|webm)$/.test(pathname)) asked.add(pathname);
         });
         await page.goto(address);
-        const all = page.locator(':is(img[src^="/_astro/"], video)');
+        const all = page.locator(':is(img[src^="/_astro/"]:not([src*="/blender."]), video)');
         const shown = all.filter({ visible: true });
         for (const picture of await shown.all()) await picture.scrollIntoViewIfNeeded();
         const count = await shown.count();

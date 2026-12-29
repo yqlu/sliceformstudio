@@ -23,6 +23,11 @@ export interface Scene {
   readonly open?: { readonly gallery: string } | { readonly tiling: string };
   /** px. 1280 × 800 if nothing is said. */
   readonly window?: { readonly width: number; readonly height: number };
+  /**
+   * For scenes in 3D. The graphics card draws these, so on another computer they are a bit different. On the processor, a clip would
+   * take many minutes.
+   */
+  readonly is3D?: true;
   /** What happens before the picture is taken. */
   readonly before?: (editor: EditorPage) => Promise<unknown>;
   /** The part of the window to take, or all of it. */

@@ -63,6 +63,14 @@ const TABLES: readonly { readonly title: string; readonly rows: readonly (readon
     ],
   },
   {
+    title: '3D',
+    rows: [
+      [[['Arrow keys']], 'Rotate the model. In the list of strips, lift the next or the previous one.'],
+      [[['Enter']], 'In the list, lift a color or a strip, or put it back'],
+      [[['Esc']], 'Put back what is lifted'],
+    ],
+  },
+  {
     title: 'Crop',
     rows: [
       [[['G'], ['Shift', 'G']], 'Go to the next or the previous point'],
@@ -146,7 +154,8 @@ const TABLES: readonly { readonly title: string; readonly rows: readonly (readon
 <Heading level={3} id="touch">Fingers</Heading>
 <p>
   On phones and tablets, one finger does what the mouse does: tap to select, drag tiles by their inside, a vertex or an edge,
-  and drag the empty canvas to pan. Two fingers zoom. On a small screen, the palette is at the bottom.
+  and drag the empty canvas to pan. Two fingers zoom. In 3D, one finger rotates the model, and two pan and zoom. On a small
+  screen, the palette is at the bottom.
 </p>
 <p>
   A finger can’t hover to see what would happen. So a tap on a joined edge of a larger group only selects it. The <a

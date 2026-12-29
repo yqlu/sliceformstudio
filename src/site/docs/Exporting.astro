@@ -3,6 +3,8 @@ import { EllipsisVertical, ImageDown, Scissors } from 'lucide-react';
 import ButtonIcon from '../ButtonIcon.astro';
 import Heading from '../Heading.astro';
 import Picture from '../Picture.astro';
+// A screenshot that somebody took. No script makes it.
+import blender from './blender.avif';
 import Icon from './Icon.astro';
 import TypedStrips from './TypedStrips.astro';
 
@@ -16,6 +18,29 @@ const TYPED = '[[[10,20,30,40],[10,20,30,40]],[[15,25,35,45],[45,35,25,15]]]';
   If you are just creating a digital design, you can export the final result either as SVG or PNG via the <Icon of={ImageDown} /> “Export
   image” button below the settings for strips.
 </p>
+
+<Heading level={3} id="exportModel">Export from 3D</Heading>
+<p>
+  In the <a href="#paperView">3D view</a>, the button is called “Export”. A PNG shows the 3D model rendered from your current
+  camera angle.
+</p>
+<p>
+  You can also export the 3D model in .OBJ format: you get a ZIP file with the model and a second file for its colors. Each
+  strip is an object of its own, named after its color and its number in the list, for example “Indigo_12”. You can now import
+  or manipulate the model further in 3D modelling programs like Blender.
+</p>
+<figure>
+  <img
+    src={blender.src}
+    width={blender.width / 1.5}
+    height={blender.height / 1.5}
+    alt="Blender with the exported model of a large design. One strip has an orange outline that shows its slits. In the list of objects, Indigo_12 is selected, between other strips with names such as Indigo_10 and Indigo_15."
+    loading="lazy"
+    decoding="async"
+    class="mx-auto h-auto max-w-full rounded-popup"
+  />
+  <figcaption>The exported model in Blender</figcaption>
+</figure>
 
 <Heading level={3} id="exportStrip">Export strips</Heading>
 <p>

@@ -1,0 +1,52 @@
+---
+import { Maximize } from 'lucide-react';
+import ButtonIcon from '../ButtonIcon.astro';
+import Heading from '../Heading.astro';
+import Picture from '../Picture.astro';
+---
+
+<Heading level={2} id="paperView">3D view</Heading>
+<p>
+  Select “3D” at the top of the screen to see a 3D rendering of your design as paper strips with slits that slot into each
+  other. The model is read-only. You can still change colors in the list, but if you want to paint single strips or edit the
+  underlying tiles and motifs, you have to go back to the previous modes.
+</p>
+<p>
+  Drag to rotate the model, right-drag to pan it and scroll to zoom. On a touchscreen, you can rotate with one finger and pan
+  and zoom with two. <ButtonIcon icon={Maximize} name="Zoom to fit" /> brings back the view that you started with.
+</p>
+<figure>
+  <Picture
+    name="docs/paper"
+    alt="The 3D view of a design with a hole in its middle. Strips in pink, purple, blue and orange stand upright on a table and cross each other. On the left is the list of these colors, with Strip height, Extension and Export below it."
+    class="rounded-popup border border-line"
+  />
+  <figcaption>A design as a paper model</figcaption>
+</figure>
+
+<Heading level={3} id="lift">Lifting strips</Heading>
+<p>
+  The 3D view serves as an assembly guide for the actual paper model. When you hover over a color or a strip in the list,
+  everything else turns grey. Click on it to highlight it by lifting it out of the model. Now you can see its slits, and which
+  strips it goes over and under. Another click or <kbd>Esc</kbd> puts it back.
+</p>
+<p>
+  The strips of a color are listed in the same order as in its cutting template. Once a strip is lifted, <kbd>↓</kbd> and <kbd
+    >↑</kbd
+  > go through the list, so you can work through a color one strip at a time.
+</p>
+<figure>
+  <Picture
+    name="docs/paper-lifted"
+    alt="The list of the pink strips is open, and strip 4 is selected. In the model, this strip floats above all others and shows its slits. The others are grey, and there is a gap where it was."
+    class="rounded-popup border border-line"
+  />
+  <figcaption>One strip is lifted out of the model</figcaption>
+</figure>
+
+<Heading level={3} id="paperParam">Paper settings</Heading>
+<p>
+  “Strip height” controls the vertical height of the paper strips off the table. It is synced with the same control in the <a
+    href="#exportStrip">cutting template</a
+  >. “Extension” is the same as <a href="#displayParam">in Strips</a>.
+</p>

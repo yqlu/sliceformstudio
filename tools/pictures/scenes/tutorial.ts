@@ -1,5 +1,6 @@
 import { ColorList } from '../../../tests/e2e/support/colorList.ts';
 import type { EditorPage, Place } from '../../../tests/e2e/support/editorPage.ts';
+import { waitForPaper } from '../../../tests/e2e/support/paper.ts';
 import { switchTo } from '../../../tests/e2e/support/strips.ts';
 import { at, far, shifted } from '../../../tests/e2e/support/tileParts.ts';
 import {
@@ -167,6 +168,38 @@ export const SCENES: readonly Scene[] = [
       await dialog.getByRole('button', { name: 'Zoom to fit' }).click();
     },
     part: dialogOf,
+  },
+  {
+    name: 'tutorial/assembly',
+    open,
+    window: STRIPS,
+    is3D: true,
+    before: async (editor) => {
+      await toColors(editor);
+      await switchTo(editor.page, '3D');
+      await waitForPaper(editor);
+    },
+    part: belowBar,
+    clip: async (hand, editor) => {
+      const { middle } = await editor.canvasBox();
+      // There and back, because red strips can be told apart best from where they go from the left to the right.
+      await hand.moveTo(shifted(middle, { x: 90 }));
+      await hand.press();
+      await hand.moveTo(shifted(middle, { x: -90, y: -30 }), 1);
+      await hand.moveTo(shifted(middle, { x: 75, y: -20 }), 1);
+      await hand.release();
+      const list = new ColorList(editor);
+      await hand.click(list.caret('Red'));
+      const first = list.region.getByRole('button', { name: /^Strip \d/ }).first();
+      await hand.moveTo(first, 0.4);
+      // At once, because a row that is held can be dragged.
+      await first.click();
+      await hand.wait(1.4);
+      for (let i = 0; i < 2; i++) {
+        await editor.page.keyboard.press('ArrowDown');
+        await hand.wait(1.2);
+      }
+    },
   },
 ];
 

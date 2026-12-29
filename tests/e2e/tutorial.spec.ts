@@ -3,6 +3,7 @@ import { ColorList } from './support/colorList.ts';
 import type { EditorPage } from './support/editorPage.ts';
 import { downloadBy } from './support/files.ts';
 import { MotifPanel } from './support/motifPanel.ts';
+import { waitForPaper } from './support/paper.ts';
 import { stripsOf, switchTo } from './support/strips.ts';
 import { expect, test } from './support/test.ts';
 import { ACCENT, at, card, detach, far, marks, middlesOf, shifted } from './support/tileParts.ts';
@@ -233,6 +234,18 @@ test('all steps of the tutorial work as it says', async ({ editor, page }) => {
     await colors.cross(strip).click();
     expect(await colors.counts()).toEqual(['Red, 18 strips', 'Blue, 19 strips', 'Not painted, 1 strip']);
     expect((await stripsOf(editor)).length).toBe(38);
+  });
+
+  await test.step('10: physical assembly', async () => {
+    expect(says[9]).toEqual(['3D', 'Red']);
+    await switchTo(page, '3D');
+    await waitForPaper(editor);
+    // The number of strips was clicked in the last step.
+    const [, first = 0, second = 0] = at(await colors.listed(), 0).map(Number);
+    await colors.row(first).click();
+    await expect(colors.row(first)).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press('ArrowDown');
+    await expect(colors.row(second)).toHaveAttribute('aria-pressed', 'true');
   });
 });
 

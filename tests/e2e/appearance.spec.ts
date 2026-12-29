@@ -263,7 +263,7 @@ test.describe('strips in dark mode', () => {
     await expectOutlines(editor, [YELLOW_IN_BLACK, 'rgb(70, 82, 101) in none']);
   });
 
-  test('are downloaded as the canvas shows them, and as an SVG without anything behind them', async ({
+  test('are exported as the canvas shows them, and as an SVG without anything behind them', async ({
     editor,
     page,
   }) => {

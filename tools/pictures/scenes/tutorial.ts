@@ -136,7 +136,7 @@ export const SCENES: readonly Scene[] = [
     part: belowBar,
   },
   {
-    name: 'tutorial/download-picture',
+    name: 'tutorial/export-image',
     open,
     window: STRIPS,
     before: async (editor) => {

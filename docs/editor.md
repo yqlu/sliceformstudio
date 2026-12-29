@@ -12,14 +12,14 @@ The rules that hold everywhere in the editor, and where its code is. The rules w
 - **Red** is where a click or a button would break something, and what is wrong. A tile is never red.
 - **Yellow** tiles are inferred. They have no motif that all copies share, so they shouldn't look like those that have one. Selected, they turn a stronger yellow and not blue.
 - A motif looks the same everywhere: in the palette, on the canvas, in the panel, in previews and in every tool. Edges of tiles stand out and lie in front, and strands are lighter.
-- Strips are paper, so they have exactly the color that someone picked, in light and in dark mode. Only the outline of dark ones differs. A downloaded picture looks like the canvas, in either mode, and an SVG has no background. Cutting templates don't depend on the mode at all.
+- Strips are paper, so they have exactly the color that someone picked, in light and in dark mode. Only the outline of dark ones differs. An exported picture looks like the canvas, in either mode, and an SVG has no background. Cutting templates don't depend on the mode at all.
 
 ### The top bar
 
 1. New, Open, Save, undo, redo, Tiles, Strips and 3D, the name of the design and the ⋮ menu are always in sight, and each takes one click.
 2. What else there is depends only on the width of the window. Each step adds something, and what isn't there yet is in the ⋮ menu.
 3. The name of the design has room and never moves. `topBar.spec.ts` measures that, so run it if you add something to the bar.
-4. "Save" is about the design that someone works on. "Export" is about pictures and models of it, and "Download" about cutting templates.
+4. "Save" is about the design that someone works on, and "Export" about what is made of it: pictures, models and cutting templates.
 
 ### What covers what
 

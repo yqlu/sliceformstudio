@@ -6,7 +6,7 @@ import { templateSvg } from '../../../core/trace/templateSvg.ts';
 import { download } from '../../files/download.ts';
 import { Dialog } from '../../ui/dialog.tsx';
 import type { Correction } from './correction.ts';
-import { DownloadForm } from './DownloadForm.tsx';
+import { ExportForm } from './ExportForm.tsx';
 import type { Advice } from './problems.ts';
 import { SheetPreview } from './SheetPreview.tsx';
 import { TemplateFields } from './TemplateFields.tsx';
@@ -61,10 +61,10 @@ export function TemplateSheet({
       size="wide"
       onClose={onClose}
       actions={
-        <DownloadForm
+        <ExportForm
           initialName={fileName}
           correction={correction?.settings === settings ? correction : null}
-          onDownload={save}
+          onExport={save}
         />
       }
     >

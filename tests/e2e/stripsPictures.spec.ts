@@ -193,7 +193,7 @@ test.describe('pictures of strips', () => {
     const { name, bytes } = await save(editor, 'Medium PNG, 1600 × 1600 px');
     expect(name).toBe('festival_colored.png');
     await expect(dialogOf(editor)).toBeHidden();
-    await expect(editor.notice).toContainText('Downloaded as “festival_colored.png”.');
+    await expect(editor.notice).toContainText('Exported as “festival_colored.png”.');
 
     const picture = await readPicture(bytes);
     expect([picture.width, picture.height]).toEqual([1600, 1600]);
@@ -232,7 +232,7 @@ test.describe('pictures of strips', () => {
     expect(difference(png, await readPicture(drawn))).toBeLessThan(0.005);
   });
 
-  test('what is in view is downloaded as the canvas shows it', async ({ editor, page }) => {
+  test('what is in view is exported as the canvas shows it', async ({ editor, page }) => {
     // Then the canvas is as wide as the smallest picture, so that both have the same px.
     await page.setViewportSize({ width: 1000, height: 700 });
     await openStrips(editor, 'festival_colored');
@@ -302,7 +302,7 @@ test.describe('pictures of strips', () => {
     await name.fill('a/b: "ü" & 星.svg');
     const { name: file, bytes } = await pictureBy(page, () => name.press('Enter'));
     expect(file).toBe('a-b- -ü- & 星.svg');
-    await expect(editor.notice).toContainText('Downloaded as “a-b- -ü- & 星.svg”.');
+    await expect(editor.notice).toContainText('Exported as “a-b- -ü- & 星.svg”.');
     expect(bytes.toString('utf8')).toContain('<title>-Tom- &amp; Ünal 星</title>');
     expect((await readPicture(bytes)).width).toBeGreaterThan(300);
   });
@@ -372,7 +372,7 @@ test.describe('while a picture is being drawn', () => {
     await expect(saveIn(dialog)).toBeDisabled();
     await goOn(editor);
     await expect(dialog).toBeHidden();
-    await expect(editor.notice).toContainText('Downloaded as “festival.png”.');
+    await expect(editor.notice).toContainText('Exported as “festival.png”.');
     expect(downloads).toBe(1);
   });
 

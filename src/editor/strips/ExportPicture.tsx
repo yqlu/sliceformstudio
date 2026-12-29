@@ -5,7 +5,7 @@ import { Button } from '../ui/button.tsx';
 import { EXPORT } from './texts.ts';
 
 /** The button that opens the dialog for pictures. At the bottom of the column, if that has room left. */
-export function DownloadPicture({ view }: { readonly view: StripView }) {
+export function ExportPicture({ view }: { readonly view: StripView }) {
   const isPaper = useEditor(({ mode }) => mode.kind === 'paper');
   return (
     <div className="mt-auto border-line border-t p-3">

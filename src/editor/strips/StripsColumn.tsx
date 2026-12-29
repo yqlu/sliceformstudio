@@ -2,7 +2,7 @@ import { shownDesign } from '../store/editorState.ts';
 import { useEditor } from '../store/editorStore.ts';
 import { stripsOf, stripViewOf } from '../tracing/stripView.ts';
 import { ColorList } from './ColorList.tsx';
-import { DownloadPicture } from './DownloadPicture.tsx';
+import { ExportPicture } from './ExportPicture.tsx';
 import { PaperSettings, StripSettings } from './StripSettings.tsx';
 
 /** What the palette is for tiles: the colors to paint with, and how strips look. In 3D, how the paper is cut. */
@@ -21,7 +21,7 @@ export function StripsColumn() {
       ) : (
         <StripSettings settings={view.design.settings} />
       )}
-      <DownloadPicture view={view} />
+      <ExportPicture view={view} />
     </section>
   );
 }

@@ -26,7 +26,7 @@ function useChoices(): readonly [Choices, (change: Partial<Choices>) => void] {
   return [choices, choose];
 }
 
-/** Downloads what the canvas shows as a picture: the flat strips, or the paper in 3D. */
+/** Exports what the canvas shows as a picture: the flat strips, or the paper in 3D. */
 export const PictureDialog = () =>
   useEditor(({ mode }) => mode.kind === 'paper') ? <PaperPicture /> : <StripsPicture />;
 

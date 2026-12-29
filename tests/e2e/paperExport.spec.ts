@@ -38,7 +38,7 @@ test('a picture of what is in view is what the screen shows', async ({ editor })
   const screen = await paperPicture(editor);
   const { name, bytes } = await save(editor, 'Small PNG', 'What is in view');
   expect(name).toBe('festival_colored.png');
-  await expect(editor.notice).toContainText('Downloaded as “festival_colored.png”.');
+  await expect(editor.notice).toContainText('Exported as “festival_colored.png”.');
   const picture = await readPicture(bytes);
   expect([picture.width, picture.height]).toEqual([screen.width, screen.height]);
   expect(difference(picture, screen)).toBeLessThan(0.01);

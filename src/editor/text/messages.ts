@@ -137,16 +137,16 @@ export const changedMessage = (
 ): string =>
   `This is the original “${original}”. You changed it before (${timeAgo(changedAt)})${name === original ? '' : ` and called it “${name}”`}.`;
 
-/** What to say after saving, or after a download of something else than the design. `name` is the name of the file. */
+/** What to say after saving, or after an export. `name` is the name of the file. */
 export function savedMessage(
-  outcome: 'saved' | 'downloaded' | 'withoutDraft' | 'broken' | 'notLoaded',
+  outcome: 'saved' | 'exported' | 'withoutDraft' | 'broken' | 'notLoaded',
   name: string,
 ): string {
   switch (outcome) {
     case 'saved':
       return `Saved as “${name}”.`;
-    case 'downloaded':
-      return `Downloaded as “${name}”.`;
+    case 'exported':
+      return `Exported as “${name}”.`;
     case 'withoutDraft':
       return `Saved as “${name}”, but without the motif you are changing, because some of its strands leave the tile.`;
     case 'broken':

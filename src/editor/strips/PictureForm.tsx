@@ -116,7 +116,7 @@ export function PictureForm({ choices, onChoose, title, part, own, preview, draw
     const file = `${allowed}${ending}`;
     download(file, picture);
     close();
-    editorStore.getState().say(savedMessage('downloaded', file));
+    editorStore.getState().say(savedMessage('exported', file));
   };
   return (
     <Dialog

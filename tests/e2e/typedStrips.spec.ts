@@ -37,14 +37,12 @@ test('typed lengths become a cutting template, and 1 is 1 mm', async ({ page }) 
     'Shortest distance between cuts',
   ]);
   await expect(dialog.getByRole('textbox', { name: 'Scale' })).toHaveValue('1');
-  const { name, text } = await downloadBy(page, () =>
-    dialog.getByRole('button', { name: 'Download' }).click(),
-  );
+  const { name, text } = await downloadBy(page, () => dialog.getByRole('button', { name: 'Export' }).click());
   expect(name).toBe('strips.svg');
   expect(placesOf(readTemplate(text), 'slits')).toEqual([[10]]);
   expect(placesOf(readTemplate(text), 'creases')).toEqual([[30.5]]);
   await expect(dialog).toBeHidden();
-  await expect(page.getByText('Downloaded as “strips.svg”.')).toBeVisible();
+  await expect(page.getByText('Exported as “strips.svg”.')).toBeVisible();
 });
 
 test('a mistake is named with its place, and there is no template until it is gone', async ({ page }) => {
@@ -74,9 +72,9 @@ test('a number that the sheet can’t have is corrected before anything is saved
   await open(page).click();
   const dialog = dialogOf(page);
   await dialog.getByRole('textbox', { name: 'Strip height' }).fill('99');
-  const download = dialog.getByRole('button', { name: 'Download' });
+  const download = dialog.getByRole('button', { name: 'Export' });
   await download.click();
-  await expect(dialog.getByText(/Strip height can be .* press Download again/)).toBeVisible();
+  await expect(dialog.getByText(/Strip height can be .* press Export again/)).toBeVisible();
   await downloadBy(page, () => download.click());
 });
 

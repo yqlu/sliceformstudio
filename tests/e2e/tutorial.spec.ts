@@ -205,7 +205,7 @@ test('all steps of the tutorial work as it says', async ({ editor, page }) => {
   });
 
   await test.step('9: exporting strip templates', async () => {
-    expect(says[8]).toEqual(['Cutting template', 'Sheet', 'A4', 'Download', 'Take the color off']);
+    expect(says[8]).toEqual(['Cutting template', 'Sheet', 'A4', 'Export', 'Take the color off']);
     const dialog = page.getByRole('dialog', { name: /^Cutting template: / });
     for (const [color, strips] of [
       ['Red', 18],
@@ -214,7 +214,7 @@ test('all steps of the tutorial work as it says', async ({ editor, page }) => {
       await colors.scissors(color).click();
       await dialog.getByRole('combobox', { name: 'Sheet' }).selectOption('A4');
       await expect(dialog.getByRole('status')).toHaveText(`All ${strips} strips fit on the sheet.`);
-      const save = () => dialog.getByRole('button', { name: 'Download' }).click();
+      const save = () => dialog.getByRole('button', { name: 'Export' }).click();
       const { name, text } = await downloadBy(page, save);
       expect(name).toBe(`Octagons and squares_${color.toLowerCase()}.svg`);
       expect(text).toContain('<svg');

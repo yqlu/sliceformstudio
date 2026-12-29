@@ -7,12 +7,12 @@ import type { Correction } from './correction.ts';
 
 const ENDING = '.svg';
 
-interface DownloadFormProps {
+interface ExportFormProps {
   /** Without the ending. */
   readonly initialName: string;
   /** The last one, unless something else has changed since. */
   readonly correction: Correction | null;
-  readonly onDownload: (fileName: string) => void;
+  readonly onExport: (fileName: string) => void;
 }
 
 /**
@@ -20,7 +20,7 @@ interface DownloadFormProps {
  * button right away only leaves the field with that press. If the number changes then, nothing is saved before they have seen
  * the sheet with it. Nor is it while a field has something in it that isn't a number.
  */
-export function DownloadForm({ initialName, correction, onDownload }: DownloadFormProps) {
+export function ExportForm({ initialName, correction, onExport }: ExportFormProps) {
   const [name, setName] = useState(initialName);
   const [isMissing, setMissing] = useState(false);
   const [toldAbout, setToldAbout] = useState<Correction | null>(null);
@@ -41,7 +41,7 @@ export function DownloadForm({ initialName, correction, onDownload }: DownloadFo
     }
     // Someone can type the ending too.
     const allowed = fileNameFrom(name.replace(/\.svg$/i, ''));
-    if (allowed) return onDownload(allowed + ENDING);
+    if (allowed) return onExport(allowed + ENDING);
     setMissing(true);
     field.current?.focus();
   };
@@ -68,7 +68,7 @@ export function DownloadForm({ initialName, correction, onDownload }: DownloadFo
             </span>
           </div>
           <Button look="main" type="submit">
-            Download
+            Export
           </Button>
         </div>
         <div aria-live="polite">
@@ -76,7 +76,7 @@ export function DownloadForm({ initialName, correction, onDownload }: DownloadFo
             Type a name for the file.
           </Field.Error>
           {correction && correction === toldAbout && (
-            <p className="text-danger">{correction.message} If that is fine, press Download again.</p>
+            <p className="text-danger">{correction.message} If that is fine, press Export again.</p>
           )}
         </div>
       </Field.Root>

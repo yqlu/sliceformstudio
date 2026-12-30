@@ -26,11 +26,14 @@ const hasDiagrams = design.diagrams !== false;
       eager={eager}
       class="rounded-popup"
     />
+    {/* As in the 2017 version: the words are there at once, while the photo gets dark. */}
     <span
       aria-hidden="true"
-      class="absolute inset-x-0 bottom-3 mx-auto w-fit rounded-control bg-popup px-2.5 py-1 text-body opacity-0 shadow-popup transition-opacity group-hover:opacity-100"
+      class="absolute inset-0 grid place-items-center rounded-popup px-3 transition-colors duration-[calc(2.5*var(--default-transition-duration))] ease-linear group-hover:bg-photo-dimmed"
     >
-      {hasDiagrams ? 'Click to view diagrams' : 'Click to view larger image'}
+      <span class="invisible text-balance text-center text-on-photo text-read group-hover:visible">
+        {hasDiagrams ? 'Click to view diagrams' : 'Click to view larger image'}
+      </span>
     </span>
   </a>
   <h3 class="mt-2.5 font-semibold">{title} ({year})</h3>

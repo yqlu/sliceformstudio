@@ -12,9 +12,12 @@ import {
 import { loadReader } from './readDesign.ts';
 import { openGalleryDesign } from './template.ts';
 
-/** As wide as there is room for. On a phone, it goes on to the side, so that what is below stays in sight. */
+/**
+ * As wide as there is room for. On a phone, it goes on to the side, so that what is below stays in sight. There, a part of the third
+ * one can be seen, also in a dialog, so that people know that there are more.
+ */
 const ONE_ROW =
-  '-mx-4 grid auto-cols-[minmax(10rem,1fr)] grid-flow-col gap-1 overflow-x-auto px-2 column:-mx-2 column:auto-cols-[minmax(7.25rem,1fr)] column:px-0';
+  '-mx-4 grid auto-cols-[minmax(9rem,1fr)] grid-flow-col gap-1 overflow-x-auto px-2 column:-mx-2 column:auto-cols-[minmax(7.25rem,1fr)] column:px-0';
 
 interface GalleryDesignsProps {
   readonly title: string;
@@ -32,9 +35,9 @@ export function GalleryDesigns({ title, level }: GalleryDesignsProps) {
       <div className="flex items-center justify-between gap-2">
         <div>
           <Heading className={`font-semibold ${level === 2 ? 'text-heading' : ''}`}>{title}</Heading>
-          <p className="text-ink-muted">Designed and assembled by Yongquan Lu.</p>
+          <p className="text-balance text-ink-muted">Designed and assembled by Yongquan Lu.</p>
         </div>
-        <Button look="quiet" aria-expanded={hasAll} onClick={() => setAll(!hasAll)}>
+        <Button look="quiet" onClick={() => setAll(!hasAll)}>
           {hasAll ? 'Show fewer' : `Show all ${GALLERY_DESIGNS.length}`}
         </Button>
       </div>

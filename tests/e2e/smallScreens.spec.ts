@@ -1,4 +1,6 @@
+import type { Locator } from '@playwright/test';
 import { MotifPanel } from './support/motifPanel.ts';
+import { colorsOf, openStrips } from './support/strips.ts';
 import { expect, test } from './support/test.ts';
 
 for (const [name, width, height] of [
@@ -62,3 +64,44 @@ for (const [name, width, height] of [
     });
   });
 }
+
+test.describe('settings on a phone', () => {
+  test.use({ viewport: { width: 375, height: 667 } });
+
+  const boxOf = async (part: Locator) => {
+    const box = await part.boundingBox();
+    if (!box) throw new Error('It isn’t on the screen');
+    return { ...box, right: box.x + box.width, middle: box.y + box.height / 2 };
+  };
+
+  test('a slider is between its label and its field', async ({ editor }) => {
+    await openStrips(editor, 'festival_colored');
+    const column = colorsOf(editor);
+    for (const name of ['Strip width', 'Extension']) {
+      const field = await boxOf(column.getByRole('textbox', { name }));
+      const label = await boxOf(column.getByText(name, { exact: true }));
+      const track = await boxOf(column.getByRole('slider', { name }).locator('xpath=../..'));
+      expect(label.right).toBeLessThan(track.x);
+      expect(track.right).toBeLessThan(field.x);
+      for (const { middle } of [label, track]) expect(Math.abs(middle - field.middle)).toBeLessThan(1.5);
+    }
+  });
+
+  test('only what is special about a value is explained', async ({ editor }) => {
+    await openStrips(editor, 'festival_colored');
+    const column = colorsOf(editor);
+    await expect(column.getByText('Only affects the image')).toBeHidden();
+    await expect(column.getByText('of paper at each open end')).toBeHidden();
+    const field = column.getByRole('textbox', { name: 'Extension' });
+    await field.fill('0');
+    await field.press('Enter');
+    await expect(column.getByText('The last slits are at the very end of the paper')).toBeVisible();
+  });
+
+  test('both sliders of a motif are in view at once', async ({ editor }) => {
+    await editor.open('girih_ii');
+    const panel = new MotifPanel(editor);
+    await panel.open(0);
+    for (const name of ['Angle', 'Depth']) await expect(panel.field(name)).toBeInViewport({ ratio: 1 });
+  });
+});

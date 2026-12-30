@@ -5,7 +5,7 @@ import { SETTING_RANGES } from '../../core/model/settings.ts';
 import { fromMm, mmOnPaper } from '../../core/trace/paper.ts';
 import { editorStore } from '../store/editorStore.ts';
 import { Checkbox } from '../ui/checkbox.tsx';
-import { LABEL } from '../ui/field.ts';
+import { FIELDS, LABEL } from '../ui/field.ts';
 import { LiveSlider } from './LiveSlider.tsx';
 import { rangeInMm, shownMm } from './template/sizes.ts';
 
@@ -28,7 +28,7 @@ function change(settings: Partial<Settings>, step?: string): void {
 export function StripSettings({ settings }: { readonly settings: Settings }) {
   const { thickness, outline } = settings;
   return (
-    <div className="flex flex-col gap-4 p-3">
+    <div className={`${FIELDS} p-3 max-column:py-2`}>
       <LiveSlider
         label="Strip width"
         unit="px"
@@ -49,7 +49,7 @@ export function StripSettings({ settings }: { readonly settings: Settings }) {
 
 /** What can be seen in 3D. Strip width and outlines are only about the flat drawing. */
 export const PaperSettings = ({ settings }: { readonly settings: Settings }) => (
-  <div className="flex flex-col gap-4 p-3">
+  <div className={`${FIELDS} p-3 max-column:py-2`}>
     <LiveSlider
       label="Strip height"
       unit="mm"
@@ -68,13 +68,14 @@ const ExtensionSlider = ({ settings }: { readonly settings: Settings }) => (
     value={toPercent(settings.extension)}
     range={EXTENSION}
     onChange={(next) => change({ extension: next / 100 }, 'extension')}
-    help={extensionHelp(settings)}
+    help={`Adds ${addedMm(settings).toFixed(1)} mm of paper at each open end`}
+    note={
+      settings.extension === 0
+        ? 'The last slits are at the very end of the paper: fine for an image, not for cutting'
+        : undefined
+    }
   />
 );
 
-function extensionHelp({ extension, widthFactor }: Settings): string {
-  if (extension === 0)
-    return 'The last slits are at the very end of the paper: fine for an image, not for cutting';
-  const added = mmOnPaper(extension * EDGE_UNIT, { widthFactor });
-  return `Adds ${added.toFixed(1)} mm of paper at each open end`;
-}
+const addedMm = ({ extension, widthFactor }: Settings): number =>
+  mmOnPaper(extension * EDGE_UNIT, { widthFactor });

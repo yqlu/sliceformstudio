@@ -3,6 +3,7 @@ import { shapeEdges } from '../../core/model/shape.ts';
 import type { DrawnDef, Motif, TileDef } from '../../core/model/tile.ts';
 import { generateStrands } from '../../core/pattern/generate.ts';
 import { MOTIF_PARAMETERS } from '../../core/pattern/parameters.ts';
+import { FIELDS } from '../ui/field.ts';
 import { SliderField } from '../ui/slider-field.tsx';
 
 interface ParameterFieldsProps {
@@ -30,25 +31,26 @@ export function ParameterFields({ def, motif, onChange }: ParameterFieldsProps) 
     case 'extendedRosette': {
       const drawn = drawnDepth({ ...def, motif }, sides);
       return (
-        <>
+        <div className={FIELDS}>
           {angle}
           <SliderField
             label="Depth"
             value={motif.depth}
             range={MOTIF_PARAMETERS[motif.kind](sides).depth}
             onChange={(depth) => onChange({ ...motif, depth }, 'depth')}
-            help={
+            help="How many edges further each strand ends"
+            note={
               drawn !== null && drawn < motif.depth
                 ? `At this angle, the strands span ${drawn} at most`
-                : 'How many edges further each strand ends'
+                : undefined
             }
           />
-        </>
+        </div>
       );
     }
     case 'hankin':
       return (
-        <>
+        <div className={FIELDS}>
           {angle}
           <SliderField
             label="Offset"
@@ -57,7 +59,7 @@ export function ParameterFields({ def, motif, onChange }: ParameterFieldsProps) 
             onChange={(offset) => onChange({ ...motif, offset }, 'offset')}
             help="How far from the middle of an edge its two strands start"
           />
-        </>
+        </div>
       );
     default:
       return assertNever(motif);

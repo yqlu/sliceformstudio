@@ -82,7 +82,7 @@ export const ColorCard = memo(function ColorCard(props: ColorCardProps) {
             {count}
           </button>
         ) : (
-          <span className="pointer-events-none relative flex h-control items-center pl-10 text-ink-muted">
+          <span className="pointer-events-none relative flex h-control items-center pl-10 text-ink-muted max-column:pr-3">
             {count}
           </span>
         )}

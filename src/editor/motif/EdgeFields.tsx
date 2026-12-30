@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { ParameterRange } from '../../core/model/parameterRange.ts';
 import type { CustomTemplate } from '../../core/model/tile.ts';
 import { typedPairs } from '../../core/pattern/typedEdges.ts';
+import { FIELDS } from '../ui/field.ts';
 import { RadioGroup } from '../ui/radio-group.tsx';
 import { SliderField } from '../ui/slider-field.tsx';
 import { TextField } from '../ui/text-field.tsx';
@@ -53,7 +54,7 @@ interface RuleFieldsProps {
 function RuleFields({ rules, sides, onChange }: RuleFieldsProps) {
   const range = (min: number, max: number): ParameterRange => ({ initial: min, min, max, step: 1 });
   return (
-    <>
+    <div className={FIELDS}>
       <SliderField
         label="Span"
         value={shared(rules, ({ span }) => span)}
@@ -75,7 +76,7 @@ function RuleFields({ rules, sides, onChange }: RuleFieldsProps) {
         onChange={(start) => onChange({ start })}
         help="Where to start counting. The drawing shows the numbers"
       />
-    </>
+    </div>
   );
 }
 

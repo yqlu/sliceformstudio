@@ -12,11 +12,14 @@ interface SliderFieldProps extends Pick<NumberInputProps, 'refusal' | 'onCorrect
   readonly range: ParameterRange;
   /** While dragging too. */
   readonly onChange: (value: number) => void;
-  /** What the number means, in a few words. */
+  /** What the number means, in a few words. Phones have no room for it. */
   readonly help?: string | undefined;
+  /** What is special about the value that it has now. It takes the place of the help text, and phones show it too. */
+  readonly note?: string | undefined;
   readonly disabled?: boolean;
 }
 
+/** On a phone, all of it is in one line, so that several of them are in sight below the canvas. */
 export function SliderField({
   label,
   unit,
@@ -24,6 +27,7 @@ export function SliderField({
   range,
   onChange,
   help,
+  note,
   refusal,
   onCorrected,
   disabled = false,
@@ -34,26 +38,26 @@ export function SliderField({
   // A value from outside the range can still be brought back into it.
   const isDisabled = disabled || (isFixed && value === range.min);
   return (
-    <div className="flex flex-col gap-1">
-      <div className="flex items-center gap-2">
-        <label htmlFor={id} className={`flex-1 ${LABEL}`}>
-          {label}
-        </label>
-        <div className="w-20">
-          <NumberInput
-            id={id}
-            unit={unit}
-            value={value}
-            range={range}
-            onChange={onChange}
-            refusal={refusal}
-            onCorrected={onCorrected}
-            disabled={isDisabled}
-          />
-        </div>
+    <div className="grid grid-cols-[1fr_5rem] items-center gap-x-2 gap-y-1 max-column:grid-cols-[5.5rem_1fr_5rem]">
+      <label htmlFor={id} className={LABEL}>
+        {label}
+      </label>
+      {/* Lower than the line, or the boxes of several lines would touch. */}
+      <div className="max-column:col-start-3 max-column:row-start-1 max-column:pointer-coarse:my-1 max-column:pointer-coarse:[--spacing-control:2.25rem]">
+        <NumberInput
+          id={id}
+          unit={unit}
+          value={value}
+          range={range}
+          onChange={onChange}
+          refusal={refusal}
+          onCorrected={onCorrected}
+          disabled={isDisabled}
+        />
       </div>
       {!isFixed && (
         <Slider.Root
+          className="col-span-2 max-column:col-span-1 max-column:col-start-2 max-column:row-start-1"
           // The slider keeps to its range by itself, without telling anyone.
           value={value ?? range.initial}
           min={range.min}
@@ -80,7 +84,11 @@ export function SliderField({
           </Slider.Control>
         </Slider.Root>
       )}
-      {help && <p className={HELP}>{help}</p>}
+      {(note || help) && (
+        <p className={`col-span-full ${HELP} ${note ? 'max-column:pb-1' : 'max-column:hidden'}`}>
+          {note || help}
+        </p>
+      )}
     </div>
   );
 }

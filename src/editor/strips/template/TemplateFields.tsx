@@ -15,7 +15,7 @@ interface TemplateFieldsProps {
 /** Everything about the template that can be changed. */
 export const TemplateFields = ({ settings, onChange, onCorrected }: TemplateFieldsProps) => (
   <>
-    <div className="grid gap-x-6 gap-y-4 column:grid-cols-3">
+    <div className="grid gap-x-6 gap-y-4 max-column:gap-y-1 column:grid-cols-3">
       <SliderField
         {...templateField('Scale', '×', SETTING_RANGES.widthFactor, onCorrected)}
         value={settings.widthFactor}

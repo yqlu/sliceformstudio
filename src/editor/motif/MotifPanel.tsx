@@ -34,8 +34,8 @@ export function MotifPanel({ def }: { readonly def: TileDefId }) {
 }
 
 const LARGE = 'column:[--drawing-height:clamp(11rem,33dvh,18rem)]';
-/** So that both sliders are in view below it, also on a small laptop. */
-const LEAVES_ROOM = 'column:[--drawing-height:clamp(11rem,calc(100dvh-36.5rem),18rem)]';
+/** So that both sliders are in view below it, also on a small laptop, and on a phone below the list of motifs. */
+const LEAVES_ROOM = 'max-column:gap-2 column:[--drawing-height:clamp(11rem,calc(100dvh-36.5rem),18rem)]';
 
 /** They stay open for the next tile too. */
 let lastOpenSections: readonly Section[] = [];

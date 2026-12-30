@@ -4,6 +4,7 @@ import { moveTemplateStart, withControlPointCount } from '../../core/pattern/cus
 import { addedTemplate } from '../../core/pattern/newTemplate.ts';
 import { TEMPLATE_PARAMETERS } from '../../core/pattern/parameters.ts';
 import { Disclosure } from '../ui/disclosure.tsx';
+import { FIELDS } from '../ui/field.ts';
 import { RadioGroup } from '../ui/radio-group.tsx';
 import { SliderField } from '../ui/slider-field.tsx';
 import { EdgeFields } from './EdgeFields.tsx';
@@ -108,22 +109,24 @@ export function CustomFields(props: CustomFieldsProps) {
               isOpen={openSections.includes('offsets')}
               onToggle={(isOpen) => onToggle('offsets', isOpen)}
             >
-              <SliderField
-                label="Start offset"
-                value={shared(chosen, ({ startOffset }) => startOffset)}
-                range={TEMPLATE_PARAMETERS.startOffset}
-                onChange={(startOffset) =>
-                  change('startOffset', (it) => moveTemplateStart(shape, it, { startOffset }))
-                }
-                help="How far from the middle of its first edge a strand starts"
-              />
-              <SliderField
-                label="End offset"
-                value={shared(chosen, ({ endOffset }) => endOffset)}
-                range={TEMPLATE_PARAMETERS.endOffset}
-                onChange={(endOffset) => change('endOffset', (it) => ({ ...it, endOffset }))}
-                help="How far from the middle of its last edge it ends"
-              />
+              <div className={FIELDS}>
+                <SliderField
+                  label="Start offset"
+                  value={shared(chosen, ({ startOffset }) => startOffset)}
+                  range={TEMPLATE_PARAMETERS.startOffset}
+                  onChange={(startOffset) =>
+                    change('startOffset', (it) => moveTemplateStart(shape, it, { startOffset }))
+                  }
+                  help="How far from the middle of its first edge a strand starts"
+                />
+                <SliderField
+                  label="End offset"
+                  value={shared(chosen, ({ endOffset }) => endOffset)}
+                  range={TEMPLATE_PARAMETERS.endOffset}
+                  onChange={(endOffset) => change('endOffset', (it) => ({ ...it, endOffset }))}
+                  help="How far from the middle of its last edge it ends"
+                />
+              </div>
             </Disclosure>
           </div>
         </>

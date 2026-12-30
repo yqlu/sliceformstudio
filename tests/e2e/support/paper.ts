@@ -110,6 +110,39 @@ export const paperNow = ({ page }: EditorPage): Promise<PaperNow> =>
     return ask();
   });
 
+/**
+ * To be called before the page is opened. Returns a function that says whether the light on the paper gets from the worker to the page.
+ * What was held back arrives once it does.
+ */
+export async function gateForLight(page: Page): Promise<(isOpen: boolean) => Promise<void>> {
+  await page.addInitScript(() => {
+    let isOpen = true;
+    let held: (() => void)[] = [];
+    const Own = window.Worker;
+    window.Worker = class extends Own {
+      override set onmessage(hear: (event: MessageEvent) => void) {
+        super.onmessage = (event: MessageEvent) => {
+          if (event.data.kind === 'light' && !isOpen) held.push(() => hear(event));
+          else hear(event);
+        };
+      }
+    };
+    Object.assign(window, {
+      setGateForLight: (next: boolean) => {
+        isOpen = next;
+        if (!isOpen) return;
+        for (const arrive of held) arrive();
+        held = [];
+      },
+    });
+  });
+  return (isOpen) =>
+    page.evaluate((next) => {
+      const set: unknown = Reflect.get(window, 'setGateForLight');
+      if (typeof set === 'function') set(next);
+    }, isOpen);
+}
+
 const shot = (editor: EditorPage): Promise<Buffer> =>
   // Without the bars and texts that lie on it.
   paperOn(editor).screenshot({

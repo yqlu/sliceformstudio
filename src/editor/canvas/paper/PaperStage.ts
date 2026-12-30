@@ -37,7 +37,10 @@ const PAUSE = 120;
 const GIVEN_BACK = 5000;
 
 /** ms that the first flight waits for the light and the picture of the table. With a slow connection, it goes without. */
-const PATIENCE = 4000;
+const PATIENCE = 10_000;
+
+/** ms from one frame to the next on most screens. Light is a fifth closer to where it should be after each. */
+const FRAME = 1000 / 60;
 
 /** px. Larger pictures are drawn in parts, because a graphics card can't have any size at once. */
 const PART = 1600;
@@ -170,6 +173,8 @@ export class PaperStage implements ShownPaper {
   #takeoff = 0;
   readonly #onSeen: (isSeen: boolean) => void;
   #frame = 0;
+  /** When the last frame was, or 0 if nothing has moved since */
+  #before = 0;
 
   /**
    * Throws if the browser can't show 3D. Calls `onBroken` if that is so later, for example because the graphics card is gone, and
@@ -601,8 +606,8 @@ export class PaperStage implements ShownPaper {
     return all.map(({ key }) => colors.get(key) ?? null);
   }
 
-  /** Moves everything a bit toward where it should be. Returns whether something isn't there yet. */
-  #lift(isAtOnce: boolean): boolean {
+  /** Moves everything a bit toward where it should be, `passed` ms after the last time. Returns whether something isn't there yet. */
+  #lift(isAtOnce: boolean, passed = FRAME): boolean {
     const all = this.#paper ?? [];
     const lifted = this.#lifted;
     const height = this.#height;
@@ -616,6 +621,9 @@ export class PaperStage implements ShownPaper {
     let isMoving = false;
     const close = (from: number, to: number, end: number) =>
       isAtOnce || Math.abs(to - from) < end ? to : from + (to - from) * 0.2;
+    // By the clock, because a frame in which shade is drawn can take a phone 0.1 s.
+    const fade = (from: number, to: number) =>
+      isAtOnce || Math.abs(to - from) < 0.02 ? to : from + (to - from) * (1 - 0.8 ** (passed / FRAME));
     all.forEach(({ key }, i) => {
       const [lift, aside] = [this.#lifts[i] ?? 0, this.#asides[i] ?? 0];
       const target = lifted.has(key) ? up : 0;
@@ -632,12 +640,10 @@ export class PaperStage implements ShownPaper {
       this.#renderer.setStrip(i, colors[i] ?? [1, 1, 1], nextLift, nextAside);
     });
     const [lit, shade] = [
-      close(this.#lit, this.#hasLight ? 1 : 0, 0.02),
-      close(this.#shade, this.#hasLight && this.#renderer.isSettled ? 1 : this.#shade, 0.02),
+      fade(this.#lit, this.#hasLight ? 1 : 0),
+      fade(this.#shade, this.#hasLight && this.#renderer.isSettled ? 1 : this.#shade),
     ];
     if (lit !== this.#lit || shade !== this.#shade) isMoving = true;
-    // What the paper gives back to the table follows its light.
-    if (lit !== this.#lit) this.#renderer.restartShadows();
     [this.#lit, this.#shade] = [lit, shade];
     const aloft = this.#aloft;
     // Another one can only take its place while nobody sees it, unless it is for the same strips.
@@ -648,12 +654,12 @@ export class PaperStage implements ShownPaper {
       }
       aloft.next = null;
     }
-    const risen = close(aloft.risen, aloft.wanted && aloft.wanted === aloft.there ? 1 : 0, 0.02);
+    const risen = fade(aloft.risen, aloft.wanted && aloft.wanted === aloft.there ? 1 : 0);
     if (risen !== aloft.risen || aloft.next) isMoving = true;
     if (risen !== aloft.risen) this.#renderer.restartShadows();
     aloft.risen = risen;
     this.#renderer.setShine(lit, risen, shade);
-    const pictured = close(this.#pictured, this.#renderer.hasPictures ? 1 : 0, 0.02);
+    const pictured = fade(this.#pictured, this.#renderer.hasPictures ? 1 : 0);
     if (pictured !== this.#pictured) isMoving = true;
     this.#pictured = pictured;
     this.#renderer.setPictured(pictured);
@@ -684,17 +690,22 @@ export class PaperStage implements ShownPaper {
     if (!this.#paper) return;
     const isFlying = this.#camera.step(now, this.#renderer.isSlow);
     // Nobody has to see how it gets there while it is hidden.
-    const isLifting = this.#lift(!this.#isVisible);
+    const isLifting = this.#lift(!this.#isVisible, this.#before ? Math.max(1, now - this.#before) : FRAME);
     // Once the shade is settled, it takes another frame to show it.
     const isShading = this.#hasLight && !this.#renderer.isSettled;
     const { view, lens } = this.#camera.matrices;
     this.#renderer.setCamera(view, lens);
     this.#renderer.render(this.#hasLight);
-    if (isFlying || isLifting || isShading) this.#wake();
+    const isMoving = isFlying || isLifting || isShading;
+    this.#before = isMoving ? now : 0;
+    if (isMoving) this.#wake();
     if (!this.#takeoff) return;
     // One frame at a time, or all of the work would pile up at the end and stop everything else on the page.
     this.#renderer.waitForCard();
-    if (this.#isReady) this.#appearNow();
+    if (!this.#isReady) return;
+    // Now the table can have its shade, which would only come in during the flight otherwise.
+    this.#lift(true);
+    this.#appearNow();
   }
 
   #resize(): void {

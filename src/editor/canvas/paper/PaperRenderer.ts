@@ -77,8 +77,7 @@ precision highp float;
 in vec3 position;
 in float strip, edge;
 in vec3 light, aloft;
-in float free;
-uniform float lit, risen;
+uniform float risen;
 uniform vec4 next;
 uniform vec2 slope, nudge;
 uniform float tallest, below;
@@ -96,8 +95,9 @@ void main() {
   z = z < upper ? z : upper + most * (1.0 - exp(-(z - upper) / most));
   vec2 at = p.xy - slope * z;
   vec2 uv = (at - next.xy) / (next.zw - next.xy);
-  // As gray as the paper itself, or the table would still have the colors of strips that have lost them.
-  vec3 own = mix(vec3(free), mix(light, aloft, risen), lit);
+  // As gray as the paper itself, or the table would still have the colors of strips that have lost them. But with all of its light,
+  // also while that fades in, or the shade would have to be drawn again after it.
+  vec3 own = mix(light, aloft, risen);
   vGiven = mix(look.rgb * own, aside * dot(own, vec3(0.3333)) * 1.25, stripAt(strip, 1).r);
   gl_Position = vec4(uv * 2.0 - 1.0 + nudge, clamp(z / tallest, 0.0, 1.0) * 1.9 - 0.95, 1.0);
 }`;

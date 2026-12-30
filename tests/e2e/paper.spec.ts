@@ -3,6 +3,7 @@ import { ColorList } from './support/colorList.ts';
 import type { EditorPage, Place } from './support/editorPage.ts';
 import {
   changeIn,
+  gateForLight,
   middleOf,
   openPaper,
   paperNow,
@@ -25,6 +26,17 @@ const isIn = ({ page }: EditorPage, mode: 'Tiles' | 'Strips' | '3D') =>
 const RED = 4;
 /** More than this part of the canvas is other px, when the camera is somewhere else. */
 const MOVED = 0.02;
+/** The part of the picture that is shade on the table: darker than that, and with far less color than all paper of the design. */
+const shadeIn = (picture: Picture): number => {
+  // Near a corner of the canvas there is only the table.
+  const table = lightness(picture, 20, 20);
+  return shareOf(
+    picture,
+    (color) => Math.max(...color) - Math.min(...color) < 60 && Math.max(...color) < table - 15,
+  );
+};
+const lightness = ({ at }: Picture, x: number, y: number) =>
+  at(x, y).reduce((sum, part) => sum + part, 0) / 3;
 const expectSame = (one: Picture, other: Picture) => expect(changeIn(one, other)).toBeLessThan(0.001);
 const expectMoved = (one: Picture, other: Picture) => expect(changeIn(one, other)).toBeGreaterThan(MOVED);
 
@@ -105,6 +117,73 @@ test.describe('with motion', () => {
     await switchTo(page, '3D');
     await waitForPaper(editor);
     expectSame(await paperPicture(editor), fitted);
+  });
+
+  test('straight from Tiles, it waits for light and shade, and has them from the start of its flight', async ({
+    editor,
+    page,
+  }) => {
+    const letLight = await gateForLight(page);
+    await page.clock.install();
+    await editor.open('festival_colored');
+    await letLight(false);
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
+    await switchTo(page, '3D');
+    // Until the paper is there, and all that it waits for is its light
+    await expect(async () => {
+      await page.clock.runFor(16);
+      const { isLit, drawn } = await paperNow(editor);
+      expect(isLit && drawn > 0).toBe(true);
+    }).toPass({ intervals: [10], timeout: 15_000 });
+    await page.clock.runFor(1000);
+    await expect(page.getByRole('status')).toHaveText('Loading 3D');
+    await expect(paperOn(editor)).toBeHidden();
+
+    await letLight(true);
+    await expect(async () => {
+      await page.clock.runFor(16);
+      expect(await paperOn(editor).isVisible()).toBe(true);
+    }).toPass({ intervals: [10], timeout: 15_000 });
+    await expect(page.getByRole('status')).toBeHidden();
+    const above = await paperPicture(editor);
+    // It is 0.04 if the shade only begins to fade in here.
+    expect(shadeIn(above)).toBeGreaterThan(0.08);
+    await page.clock.runFor(1000);
+    expectMoved(await paperPicture(editor), above);
+  });
+
+  test('after an edit, the paper is there without its light, which comes in no time once it is ready', async ({
+    editor,
+    page,
+  }) => {
+    const letLight = await gateForLight(page);
+    await page.clock.install();
+    await openPaper(editor, 'festival_colored');
+    await paperPicture(editor);
+    await switchTo(page, 'Tiles');
+    await editor.pencil(0).click();
+    await page.getByRole('slider').first().focus();
+    await page.keyboard.press('ArrowRight');
+    await editor.button('Apply').click();
+    await letLight(false);
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
+    await switchTo(page, '3D');
+    await waitForPaper(editor);
+    await expect(page.getByRole('status')).toBeHidden();
+    const before = await paperPicture(editor);
+    // It has only flown the first time.
+    await page.clock.runFor(1000);
+    expectSame(await paperPicture(editor), before);
+
+    await letLight(true);
+    // As on a phone, where a frame with shade takes this long. If the shade had to wait for the light to fade in, or was drawn more
+    // than once, it would take twice as many.
+    for (let frame = 0; frame < 15; frame++) await page.clock.fastForward(100);
+    const soon = await paperPicture(editor);
+    await page.clock.runFor(3000);
+    const last = await paperPicture(editor);
+    expectSame(soon, last);
+    expect(shadeIn(last)).toBeGreaterThan(shadeIn(before) + 0.02);
   });
 });
 
@@ -194,9 +273,6 @@ test.describe('to look at it from all sides', () => {
 });
 
 test.describe('light and shade', () => {
-  const lightness = ({ at }: Picture, x: number, y: number) =>
-    at(x, y).reduce((sum, part) => sum + part, 0) / 3;
-
   test('the paper has its shade on the table, and all of it follows the appearance', async ({
     editor,
     page,
@@ -204,13 +280,8 @@ test.describe('light and shade', () => {
     await page.emulateMedia({ colorScheme: 'light' });
     await openPaper(editor, 'festival_colored');
     const light = await paperPicture(editor);
-    // Near a corner of the canvas there is only the table.
     expect(lightness(light, 20, 20)).toBeGreaterThan(200);
-    // Darker than the table, and with far less color than all paper of this design.
-    const table = lightness(light, 20, 20);
-    const isShade = (color: readonly number[]) =>
-      Math.max(...color) - Math.min(...color) < 60 && Math.max(...color) < table - 15;
-    expect(shareOf(light, isShade)).toBeGreaterThan(0.02);
+    expect(shadeIn(light)).toBeGreaterThan(0.02);
 
     await page.emulateMedia({ colorScheme: 'dark' });
     await expect.poll(async () => lightness(await paperPicture(editor), 20, 20)).toBeLessThan(60);

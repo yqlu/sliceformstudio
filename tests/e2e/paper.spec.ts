@@ -170,9 +170,16 @@ test.describe('to look at it from all sides', () => {
     expectSame(await paperPicture(editor), fitted);
   });
 
-  test('the line at the bottom says how, and a screen reader hears of the keys', async ({ editor }) => {
+  test('a line at the bottom says how to lift strips until it is closed, and a screen reader hears of the keys', async ({
+    editor,
+  }) => {
     await openPaper(editor, 'festival_colored');
-    await expect(editor.page.getByText('Drag to rotate, right-drag to pan, scroll to zoom.')).toBeVisible();
+    const hint = editor.page.getByText('Select a color or strip in the list to lift it up.');
+    await expect(hint).toBeVisible();
+    await editor.button('Close hint').click();
+    await expect(hint).toBeHidden();
+    await openPaper(editor, 'festival_colored');
+    await expect(hint).toBeHidden();
     await expect(editor.canvas).toHaveAccessibleDescription(/The arrow keys rotate the model/);
     // Those are only there for the flat strips.
     await expect(editor.canvas).not.toHaveAccessibleDescription(/Enter paints|G goes/);
@@ -355,7 +362,9 @@ test.describe('with fingers', () => {
       { from: { x: x + 40, y }, to: { x: x + 80, y } },
     ]);
     expect(spotIn(await paperPicture(editor), RED).share).toBeGreaterThan(share * 1.5);
-    await expect(editor.page.getByText('Drag to rotate, use two fingers to pan and zoom.')).toBeVisible();
+    // Above the list, and not on the canvas.
+    await expect(colorsOf(editor).getByText('Select a color or strip to lift it up.')).toBeVisible();
+    await expect(editor.page.getByText('Select a color or strip in the list to lift it up.')).toBeHidden();
   });
 });
 

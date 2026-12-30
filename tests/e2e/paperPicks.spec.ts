@@ -241,3 +241,38 @@ for (const colorScheme of ['light', 'dark'] as const) {
     expect((await spotOf(editor, BLUE)).share).toBe(0);
   });
 }
+
+test('how to lift something is said until someone does it', async ({ editor }) => {
+  const list = new ColorList(editor);
+  await openPaper(editor, 'festival_colored');
+  const hint = editor.page.getByText('Select a color or strip in the list to lift it up.');
+  await expect(hint).toBeVisible();
+  await list.brush('Red').click();
+  await expect(hint).toBeHidden();
+  await list.brush('Red').click();
+  await expect(list.brush('Red')).toHaveAttribute('aria-pressed', 'false');
+  await expect(hint).toBeHidden();
+});
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 375, height: 667 } });
+
+  test('it is said above the list, which doesn’t move under the finger that lifts something', async ({
+    editor,
+    page,
+  }) => {
+    const list = new ColorList(editor);
+    await openPaper(editor, 'festival_colored');
+    const hint = list.region.getByText('Select a color or strip to lift it up.');
+    await expect(hint).toBeVisible();
+    const before = await list.brush('Red').boundingBox();
+    await list.brush('Red').click();
+    await expect(list.brush('Red')).toHaveAttribute('aria-pressed', 'true');
+    await expect(hint).toBeVisible();
+    expect(await list.brush('Red').boundingBox()).toEqual(before);
+    await switchTo(page, 'Strips');
+    await switchTo(page, '3D');
+    await expect(list.brush('Red')).toBeVisible();
+    await expect(hint).toBeHidden();
+  });
+});

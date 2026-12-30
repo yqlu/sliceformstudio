@@ -1,3 +1,4 @@
+import { X } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 /** Above the bars, and it doesn't catch the pointer. */
@@ -13,14 +14,37 @@ interface NextStepProps extends HintProps {
   readonly forMouse?: boolean;
   /** Shown only where it leaves something of the canvas. */
   readonly needsRoom?: boolean;
+  /** Only where the palette is a column. On a phone, something else says it. */
+  readonly forColumn?: boolean;
+  /** For one that would stay for long. */
+  readonly onClose?: () => void;
 }
 
 /** What to do next. Someone who uses the keyboard on the canvas sees the keys instead. */
-export const NextStep = ({ forMouse = false, needsRoom = false, children }: NextStepProps) => (
+export const NextStep = ({
+  forMouse = false,
+  needsRoom = false,
+  forColumn = false,
+  onClose,
+  children,
+}: NextStepProps) => (
   <p
-    className={`${LINE} keyboard-on-canvas:hidden ${forMouse ? 'pointer-coarse:hidden' : ''} ${needsRoom ? 'not-roomy:hidden' : ''}`}
+    className={`${LINE} keyboard-on-canvas:hidden ${forMouse ? 'pointer-coarse:hidden' : ''} ${needsRoom ? 'not-roomy:hidden' : ''} ${forColumn ? 'max-column:hidden' : ''}`}
   >
-    <span className={TEXT}>{children}</span>
+    <span className={`${TEXT} ${onClose ? 'pr-0.5' : ''}`}>
+      {children}
+      {onClose && (
+        <button
+          type="button"
+          aria-label="Close hint"
+          onClick={onClose}
+          // Fingers can also press a bit beside it.
+          className="pointer-events-auto relative ml-1 inline-flex size-5 items-center justify-center rounded-control align-top transition-colors hover:bg-hover hover:text-ink active:bg-pressed pointer-coarse:after:absolute pointer-coarse:after:-inset-3"
+        >
+          <X className="size-3.5" aria-hidden />
+        </button>
+      )}
+    </span>
   </p>
 );
 

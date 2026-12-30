@@ -36,6 +36,9 @@ const PAUSE = 120;
 /** ms. If a browser gives a graphics card back that it has taken away, it does so much sooner. */
 const GIVEN_BACK = 5000;
 
+/** ms that the first flight waits for the light and the picture of the table. With a slow connection, it goes without. */
+const PATIENCE = 4000;
+
 /** px. Larger pictures are drawn in parts, because a graphics card can't have any size at once. */
 const PART = 1600;
 
@@ -163,11 +166,18 @@ export class PaperStage implements ShownPaper {
   #lifts = new Float64Array(0);
   #asides = new Float64Array(0);
   #isShown = false;
+  /** Runs while the first flight waits for everything to be ready */
+  #takeoff = 0;
+  readonly #onSeen: (isSeen: boolean) => void;
   #frame = 0;
 
-  /** Throws if the browser can't show 3D. Calls `onBroken` if that is so later, for example because the graphics card is gone. */
-  constructor(canvas: HTMLCanvasElement, onBroken: () => void) {
+  /**
+   * Throws if the browser can't show 3D. Calls `onBroken` if that is so later, for example because the graphics card is gone, and
+   * `onSeen` when the paper comes into sight or is hidden.
+   */
+  constructor(canvas: HTMLCanvasElement, onBroken: () => void, onSeen: (isSeen: boolean) => void) {
     this.#canvas = canvas;
+    this.#onSeen = onSeen;
     this.#renderer = new PaperRenderer(canvas);
     // Not before, because nobody would end it if that throws.
     this.#worker = new PaperWorker();
@@ -184,6 +194,7 @@ export class PaperStage implements ShownPaper {
     this.#worker.terminate();
     clearTimeout(this.#timer);
     clearTimeout(this.#lost);
+    clearTimeout(this.#takeoff);
     cancelAnimationFrame(this.#frame);
     this.#resizing.disconnect();
     this.#listening.abort();
@@ -255,7 +266,9 @@ export class PaperStage implements ShownPaper {
   /** It is still there, so that coming back takes no time. */
   hide(): void {
     this.#isShown = false;
+    this.#stopWaiting();
     this.#canvas.style.visibility = 'hidden';
+    this.#onSeen(false);
     this.#pointers.clear();
     this.#wake();
   }
@@ -267,19 +280,47 @@ export class PaperStage implements ShownPaper {
     return this.#isMeshNow && this.#hasLight && isStill && (!wanted || wanted === there);
   }
 
+  /** Whether all is there that would keep a flight from being smooth. */
+  get #isReady(): boolean {
+    return this.#isMeshNow && this.#hasLight && !this.#renderer.isLoading && this.#renderer.isSettled;
+  }
+
   get #isVisible(): boolean {
     return this.#isShown && this.#paper !== null && this.#canvas.style.visibility === '';
   }
 
+  /**
+   * The first flight waits until all of the work is done, or it would stutter: shaders, shade and the picture of the table keep a phone
+   * busy for longer than the flight takes. Whoever wants no motion, or has no graphics card, sees the paper at once.
+   */
   #appear(): void {
+    // Something can have changed since it was prepared, and need another shade.
     if (!this.#isVisible) this.#lift(true);
+    const isFirst = !hasFlown && !this.#renderer.isSlow;
+    if (!isFirst || this.#isReady || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      this.#appearNow();
+      return;
+    }
+    this.#takeoff ||= window.setTimeout(() => this.#appearNow(), PATIENCE);
+    this.#wake();
+  }
+
+  #appearNow(): void {
+    this.#stopWaiting();
     this.#canvas.style.visibility = '';
     if (!hasFlown) {
       hasFlown = true;
+      this.#renderer.waitForCard();
       if (this.#flat) this.#camera.startAsFlat(this.#flat.view);
       this.#camera.flyToFit();
     }
     this.#drawNow();
+    this.#onSeen(true);
+  }
+
+  #stopWaiting(): void {
+    clearTimeout(this.#takeoff);
+    this.#takeoff = 0;
   }
 
   #order(order: Order): void {
@@ -338,6 +379,7 @@ export class PaperStage implements ShownPaper {
     if (waiting) this.#lay(waiting);
     // Light for colors or a height from a moment ago is better than none for as long as a slider moves.
     this.#renderer.setLight(delivery.light, delivery.free);
+    if (!this.#hasLight) this.#renderer.dropShadows();
     this.#hasLight = true;
     // Nobody has seen it without.
     if (waiting || !this.#isShown) this.#lit = 1;
@@ -640,15 +682,19 @@ export class PaperStage implements ShownPaper {
   #draw(now: number): void {
     this.#frame = 0;
     if (!this.#paper) return;
-    const isFlying = this.#camera.step(now);
+    const isFlying = this.#camera.step(now, this.#renderer.isSlow);
     // Nobody has to see how it gets there while it is hidden.
     const isLifting = this.#lift(!this.#isVisible);
     // Once the shade is settled, it takes another frame to show it.
-    const isShading = !this.#renderer.isSettled;
+    const isShading = this.#hasLight && !this.#renderer.isSettled;
     const { view, lens } = this.#camera.matrices;
     this.#renderer.setCamera(view, lens);
-    this.#renderer.render();
+    this.#renderer.render(this.#hasLight);
     if (isFlying || isLifting || isShading) this.#wake();
+    if (!this.#takeoff) return;
+    // One frame at a time, or all of the work would pile up at the end and stop everything else on the page.
+    this.#renderer.waitForCard();
+    if (this.#isReady) this.#appearNow();
   }
 
   #resize(): void {

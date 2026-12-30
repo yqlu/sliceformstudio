@@ -127,6 +127,13 @@ test('it starts exactly as the flat view shows the design', () => {
   }
 });
 
+/** Draws as often as most screens do. Returns when the last frame was. */
+function frames(camera: PaperCamera, from: number, length: number): number {
+  let now = from;
+  for (; now < from + length; now += 16) camera.step(now);
+  return now - 16;
+}
+
 describe('a flight', () => {
   test('goes from the flat view to all of the design, and then it stands still', () => {
     reducedMotion(false);
@@ -135,15 +142,40 @@ describe('a flight', () => {
     camera.startAsFlat(scaling<'canvas', 'screen'>(1));
     const flat = camera.matrices.view;
     camera.flyToFit();
-    const start = performance.now();
     expect(camera.matrices.view).toEqual(flat);
-    expect(camera.step(start + 400)).toBe(true);
+    const end = frames(camera, 0, 400);
     expect(camera.matrices.view).not.toEqual(flat);
-    expect(camera.step(start + 5000)).toBe(false);
+    expect(camera.step(end)).toBe(true);
+    frames(camera, end, 500);
     camera.matrices.view.elements.forEach((value, i) => {
       expect(value).toBeCloseTo(wanted.elements[i] ?? Number.NaN, 6);
     });
-    expect(camera.step(start + 6000)).toBe(false);
+    expect(camera.step(1000)).toBe(false);
+  });
+
+  test('begins with the first frame, and a slow frame holds it up, so that nobody misses a part of it', () => {
+    reducedMotion(false);
+    const [camera, held] = [cameraIn(), cameraIn()];
+    for (const one of [camera, held]) {
+      one.startAsFlat(scaling<'canvas', 'screen'>(1));
+      one.flyToFit();
+    }
+    const flat = held.matrices.view;
+    held.step(3000);
+    expect(held.matrices.view).toEqual(flat);
+    held.step(5000);
+    camera.step(0);
+    camera.step(50);
+    expect(held.matrices.view).toEqual(camera.matrices.view);
+  });
+
+  test('is over in time where every frame is slow', () => {
+    reducedMotion(false);
+    const camera = cameraIn();
+    camera.flyToFit();
+    camera.step(0, true);
+    expect(camera.step(500, true)).toBe(true);
+    expect(camera.step(1000, true)).toBe(false);
   });
 
   test('is none for people who want less motion', () => {

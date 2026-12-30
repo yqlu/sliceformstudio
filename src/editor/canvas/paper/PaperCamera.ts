@@ -47,6 +47,8 @@ const BARS = 76;
 const PICTURE_MARGIN = 0.05;
 /** ms */
 const FLIGHT = 800;
+/** ms that one frame may take it further. A frame that takes longer holds it up, or people would miss a part of it. */
+const STRIDE = 50;
 
 const X = new Vector3(1, 0, 0);
 const Z = new Vector3(0, 0, 1);
@@ -57,7 +59,8 @@ export class PaperCamera {
   #box: PaperBox = { left: 0, right: 1, bottom: 0, top: 1 };
   #height = 1;
   #pose: Pose = { q: new Quaternion(), at: new Vector3(0, 0, -1), pivot: new Vector3() };
-  #flight: { readonly from: Pose; readonly to: Pose; readonly start: number } | null = null;
+  /** `gone` is how many ms of it are over, and `last` when it was drawn last. */
+  #flight: { readonly from: Pose; readonly to: Pose; gone: number; last: number | null } | null = null;
   #isFitted = true;
 
   get #focal(): number {
@@ -100,14 +103,17 @@ export class PaperCamera {
     this.#isFitted = true;
     const to = this.#fitted();
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) this.#pose = to;
-    else this.#flight = { from: this.#pose, to, start: performance.now() };
+    else this.#flight = { from: this.#pose, to, gone: 0, last: null };
   }
 
-  /** Whether it is still on its way. */
-  step(now: number): boolean {
+  /** Whether it is still on its way. If every frame `isSlow`, it is there in time, however few of them there are. */
+  step(now: number, isSlow = false): boolean {
     if (!this.#flight) return false;
-    const { from, to, start } = this.#flight;
-    const t = Math.min(1, Math.max(0, (now - start) / FLIGHT));
+    const { from, to, last } = this.#flight;
+    const since = last === null ? 0 : Math.max(0, now - last);
+    this.#flight.gone += isSlow ? since : Math.min(STRIDE, since);
+    this.#flight.last = now;
+    const t = Math.min(1, this.#flight.gone / FLIGHT);
     const share = t * t * (3 - 2 * t);
     this.#pose = {
       q: from.q.clone().slerp(to.q, share),

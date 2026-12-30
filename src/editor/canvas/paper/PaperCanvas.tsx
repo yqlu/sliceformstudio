@@ -3,7 +3,7 @@ import { onAppearance } from '../../drawing/appearance.ts';
 import { type EditorState, shownDesign } from '../../store/editorState.ts';
 import { editorStore, useEditor } from '../../store/editorStore.ts';
 import { liftedIn } from '../../tracing/paperPick.ts';
-import { setPaperThere, setShownPaper } from '../../tracing/shownPaper.ts';
+import { setPaperReady, setPaperThere, setShownPaper } from '../../tracing/shownPaper.ts';
 import { drawingAhead, type StripView, stripsOf } from '../../tracing/stripView.ts';
 import { useHighlight } from '../highlights.ts';
 import { currentViewport } from '../Viewport.ts';
@@ -86,7 +86,7 @@ function Stage({ view, isShown: isMode, onBroken }: StageProps) {
     canvas.style.visibility = 'hidden';
     frame.current?.append(canvas);
     try {
-      stage.current = new PaperStage(canvas, onBroken);
+      stage.current = new PaperStage(canvas, onBroken, setPaperReady);
     } catch {
       canvas.remove();
       onBroken();
@@ -97,6 +97,7 @@ function Stage({ view, isShown: isMode, onBroken }: StageProps) {
     setPaperThere(true);
     return () => {
       setPaperThere(false);
+      setPaperReady(false);
       own.destroy();
       canvas.remove();
       stage.current = null;
@@ -112,7 +113,9 @@ function Stage({ view, isShown: isMode, onBroken }: StageProps) {
   useLayoutEffect(() => {
     if (isShown && view) stage.current?.show(view, currentViewport());
     else stage.current?.hide();
-  }, [isShown, view]);
+    // Without strips, there is nothing to wait for.
+    if (isMode && !view) setPaperReady(true);
+  }, [isMode, isShown, view]);
   // What the other one of Strips and 3D will need, while nobody waits for anything
   useEffect(() => {
     if (!view) return;

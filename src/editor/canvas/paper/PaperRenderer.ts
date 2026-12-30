@@ -485,6 +485,12 @@ export class PaperRenderer {
     }
   }
 
+  /** For the first light on new paper: what was drawn of its shade without that is of no use. */
+  dropShadows(): void {
+    this.#isStale = false;
+    this.#done = 0;
+  }
+
   finishShadows(): void {
     this.#isStale = false;
     this.#done = 0;
@@ -503,9 +509,17 @@ export class PaperRenderer {
     this.#uniforms.eye.value.setFromMatrixPosition(view.clone().invert());
   }
 
-  render(): void {
-    this.#light(PER_FRAME);
+  /** Without light on the paper, its shade can wait. A bit of it is drawn, so that the graphics card has all shaders ready by then. */
+  render(hasLight: boolean): void {
+    this.#light(hasLight ? PER_FRAME : 1);
     this.#drawInto(null);
+  }
+
+  /** Until the graphics card has drawn everything. Firefox says so a second late if it is asked with a fence, but not with a px. */
+  waitForCard(): void {
+    const gl = this.#webgl.getContext();
+    this.#webgl.setRenderTarget(null);
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
   }
 
   /** The same, as px from the lowest row up. For parts of a picture, which can be larger than the canvas. */

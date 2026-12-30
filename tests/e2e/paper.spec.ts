@@ -83,15 +83,22 @@ test.describe('with motion', () => {
     await openStrips(editor, 'festival_colored');
     await page.mouse.move(1, 1);
     const flat = spotIn(await readPicture(await editor.canvas.screenshot()), RED);
+    // It flies once all of it is ready, and nothing gets ready while the clock stands still.
+    await expect(async () => {
+      const before = await paperNow(editor);
+      await page.waitForTimeout(200);
+      expect(before.isLit && before.drawn > 0).toBe(true);
+      expect((await paperNow(editor)).drawn).toBe(before.drawn);
+    }).toPass({ timeout: 15_000 });
     await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
     await switchTo(page, '3D');
     await waitForPaper(editor);
-    const first = spotIn(await paperPicture(editor), RED);
+    const above = await paperPicture(editor);
+    const first = spotIn(above, RED);
     expect(Math.hypot(first.x - flat.x, first.y - flat.y)).toBeLessThan(5);
     await page.clock.runFor(1000);
     const fitted = await paperPicture(editor);
-    const there = spotIn(fitted, RED);
-    expect(Math.hypot(there.x - first.x, there.y - first.y)).toBeGreaterThan(10);
+    expectMoved(fitted, above);
 
     await switchTo(page, 'Strips');
     await expect(paperOn(editor)).toBeHidden();

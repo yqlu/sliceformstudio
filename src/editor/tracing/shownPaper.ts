@@ -50,9 +50,11 @@ export interface ShownPaper {
 interface State {
   /** Once it was made, it stays there in all modes. */
   readonly isThere: boolean;
+  /** Whether 3D shows the design, or has found out that there are no strips to show. Until then, people wait. */
+  readonly isReady: boolean;
   readonly paper: ShownPaper | null;
 }
-const store = createStore<State>(() => ({ isThere: false, paper: null }));
+const store = createStore<State>(() => ({ isThere: false, isReady: false, paper: null }));
 
 /** For the buttons and keys, which are there from the start. null in all other modes, and until the code for 3D is there. */
 export const shownPaper = (): ShownPaper | null => store.getState().paper;
@@ -60,3 +62,6 @@ export const setShownPaper = (paper: ShownPaper | null): void => store.setState(
 
 export const usePaperThere = (): boolean => useStore(store, ({ isThere }) => isThere);
 export const setPaperThere = (isThere: boolean): void => store.setState({ isThere });
+
+export const usePaperReady = (): boolean => useStore(store, ({ isReady }) => isReady);
+export const setPaperReady = (isReady: boolean): void => store.setState({ isReady });

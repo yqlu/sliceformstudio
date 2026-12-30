@@ -35,7 +35,7 @@ test('the file with colors is the one that people see and open', () => {
     expect(fileOf(design)).toBe(isColored ? `${design.id}_colored` : design.id);
   }
   expect(fileOf(named('festival'))).toBe('festival_colored');
-  expect(fileOf(named('medallion'))).toBe('medallion');
+  expect(fileOf(named('medallion'))).toBe('medallion_colored');
 });
 
 test('the app offers the same designs as the gallery page, under the same titles', () => {

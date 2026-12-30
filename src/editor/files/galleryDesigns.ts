@@ -21,7 +21,7 @@ export const GALLERY_CATEGORIES: readonly GalleryCategory[] = [
   {
     title: 'Beginner',
     designs: [
-      { id: 'medallion', title: 'Medallion', isPainted: false },
+      { id: 'medallion', title: 'Medallion' },
       { id: 'wreath', title: 'Wreath' },
       { id: 'pentille', title: 'Pentille' },
       { id: 'garden', title: 'Garden' },

@@ -65,7 +65,7 @@ test.describe('Save as with the window of the system', () => {
     await expect(editor.notice).toContainText('Saved as “my star.slfm”.');
     await expect(nameField(page)).toHaveValue('my star');
     await expect(page.getByRole('banner')).not.toContainText(/Not saved|Saved in this browser/);
-    expect(await page.evaluate(() => window.asked)).toEqual(['girih_ii.slfm']);
+    expect(await page.evaluate(() => window.asked)).toEqual(['Girih II.slfm']);
     expect(tilesIn(await page.evaluate(() => window.disk['my star.slfm']))).toBe(202);
 
     await page.keyboard.press('d');
@@ -81,8 +81,8 @@ test.describe('Save as with the window of the system', () => {
     await editor.open('girih_ii');
     await change(editor);
     await page.keyboard.press('Control+Shift+S');
-    await expect.poll(() => page.evaluate(() => window.asked)).toEqual(['girih_ii.slfm']);
-    await expect(nameField(page)).toHaveValue('girih_ii');
+    await expect.poll(() => page.evaluate(() => window.asked)).toEqual(['Girih II.slfm']);
+    await expect(nameField(page)).toHaveValue('Girih II');
     await expect(page.getByRole('banner')).toContainText(/Not saved|Saved in this browser/);
     await expect(page.getByRole('dialog')).toBeHidden();
     await expect(editor.notice).toBeHidden();
@@ -135,7 +135,7 @@ test.describe('Save as with the window of the system', () => {
     await page.getByRole('button', { name: /^second/ }).click();
     await expect.poll(async () => (await editor.groups()).length).toBe(3);
     await editor.open();
-    await page.getByRole('button', { name: /^girih_ii/ }).click();
+    await page.getByRole('button', { name: /^Girih II/ }).click();
     await expect.poll(async () => (await editor.groups()).length).toBe(2);
   });
 });
@@ -150,7 +150,7 @@ test.describe('Save as in other browsers', () => {
     const dialog = page.getByRole('dialog', { name: 'Save as' });
     const name = dialog.getByRole('textbox', { name: 'Name' });
     await expect(name).toBeFocused();
-    await expect(name).toHaveValue('girih_ii');
+    await expect(name).toHaveValue('Girih II');
     // What someone types takes the place of the old name.
     await page.keyboard.type('new');
     await expect(name).toHaveValue('new');

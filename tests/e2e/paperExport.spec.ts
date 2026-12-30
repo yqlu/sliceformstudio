@@ -37,8 +37,8 @@ test('a picture of what is in view is what the screen shows', async ({ editor })
   await editor.button('Zoom in').click();
   const screen = await paperPicture(editor);
   const { name, bytes } = await save(editor, 'Small PNG', 'What is in view');
-  expect(name).toBe('festival_colored.png');
-  await expect(editor.notice).toContainText('Exported as “festival_colored.png”.');
+  expect(name).toBe('Festival.png');
+  await expect(editor.notice).toContainText('Exported as “Festival.png”.');
   const picture = await readPicture(bytes);
   expect([picture.width, picture.height]).toEqual([screen.width, screen.height]);
   expect(difference(picture, screen)).toBeLessThan(0.01);
@@ -136,11 +136,11 @@ test('a model has an object for each strip, named and colored as in the list, an
   const read = async () => {
     const { name, bytes } = await save(editor, 'OBJ', null);
     // Firefox counts files of the same name.
-    expect(name).toMatch(/^festival_colored(\(1\))?\.zip$/);
+    expect(name).toMatch(/^Festival(\(1\))?\.zip$/);
     const [obj, mtl, ...others] = readZip(bytes);
     if (!obj || !mtl) throw new Error('Something is missing');
-    expect([obj.name, mtl.name, others]).toEqual(['festival_colored.obj', 'festival_colored.mtl', []]);
-    expect(obj.text).toContain('\nmtllib festival_colored.mtl\n');
+    expect([obj.name, mtl.name, others]).toEqual(['Festival.obj', 'Festival.mtl', []]);
+    expect(obj.text).toContain('\nmtllib Festival.mtl\n');
     return { objects: readObj(obj.text), colors: readMtl(mtl.text) };
   };
   const lowest = ({ corners }: { readonly corners: readonly (readonly number[])[] }) =>

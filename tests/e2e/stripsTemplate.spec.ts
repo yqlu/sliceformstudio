@@ -71,7 +71,7 @@ test('the template of a color has its strips, says what they need, and becomes a
   await expect(numberFor(dialog, 'Finished piece')).toHaveText('217.6 × 217.6 mm, 4.2 mm high');
   await expect(dialog.getByText('All 16 strips fit on the sheet.')).toBeVisible();
 
-  await expect(field(dialog, 'File name')).toHaveValue('festival_colored_yellow');
+  await expect(field(dialog, 'File name')).toHaveValue('Festival_yellow');
   const { name, text } = await download(dialog);
   expect(name).toBe('festival_colored_yellow.svg');
   const file = readTemplate(text);
@@ -101,7 +101,7 @@ test('Enter in the name saves the file under that name', async ({ editor, page }
   await openStrips(editor, 'festival_colored');
   const dialog = await openTemplate(editor, 'Purple');
   const name = field(dialog, 'File name');
-  await expect(name).toHaveValue('festival_colored_purple');
+  await expect(name).toHaveValue('Festival_purple');
   await name.fill('');
   await name.press('Enter');
   await expect(dialog.getByText('Type a name for the file.')).toBeVisible();
@@ -114,7 +114,7 @@ test('Enter in the name saves the file under that name', async ({ editor, page }
   await expect(editor.notice).toContainText('Exported as “a-b.svg”.');
   // The design is still there, and has its own name.
   await expect(editor.canvas.locator('path[data-strip]')).toHaveCount(50);
-  await expect(page.getByRole('banner').getByRole('textbox')).toHaveValue('festival_colored');
+  await expect(page.getByRole('banner').getByRole('textbox')).toHaveValue('Festival');
 });
 
 test('the finished piece is as large with every width that strips are drawn with', async ({
@@ -136,7 +136,7 @@ test('strips that aren’t painted have a template too', async ({ editor }) => {
   const dialog = await openTemplate(editor, 'Not painted');
   await expect(dialog).toHaveAccessibleName('Cutting template: strips that aren’t painted');
   await expect(numberFor(dialog, 'Strips')).toHaveText('50');
-  await expect(field(dialog, 'File name')).toHaveValue('festival_not_painted');
+  await expect(field(dialog, 'File name')).toHaveValue('Festival_not_painted');
 });
 
 test('sizes in mm stay as they were typed, in the design and in the file', async ({ editor, page }) => {
@@ -290,7 +290,7 @@ test('undo in the dialog doesn’t change what someone typed behind it', async (
   await field(dialog, 'File name').press('End');
   await page.keyboard.type('_2');
   await page.keyboard.press('Control+z');
-  await expect(field(dialog, 'File name')).toHaveValue('festival_colored_yellow');
+  await expect(field(dialog, 'File name')).toHaveValue('Festival_yellow');
 
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();

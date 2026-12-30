@@ -18,7 +18,7 @@ test('a design from the gallery opens with all of it in view, in the middle', as
   expect(bounds.bottom).toBeLessThan(canvas.y + canvas.height);
   // As large as it can be, too.
   expect(bounds.bottom - bounds.top).toBeGreaterThan(canvas.height * 0.85);
-  await expect(page.getByRole('textbox', { name: 'Name of the design' })).toHaveValue('girih_ii');
+  await expect(page.getByRole('textbox', { name: 'Name of the design' })).toHaveValue('Girih II');
   await expect(editor.palette.getByRole('listitem')).toHaveCount(opened.ok ? opened.value.palette.length : 0);
 });
 
@@ -40,16 +40,16 @@ test('nobody is asked to start a design while one is on its way', async ({ edito
     });
   });
   await page.route('**/girih_ii.slfm', async (route) => {
-    await expect(page.getByRole('status')).toHaveText('Opening “girih_ii”');
+    await expect(page.getByRole('status')).toHaveText('Opening “Girih II”');
     // Nothing that Save would save has this name yet.
     await expect(nameField(page)).toBeHidden();
     await route.continue();
   });
   await editor.open('girih_ii');
-  await expect(nameField(page)).toHaveValue('girih_ii');
+  await expect(nameField(page)).toHaveValue('Girih II');
   expect(await editor.groups()).toHaveLength(1);
   const texts: readonly string[] = await page.evaluate(() => Reflect.get(window, 'texts'));
-  expect(texts.filter((text) => text.includes('Start a design'))).toEqual([]);
+  expect(texts.filter((text) => text.includes('Start your own'))).toEqual([]);
 });
 
 test.describe('says what is wrong', () => {
@@ -60,7 +60,7 @@ test.describe('says what is wrong', () => {
     test(`with ${name}`, async ({ editor, page }) => {
       await editor.open(name);
       await expect(editor.notice).toContainText(message);
-      await expect(page.getByRole('heading', { name: 'Start a design' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Start your own' })).toBeVisible();
       await editor.notice.getByLabel('Close message').click();
       await expect(editor.notice).not.toContainText(message);
       // The browser itself reports a missing file.

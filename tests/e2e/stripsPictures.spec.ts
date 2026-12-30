@@ -191,9 +191,9 @@ test.describe('pictures of strips', () => {
     const onScreen = await aroundStrips(editor);
     await zoomIn(editor);
     const { name, bytes } = await save(editor, 'Medium PNG, 1600 × 1600 px');
-    expect(name).toBe('festival_colored.png');
+    expect(name).toBe('Festival.png');
     await expect(dialogOf(editor)).toBeHidden();
-    await expect(editor.notice).toContainText('Exported as “festival_colored.png”.');
+    await expect(editor.notice).toContainText('Exported as “Festival.png”.');
 
     const picture = await readPicture(bytes);
     expect([picture.width, picture.height]).toEqual([1600, 1600]);

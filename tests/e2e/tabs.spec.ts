@@ -24,8 +24,8 @@ test('two designs are kept side by side', async ({ editor, page, context }) => {
   await isKept(page);
   await isKept(other.page);
   await editor.open();
-  await expect(page.getByRole('button', { name: /^girih_ii just now/ })).toHaveCount(1);
-  await expect(page.getByRole('button', { name: /^girih_ii Open in another tab/ })).toHaveCount(1);
+  await expect(page.getByRole('button', { name: /^Girih II just now/ })).toHaveCount(1);
+  await expect(page.getByRole('button', { name: /^Girih II Open in another tab/ })).toHaveCount(1);
   expect(other.complaints).toEqual([]);
 });
 
@@ -93,7 +93,7 @@ test('a design that is open in a tab outlasts all that others change', async ({ 
   await expect.poll(async () => (await stored(page)).map(({ name }) => name)).not.toContain('later 0');
   const names = (await stored(page)).map(({ name }) => name);
   expect(names).toHaveLength(13);
-  expect(names).toEqual(expect.arrayContaining(['girih_ii', 'Squares', 'later 11']));
+  expect(names).toEqual(expect.arrayContaining(['Girih II', 'Squares', 'later 11']));
   await page.reload();
   await expect(editor.notice).toContainText('You changed it before (just now)');
 });

@@ -25,7 +25,7 @@ async function expectHands(page: Page, atLeast: number): Promise<void> {
 
 test('all that can be clicked has the hand, and nothing that is off', async ({ editor, page }) => {
   await editor.open();
-  await expect(page.getByRole('heading', { name: 'Start a design' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Start your own' })).toBeVisible();
   await expectHands(page, 25);
 
   await editor.open('festival');

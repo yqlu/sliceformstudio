@@ -57,14 +57,17 @@ describe('opening a design from the gallery', () => {
   beforeEach(() => now().open(EMPTY_DESIGN, 'before'));
   afterEach(() => vi.unstubAllGlobals());
 
-  test('shows it under its name', async () => {
+  test('shows it under its title, also the file with colors', async () => {
     const fetchFile = respond(new Response(galleryText('girih_ii')));
     const opening = openTemplate('girih_ii');
-    expect(now().opening).toBe('girih_ii');
+    expect(now().opening).toBe('Girih II');
     await opening;
     expect(fetchFile).toHaveBeenCalledWith('slfm_files/gallery/girih_ii.slfm');
-    expect(now()).toMatchObject({ opening: null, fileName: 'girih_ii', past: [] });
+    expect(now()).toMatchObject({ opening: null, fileName: 'Girih II', template: 'girih_ii', past: [] });
     expect(now().design.groups.length).toBeGreaterThan(0);
+    respond(new Response(galleryText('girih_ii_colored')));
+    await openTemplate('girih_ii_colored');
+    expect(now()).toMatchObject({ fileName: 'Girih II', template: 'girih_ii_colored' });
   });
 
   test.each<[string, Response | Error, RegExp]>([
@@ -111,7 +114,7 @@ describe('opening a design from the gallery', () => {
 
     test('says that this is kept', async () => {
       const stop = await arriveLate(new FakeStorage());
-      expect(now().fileName).toBe('girih_ii');
+      expect(now().fileName).toBe('Girih II');
       expect(now().notice?.text).toBe('You can find the previous “before” under Open.');
       expect(keptDesigns().map(({ name }) => name)).toEqual(['before']);
       stop();
@@ -123,7 +126,7 @@ describe('opening a design from the gallery', () => {
       expect(now().design.palette).toHaveLength(1);
       expect(now().notice?.text).toContain('The changes to “before” aren’t saved.');
       now().notice?.action?.run();
-      await vi.waitFor(() => expect(now().fileName).toBe('girih_ii'));
+      await vi.waitFor(() => expect(now().fileName).toBe('Girih II'));
       stop();
     });
   });

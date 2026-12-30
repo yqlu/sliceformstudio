@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import { editorStore } from '../store/editorStore.ts';
 import { Button } from '../ui/button.tsx';
 import { Dialog } from '../ui/dialog.tsx';
+import { GalleryDesigns } from './GalleryDesigns.tsx';
 import { KeptDesigns, useKeptDesigns } from './KeptDesigns.tsx';
 import { chooseFile } from './openFile.ts';
 
@@ -28,6 +29,9 @@ export function OpenDesignDialog() {
           : 'Nothing yet. Designs you make stay here, even if you leave without saving them.'}
       </p>
       <KeptDesigns designs={designs} />
+      <div className="mt-6">
+        <GalleryDesigns title="From the gallery" level={3} />
+      </div>
     </Dialog>
   );
 }

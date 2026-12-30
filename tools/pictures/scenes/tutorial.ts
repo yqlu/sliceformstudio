@@ -36,7 +36,7 @@ export const SCENES: readonly Scene[] = [
     window: { width: 1000, height: 620 },
     before: (editor) => editor.button(open.tiling).hover(),
     part: async (editor) => {
-      const { x, y } = await boxOf(editor.page.getByRole('heading', { name: 'Start a design' }));
+      const { x, y } = await boxOf(editor.page.getByRole('heading', { name: 'Start your own' }));
       return { x: x - 24, y: y - 24, width: 784, height: 296 };
     },
   },

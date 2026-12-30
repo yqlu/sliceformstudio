@@ -15,12 +15,12 @@ async function starIn(editor: EditorPage, angle: number): Promise<MotifPanel> {
   return panel;
 }
 const save = (page: Page) => downloadBy(page, () => page.keyboard.press('Control+s'));
-const keptDesign = (page: Page) => page.getByRole('dialog').getByRole('button', { name: /^girih_ii/ });
+const keptDesign = (page: Page) => page.getByRole('dialog').getByRole('button', { name: /^Girih II/ });
 
 test('a motif that wasn’t applied is still there after a reload', async ({ editor, page }) => {
   await starIn(editor, 37);
   await page.goto('app.html');
-  await page.getByRole('button', { name: /^girih_ii/ }).click();
+  await page.getByRole('button', { name: /^Girih II/ }).click();
   const { text } = await save(page);
   expect(openSaved(text).palette[0]?.motif).toMatchObject({ kind: 'star', angle: 37 });
 });
@@ -29,7 +29,7 @@ test('New keeps a motif that wasn’t applied', async ({ editor, page }) => {
   await starIn(editor, 37);
   await editor.button('New').click();
   await editor.button('Start with an empty canvas').click();
-  await expect(editor.notice).toContainText('You can find the previous “girih_ii”');
+  await expect(editor.notice).toContainText('You can find the previous “Girih II”');
   await page.keyboard.press('Control+o');
   await keptDesign(page).click();
   const panel = new MotifPanel(editor);
@@ -43,7 +43,7 @@ test('saving applies a motif, also one whose value was only typed', async ({ edi
   await panel.field('Angle').fill('38');
   const { text } = await save(page);
   expect(openSaved(text).palette[0]?.motif).toMatchObject({ kind: 'star', angle: 38 });
-  await expect(editor.notice).toContainText('Saved as “girih_ii.slfm”.');
+  await expect(editor.notice).toContainText('Saved as “Girih II.slfm”.');
 });
 
 test('saving applies the motif that a tile starts with, or says that it is left out', async ({

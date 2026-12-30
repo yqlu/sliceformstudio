@@ -50,7 +50,7 @@ test('a design that nobody changed isn’t kept', async ({ editor, page }) => {
   await editor.canvas.focus();
   await page.keyboard.press('ArrowLeft');
   await editor.open();
-  await expect(page.getByRole('heading', { name: 'Start a design' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Start your own' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Pick up where you left off' })).toBeHidden();
 });
 
@@ -74,7 +74,7 @@ test('neither does dropping a file', async ({ editor, page }) => {
   await editor.open('girih_ii');
   await move(editor, 120);
   await dropFiles(page, ['tests/corpus/starter/hexagons.slfm']);
-  await expect(editor.notice).toContainText('You can find the previous “girih_ii” under Open.');
+  await expect(editor.notice).toContainText('You can find the previous “Girih II” under Open.');
   // The address asked for the other design.
   await expect(page).toHaveURL(/app\.html$/);
 });
@@ -85,7 +85,7 @@ test('a link to the gallery opens the original and offers what became of it', as
   await move(editor, 120);
   await page.reload();
   await expect(editor.notice).toContainText(
-    'This is the original “girih_ii”. You changed it before (just now).',
+    'This is the original “Girih II”. You changed it before (just now).',
   );
   expect((await editor.tile(0)).middle.x).toBeCloseTo(before.middle.x, 0);
   await editor.button('Go on with yours').click();
@@ -102,7 +102,7 @@ test('kept designs can be removed, and that can be undone', async ({ editor, pag
   await editor.open();
   await editor.button('Open').click();
   const dialog = page.getByRole('dialog', { name: 'Open a design' });
-  await expect(dialog.getByRole('listitem')).toHaveCount(2);
+  await expect(dialog.getByRole('button', { name: /^Remove/ })).toHaveCount(2);
   await dialog.getByRole('button', { name: 'Remove “Squares”' }).click();
   await expect(dialog.getByText('Removed “Squares”')).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Undo' })).toBeFocused();
@@ -124,7 +124,7 @@ test('a link to the gallery also finds what got another name', async ({ editor, 
   for (let i = 0; i < 2; i++) {
     await editor.open('girih_ii');
     await expect(editor.notice).toContainText(
-      'This is the original “girih_ii”. You changed it before (just now) and called it “My star”.',
+      'This is the original “Girih II”. You changed it before (just now) and called it “My star”.',
     );
     await editor.button('Go on with yours').click();
     await expect(nameField(page)).toHaveValue('My star');
@@ -194,7 +194,7 @@ test.describe('if the browser stores nothing', () => {
     ]);
     expect(question.type()).toBe('beforeunload');
     await question.dismiss();
-    await expect(nameField(page)).toHaveValue('girih_ii');
+    await expect(nameField(page)).toHaveValue('Girih II');
     await Promise.all([page.waitForEvent('download'), page.keyboard.press('s')]);
     await page.reload();
     await expect(page.getByText('Not saved')).toBeHidden();

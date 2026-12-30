@@ -2,10 +2,16 @@ import { existsSync, readdirSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { describe, expect, test } from 'vitest';
 import { allTiles, DesignIndex } from '../../src/core/model/designIndex.ts';
+import {
+  FEATURED_DESIGNS,
+  GALLERY_CATEGORIES,
+  GALLERY_DESIGNS,
+  galleryFile,
+} from '../../src/editor/files/galleryDesigns.ts';
 import { stripViewOf } from '../../src/editor/tracing/stripView.ts';
 import { UNPAINTED } from '../../src/editor/tracing/swatches.ts';
 import { designIn } from '../../src/site/designFile.ts';
-import { DESIGNS } from '../../src/site/gallery/designs.ts';
+import { CATEGORIES, DESIGNS } from '../../src/site/gallery/designs.ts';
 import { draw, drawStep, fileOf, STEPS } from '../../src/site/gallery/drawings.ts';
 
 const withDiagrams = DESIGNS.filter(({ diagrams }) => diagrams !== false);
@@ -30,6 +36,20 @@ test('the file with colors is the one that people see and open', () => {
   }
   expect(fileOf(named('festival'))).toBe('festival_colored');
   expect(fileOf(named('medallion'))).toBe('medallion');
+});
+
+test('the app offers the same designs as the gallery page, under the same titles', () => {
+  const wanted = CATEGORIES.map(({ title, designs }) => ({
+    title,
+    designs: designs.filter(({ diagrams }) => diagrams !== false).map(({ id, title }) => ({ id, title })),
+  })).filter(({ designs }) => designs.length > 0);
+  const offered = GALLERY_CATEGORIES.map(({ title, designs }) => ({
+    title,
+    designs: designs.map(({ id, title }) => ({ id, title })),
+  }));
+  expect(offered).toEqual(wanted);
+  expect(GALLERY_DESIGNS.map(galleryFile)).toEqual(withDiagrams.map(fileOf));
+  expect(FEATURED_DESIGNS).toHaveLength(4);
 });
 
 describe('the drawings of', () => {

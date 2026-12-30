@@ -64,8 +64,8 @@ test('once the page is quiet, all of the editor works without a connection', asy
   await editor.pencil(0).click();
   await expect(page.getByRole('region', { name: 'Decagon' })).toBeVisible();
   const { name } = await downloadBy(page, () => page.keyboard.press('Control+s'));
-  expect(name).toBe('girih_ii.slfm');
-  await expect(editor.notice).toContainText('Saved as “girih_ii.slfm”.');
+  expect(name).toBe('Girih II.slfm');
+  await expect(editor.notice).toContainText('Saved as “Girih II.slfm”.');
 
   const choosing = page.waitForEvent('filechooser');
   await editor.button('Open').click();
@@ -106,17 +106,17 @@ test.describe('if the messages themselves are missing', () => {
     await page.keyboard.press('Control+s');
     const message = page.getByRole('alert');
     await expect(message).toHaveText(
-      '“girih_ii” isn’t saved, because part of the editor couldn’t be loaded. Check your connection and save again.',
+      '“Girih II” isn’t saved, because part of the editor couldn’t be loaded. Check your connection and save again.',
     );
     await message.getByLabel('Close message').click();
     await expect(message).toBeHidden();
     // The same words again.
     await page.keyboard.press('Control+s');
-    await expect(message).toContainText('“girih_ii” isn’t saved');
+    await expect(message).toContainText('“Girih II” isn’t saved');
 
     await bringBack();
     await downloadBy(page, () => page.keyboard.press('Control+s'));
-    await expect(editor.notice).toContainText('Saved as “girih_ii.slfm”.');
+    await expect(editor.notice).toContainText('Saved as “Girih II.slfm”.');
     await expect(message).toBeHidden();
   });
 
@@ -127,10 +127,10 @@ test.describe('if the messages themselves are missing', () => {
     await leaveOut(page, 'toast');
     await editor.open('girih_ii');
     const message = page.getByRole('alert');
-    await expect(message).toContainText('This is the original “girih_ii”.');
+    await expect(message).toContainText('This is the original “Girih II”.');
     await message.getByRole('button', { name: 'Go on with yours' }).click();
     await isKept(page);
     await expect(message).toBeHidden();
-    await expect(nameField(page)).toHaveValue('girih_ii');
+    await expect(nameField(page)).toHaveValue('Girih II');
   });
 });

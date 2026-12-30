@@ -80,7 +80,7 @@ test.describe('opening a file', () => {
         'the shape of one of its tiles is missing',
       );
       // Through all of this, the design is still there.
-      await expect(nameField(page)).toHaveValue('girih_ii');
+      await expect(nameField(page)).toHaveValue('Girih II');
       expect(await editor.groups()).toHaveLength(1);
     });
 
@@ -121,10 +121,10 @@ test.describe('saving', () => {
     ]) {
       const { name, text } = await downloadBy(page, save);
       // Firefox counts them itself.
-      expect(name).toMatch(/^girih_ii_colored(\(\d\))?\.slfm$/);
+      expect(name).toMatch(/^Girih II(\(\d\))?\.slfm$/);
       expect(text).toContain('"version": "1.0"');
       expect(contentOf(text)).toEqual(wanted);
-      await expect(editor.notice).toContainText('Saved as “girih_ii_colored.slfm”.');
+      await expect(editor.notice).toContainText('Saved as “Girih II.slfm”.');
     }
   });
 
@@ -137,7 +137,7 @@ test.describe('saving', () => {
     await page.keyboard.up('s');
     await expect(editor.notice).toContainText('Saved as');
     await page.waitForTimeout(300);
-    expect(names).toEqual(['girih_ii.slfm']);
+    expect(names).toEqual(['Girih II.slfm']);
   });
 
   test('a saved file opens again as it was, with the changes', async ({ editor, page }, info) => {
@@ -171,7 +171,7 @@ test.describe('saving', () => {
     const { middle } = await editor.tile(0);
     await editor.drag(middle, { x: middle.x + 90, y: middle.y + 20 });
     const { name, text } = await downloadBy(page, () => editor.button('Save').click());
-    expect(name).toBe('girih_ii (broken).slfm');
+    expect(name).toBe('Girih II (broken).slfm');
     expect(openSaved(text).groups[0]?.tiles).toHaveLength(101);
     await expect(editor.notice).toContainText('This design couldn’t be saved properly, so leave it open.');
     await expect(editor.notice).toContainText('Please file a bug report on GitHub.');
@@ -194,10 +194,10 @@ test.describe('the name of the design', () => {
     await editor.open('girih_ii');
     await nameField(page).fill('other');
     await page.keyboard.press('Escape');
-    await expect(nameField(page)).toHaveValue('girih_ii');
+    await expect(nameField(page)).toHaveValue('Girih II');
     await nameField(page).fill('  ');
     await nameField(page).blur();
-    await expect(nameField(page)).toHaveValue('girih_ii');
+    await expect(nameField(page)).toHaveValue('Girih II');
   });
 
   test('counts at once when someone saves while typing it, and letters in it are no shortcuts', async ({

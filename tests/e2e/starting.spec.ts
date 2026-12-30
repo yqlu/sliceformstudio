@@ -1,6 +1,6 @@
 import { STARTER_CATEGORIES } from '../../src/editor/files/starters.ts';
 import { openSaved } from '../support/savedFile.ts';
-import { nameField } from './support/bar.ts';
+import { move, nameField } from './support/bar.ts';
 import { downloadBy } from './support/files.ts';
 import { expect, TOOL_CRASH, test } from './support/test.ts';
 
@@ -9,19 +9,55 @@ const NAMES = STARTER_CATEGORIES.flatMap(({ starters }) => starters.map(({ name 
 test('the editor starts with a choice of tilings, and one click opens one', async ({ editor, page }) => {
   await editor.open();
   await expect(page).toHaveTitle('Editor – Sliceform Studio');
-  await expect(page.getByRole('heading', { name: 'Start a design' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Start your own' })).toBeVisible();
   for (const name of NAMES) await expect(editor.button(name)).toBeAttached();
   await editor.button('Octagons and squares').click();
-  await expect(page.getByRole('heading', { name: 'Start a design' })).toBeHidden();
+  await expect(page.getByRole('heading', { name: 'Start your own' })).toBeHidden();
   await expect.poll(async () => (await editor.groups()).map((tiles) => tiles.length)).toEqual([13]);
   await expect(editor.palette.getByRole('listitem')).toHaveCount(2);
   await expect(page.getByRole('textbox', { name: 'Name of the design' })).toHaveValue('Octagons and squares');
 });
 
+test('the start page begins with finished pieces, and one click opens one as strips', async ({
+  editor,
+  page,
+}) => {
+  await editor.open();
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText([
+    'Explore a finished piece',
+    'Start your own',
+  ]);
+  const pieces = page.locator('section').filter({ hasText: 'Explore a finished piece' }).first();
+  await expect(pieces.getByRole('listitem')).toHaveText(['Fireworks', 'Nebula', 'Undergrowth', 'Cathedral']);
+  await editor.button('Show all 30').click();
+  await expect(pieces.getByRole('listitem')).toHaveCount(30);
+  await expect(editor.button('Show fewer')).toBeFocused();
+  await editor.button('Lucky 7').click();
+  await expect(nameField(page)).toHaveValue('Lucky 7');
+  await expect(editor.button('Strips')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByText('no strips')).toHaveCount(1);
+});
+
+test('“Open” has the finished pieces too, and what was on the canvas stays in the browser', async ({
+  editor,
+  page,
+}) => {
+  await editor.open('girih_ii');
+  await move(editor, 120);
+  await editor.button('Open').click();
+  const dialog = page.getByRole('dialog', { name: 'Open a design' });
+  await dialog.getByRole('button', { name: 'Fireworks' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(nameField(page)).toHaveValue('Fireworks');
+  await expect(editor.notice).toContainText('You can find the previous “Girih II” under Open.');
+  // Reloading would bring back the other one.
+  await expect(page).toHaveURL(/app\.html$/);
+});
+
 test('the start page also opens a file or an empty canvas', async ({ editor, page }) => {
   const choosing = page.waitForEvent('filechooser');
   await editor.open();
-  const title = page.getByRole('heading', { name: 'Start a design' });
+  const title = page.getByRole('heading', { name: 'Start your own' });
   await editor.button('Open a file').click();
   await (await choosing).setFiles('tests/corpus/starter/hexagons.slfm');
   await expect(nameField(page)).toHaveValue('hexagons');
@@ -51,9 +87,9 @@ test('until the next design is there, the bar and Save are about the one on the 
   await editor.button('New').click();
   await editor.button('Hexagons').click();
   await expect(page.getByRole('status')).toHaveText('Opening “Hexagons”');
-  await expect(nameField(page)).toHaveValue('girih_ii');
+  await expect(nameField(page)).toHaveValue('Girih II');
   const { name, text } = await downloadBy(page, () => page.keyboard.press('Control+s'));
-  expect(name).toBe('girih_ii.slfm');
+  expect(name).toBe('Girih II.slfm');
   expect(openSaved(text).groups[0]?.tiles).toHaveLength(101);
   arrive();
   await expect(nameField(page)).toHaveValue('Hexagons');
@@ -99,7 +135,7 @@ test('a new design can start with nothing', async ({ editor, page }) => {
   await expect(page.getByRole('dialog')).toBeHidden();
   expect(await editor.groups()).toEqual([]);
   await expect(page.getByRole('textbox', { name: 'Name of the design' })).toHaveValue('untitled');
-  await expect(page.getByRole('heading', { name: 'Start a design' })).toBeHidden();
+  await expect(page.getByRole('heading', { name: 'Start your own' })).toBeHidden();
   await editor.button('Add a tile').click();
   await page.getByRole('dialog', { name: 'Add tile' }).getByRole('button', { name: 'Add tile' }).click();
   await expect(page.getByText('Drag a tile from the palette onto the canvas.')).toBeVisible();
@@ -110,7 +146,7 @@ test('the first step can be an own tile too', async ({ editor, page }) => {
   await editor.palette.getByRole('button', { name: 'Add tile' }).click();
   await page.getByRole('dialog', { name: 'Add tile' }).getByRole('button', { name: 'Add tile' }).click();
   await expect(editor.palette.getByRole('button', { name: 'Hexagon, No motif' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Start a design' })).toBeHidden();
+  await expect(page.getByRole('heading', { name: 'Start your own' })).toBeHidden();
 });
 
 test('the last of several quick clicks counts', async ({ editor, page }) => {
@@ -142,7 +178,7 @@ test('without a connection the design at hand stays, and it says why', async ({ 
   await editor.button('New').click();
   await editor.button('Squares').click();
   await expect(editor.notice).toContainText('“Squares” couldn’t be loaded. Check your connection');
-  await expect(page.getByRole('textbox', { name: 'Name of the design' })).toHaveValue('girih_ii');
+  await expect(page.getByRole('textbox', { name: 'Name of the design' })).toHaveValue('Girih II');
   expect((await editor.groups()).length).toBe(1);
   // The browser itself reports that nothing came.
   editor.complaints.splice(0);

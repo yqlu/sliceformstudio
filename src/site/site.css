@@ -1,6 +1,8 @@
 /* The styles of the pages around the app. The colors and most of the sizes are those of the app. */
 @import "tailwindcss" source("./");
 @import "../editor/theme.css";
+/* Only the docs have words in italics. */
+@import "@fontsource-variable/ibm-plex-sans/wght-italic.css";
 @import "./prose.css";
 @source "../pages/*.astro";
 /* The app has styles of its own. These are the parts of it that the pages use. */

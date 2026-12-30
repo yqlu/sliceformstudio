@@ -57,8 +57,8 @@ test('the packages are those of the app, and those that they need', () => {
   expect(all).not.toMatch(/^jquery /m);
 });
 
-test('style sheets import nothing but Tailwind, because the build doesn’t notice what else is in them', () => {
-  expect([...importedPackages(/\.css$/)]).toEqual(['tailwindcss']);
+test('style sheets import nothing but Tailwind and the font, because the build doesn’t notice what else is in them', () => {
+  expect(importedPackages(/\.css$/)).toEqual(new Set(['tailwindcss', '@fontsource-variable/ibm-plex-sans']));
 });
 
 test('packages with the same text share it', () => {
@@ -81,6 +81,7 @@ test('what is in the site without a module of its own has a notice too', () => {
   const always = noticesOf([]);
   expect(always).toMatch(/^astro \d/m);
   expect(always).toMatch(/^tailwindcss \d/m);
+  expect(always).toMatch(/^@fontsource-variable\/ibm-plex-sans \d/m);
   const helpers = noticesOf([
     '\0vite/preload-helper.js',
     '\0rolldown/runtime.js',
@@ -91,7 +92,7 @@ test('what is in the site without a module of its own has a notice too', () => {
   const bundler = findPackageJSON('rolldown', findPackageJSON('vite', import.meta.url)) ?? '';
   expect(helpers).toContain(`\nrolldown ${JSON.parse(readFileSync(bundler, 'utf8')).version}\n`);
   // Without the licenses of what Vite itself is made with.
-  expect(helpers.length).toBeLessThan(10_000);
+  expect(helpers.length - always.length).toBeLessThan(10_000);
 });
 
 describe('a package without a license', () => {

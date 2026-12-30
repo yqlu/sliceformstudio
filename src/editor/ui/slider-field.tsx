@@ -38,7 +38,7 @@ export function SliderField({
   // A value from outside the range can still be brought back into it.
   const isDisabled = disabled || (isFixed && value === range.min);
   return (
-    <div className="grid grid-cols-[1fr_5rem] items-center gap-x-2 gap-y-1 max-column:grid-cols-[5.5rem_1fr_5rem]">
+    <div className="grid grid-cols-[1fr_5rem] items-center gap-x-2 gap-y-1 max-column:grid-cols-[5.75rem_1fr_5rem]">
       <label htmlFor={id} className={LABEL}>
         {label}
       </label>

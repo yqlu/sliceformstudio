@@ -76,7 +76,8 @@ export function MotifChoice({ draft, state: { def, motif, tried } }: MotifChoice
               <MotifCard def={def} motif={draft.motifOf(kind)} />
             )}
           </span>
-          <span className="text-small leading-tight tracking-tight">{MOTIF_NAMES[kind]}</span>
+          {/* So tight that "Extended rosette" has room in one line. */}
+          <span className="text-small leading-tight tracking-[-0.04em]">{MOTIF_NAMES[kind]}</span>
         </button>
       ))}
     </div>

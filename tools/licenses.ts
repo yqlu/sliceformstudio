@@ -4,10 +4,10 @@ import { dirname, join } from 'node:path';
 import type { AstroIntegration } from 'astro';
 
 /**
- * The pages and style sheets have copies of these, which the bundler doesn't list: Astro's script that starts the app, and the
- * styles that Tailwind begins with.
+ * The pages and style sheets have copies of these, which the bundler doesn't list: Astro's script that starts the app, the
+ * styles that Tailwind begins with, and the font.
  */
-const OUTSIDE_SCRIPTS = ['astro', 'tailwindcss'];
+const OUTSIDE_SCRIPTS = ['astro', 'tailwindcss', '@fontsource-variable/ibm-plex-sans'];
 
 const LICENSE_FILE = /^(licen[cs]e|copying|notice)/i;
 
@@ -76,7 +76,7 @@ export function noticesOf(modules: Iterable<string>): string {
     .map(([text, sharing]) => `${line}\n${[...sharing].sort().join('\n')}\n${line}\n\n${text}\n`)
     .sort();
   // The mark at the beginning says that it is UTF-8. Without it, browsers get names such as Claudéric wrong.
-  return `\uFEFFSliceform Studio contains code and icons from these packages.\n\n${entries.join('\n')}`;
+  return `\uFEFFSliceform Studio contains code, icons and the font from these packages.\n\n${entries.join('\n')}`;
 }
 
 /** Writes licenses.txt, because most licenses ask that their text goes along with every copy. */

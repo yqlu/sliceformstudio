@@ -40,6 +40,7 @@
     "@dnd-kit/dom": "0.5.4",
     "@dnd-kit/helpers": "0.5.4",
     "@dnd-kit/react": "0.5.4",
+    "@fontsource-variable/ibm-plex-sans": "6.0.1",
     "class-variance-authority": "0.7.1",
     "clipper-lib": "1.0.0",
     "clsx": "2.1.1",

@@ -36,7 +36,7 @@ npx playwright install chromium ffmpeg
 npm run pictures
 ```
 
-This takes all scenes in `tools/pictures/scenes`, in light and in dark mode. To add one, write its scene, run the script, and show it with `<Picture name="docs/strips" alt="..." />` or `<Clip>`. Then look at it in both modes, because the script can't tell whether it shows the right thing. Those in 3D are a bit different with another graphics card, and a clip in 3D is different each time. Text in the pictures has the font of the system that they are taken on.
+This takes all scenes in `tools/pictures/scenes`, in light and in dark mode. To add one, write its scene, run the script, and show it with `<Picture name="docs/strips" alt="..." />` or `<Clip>`. Then look at it in both modes, because the script can't tell whether it shows the right thing. Those in 3D are a bit different with another graphics card, and a clip in 3D is different each time.
 
 ## Pictures for links on other sites
 

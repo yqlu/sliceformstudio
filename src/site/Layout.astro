@@ -1,6 +1,7 @@
 ---
 import './site.css';
 import Appearance from './Appearance.astro';
+import Font from './Font.astro';
 import Footer from './Footer.astro';
 import Preview from './Preview.astro';
 import type { PreviewName } from './previews.ts';
@@ -31,6 +32,7 @@ const onSite = (path: string) => new URL(path, Astro.site).href;
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <Appearance />
+    <Font />
     <title>{name}</title>
     <meta name="description" content={description} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />

@@ -3,6 +3,7 @@
  * for light mode and one for dark mode, unless it is the same in both. tools/lightColors.ts gives the light ones to browsers that
  * don't know light-dark(). It only looks at whole colors, so that is only used for those.
  */
+@import "@fontsource-variable/ibm-plex-sans";
 
 /* In a panel that can show a large drawing and still has room for what is below it. */
 @custom-variant roomy (@container (height >= 18rem));
@@ -111,7 +112,9 @@
   --color-match-orange: light-dark(#fbcd9d, #93571c);
   --color-match-purple: light-dark(#cdb5e8, #67499a);
 
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  /* The others are for the moment until it is there. Every system has another one. */
+  --font-sans:
+    "IBM Plex Sans Variable", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
   --text-small: 0.75rem;
   --text-small--line-height: 1rem;
   --text-body: 0.8125rem;

@@ -10,7 +10,7 @@ The photos aren't in this repository. If you have them, put them into `photos`, 
 
 1. Put its photo into `photos/gallery`, as large as you have it.
 2. Save the design as `static/slfm_files/gallery/<id>.slfm`. If you have it with painted strips too, save that next to it as `<id>_colored.slfm`. Then the gallery shows this one.
-3. Add it to `src/site/gallery/designs.ts`. `crop` is the part of the photo to show, in px. Without a design file, set `diagrams: false`.
+3. Add it to `src/site/gallery/designs.ts`. `crop` is the part of the photo to show, in px. Without a design file, set `diagrams: false`. With one, add it to `src/editor/files/galleryDesigns.ts` too, so that the app offers it.
 4. Run `npm run photos`, and commit the new `src/site/photos.json`.
 5. Look at it at `/gallery.html#<id>`.
 

@@ -125,7 +125,7 @@ void main() { result = vec4(texture(map, vUv).rgb * share, 1.0); }`;
 
 const SKY_SAMPLES = 96;
 const LAMP_SAMPLES = 64;
-/** Directions for each frame, so that no frame takes long while something moves. */
+/** Directions for each frame at most. A computer can draw them while something moves, and a phone takes up to 0.1 s for them. */
 const PER_FRAME = 20;
 
 /** What browsers and systems call it if there is no graphics card, and the processor draws */
@@ -485,7 +485,7 @@ export class PaperRenderer {
     }
   }
 
-  /** For the first light on new paper: what was drawn of its shade without that is of no use. */
+  /** If what was drawn since the last round is of no use, because the paper had no light yet, or its strips were somewhere else. */
   dropShadows(): void {
     this.#isStale = false;
     this.#done = 0;
@@ -509,9 +509,12 @@ export class PaperRenderer {
     this.#uniforms.eye.value.setFromMatrixPosition(view.clone().invert());
   }
 
-  /** Without light on the paper, its shade can wait. A bit of it is drawn, so that the graphics card has all shaders ready by then. */
-  render(hasLight: boolean): void {
-    this.#light(hasLight ? PER_FRAME : 1);
+  /**
+   * `share` is how much shade is drawn, from 0 to 1. A bit of it always is, also while the paper has no light yet and it is of no use, so
+   * that the graphics card has all shaders ready by then.
+   */
+  render(share: number): void {
+    this.#light(Math.max(1, Math.floor(PER_FRAME * share)));
     this.#drawInto(null);
   }
 

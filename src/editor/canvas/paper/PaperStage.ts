@@ -16,7 +16,7 @@ import { type StripKey, type StripView, stripKey } from '../../tracing/stripView
 import { colorName, UNPAINTED } from '../../tracing/swatches.ts';
 import type { Viewport } from '../Viewport.ts';
 import type { FinePart, FinePicture } from './FinePicture.ts';
-import { PaperCamera, shapedAs } from './PaperCamera.ts';
+import { PaperCamera, STRIDE, shapedAs } from './PaperCamera.ts';
 import { PaperRenderer } from './PaperRenderer.ts';
 import { shineOf, TABLES } from './table.ts';
 import type { Delivery, Lifted, Order } from './worker.ts';
@@ -39,7 +39,7 @@ const GIVEN_BACK = 5000;
 /** ms that the first flight waits for the light and the picture of the table. With a slow connection, it goes without. */
 const PATIENCE = 10_000;
 
-/** ms from one frame to the next on most screens. Light is a fifth closer to where it should be after each. */
+/** ms from one frame to the next on most screens. Strips and light are a fifth closer to where they should be after each. */
 const FRAME = 1000 / 60;
 
 /** px. Larger pictures are drawn in parts, because a graphics card can't have any size at once. */
@@ -175,6 +175,11 @@ export class PaperStage implements ShownPaper {
   #frame = 0;
   /** When the last frame was, or 0 if nothing has moved since */
   #before = 0;
+  /** ms that a frame has lately taken in which as much shade was drawn as possible, and whether the last one was such a frame */
+  #load = FRAME;
+  #wasFull = false;
+  /** Whether a round of shade was begun while strips moved, and has too little time to be done before they rest */
+  #isHalfway = false;
 
   /**
    * Throws if the browser can't show 3D. Calls `onBroken` if that is so later, for example because the graphics card is gone, and
@@ -606,8 +611,8 @@ export class PaperStage implements ShownPaper {
     return all.map(({ key }) => colors.get(key) ?? null);
   }
 
-  /** Moves everything a bit toward where it should be, `passed` ms after the last time. Returns whether something isn't there yet. */
-  #lift(isAtOnce: boolean, passed = FRAME): boolean {
+  /** Moves everything a bit toward where it should be, `passed` ms after the last time. Returns what isn't there yet. */
+  #lift(isAtOnce: boolean, passed = FRAME): 'strips' | 'light' | null {
     const all = this.#paper ?? [];
     const lifted = this.#lifted;
     const height = this.#height;
@@ -618,32 +623,31 @@ export class PaperStage implements ShownPaper {
     // The shade on the table has them, too.
     if (String(colors) !== this.#seenColors) this.#renderer.restartShadows();
     this.#seenColors = String(colors);
-    let isMoving = false;
-    const close = (from: number, to: number, end: number) =>
-      isAtOnce || Math.abs(to - from) < end ? to : from + (to - from) * 0.2;
-    // By the clock, because a frame in which shade is drawn can take a phone 0.1 s.
-    const fade = (from: number, to: number) =>
-      isAtOnce || Math.abs(to - from) < 0.02 ? to : from + (to - from) * (1 - 0.8 ** (passed / FRAME));
+    let moving: 'strips' | 'light' | null = null;
+    // By the clock, because a frame in which shade is drawn can take a phone 0.1 s. But one that takes long doesn't make strips jump.
+    const within = (ms: number) => (from: number, to: number, end: number) =>
+      isAtOnce || Math.abs(to - from) < end ? to : from + (to - from) * (1 - 0.8 ** (ms / FRAME));
+    const [glide, fade] = [within(this.#renderer.isSlow ? passed : Math.min(STRIDE, passed)), within(passed)];
     all.forEach(({ key }, i) => {
       const [lift, aside] = [this.#lifts[i] ?? 0, this.#asides[i] ?? 0];
       const target = lifted.has(key) ? up : 0;
       const [nextLift, nextAside] = [
-        this.#isGliding ? close(lift, target, height * 0.004) : target,
-        close(aside, colorful.has(key) ? 0 : others, 0.01),
+        this.#isGliding ? glide(lift, target, height * 0.004) : target,
+        glide(aside, colorful.has(key) ? 0 : others, 0.01),
       ];
       if (nextLift !== lift || nextAside !== aside) {
         this.#renderer.restartShadows();
-        isMoving = true;
+        moving = 'strips';
       }
       this.#lifts[i] = nextLift;
       this.#asides[i] = nextAside;
       this.#renderer.setStrip(i, colors[i] ?? [1, 1, 1], nextLift, nextAside);
     });
     const [lit, shade] = [
-      fade(this.#lit, this.#hasLight ? 1 : 0),
-      fade(this.#shade, this.#hasLight && this.#renderer.isSettled ? 1 : this.#shade),
+      fade(this.#lit, this.#hasLight ? 1 : 0, 0.02),
+      fade(this.#shade, this.#hasLight && this.#renderer.isSettled ? 1 : this.#shade, 0.02),
     ];
-    if (lit !== this.#lit || shade !== this.#shade) isMoving = true;
+    if (lit !== this.#lit || shade !== this.#shade) moving ??= 'light';
     [this.#lit, this.#shade] = [lit, shade];
     const aloft = this.#aloft;
     // Another one can only take its place while nobody sees it, unless it is for the same strips.
@@ -654,16 +658,16 @@ export class PaperStage implements ShownPaper {
       }
       aloft.next = null;
     }
-    const risen = fade(aloft.risen, aloft.wanted && aloft.wanted === aloft.there ? 1 : 0);
-    if (risen !== aloft.risen || aloft.next) isMoving = true;
+    const risen = fade(aloft.risen, aloft.wanted && aloft.wanted === aloft.there ? 1 : 0, 0.02);
+    if (risen !== aloft.risen || aloft.next) moving ??= 'light';
     if (risen !== aloft.risen) this.#renderer.restartShadows();
     aloft.risen = risen;
     this.#renderer.setShine(lit, risen, shade);
-    const pictured = fade(this.#pictured, this.#renderer.hasPictures ? 1 : 0);
-    if (pictured !== this.#pictured) isMoving = true;
+    const pictured = fade(this.#pictured, this.#renderer.hasPictures ? 1 : 0, 0.02);
+    if (pictured !== this.#pictured) moving ??= 'light';
     this.#pictured = pictured;
     this.#renderer.setPictured(pictured);
-    return isMoving;
+    return moving;
   }
 
   /** Which strips keep their colors while all others are gray. None if all do. What is lifted does, unless a part of it is pointed out. */
@@ -688,15 +692,24 @@ export class PaperStage implements ShownPaper {
   #draw(now: number): void {
     this.#frame = 0;
     if (!this.#paper) return;
+    const passed = this.#before ? Math.max(1, now - this.#before) : FRAME;
+    if (this.#wasFull && this.#before) this.#load += (passed - this.#load) / 2;
     const isFlying = this.#camera.step(now, this.#renderer.isSlow);
     // Nobody has to see how it gets there while it is hidden.
-    const isLifting = this.#lift(!this.#isVisible, this.#before ? Math.max(1, now - this.#before) : FRAME);
+    const moving = this.#lift(!this.#isVisible, passed);
+    // Where the shade makes frames late, most of it waits for what moves, and has half of a frame until then.
+    const isGoing = isFlying || moving === 'strips' || this.#pointers.size > 0;
+    const isLate = isGoing && this.#load > FRAME * 1.5;
+    // Or people would see that round first, with the strips on their way, and only then the right one.
+    if (this.#isHalfway && moving !== 'strips') this.#renderer.dropShadows();
+    this.#isHalfway = isLate && moving === 'strips';
     // Once the shade is settled, it takes another frame to show it.
     const isShading = this.#hasLight && !this.#renderer.isSettled;
     const { view, lens } = this.#camera.matrices;
     this.#renderer.setCamera(view, lens);
-    this.#renderer.render(this.#hasLight);
-    const isMoving = isFlying || isLifting || isShading;
+    this.#wasFull = isShading && !isLate;
+    this.#renderer.render(this.#hasLight ? (isLate ? FRAME / 2 / this.#load : 1) : 0);
+    const isMoving = isFlying || moving !== null || isShading;
     this.#before = isMoving ? now : 0;
     if (isMoving) this.#wake();
     if (!this.#takeoff) return;

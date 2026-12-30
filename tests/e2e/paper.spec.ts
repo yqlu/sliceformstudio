@@ -185,6 +185,38 @@ test.describe('with motion', () => {
     expectSame(soon, last);
     expect(shadeIn(last)).toBeGreaterThan(shadeIn(before) + 0.02);
   });
+
+  test('where shade makes frames late, a lift takes no longer, and most of the shade waits for it', async ({
+    editor,
+    page,
+  }) => {
+    const letLight = await gateForLight(page);
+    await page.clock.install();
+    await openPaper(editor, 'festival_colored');
+    await paperPicture(editor);
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
+    const draw = async (frames: number, ms: number) => {
+      for (let i = 0; i < frames; i++) await page.clock.fastForward(ms);
+    };
+    const red = new ColorList(editor).brush('Red');
+    // The app only knows it once it has drawn some.
+    for (let i = 0; i < 2; i++) {
+      await red.click();
+      await draw(40, 100);
+    }
+    await paperPicture(editor);
+
+    await letLight(false);
+    const { drawn } = await paperNow(editor);
+    await red.click();
+    await draw(8, 50);
+    // It would be 42 in each frame with all of it.
+    expect((await paperNow(editor)).drawn - drawn).toBeLessThan(8 * 10);
+    const soon = spotIn(await paperPicture(editor), RED);
+    await draw(8, 50);
+    const last = spotIn(await paperPicture(editor), RED);
+    expect(Math.hypot(last.x - soon.x, last.y - soon.y)).toBeLessThan(0.3);
+  });
 });
 
 test('another design begins with all of it in view', async ({ editor, page }) => {

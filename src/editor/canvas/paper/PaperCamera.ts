@@ -48,7 +48,7 @@ const PICTURE_MARGIN = 0.05;
 /** ms */
 const FLIGHT = 800;
 /** ms that one frame may take it further. A frame that takes longer holds it up, or people would miss a part of it. */
-const STRIDE = 50;
+export const STRIDE = 50;
 
 const X = new Vector3(1, 0, 0);
 const Z = new Vector3(0, 0, 1);

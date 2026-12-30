@@ -111,8 +111,8 @@ export const paperNow = ({ page }: EditorPage): Promise<PaperNow> =>
   });
 
 /**
- * To be called before the page is opened. Returns a function that says whether the light on the paper gets from the worker to the page.
- * What was held back arrives once it does.
+ * To be called before the page is opened. Returns a function that says whether light on the paper, also on lifted strips, gets from the
+ * worker to the page. What was held back arrives once it does.
  */
 export async function gateForLight(page: Page): Promise<(isOpen: boolean) => Promise<void>> {
   await page.addInitScript(() => {
@@ -122,7 +122,7 @@ export async function gateForLight(page: Page): Promise<(isOpen: boolean) => Pro
     window.Worker = class extends Own {
       override set onmessage(hear: (event: MessageEvent) => void) {
         super.onmessage = (event: MessageEvent) => {
-          if (event.data.kind === 'light' && !isOpen) held.push(() => hear(event));
+          if (['light', 'aloft'].includes(event.data.kind) && !isOpen) held.push(() => hear(event));
           else hear(event);
         };
       }

@@ -219,7 +219,7 @@ test.describe('pictures of strips', () => {
     await openStrips(editor, 'foliage_colored');
     const png = await readPicture((await save(editor, 'Medium PNG')).bytes);
     const svg = await save(editor, 'SVG');
-    expect(svg.name).toBe('foliage_colored.svg');
+    expect(svg.name).toBe('Foliage.svg');
     const { width: natural = 0 } = await sharp(svg.bytes).metadata();
     const { width, height } = png;
     expect(width).toBe(1600);
@@ -341,7 +341,7 @@ test.describe('a picture that is too large for the browser', () => {
       await expect(dialog).toContainText(MESSAGE);
       await dialog.getByRole('radio', { name: /^SVG/ }).click();
       await expect(dialog).not.toContainText(MESSAGE);
-      expect((await pictureBy(page, () => saveIn(dialog).click())).name).toBe('festival.svg');
+      expect((await pictureBy(page, () => saveIn(dialog).click())).name).toBe('Festival.svg');
     });
   }
 });
@@ -372,7 +372,7 @@ test.describe('while a picture is being drawn', () => {
     await expect(saveIn(dialog)).toBeDisabled();
     await goOn(editor);
     await expect(dialog).toBeHidden();
-    await expect(editor.notice).toContainText('Exported as “festival.png”.');
+    await expect(editor.notice).toContainText('Exported as “Festival.png”.');
     expect(downloads).toBe(1);
   });
 
@@ -389,7 +389,7 @@ test.describe('while a picture is being drawn', () => {
     // The next one is saved, and nothing before it.
     await openDialog(editor);
     await dialog.getByRole('radio', { name: /^SVG/ }).click();
-    expect((await pictureBy(page, () => saveIn(dialog).click())).name).toBe('festival.svg');
+    expect((await pictureBy(page, () => saveIn(dialog).click())).name).toBe('Festival.svg');
     expect(downloads).toBe(1);
   });
 });
@@ -404,5 +404,5 @@ test('on a phone, everything can be reached', async ({ editor, page }) => {
   expect(x).toBeGreaterThanOrEqual(0);
   expect(x + width).toBeLessThanOrEqual(390);
   expect(y + height).toBeLessThanOrEqual(844);
-  expect((await pictureBy(page, () => saveIn(dialog).click())).name).toBe('festival.svg');
+  expect((await pictureBy(page, () => saveIn(dialog).click())).name).toBe('Festival.svg');
 });

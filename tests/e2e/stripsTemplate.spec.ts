@@ -73,14 +73,14 @@ test('the template of a color has its strips, says what they need, and becomes a
 
   await expect(field(dialog, 'File name')).toHaveValue('Festival_yellow');
   const { name, text } = await download(dialog);
-  expect(name).toBe('festival_colored_yellow.svg');
+  expect(name).toBe('Festival_yellow.svg');
   const file = readTemplate(text);
   expect([file.width, file.height, ...file.viewBox]).toEqual([812.8, 457.2, 0, 0, 2880, 1620]);
   expect(linesOf(file, 'outlines')).toHaveLength(16);
   const right = Math.max(...linesOf(file, 'outlines').flatMap((strip) => strip.map(({ to }) => to.x)));
   expect(((right - 5) / 90) * 25.4).toBeCloseTo(378.5, 1);
   await expect(dialog).toBeHidden();
-  await expect(editor.notice).toContainText('Exported as “festival_colored_yellow.svg”.');
+  await expect(editor.notice).toContainText('Exported as “Festival_yellow.svg”.');
 });
 
 test('the browser can read the file', async ({ editor, page }) => {

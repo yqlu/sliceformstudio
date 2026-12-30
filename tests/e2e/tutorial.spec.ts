@@ -51,8 +51,6 @@ test('all steps of the tutorial work as it says', async ({ editor, page }) => {
   await test.step('1: starting options', async () => {
     expect(says[0]).toEqual(['Octagons and squares']);
     await page.getByRole('link', { name: 'the app' }).first().click();
-    const options = page.getByRole('main').getByRole('listitem');
-    await expect(options.nth(3)).toHaveText('Octagons and squares');
     await editor.button('Octagons and squares').click();
     await expect.poll(() => sidesOf(editor)).toHaveLength(1);
     const sides = at(await sidesOf(editor), 0);

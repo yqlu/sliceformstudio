@@ -23,10 +23,11 @@ test('the start page begins with finished pieces, and one click opens one as str
   page,
 }) => {
   await editor.open();
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText([
-    'Explore a finished piece',
-    'Start your own',
-  ]);
+  const titles = page
+    .getByRole('region', { name: 'Canvas' })
+    .locator('xpath=..')
+    .getByRole('heading', { level: 2 });
+  await expect(titles).toHaveText(['Explore a finished piece', 'Start your own']);
   const pieces = page.locator('section').filter({ hasText: 'Explore a finished piece' }).first();
   await expect(pieces.getByRole('listitem')).toHaveText(['Fireworks', 'Nebula', 'Undergrowth', 'Cathedral']);
   await editor.button('Show all 30').click();

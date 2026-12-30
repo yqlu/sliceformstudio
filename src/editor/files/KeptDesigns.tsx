@@ -61,6 +61,7 @@ function KeptCard({ kept, isElsewhere }: KeptCardProps) {
           <DesignButton
             name={kept.name}
             about={isElsewhere ? 'Open in another tab' : timeAgo(kept.changedAt)}
+            hasRoom={!isElsewhere}
             pictures={pictures}
             onClick={() => void openKept(kept)}
           />

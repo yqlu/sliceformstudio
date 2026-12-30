@@ -1,7 +1,6 @@
 ---
 import { Menu } from 'lucide-react';
 import { Logo } from '../editor/frame/Logo.tsx';
-import { buttonStyle } from '../editor/ui/button.tsx';
 import AppearanceChoice from './AppearanceChoice.astro';
 import { SITE_PAGES } from './pages.ts';
 
@@ -11,11 +10,15 @@ interface Props {
 }
 
 const { address } = Astro.props;
+
+/** What can be clicked is as high as the bar and touches its neighbors, as in the 2017 version. */
+const ITEM =
+  'inline-flex h-bar items-center gap-2 px-4 font-medium text-body whitespace-nowrap -outline-offset-2 transition-colors hover:bg-hover active:bg-pressed';
 ---
 
 <header class="sticky top-0 z-10 border-line border-b bg-table">
-  <div class="flex h-bar items-center justify-between px-1 column:px-2">
-    <a href="/" class={buttonStyle({ look: 'quiet', className: 'font-semibold' })}>
+  <div class="flex h-bar justify-between">
+    <a href="/" class={`${ITEM} font-semibold`}>
       <Logo />
       Sliceform Studio
     </a>
@@ -23,7 +26,7 @@ const { address } = Astro.props;
       type="button"
       popovertarget="pages"
       aria-label="Pages"
-      class={buttonStyle({ look: 'icon', className: 'column:hidden' })}
+      class={`${ITEM} column:hidden`}
     >
       <Menu className="size-5" aria-hidden />
     </button>
@@ -31,18 +34,15 @@ const { address } = Astro.props;
     <div
       id="pages"
       popover
-      class="inset-x-0 top-bar bottom-auto m-0 max-h-[calc(100dvh-var(--spacing-bar))] w-full border-0 border-line border-b bg-table p-1 text-ink shadow-popup column:static column:flex column:w-auto column:gap-1 column:overflow-visible column:border-0 column:p-0 column:shadow-none"
+      class="inset-x-0 top-bar bottom-auto m-0 max-h-[calc(100dvh-var(--spacing-bar))] w-full border-0 border-line border-b bg-table p-0 text-ink shadow-popup column:static column:flex column:w-auto column:overflow-visible column:border-0 column:shadow-none"
     >
-      <nav aria-label="Pages" class="grid gap-1 column:flex">
+      <nav aria-label="Pages" class="grid column:flex">
         {
           SITE_PAGES.map(({ name, href }) => (
             <a
               href={href}
               aria-current={href === address ? 'page' : undefined}
-              class={buttonStyle({
-                look: 'quiet',
-                className: 'aria-[current=page]:bg-pressed max-column:w-full max-column:justify-start',
-              })}
+              class={`${ITEM} aria-[current=page]:bg-pressed max-column:h-12`}
             >
               {name}
             </a>

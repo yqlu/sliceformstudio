@@ -80,16 +80,16 @@ test('the ring around the button is whole', async ({ page }) => {
   await page.keyboard.press('Tab');
   await expect(button(page)).toBeFocused();
   const { x, y, width, height } = await placeOf(button(page));
-  // It is 2 px wide, with 1 px between them. Its corners are round.
+  // It is 2 px wide and lies inside, because the button ends at the edge of the window.
   const [across, down] = [
     { x: x + 6, width: width - 12 },
     { y: y + 6, height: height - 12 },
   ];
   for (const side of [
-    { ...across, y: y - 3, height: 2 },
-    { ...across, y: y + height + 1, height: 2 },
-    { ...down, x: x - 3, width: 2 },
-    { ...down, x: x + width + 1, width: 2 },
+    { ...across, y, height: 2 },
+    { ...across, y: y + height - 2, height: 2 },
+    { ...down, x, width: 2 },
+    { ...down, x: x + width - 2, width: 2 },
   ]) {
     // It is there a frame later.
     await expect

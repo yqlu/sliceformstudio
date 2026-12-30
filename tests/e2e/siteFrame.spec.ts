@@ -18,6 +18,20 @@ for (const [name, address] of [
   });
 }
 
+test('the names in the bar are as high as the bar and touch each other', async ({ page }) => {
+  await page.goto('/docs.html');
+  const bar = await page.getByRole('banner').evaluate((it) => it.clientHeight);
+  const places = await page
+    .getByRole('navigation', { name: 'Pages' })
+    .getByRole('link')
+    .evaluateAll((links) => links.map((link) => link.getBoundingClientRect().toJSON()));
+  expect(places).toHaveLength(NAMES.length);
+  for (const [i, { top, height, right }] of places.entries()) {
+    expect([top, height]).toEqual([0, bar]);
+    if (i + 1 < places.length) expect(places[i + 1].left).toBeCloseTo(right, 1);
+  }
+});
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 375, height: 667 } });
 

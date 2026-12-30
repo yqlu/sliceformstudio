@@ -1,7 +1,6 @@
 ---
 import { Check, SunMoon } from 'lucide-react';
 import { APPEARANCES } from '../editor/drawing/appearance.ts';
-import { buttonStyle } from '../editor/ui/button.tsx';
 
 /**
  * Light or dark, in the words of the app's menu. Behind a button at the end of the top bar, and on phones at the end of the
@@ -9,13 +8,13 @@ import { buttonStyle } from '../editor/ui/button.tsx';
  */
 ---
 
-<div class="max-column:mt-1 max-column:border-line max-column:border-t max-column:pt-1 not-supports-[color:light-dark(red,red)]:hidden [@media(scripting:none)]:hidden">
+<div class="max-column:border-line max-column:border-t max-column:py-1 not-supports-[color:light-dark(red,red)]:hidden [@media(scripting:none)]:hidden">
   <button
     type="button"
     popovertarget="appearance"
     aria-label="Appearance"
     title="Appearance"
-    class={buttonStyle({ look: 'icon', className: 'max-column:hidden' })}
+    class="flex size-bar items-center justify-center -outline-offset-2 transition-colors hover:bg-hover active:bg-pressed max-column:hidden"
   >
     <SunMoon className="size-icon" aria-hidden />
   </button>
@@ -26,10 +25,10 @@ import { buttonStyle } from '../editor/ui/button.tsx';
     aria-labelledby="appearance-title"
     class="top-bar right-2 bottom-auto left-auto m-0 border-0 bg-popup p-1 text-body text-ink column:mt-1 column:min-w-48 column:rounded-popup column:shadow-popup max-column:static max-column:block max-column:w-full max-column:bg-transparent max-column:p-0"
   >
-    <p id="appearance-title" class="px-2.5 py-1 text-ink-muted text-small">Appearance</p>
+    <p id="appearance-title" class="px-2.5 py-1 text-ink-muted text-small max-column:px-4">Appearance</p>
     {
       APPEARANCES.map(({ value, name }) => (
-        <label class="relative grid grid-cols-[1rem_1fr] items-center gap-2 rounded-control px-2.5 py-1.5 -outline-offset-1 outline-accent hover:bg-hover has-focus-visible:outline-2 pointer-coarse:py-3">
+        <label class="relative grid grid-cols-[1rem_1fr] items-center gap-2 rounded-control px-2.5 py-1.5 -outline-offset-1 outline-accent hover:bg-hover has-focus-visible:outline-2 max-column:rounded-none max-column:px-4 pointer-coarse:py-3">
           {/* On the way back to a page, Chrome checks again what was checked there, unless autocomplete is off. */}
           <input
             type="radio"
